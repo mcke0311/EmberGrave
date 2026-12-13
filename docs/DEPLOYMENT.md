@@ -1,6 +1,6 @@
 # Sites deployment
 
-The local Cathedral of the Fallen build requires `embergrave-coop-11` on
+The local Cathedral of the Fallen build requires `embergrave-coop-13` on
 the browser, worker and relay. Check the release with
 `node tools/verify_coop_release.cjs`. The publication records below describe
 earlier releases.

@@ -5,7 +5,8 @@ const {chromium}=require('playwright');
 
 const cases=[
   ['q1','town','fields'],['q5','town','forest'],['opt_north_1','frosthaven','shardpeak_shrine'],
-  ['opt_marsh_1','marshcamp','hollow_reeds'],['opt_desert_1','khalcamp','shard_flats']
+  ['opt_marsh_1','marshcamp','hollow_reeds'],['opt_desert_1','khalcamp','shard_flats'],
+  ['opt_cathedral_1','khalcamp','cathedral_cinderwatch'],['opt_cathedral_2','khalcamp','cathedral_bastion']
 ];
 const root=path.resolve(__dirname,'..'),out=path.join(root,'tmp','quest-journeys');
 const hook=`__questReview:{
@@ -15,7 +16,7 @@ const hook=`__questReview:{
     for(let i=0;i<2000&&p.command;i++)update(.05);
     if(Math.hypot(p.x-point.x,p.y-point.y)>2)throw Error('Could not walk the pilgrim route');
   },
-  object(id){return state.map.props.find(o=>o.journeySite===id)||state.monsters.find(m=>m.journeyActor===id&&!m.dead);},
+  object(id){return state.map.props.find(o=>o.journeySite===id||o.storyId===id)||state.monsters.find(m=>m.journeyActor===id&&!m.dead);},
   aim(id){
     const o=this.object(id),p=state.player;if(!o)throw Error('Missing target '+id);
     const at=MapGen.recoveryPoint(state.map,{x:o.x+.8,y:o.y+.3},.36);
@@ -80,9 +81,17 @@ async function review(browser,phone){
     for(const [qid,camp,zone] of cases.filter(c=>!process.env.QUEST_CASE||c[0]===process.env.QUEST_CASE)){
       const townDialog=async claim=>{
         const name=await page.evaluate(async({qid,camp,claim})=>{
-          UI.closeAll();await Game.enterMap(camp,'default');UI.closeAll();
           const s=Game.state,q=DATA.QUESTS.find(q=>q.id===qid);
-          if(!claim)s.quests[qid]={state:'offered'};
+          if(camp==='khalcamp')s.quests.q12={state:'done'};
+          if(!claim&&q.preDone){
+            s.quests.q15={state:'done'};
+            if(q.pre==='q16'){
+              s.quests.q16={state:'done'};
+              for(let i=0;i<3;i++)DATA.CAMPAIGN.record(s,{kind:'interact',target:'sword_piece_'+i,zone:'cathedral2'});
+            }else for(const key of Object.keys(DATA.ROADS.chapels))DATA.CAMPAIGN.markSite(s,'road_'+key);
+          }
+          UI.closeAll();await Game.enterMap(camp,'default');UI.closeAll();
+          if(!claim&&!q.preDone)s.quests[qid]={state:'offered'};
           if(q.giver==='board')UI.openBoard();else UI.openDialog(s.npcs.find(n=>n.id===q.giver));
           return q.name;
         },{qid,camp,claim});
@@ -91,7 +100,8 @@ async function review(browser,phone){
       };
       await townDialog(false);
       await page.evaluate(async({zone,qid})=>{
-        await Game.enterMap(zone,'default');UI.closeAll();
+        if(!await Game.enterMap(zone,'default'))throw Error('Unable to enter '+zone+' from '+Game.state.map.id+' '+document.body.innerText.slice(-450));
+        UI.closeAll();
         const s=Game.state,p=s.player,level=s.map.zone.lvl;
         while(p.lvl<level)p.gainXp(DATA.xpForLevel(p.lvl));
         // Equip ordinary level-appropriate gear and spend only earned attribute points.
@@ -134,7 +144,9 @@ async function review(browser,phone){
         });
         await input('summit');
       }else if(qid==='opt_marsh_1')await fight('shrine_herald');
-      else {if(phone)await fight('quarry_left');await fight('quarry_captain');}
+      else if(qid==='opt_desert_1'){if(phone)await fight('quarry_left');await fight('quarry_captain');}
+      else if(qid==='opt_cathedral_1'){await input('cinder_roll');await input('cinder_memorial');}
+      else for(const id of phone?['bastion_bell','bastion_beacon']:['bastion_beacon','bastion_bell'])await input(id);
       const state=await page.evaluate(id=>Game.state.quests[id]?.state,qid);
       assert.equal(state,'reward',device+' '+qid+' ready');
       await page.screenshot({path:path.join(out,device+'-'+qid+'.png')});

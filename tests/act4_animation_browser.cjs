@@ -47,27 +47,14 @@ const mode=process.argv[2]||'capture',out='tests/qa/act4_animation';fs.mkdirSync
      const name=`${width}_${id}_${skill}_${facing}.webp`;save(name,result.image);captures.push({id,skill,facing,width,file:name,frames:result.frames});
      if(result.sceneImage&&facing==='right')save(`scene_${width}_${id}_${skill}.webp`,result.sceneImage);
     }
-    console.log('Captured all six profiles at '+width);
+    console.log('Captured '+profiles.length+' profiles at '+width);
     for(const zone of ['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion']){
      await page.evaluate(async zone=>{const R=cathedralReview;await R.load('after',zone);R.mixed();document.getElementById('play').click();R.step(2);},zone);
      const image=await page.evaluate(()=>cathedralReview.win.document.getElementById('view').toDataURL('image/webp',.9));const file=`mixed_${width}_${zone}.webp`;save(file,image);mixed.push(file);
     }
    }
    // Native alpha bounds drive drawing, flash and picking for every packed frame.
-   geometry.push(await page.evaluate(()=>{
-    const R=cathedralReview,S=R.win.eval('SpriteAssets'),D=R.win.eval('DATA'),A=R.win.eval('Act4EnemyAnimation');let samples=0;
-    for(const [id,seq]of Object.entries(A.sequences))for(let index=0;index<seq.length*6;index++)for(const angle of [0,Math.PI]){
-     const mon=new R.api.Monster(id,10,10),pose={state:'attack',t:.5,ang:angle,ex:{act4Animation:{asset:'actor.act4.'+id,index,alpha:1}}};
-     const g=S.actorGeometry(mon.spriteOpts,pose,150,180,1.6),f=S.getFrame('actor.act4.'+id,index);
-     const c=document.createElement('canvas');c.width=f.sw;c.height=f.sh;const ctx=c.getContext('2d');ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,0,f.sw,f.sh);const pixels=ctx.getImageData(0,0,c.width,c.height).data;
-     for(let y=0;y<f.sh;y+=3)for(let x=0;x<f.sw;x+=3)if(pixels[(y*f.sw+x)*4+3]>=128){
-      const sx=g.a*x+g.c*y+g.e,sy=g.b*x+g.d*y+g.f;
-      if(!S.hitTestGeometry(g,sx,sy,1))throw Error('Picking misses visible actor '+id+'/'+index);samples++;
-     }
-     if(S.hitTestGeometry(g,g.left-10,g.top-10))throw Error('Picking outside art');
-    }
-    return{frames:90,facings:2,pixelSamples:samples};
-   }));
+   geometry.push(await page.evaluate(require('./act4_frames.cjs')));
    if(errors.length)throw Error(errors.join('\n'));
    fs.writeFileSync(out+'/browser.json',JSON.stringify({status:'PASS',captures,mixed,geometry,errors},null,2)+'\n');
   }else if(mode==='lifecycle'){
@@ -79,26 +66,29 @@ const mode=process.argv[2]||'capture',out='tests/qa/act4_animation';fs.mkdirSync
     return {id:a.id,frame:a.frame,alpha:a.alpha};
    });
    await page.emulateMedia({reducedMotion:'no-preference'});
-   const summoned=await page.evaluate(async()=>{
-    const R=cathedralReview;await R.load('after','cathedral2');const s=R.game.state;
-    s.quests.q16={state:'done'};s.quests.q17={state:'done'};
+   // The fallen ranks now march through the King's arena as encounter
+   // effects. They share Sentinel walk frames, while the King retains his art.
+   const march=await page.evaluate(async()=>{
+    const R=cathedralReview;await R.load('after','arena_malthoron');const s=R.game.state;
     const boss=s.monsters.find(m=>m.defId==='malthoron'),e=boss.encounter;
-    R.game.__cathedral.place(boss.x+4,boss.y);e.active=true;
-    const child=e.spawn('hollow_knight',boss.x+3,boss.y+1);
-    if(!child||!child.enemySkills||child.bossOwner!==boss)throw Error('Production Knight summon missing');
-    R.game.__cathedral.place(child.x+1.1,child.y);child.encounterGrace=0;
-    for(const k in child.enemySkills.cooldowns)child.enemySkills.cooldowns[k]=99;
-    child.enemySkills.fight(s.player,s.map);R.step(.34);
-    const pose=child.pose().ex.act4Animation;
-    if(pose?.asset!=='actor.act4.hollow_knight')throw Error('Summon lost animation');
-    const result={asset:pose.asset,id:pose.id,frame:pose.frame,bossHasAct4Animation:!!boss.pose().ex.act4Animation};
-    if(result.bossHasAct4Animation)throw Error('Boss uses ordinary enemy animation');
-    return {...result,image:R.win.document.getElementById('view').toDataURL('image/webp',.9)};
+    s.characterFlags.sawCine_malthoron=true;
+    R.game.__cathedral.place(s.map.bossArena.cx+2,s.map.bossArena.cy);boss.aggro=true;e.update(.01,s.player,s.map);
+    e.phaseChange(2);e.start('last_watch',s.player);
+    const S=R.win.eval('SpriteAssets'),get=S.getFrame,walk=R.win.eval('Act4EnemyAnimation').sequences.hollow_knight.indexOf('walk');
+    let soldiers=0;
+    S.getFrame=function(id,index,...args){
+     if(id==='actor.act4.hollow_knight'&&Math.floor(index/6)===walk)soldiers++;
+     return get.call(this,id,index,...args);
+    };
+    try{R.game.__cathedral.render();}finally{S.getFrame=get;}
+    if(!soldiers||boss.pose().ex.act4Animation)throw Error('Incorrect boss march artwork '+JSON.stringify([soldiers,e.active,e.stage,e.attack?.id]));
+    return {soldiers,image:R.win.document.getElementById('view').toDataURL('image/webp',.9)};
    });
-   save('summoned_knight.webp',summoned.image);delete summoned.image;
+   save('fallen_march.webp',march.image);delete march.image;
    if(errors.length)throw Error(errors.join('\n'));
-   fs.writeFileSync(out+'/lifecycle.json',JSON.stringify({status:'PASS',reducedMotion:reduced,summonedKnight:summoned,errors},null,2)+'\n');
-   console.log({status:'PASS',reducedMotion:reduced,summonedKnight:summoned});
+   const report={status:'PASS',reducedMotion:reduced,march,errors};
+   fs.writeFileSync(out+'/lifecycle.json',JSON.stringify(report,null,2)+'\n');
+   console.log(report);
   }else if(mode==='performance'){
    const rows=[];
    for(const width of [1920,3840])for(const zone of ['cathedral1','cathedral2']){

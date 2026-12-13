@@ -6,6 +6,9 @@ import {fixture} from './boss_fixture.mjs';
 const F=fixture(),B=fixture();
 vm.runInContext('Act4EnemyAnimation.sample=()=>{}',B.ctx);
 const A=vm.runInContext('Act4EnemyAnimation',F.ctx);
+const {actors}=JSON.parse(fs.readFileSync('assets/act4_animations/import.json','utf8'));
+assert.deepEqual(Object.keys(actors).sort(),Object.keys(A.sequences).sort());
+for(const [id,actor] of Object.entries(actors))assert.deepEqual(actor.sequences,[...A.sequences[id]],id+' atlas row order');
 let checks=0,samples=0;
 const ok=(x,label)=>{checks++;assert.ok(x,label);};
 function scene(f,id='hollow_knight',skill='cleave',zone='cathedral_cinderwatch'){
@@ -13,7 +16,7 @@ function scene(f,id='hollow_knight',skill='cleave',zone='cathedral_cinderwatch')
  const p=new f.Player('Animation QA','vanguard'),s=f.Game.__bossTest.freshState(p,123);
  s.map=f.MapGen.generate(zone,123);f.Game.__bossTest.setState(s);f.Game.debugFlags.god=false;
  const n=s.map.cathedral.rooms.find(n=>n.id==='memory'||n.id==='nave')||s.map.cathedral.rooms[1];
- p.x=n.x+(['rush','blink','bolt'].includes(skill)?5:1.1);p.y=n.y;p.hp=p.stats.maxHp=1e6;p.lvl=20;
+ p.x=n.x+(['rush','blink','bolt','prism'].includes(skill)?5:1.1);p.y=n.y;p.hp=p.stats.maxHp=1e6;p.lvl=20;
  Object.assign(p.stats,{dodge:0,block:0,thorns:0,dmgToMana:0,pShare:0});
  const profile=f.EnemySkills.profiles[id],m=new f.Monster(profile.enemy,n.x,n.y,{elite:!!profile.elite,skillProfile:id});
  s.monsters=[m];m.aggro=true;const c=m.enemySkills;
@@ -60,8 +63,16 @@ for(const condition of ['stun','freeze','fear','pull','beckon','flee','playerDea
  if(condition==='playerDeath')x.p.dead=true;if(condition==='mapDeparture')F.Game.state.map=F.MapGen.generate('fields',123);
  ok(!x.m.pose().ex.act4Animation||x.m.pose().ex.act4Animation.id==='idle',condition+' clears stale pose');x.c.tick(.01,x.p,F.Game.state.map);ok(!x.c.active,condition+' cancels action');
 }
-for(const skill of ['heal','rush','blink','cleave']){
- const id={heal:'choir_priest',rush:'soul_eater',blink:'memory_wraith',cleave:'hollow_knight'}[skill],x=scene(F,id,skill);
+{
+ const x=scene(F,'bell_colossus','slam');
+ for(const [seconds,frame] of [[1.15,2],[.05,3],[1.1,2],[.05,3]]){
+   F.tick(x.s,seconds,.025);
+   const a=x.m.pose().ex.act4Animation;
+   assert.deepEqual([a.id,a.frame],['slam',frame]);checks++;
+ }
+}
+for(const skill of ['heal','rush','blink','cleave','slam','prism']){
+ const id={heal:'choir_priest',rush:'soul_eater',blink:'memory_wraith',cleave:'hollow_knight',slam:'bell_colossus',prism:'glass_widow'}[skill],x=scene(F,id,skill);
  x.m.die(x.p);assert.equal(x.m.pose().ex.act4Animation.id,'death');F.tick(x.s,.65,.025);
  assert.equal(x.m.pose().ex.act4Animation.frame,5);F.tick(x.s,2,.025);assert.equal(x.m.pose().ex.act4Animation.frame,5);
  x.m.exploded=true;ok(!x.m.pose().ex.act4Animation,'destroyed corpse hidden');x.m.exploded=false;x.m.corpseT=0;ok(!x.m.pose().ex.act4Animation,'expired corpse hidden');
@@ -85,5 +96,9 @@ for(const id of Object.keys(A.sequences)){
 }
 for(const [id,sequences]of Object.entries(A.sequences))for(const sequence of sequences)for(let frame=0;frame<6;frame++)ok(seen.has(id+':'+sequence+':'+frame),'missing live frame '+id+'/'+sequence+'/'+frame);
 const actorCoverage={};for(const id of Object.keys(A.sequences))actorCoverage[id]=A.sequences[id].map(sequence=>({sequence,frames:[...seen].filter(k=>k.startsWith(id+':'+sequence+':')).map(k=>+k.split(':')[2]).sort()}));
-fs.mkdirSync('tests/qa/act4_animation',{recursive:true});
-const report={status:'PASS',checks,matchedSimulationSamples:samples,actorCoverage};fs.writeFileSync('tests/qa/act4_animation/contract.json',JSON.stringify(report,null,2)+'\n');console.log(report);
+const report={status:'PASS',checks,matchedSimulationSamples:samples,actorCoverage};
+if(process.argv.includes('--record')){
+ fs.mkdirSync('tests/qa/act4_animation',{recursive:true});
+ fs.writeFileSync('tests/qa/act4_animation/contract.json',JSON.stringify(report,null,2)+'\n');
+}
+console.log(report);

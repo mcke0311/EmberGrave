@@ -1,18 +1,21 @@
 # Act IV enemy combat
 
-The four cathedral zones use `EnemySkills` for Hollow Knights, Choir Priests,
-Soul Eaters and Memory Wraiths. Other zones retain their existing behavior.
-The two optional cache guardians receive explicit profile IDs; Malthoron's
-summoned Knights receive the ordinary Knight profile automatically.
+The four cathedral zones use `EnemySkills` for eight enemy types and two
+guardian profiles. The commanders at the ends of the two memory chapters
+have their own ability timings. Other zones keep their existing behavior.
 
 | Profile | Signature | Cooldown / warning / recovery |
 | --- | --- | --- |
-| Hollow Knight | Guarded Cleave: locked 100° cone, 2.4 tiles, 1.25× physical; frontal physical damage reduced 30% during brace | 6 / 0.8 / 0.9 s |
-| Choir Priest | Mending Litany: 30 HP to one eligible ally within 6 tiles and line of sight | 8 / 0.9 / 0.35 s |
-| Soul Eater | Hunting Rush: up to 5 tiles along a swept collision path, one physical hit | 7 / 0.65 / 0.8 s |
-| Memory Wraith | Remembered Step: marked clear landing, then a separately warned 90° cone of radius 1.8; 0.9× shadow | 7 / 0.8 + 0.4 / 0.8 s |
-| Oathbound Hollow Knight | Two committed 0.8× sweeps; separately warned second sweep | 8 / 0.8 + 0.7 / 1.3 s |
-| Echoing Choir Priest | Priest kit plus Quieting Chorus: locked circle of radius 2.2, 0.65× shadow | 10 / 1 / 1.1 s |
+| Hollow Sentinel | Guarded Cleave covers a 100° cone out to 2.4 tiles. Bracing reduces frontal physical damage by 30%. | 6 / 0.8 / 0.9 s |
+| Phantom Lancer | A committed charge can travel 10 tiles. A miss makes the Lancer take 35% more physical damage in recovery. | 6 / 1.05 / 1.15 s |
+| Fallen Standard-Bearer | Rally readies basic attacks and halves remaining ability cooldowns for nearby allies. | 9 / 2.4 / 1.1 s |
+| Choir Hierophant | Mending Litany restores 30 HP to one ally. Quieting Chorus marks a circle, with separate variants at the seals. | 8 / 0.9 or 1.45 / 0.35 or 0.9 s |
+| Soul Reaver | Hunting Rush covers up to five tiles and hits each target once. | 7 / 0.65 / 0.8 s |
+| Memory Revenant | Remembered Step marks a landing, then strikes a 90° cone. | 7 / 0.8 + 0.4 / 0.8 s |
+| Bell Colossus | Double Toll strikes within 3.2 tiles, then between 2.6 and 6.4 tiles. Dodge outward and back inside. | 8.5 / 1.2 + 1.15 / 1.5 s |
+| Glass Widow | Prism Cross locks two perpendicular beams on the target. Step diagonally into an open gap. The crossing deals one hit. | 7.5 / 1.55 / 1.15 s |
+| Oathbound Sentinel | Two committed sweeps with separate warnings. | 8 / 0.8 + 0.7 / 1.3 s |
+| Echoing Hierophant | Quieting Chorus slows heroes inside a circle of radius 2.2. | 10 / 1 / 1.1 s |
 
 Soul Bolt is violet, shadow damage, at 0.8× the previous projectile damage.
 Wraith ordinary attacks deal 0.8× shadow damage. Wraith and Chorus slows refresh
@@ -31,27 +34,16 @@ fear, death, player death and map departure cancel pending effects. All timing
 uses simulation time, without delayed callbacks. Cached detours keep the same
 enemy objects, health and remaining cooldowns; canceled actions never resume.
 
-At most two nearby signature actions coexist, with a boss windup taking one
-slot. Boss priority, locked targeting geometry, rush collision and blink clearance
-remain unchanged. Ordinary enemy ground warnings, floating skill names and cast
-bars are removed. Four authored sprite atlases now provide attack, skill and death
-poses, including the Oathbound return sweep and the Wraith's reappearance strike.
-Priest casting retains magical sounds without the bow sound. Boss presentation
-is unchanged. See [Act IV animation validation](ACT4_ANIMATION_VALIDATION.md).
+At most two nearby signature actions coexist, with a boss windup taking
+one slot. Double Toll and Prism Cross cannot start within 13 tiles of
+another active heavy warning. Players in co-op see the same locked shapes.
+See [Act IV animation validation](ACT4_ANIMATION_VALIDATION.md).
 
-Main groups contain two Knights, a Priest, an Eater and a Wraith. Ritual groups
-replace their Priest with a Knight because their objective Priest supplies
-support. Optional approaches follow the specified progressive mixtures. The
-Cinderwatch finale contains its elite Knight, two Knights and two Eaters; the
-Bastion finale contains its elite Priest, three Knights and one Wraith. Every
-finale member retains the existing cache encounter tag. Guardian health, XP,
-elite loot rules and escort multipliers remain unchanged. Oathbound and Echoing
-replace random elite modifiers only for those two guardians.
-
-Malthoron's label is **Quieting Chains**, with ivory/violet effects. Its light
-damage, geometry and timing remain intact; Azram retains Chains of Khal-Zahir.
-Campaign IDs, wards, rewards, save behavior and `MapGen.generate(zoneId, seed)`
-are unchanged.
+Each main zone contains one Colossus and one Widow. In the Shattered
+Cathedral they guard Bastion and Karrhal. In the Heart they defend the
+first two rituals. The Widow also stalks Cinderwatch and the Colossus
+defends the Last Bastion. Both memory commanders and their saved guard
+identifiers are unchanged.
 
 ## Review and reproduction
 

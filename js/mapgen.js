@@ -2840,7 +2840,7 @@ const MapGen = (() => {
     m.zone={...m.zone,dark:side?(bastion?.48:.44):(heart?.54:.46)};
     m.walls.fill(1);m.blocked.fill(1);m.void=new Uint8Array(m.w*m.h).fill(1);
     m.cathedralMaterials=new Uint8Array(m.w*m.h).fill(baseMaterial);
-    const c=m.cathedral={version:3,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
+    const c=m.cathedral={version:4,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
       void:m.void,baseMaterial,materials:['a4v2_floor_pale','a4v2_floor_dark','a4v2_floor_ash','a4v2_floor_bastion'],arenaReserved:true};
     const nodes={},routeClearance=new Uint8Array(m.w*m.h);
     function open(x,y,mat=baseMaterial){if(x<2||y<2||x>=m.w-2||y>=m.h-2)return;const i=idx(m,x,y);m.walls[i]=m.blocked[i]=m.void[i]=0;m.floor[i]=2;m.cathedralMaterials[i]=mat;}
@@ -2867,53 +2867,84 @@ const MapGen = (() => {
         }
       }
     }
-    // A longitudinal nave with three lateral chapels. The processional
-    // route is invariant, while the side aisles change with each session.
+    // The first approach into each court defines its front. Rotate the
+    // defenders and their objective together when the plan is mirrored.
+    function station(id,lane,depth){
+      const n=nodes[id],path=c.connections.find(l=>l.to===id).points,p=path.at(-2);
+      const dx=p.x-Math.floor(n.x),dy=p.y-Math.floor(n.y);
+      const fx=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,fy=fx?0:Math.sign(dy);
+      return {x:n.x+fy*lane+fx*depth,y:n.y-fx*lane+fy*depth};
+    }
     c.planned=true;
     const jitter=()=>U.riR(r,-2,2),route=carveConnection;
-    if(!side){
-      const hub=heart?'bastion':'nave',flip=r()<.5?1:-1;
-      room('entry',heart?'The reliquary threshold':'The broken arrival bridge',55+flip*U.riR(r,0,9),94,17,17);
-      room(hub,heart?'The breached procession':'The nave of borrowed memories',55+jitter(),56+jitter(),29,31);
-      room('sanctuary',heart?'The Hollow King’s throne':'Sanctuary of the Empty Archangel',55+jitter(),21,31,31);
-      const wings=heart?[['ritual_0','The choir of silence',1],['ritual_1','The sundered armory',1],['ritual_2','The chamber of names',1]]:
-        [['cinderwatch','Cinderwatch chapel',2],['bastion','Last Bastion chapel',3],['karrhal','Mount Karrhal chapel',0]];
-      const slots=[[55-35*flip,55],[55+35*flip,36],[55+35*flip,76]];
-      const ids=[];
+    if(heart){
+      // Two adjoining cloisters. The outer walk visits all three seals in
+      // order. The crossing leads straight back to the Bastion gate.
+      const flip=r()<.5?1:-1,wing=32+variant*2;
+      room('entry','The reliquary threshold',55-flip*12+jitter(),94,17,17);
+      room('bastion','The breached procession',55+flip*11+jitter(),59+jitter(),29,25);
+      room('sanctuary','The Hollow King’s throne',55+flip*wing+jitter(),21,31,31);
+      room('ritual_0','The choir of silence',55-flip*wing+jitter(),59+jitter(),21,27);
+      room('ritual_1','The sundered armory',55-flip*wing+jitter(),23+jitter(),25,21);
+      room('ritual_2','The chamber of names',55+jitter(),23+jitter(),21,23);
+      route('entry','ritual_0',7,[{x:nodes.ritual_0.x,y:94}]);
+      route('ritual_0','ritual_1',7);
+      route('ritual_1','ritual_2',7);
+      route('entry','bastion',7,[{x:nodes.bastion.x,y:94}]);
+      if(variant)route('ritual_'+(variant-1),'bastion');
+      route('ritual_2','bastion',7);
+      route('bastion','sanctuary',9,[{x:nodes.sanctuary.x,y:nodes.bastion.y}]);
       for(let i=0;i<3;i++){
-        const [id,label,material]=wings[(i+variant)%3],[x,y]=slots[i];
-        const n=room(id,label,x+jitter(),y+jitter(),23,23,material);ids.push(id);
-        if(heart){
-          c.anchors['quieting_seal_'+id.at(-1)]={x:n.x-3,y:n.y-2};
-          c.anchors['sword_piece_'+id.at(-1)]={x:n.x+3,y:n.y+2};
-          c.anchors['guard_'+id.at(-1)]={x:n.x-3,y:n.y+2};
-        }else c.anchors['trapped_soul_'+((i+variant)%3)]={x:n.x,y:n.y-2};
+        const id='ritual_'+i;
+        c.anchors['quieting_seal_'+i]=station(id,-4,-5);
+        c.anchors['sword_piece_'+i]=station(id,4,-5);
+        c.anchors['guard_'+i]=station(id,0,-3);
       }
-      // The arrival opens toward the south side of the nave. Keep the
-      // forward axis clear of the rear-facing return portal.
-      route('entry',hub,9,[{x:nodes.entry.x+flip*12,y:94},{x:nodes.entry.x+flip*12,y:74}]);
-      route(hub,'sanctuary',9);
-      for(const id of ids)route(hub,id,7);
-      route(ids[1],ids[2],5);
-      if(r()<.5)route('entry',ids[0],5,[{x:nodes[ids[0]].x,y:94}]);
-      if(heart)c.anchors.hell_portal={x:nodes.sanctuary.x,y:nodes.sanctuary.y-12};
+      c.anchors.hell_portal={x:nodes.sanctuary.x,y:nodes.sanctuary.y-12};
+    }else if(!side){
+      // Enter through the nave. A gallery joins two chapels while the
+      // third sits across the nave. Keep the ember gate off the gallery.
+      const flip=r()<.5?1:-1,wing=35*flip;
+      room('entry','The broken arrival bridge',55+flip*U.riR(r,0,9),94,17,17);
+      room('nave','The nave of borrowed memories',55+jitter(),56+jitter(),29,31);
+      room('sanctuary','Sanctuary of the Empty Archangel',55+jitter(),21,31,31);
+      const chapels=[['cinderwatch','Cinderwatch chapel',25,23,2],['bastion','Last Bastion chapel',23,21,3],['karrhal','Mount Karrhal chapel',21,25,0]];
+      const [solo,south,north]=[[0,1,2],[1,2,0],[2,1,0]][variant];
+      function chapel(index,dx,y){
+        const [id,label,w,h,mat]=chapels[index];
+        return room(id,label,55+dx+jitter(),y+jitter(),w,h,mat);
+      }
+      const single=chapel(solo,-wing,55),near=chapel(south,wing,76),far=chapel(north,wing,36);
+      const turn=nodes.entry.x-flip*12;
+      route('entry','nave',9,[{x:turn,y:94},{x:turn,y:74},{x:nodes.nave.x,y:74}]);
+      route('nave',near,7);route(near,far);
+      route('nave',far,7);route('nave',single,7);
+      route('nave','sanctuary',9);
+      for(const [i,[id]] of chapels.entries())c.anchors['trapped_soul_'+i]=station(id,0,-5);
     }else{
-      // A street around the market or a double line of ramparts. Both
-      // branches converge before the commander. No entry-to-cache edge.
-      const high=r()<.5;
-      room('entry',bastion?'The shattered portcullis':'The ember gate',13,59,15,15);
-      room('approach',bastion?'The broken defense walk':'Ashen street',13+jitter(),36+jitter(),17,17);
-      room('memory',bastion?'The abandoned muster':'The ruined market',high?27:39,14+jitter(),21,19);
-      room('flank',bastion?'The barracks flank':'Houses without names',57+jitter(),high?19:32,17,17);
-      room('sanctuary',bastion?'The last defense':'The watch captain’s square',54,56,23,23);
-      room('shortcut',bastion?'The fallen banner court':'The courtyard passage',34+jitter(),high?37:49,13,13);
-      route('entry','approach',7,[{x:nodes.entry.x+(variant?-10:10),y:59},{x:nodes.entry.x+(variant?-10:10),y:38}]);
-      route('approach','memory',7,[{x:nodes.approach.x,y:nodes.memory.y}]);
-      route('memory','flank',7,[{x:nodes.flank.x,y:nodes.memory.y}]);
+      // The street turns north around the market. The ramparts double
+      // back above the portcullis. Both have an inner path to the flank.
+      const entry=room('entry',bastion?'The shattered portcullis':'The ember gate',13,bastion?61:59,15,15);
+      const approach=room('approach',bastion?'The broken defense walk':'Ashen street',13+jitter(),(bastion?41:36)+jitter(),17,17);
+      const market=room('memory',bastion?'The abandoned muster':'The ruined market',(bastion?54:32)+jitter(),(bastion?43:14)+jitter(),21,19);
+      const flank=room('flank',bastion?'The barracks flank':'Houses without names',56+jitter(),(bastion?14:28)+jitter(),17,17);
+      room('sanctuary',bastion?'The last defense':'The watch captain’s square',bastion?15:54,bastion?15:56,23,23);
+      const court=room('shortcut',bastion?'The fallen banner court':'The courtyard passage',34+jitter(),(bastion?29:36)+jitter(),13,13);
+      const turn=entry.x+(variant?-10:10);
+      route('entry','approach',7,[{x:turn,y:entry.y},{x:turn,y:approach.y+6},{x:approach.x,y:approach.y+6}]);
+      const branch=U.riR(r,0,2);
+      if(bastion||branch)route('approach','memory',7,bastion?[]:[{x:approach.x,y:market.y}]);
+      route('memory','flank',7,bastion?[]:[{x:flank.x,y:market.y}]);
+      if(!bastion||branch)route('approach','shortcut');
+      route('shortcut','memory');
+      if(branch!==1)route('shortcut','flank');
       route('flank','sanctuary',7);
-      route('shortcut',high?'approach':'memory');route('shortcut',r()<.5?'flank':'sanctuary');
       c.encounter={id:'memory_guard',members:5};
-      c.anchors[bastion?'bastion_oath':'cinder_oath']={x:nodes.sanctuary.x,y:nodes.sanctuary.y-4};
+      if(bastion)c.anchors.bastion_bell=station('memory',-5,-4);
+      else c.anchors.cinder_memorial={x:market.x,y:market.y+7};
+      c.anchors[bastion?'bastion_beacon':'cinder_roll']={x:court.x,y:court.y-1};
+      c.anchors[bastion?'bastion_oath':'cinder_oath']=station('sanctuary',0,-5);
+      addLight(m,court.x,court.y,6,bastion?'#a6d5ff':'#e8ab6b',false);
     }
     if(!side){
       const n=nodes.sanctuary,x0=Math.floor(n.x)-10,y0=Math.floor(n.y)-10;
@@ -2922,7 +2953,10 @@ const MapGen = (() => {
       c.reserved.push({...a,kind:'boss'});m.monsterSpawns.push({id:m.zone.boss,x:a.cx,y:a.cy,boss:true});
     }
     const inArena=(x,y,pad=1)=>m.bossArena&&x>=m.bossArena.x0-pad&&x<m.bossArena.x1+pad&&y>=m.bossArena.y0-pad&&y<m.bossArena.y1+pad;
-    if(c.planned)for(const n of c.rooms)if(n.id!=='entry')c.reserved.push({kind:'combat',x0:n.x-3,y0:n.y-2,x1:n.x+(n.id==='nave'?9:3),y1:n.y+(n.id==='nave'?7:5)});
+    for(const n of c.rooms)if(n.id!=='entry'){
+      const radius=n.id==='nave'?8:4;
+      c.reserved.push({kind:'combat',x0:n.x-radius,y0:n.y-radius,x1:n.x+radius,y1:n.y+radius});
+    }
     function prop(type,x,y,options={}){return addProp(m,type,x,y,{blocks:false,...options});}
     function architecture(type,n,dx,dy,width=3,height=2){
       const x=n.x+dx,y=n.y+dy,footprint={x0:Math.floor(x-width/2),y0:Math.floor(y-height/2),x1:Math.floor(x-width/2)+width,y1:Math.floor(y-height/2)+height};
@@ -3011,12 +3045,18 @@ const MapGen = (() => {
       }
     }
     const K='hollow_knight',P='choir_priest',S='soul_eater',W='memory_wraith',L='phantom_lancer',B='fallen_standard';
+    const C='bell_colossus',V='glass_widow';
     function formation(id,ids,offset=0,profile=null){
-      const n=nodes[id],final=side&&id==='sanctuary';
-      // Shield line, reserves and rear officers. Stable semantic IDs survive rerolls.
-      const slots=[[0,2],[-2,2],[2,2],[-2,-1],[2,-1],[0,-3]];
+      const final=side&&id==='sanctuary';
+      // Sentinels screen the officers two tiles behind them. Skirmishers
+      // close from both sides. Keep the commander first for saved guard IDs.
+      const slots=ids[0]===P?[[0,0],[0,2],[2,2],[-2,2],[2,0]]:
+        ids[0]===L&&ids[1]===L?[[-3,1],[3,1],[0,2],[2,3],[0,0]]:
+        ids[0]===W||ids[0]===S?[[-3,1],[3,1],[0,-1],[0,3],[3,-2],[-3,-2]]:
+        [[0,2],[-2,2],[2,2],[0,0],[2,0],[-2,-1]];
       for(const [i,enemy] of ids.entries()){
-        const [dx,dy]=slots[i],sp={id:enemy,x:n.x+dx+offset,y:n.y+dy,landmarkId:id,
+        const [lane,depth]=slots[i],pos=station(id,lane+offset,depth-Math.sign(offset)*3);
+        const sp={id:enemy,...pos,landmarkId:id,
           elite:final&&!i,minion:final&&i>0,skillProfile:!i?profile:null,
           packId:zoneId+':'+id+':'+offset};
         if(side){
@@ -3029,18 +3069,17 @@ const MapGen = (() => {
     }
     if(side){
       formation('approach',bastion?[K,K,L,B]:[S,S,W,S]);
-      formation('memory',bastion?[K,L,K,P,B,L]:[W,S,S,W,W,S]);
+      formation('memory',bastion?[K,L,K,P,B,C]:[W,S,S,W,V,S]);
       formation('flank',bastion?[L,L,K,K,B]:[W,S,W,S,S]);
       formation('sanctuary',bastion?[P,K,K,L,B]:[K,K,L,K,B],0,bastion?'cathedral_priest_guardian':'cathedral_knight_guardian');
       prop('chest',nodes.sanctuary.x+4,nodes.sanctuary.y+4,{lootable:true,rich:true,encounterLock:'memory_guard',label:'The remembered cache',visual:'cathedral_reliquary',visualDone:'cathedral_reliquary_open'});
-      prop('cathedral_memorial',nodes.memory.x-6,nodes.memory.y+5,{interact:'memory_lore',displayScale:.58,label:bastion?'The last watch':'A name in the ashes',lore:bastion?'The watch still faces the vanished army. Their oath can bind the broken sword.':'A doorframe remembers the height of a child. The watch captain took the townsfolk to the square.'});
     }else{
       if(heart){
-        formation('ritual_0',[K,K,K,B]);formation('ritual_1',[W,S,S,W,S]);
+        formation('ritual_0',[C,K,K,B]);formation('ritual_1',[W,S,V,S,S]);
         formation('ritual_2',[L,K,K,L,B]);formation('bastion',[K,L,K,B,P,L]);
       }else{
         formation('nave',[K,K,K,P],-5);formation('nave',[K,L,K,L,P],5);
-        formation('cinderwatch',[S,S,W,S]);formation('bastion',[K,L,K,B,P,L]);formation('karrhal',[W,S,W,W,S]);
+        formation('cinderwatch',[S,S,W,S]);formation('bastion',[K,L,K,B,P,C]);formation('karrhal',[W,S,V,W,S]);
       }
       prop('chest',nodes.sanctuary.x+12,nodes.sanctuary.y+7,{lootable:true,rich:true,visual:'cathedral_reliquary',visualDone:'cathedral_reliquary_open'});
     }
@@ -3050,9 +3089,10 @@ const MapGen = (() => {
       if(n.id!=='nave')continue;
       let placed=0;
       const offset=Math.floor(n.w/2)-5;
-      for(const dx of [-offset,offset,-offset+2,offset-2])for(const dy of [-8,-4,0,4,8]){
+      const end=Math.floor(n.h/2)-3;
+      for(const dx of [-offset,offset,-offset+2,offset-2])for(const dy of [-end,end]){
         const x=n.x+dx,y=n.y+dy;
-        if(placed>=(n.id==='nave'?4:2))break;
+        if(placed>=4)break;
         if([...m.monsterSpawns,...Object.values(m.spawns),...Object.values(c.anchors)].some(p=>U.dist(x,y,p.x,p.y)<4.2)||m.props.some(p=>U.dist(x,y,p.x,p.y)<2.6))continue;
         const box={x0:Math.floor(x)-2,y0:Math.floor(y)-1,x1:Math.floor(x)+2,y1:Math.floor(y)+2};
         if(c.reserved.some(a=>box.x0<a.x1+1&&box.x1>a.x0-1&&box.y0<a.y1+1&&box.y1>a.y0-1))continue;
@@ -3479,8 +3519,16 @@ const MapGen = (() => {
       if (!point) throw new Error('No reachable story placement: '+zoneId+'/'+obj.id);
       chosen.push(point);
       if (obj.npc) m.npcs.push({id:obj.npc,...point,npcArt:obj.art,displayName:obj.label,storyId:obj.id});
-      else addProp(m,obj.type,point.x,point.y,{blocks:false,interact:"story",storyId:obj.id,label:obj.label,...(m.act3&&zoneId==='underground_market'?{artZone:'act3',visualType:'relay_active'}:{}),
-        ...(m.cathedral||obj.id==='hell_portal'?{visual:obj.id==='hell_portal'?'cathedral_hell_portal':obj.type==='shrine'?'cathedral_seal':'cathedral_reliquary',visualDone:obj.type==='shrine'?'cathedral_seal_broken':'cathedral_reliquary_open',building:obj.id==='hell_portal'}:{})});
+      else {
+        const prop=addProp(m,obj.type,point.x,point.y,{blocks:false,interact:"story",storyId:obj.id,label:obj.label});
+        if(m.act3&&zoneId==='underground_market')Object.assign(prop,{artZone:'act3',visualType:'relay_active'});
+        if(obj.questArt!=null)prop.questArt=obj.questArt;
+        else if(obj.visual)Object.assign(prop,{visual:obj.visual,visualDone:obj.visualDone,displayScale:obj.displayScale});
+        else if(obj.id==='hell_portal')Object.assign(prop,{visual:'cathedral_hell_portal',building:true});
+        else if(m.cathedral)Object.assign(prop,obj.type==='shrine'
+          ? {visual:'cathedral_seal',visualDone:'cathedral_seal_broken'}
+          : {visual:'cathedral_reliquary',visualDone:'cathedral_reliquary_open'});
+      }
       addLight(m,point.x,point.y,3,obj.npc?'#c0dcff':'#d8b880',false);
       for (const [j,id] of (obj.guards||[]).entries()) {
         const guard = m.act3?.anchors.guards?.[obj.id]?.[j] || m.cathedral?.anchors['guard_'+obj.id.slice(-1)] || candidates.filter(p=>U.dist(p.x,p.y,point.x,point.y)>1.5&&(!m.bossArena||!BossEncounters.insideArena(m.bossArena,p.x,p.y))).sort((a,b)=>U.dist2(a.x,a.y,point.x,point.y)-U.dist2(b.x,b.y,point.x,point.y))[j];

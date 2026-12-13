@@ -95,4 +95,4 @@ for(const [i,word] of ['wounded','serpent','shadow'].entries()){
   s.monsters[0].encounter.phase=i;assert.match(D.questGuide(s,quest('q18')).next,new RegExp(word));
 }
 s.quests.q8b={state:'active'};assert.match(D.questGuide(s,quest('q8b')).next,/Shatter/);
-console.log('PASS five field encounters, legacy saves and rewards, shuffled routes, early credit, map fog and all 25 quest guides');
+console.log('PASS five field encounters, legacy saves and rewards, shuffled routes, early credit, map fog and all '+D.QUESTS.length+' quest guides');

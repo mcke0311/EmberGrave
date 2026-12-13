@@ -7,8 +7,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from collections import deque
-from PIL import Image, ImageDraw, ImageFilter, ImageChops
+from statistics import median
+from PIL import Image, ImageFilter, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / 'assets/act4_animations/generated.json'
@@ -21,38 +21,47 @@ def digest(path):
         data=data.replace(b'\r\n', b'\n')
     return hashlib.sha256(data).hexdigest()
 
-def cutouts(image, rows, split_touching=False):
-    # Own complete connected silhouettes instead of cutting feet/extended hands
-    # at the generator's approximate grid lines. Preserve antialiased edges.
-    w,h=image.size;alpha=image.getchannel('A');binary=bytearray(alpha.point(lambda a:255 if a>=96 else 0).tobytes())
-    masks=[bytearray(w*h) for _ in range(rows*6)]
-    for seed in range(w*h):
-        if not binary[seed]:continue
-        binary[seed]=0;queue=deque([seed]);pixels=[];sx=sy=0
-        while queue:
-            k=queue.popleft();pixels.append(k);x,y=k%w,k//w;sx+=x;sy+=y
-            for n in (k-1 if x else -1,k+1 if x+1<w else -1,k-w,k+w):
-                if 0<=n<w*h and binary[n]:binary[n]=0;queue.append(n)
-        if len(pixels)<8:continue
-        col=min(5,int(sx/len(pixels)/(w/6)));row=min(rows-1,int(sy/len(pixels)/(h/rows)))
-        counts={}
-        for k in pixels:
-            bucket=min(rows-1,int((k//w)/(h/rows)))*6+min(5,int((k%w)/(w/6)))
-            counts[bucket]=counts.get(bucket,0)+1
-        substantial=[b for b,count in counts.items() if count>len(pixels)*.24]
-        # A few generated spell trails touch the next complete character.
-        # Split only components containing substantial bodies in two cells.
-        split=split_touching and len(substantial)>1 and len({b//6 for b in substantial})==1
-        for k in pixels:
-            owner=min(substantial,key=lambda b:abs((b%6+.5)*w/6-k%w)) if split else row*6+col
-            masks[owner][k]=255
-    result=[]
-    for mask in masks:
-        owned=Image.frombytes('L',(w,h),bytes(mask)).filter(ImageFilter.MaxFilter(7))
-        frame=image.copy();frame.putalpha(ImageChops.multiply(alpha,owned));box=frame.getbbox()
-        if not box:raise ValueError('Missing complete silhouette')
-        result.append(frame.crop(box))
-    return result
+def cutouts(image, rows):
+    """Find complete silhouettes, including lances that cross cell boundaries."""
+    w, h = image.size
+    alpha = image.getchannel('A')
+    mask = bytearray(alpha.point(lambda a: 255 if a >= 110 else 0).tobytes())
+    frames = [None] * (6 * rows)
+    for seed in range(w * h):
+        if not mask[seed]:
+            continue
+        queue = [seed]
+        mask[seed] = 0
+        xs, ys = [], []
+        for k in queue:
+            x, y = k % w, k // w
+            xs.append(x)
+            ys.append(y)
+            for n in (k-1 if x else -1, k+1 if x+1 < w else -1, k-w, k+w):
+                if 0 <= n < len(mask) and mask[n]:
+                    mask[n] = 0
+                    queue.append(n)
+        if len(queue) < 500:
+            continue
+        row = sum(ys) * rows // (len(ys) * h)
+        col = sum(xs) * 6 // (len(xs) * w)
+        index = row * 6 + col
+        if frames[index] is not None:
+            raise ValueError(f'Multiple bodies in row {row}, column {col}')
+        # Preserve the fringe of antialiased edges and glows, without pulling
+        # in the neighboring silhouettes or the speckle in empty gutters.
+        box = min(xs)-4, min(ys)-4, max(xs)+5, max(ys)+5
+        frame = image.crop(box)
+        owned = Image.new('L', frame.size)
+        pixels = owned.load()
+        for x, y in zip(xs, ys):
+            pixels[x-box[0], y-box[1]] = 255
+        fringe = owned.filter(ImageFilter.MaxFilter(9))
+        frame.putalpha(ImageChops.multiply(frame.getchannel('A'), fringe))
+        frames[index] = frame
+    if None in frames:
+        raise ValueError(f'Missing pose in source cell {frames.index(None)}')
+    return frames
 
 def install(entries, maps):
     if not REPORT.exists(): return
@@ -65,54 +74,59 @@ def install(entries, maps):
 
 def pack(spec):
     from build_sprite_assets import actor_hit_shape
-    source = ROOT / spec.get('alphaSource', spec['source'])
+    source = ROOT / spec['source']
     image = Image.open(source)
     if image.mode != 'RGBA' or image.getchannel('A').getextrema()[0] != 0:
         raise ValueError(spec['id']+': source requires real transparent alpha')
-    rows = len(spec['sequences']); w, h = image.size
-    frames = cutouts(image, rows, True)
-    bounds = [frame.getchannel('A').getbbox() for frame in frames]
-    if not all(bounds): raise ValueError(spec['id']+': missing frame')
-    reference = Image.open(ROOT / spec['reference'])
-    box = reference.getbbox()
-    target_height = box[3]-box[1]
-    cell_h=256
-    ground_y=cell_h-20
-    scale = target_height/(bounds[0][3]-bounds[0][1])
-    roots=[]
-    for frame,box in zip(frames,bounds):
-        alpha=frame.getchannel('A');strip=alpha.crop((0,max(0,frame.height-max(4,frame.height//12)),frame.width,frame.height))
-        # Register on the feet/root base, not the bounding box of a long spell.
-        weights=[sum(strip.getpixel((x,y)) for y in range(strip.height)) for x in range(strip.width)]
-        total=sum(weights);roots.append(sum(x*v for x,v in enumerate(weights))/total if total else frame.width/2)
-    # One scale for every pose, including small collapsed remains.
-    # Expand storage for raised arms and long spell trails instead of shrinking
-    # the actor when it switches from its existing idle to an authored action.
-    cell_w=max(320,32*int((2*max(max(root,frame.width-root) for root,frame in zip(roots,frames))*scale+24+31)//32))
-    cell_h=max(cell_h,32*int((max(frame.height for frame in frames)*scale+32+31)//32))
-    ground_x=cell_w//2;ground_y=cell_h-20
-    packed=[];anchors=[]
-    for frame, box, root in zip(frames,bounds,roots):
-        body=frame.crop(box);body=body.resize((max(1,round(body.width*scale)),max(1,round(body.height*scale))),Image.Resampling.LANCZOS)
-        cell=Image.new('RGBA',(cell_w,cell_h));x=ground_x-round(root*scale);y=ground_y-body.height
-        cell.alpha_composite(body,(x,y));packed.append(cell);anchors.append([ground_x,ground_y])
-    atlas=Image.new('RGBA',(cell_w*6,cell_h*rows))
-    for i,cell in enumerate(packed):atlas.alpha_composite(cell,((i%6)*cell_w,(i//6)*cell_h))
-    output=ROOT/'assets/act4_animations/packed'/ (spec['id']+'.webp');output.parent.mkdir(parents=True,exist_ok=True)
-    atlas.save(output,'WEBP',lossless=True,method=6)
-    preview=ROOT/'tests/qa/act4_animation/previews';preview.mkdir(parents=True,exist_ok=True)
-    review=Image.new('RGBA',atlas.size,'#273437');review.alpha_composite(atlas)
-    draw=ImageDraw.Draw(review)
-    for i in range(len(packed)):draw.text(((i%6)*cell_w+8,(i//6)*cell_h+cell_h-16),f"{spec['sequences'][i//6]} {i%6+1}",fill='white')
-    review.convert('RGB').save(preview/(spec['id']+'.jpg'),quality=94)
-    for row,name in enumerate(spec['sequences']):
-        playback=[]
-        for frame in packed[row*6:(row+1)*6]:
-            c=Image.new('RGBA',frame.size,'#273437');c.alpha_composite(frame);playback.append(c)
-        playback[0].save(preview/(spec['id']+'_'+name+'.webp'),save_all=True,append_images=playback[1:],duration=[180,180,180,140,160,700 if name=='death' else 240],loop=0,lossless=True)
-    entry={'kind':'atlas','src':output.relative_to(ROOT).as_posix(),'revision':digest(output)[:12], 'cell':[cell_w,cell_h],'cols':6,'rows':rows,'anchor':[ground_x,ground_y],'anchors':anchors,'bundle':'actors:act4','act4Art':True,'isolateFrameSampling':True,'hitShapes':[actor_hit_shape(f) for f in packed]}
-    report={'source':source.relative_to(ROOT).as_posix(),'sourceHash':digest(source),'output':entry['src'],'outputHash':digest(output),'frames':len(packed),'sequences':spec['sequences'],'sourceBounds':bounds,'scale':scale}
-    return entry,report
+    if digest(source) != spec['sourceHash']:
+        raise ValueError('Unexpected source change: '+str(source))
+
+    sequences = spec['sequences']
+    # The painted sheets start with idle and walk, then attacks and death.
+    # Keep the game row order stable for combat, corpses and summoned knights.
+    rows = len(sequences)
+    assert sequences[-3:] == ['death', 'idle', 'walk']
+    frames = cutouts(image, rows)
+    axis = 0 if 'width' in spec else 1
+    reference = median(f.size[axis] - 8 for f in frames[:6])
+    scale = (spec.get('width') or spec['height']) / reference
+    bodies = []
+    for row, name in enumerate(sequences):
+        order = spec.get('order', {}).get(name, range(6))
+        assert sorted(order) == list(range(6))
+        for n in order:
+            frame = frames[((row + 2) % rows) * 6 + n]
+            # Anchor around the mass of the torso. Banners, outstretched hands
+            # and trailing cloth should not drag the actor across its tile.
+            alpha = frame.getchannel('A')
+            strip = alpha.crop((0, frame.height//3, frame.width, frame.height*5//6))
+            solid = strip.point(lambda a: 1 if a >= 110 else 0).tobytes()
+            weights = [sum(solid[x::frame.width]) for x in range(frame.width)]
+            root = sum(x*v for x,v in enumerate(weights)) / sum(weights)
+            size = round(frame.width*scale), round(frame.height*scale)
+            bodies.append((frame.resize(size, Image.Resampling.LANCZOS), round(root*scale)))
+
+    radius = max(max(root, body.width-root) for body,root in bodies)
+    cell_w = 16 * ((2*radius + 16 + 15)//16)
+    cell_h = 16 * ((max(body.height for body,_ in bodies) + 16 + 15)//16)
+    anchor = [cell_w//2, cell_h-8]
+    atlas = Image.new('RGBA', (cell_w*6, cell_h*rows))
+    shapes = []
+    for i, (body,root) in enumerate(bodies):
+        cell = Image.new('RGBA', (cell_w, cell_h))
+        cell.paste(body, (anchor[0]-root, anchor[1]-body.height))
+        shapes.append(actor_hit_shape(cell))
+        atlas.paste(cell, ((i%6)*cell_w, (i//6)*cell_h))
+
+    output = REPORT.parent / 'packed' / (spec['id']+'.webp')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(output, 'WEBP', lossless=True, method=4)
+    report = dict(**spec, output=output.relative_to(ROOT).as_posix(), outputHash=digest(output),
+                  frames=len(bodies), scale=scale)
+    entry = dict(kind='atlas', src=report['output'], revision=report['outputHash'][:12],
+                 cell=[cell_w,cell_h], cols=6, rows=rows, anchor=anchor, anchors=[anchor]*len(bodies),
+                 bundle='actors:act4', act4Art=True, isolateFrameSampling=True, hitShapes=shapes)
+    return entry, report
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--only',nargs='+');parser.add_argument('--check',action='store_true');parser.add_argument('--install-only',action='store_true');args=parser.parse_args()
@@ -120,8 +134,16 @@ def main():
         entries={};install(entries,{})
         config=json.loads(CONFIG.read_text());expected={"actor.act4."+e['id'] for e in config['enemies']}
         assert set(entries)==expected,'Incomplete Act 4 atlas roster'
+        report=json.loads(REPORT.read_text())
+        assert report['version']==config['version'], 'Repack all actors after a version change'
         for spec in config['enemies']:
             assert digest(ROOT/spec['source'])==spec['sourceHash'],'Original generation changed: '+spec['id']
+            actor = report['actors'][spec['id']]
+            packed = {k:v for k,v in actor.items() if k not in ('output','outputHash','frames','scale')}
+            assert spec==packed, 'Stale atlas: '+spec['id']
+            entry=entries['actor.act4.'+spec['id']]
+            assert entry['revision']==actor['outputHash'][:12] and entry['src']==actor['output']
+            assert entry['rows']==len(spec['sequences']) and entry['cols']==6
         manifest=json.loads(MANIFEST.read_text().split('DATA.SPRITE_MANIFEST = ',1)[1].strip().removesuffix(';'))
         for key,entry in entries.items():
             assert entry==manifest['entries'][key],key
@@ -135,11 +157,11 @@ def main():
                 distinct.append(hashlib.sha256(cell.tobytes()).hexdigest())
                 if n%6==5:assert len(set(distinct[-6:]))==6,key+' repeated authored frames'
         print('PASS:',len(entries),'atlases; source hashes, alpha, padding, anchors and targeting masks');return
-    if json.loads(REPORT.read_text()).get('version')==2:
-        (ROOT / 'tmp').mkdir(exist_ok=True)
-        from fallen_legion import build
-        return build()
-    config=json.loads(CONFIG.read_text());report=json.loads(REPORT.read_text()) if REPORT.exists() else {'version':1,'actors':{},'entries':{}}
+    config=json.loads(CONFIG.read_text())
+    report={'version':config['version'],'actors':{},'entries':{}}
+    if args.only or args.install_only:
+        report=json.loads(REPORT.read_text())
+        assert report['version']==config['version'], 'Repack all actors after a version change'
     for spec in config['enemies']:
         if args.install_only:continue
         if args.only and spec['id'] not in args.only:continue

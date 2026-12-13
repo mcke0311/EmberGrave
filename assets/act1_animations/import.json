@@ -2941,7 +2941,7 @@
       "kind": "atlas",
       "revision": "3e981817a6dc",
       "rows": 4,
-      "src": "assets/act4_animations/packed/choir_priest.webp",
+      "src": "assets/act1_animations/packed/reuse_act4_choir_priest.webp",
       "act1Art": true
     },
     "actor.act1.reuse.act2.marsh_wretch": {
@@ -5548,7 +5548,7 @@
       "kind": "atlas",
       "revision": "40a4f8bb7cd8",
       "rows": 3,
-      "src": "assets/act4_animations/packed/soul_eater.webp",
+      "src": "assets/act1_animations/packed/reuse_act4_soul_eater.webp",
       "act1Art": true
     },
     "actor.act1.reuse.act3.tomb_guard": {

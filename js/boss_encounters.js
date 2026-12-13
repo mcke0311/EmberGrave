@@ -47,15 +47,19 @@ const BossEncounters = (() => {
   function footprint(map,x,y,r=.8) {
     return MapGen.walkable(map,x-r,y-r)&&MapGen.walkable(map,x+r,y-r)&&MapGen.walkable(map,x-r,y+r)&&MapGen.walkable(map,x+r,y+r);
   }
+  function laneSegment(lane,start,end=lane.length) {
+    return {...lane,x:lane.x+Math.cos(lane.angle)*start,y:lane.y+Math.sin(lane.angle)*start,length:end-start};
+  }
   function create(mon) { return definitions[mon.defId] ? new Encounter(mon) : null; }
   class Encounter {
     constructor(mon) {
       this.mon=mon; this.config=definitions[mon.defId];
       // Campaign-only choreography. Echo runs and the Lord's borrowed attacks
       // retain their original timing and patterns.
-      if(Game.state.map?.zone.arena&&!Game.state.map.zone.echo){
-        const rotations=mon.defId==='empty_archangel'?[['wings','procession','descent'],['fracture','descent','procession']]:
-          mon.defId==='malthoron'?[['phalanx','cleave','chains'],['souls','procession','cleave'],['last_watch','souls']]:null;
+      this.campaignArena=Game.state.map?.zone.arena&&!Game.state.map.zone.echo;
+      if(this.campaignArena){
+        const rotations=mon.defId==='empty_archangel'?[['wings','toll','procession','descent'],['fracture','descent','toll']]:
+          mon.defId==='malthoron'?[['phalanx','cleave','chains'],['pincer','souls','cleave'],['last_watch','souls']]:null;
         if(rotations)this.config={...this.config,rotations};
       }
       this.world=Game.state; this.map=Game.state.map;
@@ -413,12 +417,16 @@ const BossEncounters = (() => {
       if(this.sequence)for(const owned of this.owned)if(owned.encounterKind==="decoy"){owned.dead=true;owned.hp=0;owned.corpseT=0;}
       if(id==="portals"&&this.portalPhases.has(this.phase))id=this.phase===2?"gold":"chains";
       let steps=[{id}],recovery=null;
-      if(id==='fracture'){
+      if(id==='toll'){
+        // Both notes ring at the original footprint, even if the target moves.
+        const mark={x:player.x,y:player.y,radius:2.2};
+        steps=[{id:'toll',mark},{id:'aftertone',mark}];recovery=2.6;
+      }else if(id==='fracture'){
         steps=[{id:'procession'},{id:'procession',reverse:true},{id:'reprise'}];recovery=2.2;
       }else if(id==='last_watch'){
         steps=[{id:'procession'},{id:'beam'},{id:'procession',reverse:true}];recovery=4;
       }else if(id==='phalanx'){
-        steps=[{id:'phalanx'},{id:'cleave'}];recovery=2.7;
+        steps=[{id:'phalanx'},{id:'cleave'}];recovery=4;
       }else if(id==="memory") {
         steps=[
           [{id:"fissure",remembered:"korvath"},{id:"bile",remembered:"mire_mother"}],
@@ -444,20 +452,45 @@ const BossEncounters = (() => {
       const a={id,remembered,stepIndex:sequence.index,stepCount:sequence.steps.length,shapes:[],windup:1.25,recovery:this.config.recovery||3,mult:1.05,elem:"phys",duration:.22,age:0,tick:0,color:this.config.color,hit:new Set()};
       const line=(ang,width=1.4,length=9)=>({...base,kind:"line",angle:ang,width,length});
       switch(id) {
+        case 'toll':
+        case 'aftertone': {
+          const mark=sequence.steps[sequence.index].mark,echo=id==='aftertone';
+          a.label=echo?'Second toll · step back inside':'First toll · step out';
+          a.elem='light';a.mult=.7;a.windup=1.5;a.duration=echo?.22:.55;
+          a.shapes=[echo?{...mark,kind:'ring',inner:mark.radius,radius:5.8}:{...mark,kind:'circle'}];
+          break;
+        }
+        case 'pincer': {
+          // Each live soul lends a flank. All paths share one hit per hero.
+          const souls=this.owned.filter(o=>!o.dead&&o.encounterKind==='boundSoul');
+          a.label=souls.length?'Soul pincer · dodge or break all tethers':'Lone guard · sidestep';
+          a.windup=1.65;a.duration=1.3;a.mult=.85;a.elem='shadow';a.march=true;a.recovery=4;
+          for(const source of [m,...souls]){
+            const dir=Math.atan2(player.y-source.y,player.x-source.x);
+            const distance=U.dist(source.x,source.y,player.x,player.y);
+            let length=distance+3;
+            while(length>distance&&!insideArena(this.arena,source.x+Math.cos(dir)*length,source.y+Math.sin(dir)*length))length-=.5;
+            length=Math.max(distance,length);
+            a.shapes.push({kind:'line',x:source.x,y:source.y,angle:dir,width:1.8,length,soulId:source.soulId});
+          }
+          break;
+        }
         case 'reprise':
         case 'phalanx':
         case 'procession': {
           const reverse=sequence.steps[sequence.index].reverse;
-          a.label=id==='reprise'?'Echo of the first march':id==='phalanx'?'Shield wall · flank the line':reverse?'Broken ranks · change lanes':'The fallen advance · find the gap';
+          a.label=id==='reprise'?'Echo of the first march':id==='phalanx'?'Shield wall · move between ranks':reverse?'Broken ranks · change lanes':'The fallen advance · find the gap';
           a.windup=id==='reprise'?1:1.5;a.duration=1.55;a.mult=id==='phalanx'?1:.78;
           a.elem=m.defId==='malthoron'?'shadow':'light';a.march=true;
           const count=id==='phalanx'?1:2;
           for(let j=-count;j<=count;j++){
             const lane=j*4.6+(reverse?2.3:0);
-            const x=this.home.x+lane;
+            // In the round throne room the central rank comes from the opposite side.
+            const sideways=id==='phalanx',dir=sideways?(j===0?Math.PI:0):Math.PI/2;
+            const x=this.home.x+(sideways?0:lane),y=this.home.y+(sideways?lane:0);
             let reach=12;
-            while(reach>0&&!insideArena(this.arena,x,this.home.y-reach,1.2))reach-=.5;
-            if(reach>0)a.shapes.push({kind:'line',x,y:this.home.y-reach,angle:Math.PI/2,width:2.35,length:2*reach});
+            while(reach>0&&!insideArena(this.arena,x-Math.cos(dir)*reach,y-Math.sin(dir)*reach,1.2))reach-=.5;
+            if(reach>0)a.shapes.push({kind:'line',x:x-Math.cos(dir)*reach,y:y-Math.sin(dir)*reach,angle:dir,width:2.35,length:2*reach});
           }
           Sfx.play(id==='phalanx'?'block':'curse');break;
         }
@@ -611,7 +644,7 @@ const BossEncounters = (() => {
       if((a.id==="descent"||a.relocates)&&a.shapes[0]){m.x=a.shapes[0].x;m.y=a.shapes[0].y;}
       if(a.id==="lunge"||a.id==='charge'){a.start={x:m.x,y:m.y};a.hit=new Set();}
       if(typeof BossVFX!=='undefined')BossVFX.impact(this);
-      Sfx.play(a.id==="bile"?"blast":"slam");
+      Sfx.play(a.id==='toll'?'watchBell':a.id==='aftertone'?'cryptBell':a.id==="bile"?"blast":"slam");
     }
     update(dt,player,map) {
       const m=this.mon;
@@ -637,10 +670,10 @@ const BossEncounters = (() => {
       if(this.stage==="execute") {
         const a=this.attack;a.age+=dt;
         if(a.march){
-          // Sweep only the interval actually travelled this tick. One hit per rank.
+          // Sweep only the moving front, clipped to the marked ends of its lane.
           for(const lane of a.shapes){
-            const start=lane.length*Math.max(0,a.age-dt)/a.duration,end=lane.length*Math.min(1,a.age/a.duration);
-            this.damage({...lane,y:lane.y+start-.35,length:end-start+.7},a.mult,a.elem,a.hit);
+            const start=Math.max(0,lane.length*(a.age-dt)/a.duration-.35),end=Math.min(lane.length,lane.length*a.age/a.duration+.35);
+            this.damage(laneSegment(lane,start,end),a.mult,a.elem,a.hit);
             if(!this.active||this.attack!==a)return;
           }
         }
@@ -700,8 +733,18 @@ const BossEncounters = (() => {
       if(mon.encounterKind==='boundSoul'){
         this.armorSouls=Math.min(4,this.armorSouls+1);this.mon.def.armor=this.base.armor*Math.max(.4,1-this.armorSouls*.15);
         this.recordCounter('soul',mon._coopId||null);
+        if(this.campaignArena&&this.mon.hp>1){
+          // Return the bound life through the tether. Respect the next form
+          // threshold and leave the killing blow to the party.
+          const king=this.mon,damage=king.loseHealth(Math.min(mon.maxHp,king.hp-1)/this.damageMultiplier());
+          Game.beamFx(mon.x,mon.y,king.x,king.y,'#ffde87');
+          if(damage>0)Game.addFloat(king.x,king.y,Math.round(damage),'#ffde87',true);
+        }
         for(let i=0;i<5;i++)this.debris.push({x:this.mon.x,y:this.mon.y,part:i,angle:i*TAU/5,ttl:2,maxTtl:2,phase:this.phase-1});
-        if(this.attack?.id==='souls'&&this.stage==='windup')this.attack.shapes=this.attack.shapes.filter(s=>s.soulId!==mon.soulId);
+        if(this.attack?.id==='pincer'||this.attack?.id==='souls'&&this.stage==='windup'){
+          this.attack.shapes=this.attack.shapes.filter(s=>s.soulId!==mon.soulId);
+          if(this.attack.id==='pincer'&&this.attack.shapes.length===2)this.label=this.attack.label='One flank left · sidestep';
+        }
         const remaining=this.owned.filter(m=>!m.dead&&m.encounterKind==='boundSoul').length;
         if(this.mechanic?.kind==='soulChains')this.mechanic.remaining=remaining;
         if(!remaining)this.completeMechanic('Soul chains severed');
@@ -808,19 +851,33 @@ const BossEncounters = (() => {
         ctx.globalAlpha=1;ctx.font='14px Georgia, serif';ctx.textAlign='center';ctx.fillStyle='#fff6dc';
         ctx.fillText((attack.control==='pull'?'CHAIN PULL':attack.control==='slow'?'GRASP':'INTERCEPT')+' · MOVE',x,y);
       }
-      if(attack&&(e.stage==="windup"||e.stage==="execute"))for(const s of attack.shapes) {
+      if(attack&&(e.stage==="windup"||e.stage==="execute"))for(const shape of attack.shapes) {
+        const advance=attack.march&&e.stage==='execute'?Math.min(1,attack.age/attack.duration):0;
+        const s=advance?laneSegment(shape,Math.max(0,shape.length*advance-.35)):shape;
         ctx.fillStyle=e.config.color;ctx.lineWidth=e.stage==="windup"?2.5:4;
         if(typeof CombatReadability!=='undefined')CombatReadability.warning(ctx,()=>trace(ctx,s,cam),s,cam,e.stage==='windup'?1-e.timer/attack.windup:1,Game.state.map.zone,e.config.color);
         else{trace(ctx,s,cam);ctx.globalAlpha=e.stage==="windup"?.14+.18*(1-e.timer/attack.windup):(typeof BossVFX!=='undefined'&&BossVFX.enabled?.18:.52);ctx.fill();ctx.globalAlpha=.95;ctx.stroke();}
         if(attack.march){
-          const advance=e.stage==='execute'?Math.min(1,attack.age/attack.duration):0;
-          const x=U.isoX(s.x,s.y+s.length*advance)-cam.x,y=U.isoY(s.x,s.y+s.length*advance)-cam.y;
-          ctx.save();ctx.globalAlpha=e.stage==='windup'?.48:.85;
+          const dx=Math.cos(s.angle),dy=Math.sin(s.angle),vx=U.isoX(dx,dy),vy=U.isoY(dx,dy);
+          const x=U.isoX(shape.x,shape.y)-cam.x+vx*shape.length*advance,y=U.isoY(shape.x,shape.y)-cam.y+vy*shape.length*advance;
+          ctx.save();
+          if(e.stage==='windup'){
+            // Direction remains visible when the start of a long rank is off screen.
+            ctx.globalAlpha=.92;ctx.strokeStyle='#fff3d6';ctx.lineWidth=2;
+            for(let t=Math.min(1.6,s.length/2);t<s.length;t+=3.5){
+              ctx.save();ctx.translate(x+vx*t,y+vy*t);ctx.rotate(Math.atan2(vy,vx));
+              ctx.beginPath();ctx.moveTo(-6,-5);ctx.lineTo(2,0);ctx.lineTo(-6,5);ctx.stroke();ctx.restore();
+            }
+          }else{
+            trace(ctx,laneSegment(s,0,Math.min(.7,s.length)),cam);
+            ctx.fillStyle='#fff3d6';ctx.globalAlpha=.75;ctx.fill();
+          }
+          ctx.globalAlpha=e.stage==='windup'?.48:.85;
           const key='actor.act4.hollow_knight';
           if(typeof SpriteAssets!=='undefined'&&SpriteAssets.getFrame&&typeof Act4EnemyAnimation!=='undefined'){
             const row=Act4EnemyAnimation.sequences.hollow_knight.indexOf('walk');
             const frame=SpriteAssets.getFrame(key,row*6+Math.floor(advance*24)%6);
-            SpriteAssets.drawFrame(ctx,frame,x,y,{scale:.47,flip:true});
+            SpriteAssets.drawFrame(ctx,frame,x,y,{scale:.47,flip:vx<0});
           }
           ctx.restore();
         }

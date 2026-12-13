@@ -1,4 +1,5 @@
 {
+  "version": 3,
   "enemies": [
     {
       "id": "hollow_knight",
@@ -10,8 +11,19 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/hollow_knight.png",
+      "sourceHash": "d807407c173a17caa1874cd94f273d1c362b67d2cc77e688c6ef9bd2e911d620",
+      "height": 162,
+      "order": {
+        "return_sweep": [
+          0,
+          3,
+          4,
+          2,
+          1,
+          5
+        ]
+      }
     },
     {
       "id": "phantom_lancer",
@@ -22,8 +34,9 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/phantom_lancer_clear.png",
+      "sourceHash": "00f6f54293969f53a70aa1c042a6e32c748eefaf8490e72ce50577aec83cefeb",
+      "height": 177
     },
     {
       "id": "choir_priest",
@@ -35,8 +48,9 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/choir_priest_clear.png",
+      "sourceHash": "7a2c928ff8455e9435d55c7ba7a51439c3df0f5279eba2bb541aa9ef4f48876b",
+      "height": 178
     },
     {
       "id": "soul_eater",
@@ -47,8 +61,9 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/soul_eater.png",
+      "sourceHash": "271ff6abb800a02673826f4bd801bbdc460d04cd46d51ede53e5dacb8bb21d14",
+      "width": 204
     },
     {
       "id": "memory_wraith",
@@ -60,8 +75,9 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/memory_wraith.png",
+      "sourceHash": "2dba8751ca9cad9feb305af0e23341b6bf9f792b1f503c40fc1902bd99836caa",
+      "height": 164
     },
     {
       "id": "fallen_standard",
@@ -72,8 +88,45 @@
         "idle",
         "walk"
       ],
-      "source": "tools/fallen_legion.py",
-      "sourceHash": "0531110e379d94e5d6f395474e52e23fd8e68e8c230725b3ed9d6338ad68fc42"
+      "source": "assets/act4_animations/painted/fallen_standard.png",
+      "sourceHash": "e3c69f06cf248450eeefe6021797d4ae8d3558f8b52bfb0f60278981cfbbc272",
+      "height": 203
+    },
+    {
+      "id": "bell_colossus",
+      "sequences": [
+        "basic",
+        "slam",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "source": "assets/act4_animations/painted/bell_colossus.png",
+      "sourceHash": "e43ab79e01ce0ddcf975a69fb2347c3ccf80e83933db86d5da6fa3d2fa5a6a18",
+      "height": 173,
+      "order": {
+        "slam": [
+          0,
+          1,
+          2,
+          4,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "glass_widow",
+      "sequences": [
+        "basic",
+        "prism",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "source": "assets/act4_animations/painted/glass_widow.png",
+      "sourceHash": "bf54f57fd77c5b023dde41048124803b255f46fa995e16666a0abf1a4ac77c12",
+      "width": 208
     }
   ]
 }

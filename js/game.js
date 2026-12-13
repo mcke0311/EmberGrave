@@ -1146,8 +1146,18 @@ const Game = (() => {
     else if(kind==='boss'||kind==='kill')targets=state.monsters.filter(m=>!m.dead&&m.defId===id);
     if(!targets.length){
       const arena=(kind==='kill'||kind==='boss')?DATA.BOSS_ARENAS?.[id]:null;
-      const dest=map.zone.memoryParent&&guide.zone!==map.id?map.zone.memoryParent:arena&&map.id===arena.parentZone?arena.zone:guide.zone;
-      targets=map.exits.filter(e=>e.target===dest).map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}));
+      let dest=arena&&map.id===arena.parentZone?arena.zone:guide.zone;
+      // Both wings have their own memory gate and arena. Point to the
+      // next crossing, including the return trip to Edran at the Dig Camp.
+      if(map.zone.memoryParent&&guide.zone!==map.id)dest=map.zone.memoryParent;
+      else if(guide.zone!==map.id&&DATA.ZONES[q.zone]?.theme==='cathedral'){
+        const wing=DATA.ZONES[dest]?.memoryParent||DATA.campaignZone(dest);
+        if(map.zone.arena)dest=map.zone.parentZone;
+        else if(map.id==='cathedral2'&&wing!=='cathedral2')dest='cathedral1';
+        else if(map.id==='cathedral1'&&wing==='cathedral2')dest='cathedral2';
+        else if(map.id==='khalcamp')targets=map.props.filter(p=>p.interact==='shrine');
+      }
+      if(!targets.length)targets=map.exits.filter(e=>e.target===dest).map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}));
     }
     if(map.zone.memoryParent&&guide.zone!==map.id){
       const shortcut=map.props.find(p=>p.interact==='memory_return');
@@ -1253,6 +1263,10 @@ const Game = (() => {
       }
     }
   }
+  function questBeat(title,line,sound) {
+    if(headless&&typeof Coop!=='undefined'&&Coop.active)Coop.visual('questBeat',{sound,title,line});
+    else {Sfx.play(sound);centerMsg(title,line);}
+  }
   function touchJourney(prop) {
     if(prop.interact!=='journey')return false;
     const C=DATA.CAMPAIGN;
@@ -1265,8 +1279,7 @@ const Game = (() => {
     const action=actions[prop.journeySite];if(!action)return false;
     if(prop.journeySite==='summit'&&!C.site(state,'shelter_ember')){msg('Bring a live ember from the last pilgrim shelter.','#e9c58b');return false;}
     if(!C.markSite(state,action[0]))return false;
-    if(headless&&typeof Coop!=='undefined'&&Coop.active)Coop.visual('questBeat',{sound:action[3],title:action[1],line:action[2]});
-    else {Sfx.play(action[3]);centerMsg(action[1],action[2]);}
+    questBeat(action[1],action[2],action[3]);
     msg(action[2],'#d8c79a');
     syncJourneyWorld();campaignEvent(undefined,{silent:true});saveGame();return true;
   }
@@ -1332,6 +1345,9 @@ const Game = (() => {
     if (obj.requireKill && !DATA.CAMPAIGN.bossDead(state,obj.requireKill)) {
       msg(`Defeat ${DATA.ENEMIES[obj.requireKill].name} first.`,"#d8b880"); return false;
     }
+    if(obj.requires&&!DATA.CAMPAIGN.found(state,zone,obj.requires)){
+      msg(obj.locked,'#d8b880');return false;
+    }
     if(obj.id.startsWith('trapped_soul_')&&!DATA.CAMPAIGN.found(state,'cathedral_cinderwatch','cinder_oath')){
       msg('Release Cinderwatch through the ember gate first.','#d8b880');return false;
     }
@@ -1360,8 +1376,13 @@ const Game = (() => {
       return;
     }
     campaignEvent({kind:"interact",zone,target:obj.id});
-    msg(obj.text,"#d8c79a"); centerMsg(obj.label,"Recovered in your quest journal");
-    Sfx.play("questProgress"); PropInteractions.effect(prop,state,'quest');
+    const relief=['bastion_beacon','bastion_bell'].includes(obj.id)&&
+      DATA.CAMPAIGN.found(state,zone,'bastion_beacon')&&DATA.CAMPAIGN.found(state,zone,'bastion_bell');
+    msg(obj.text,"#d8c79a");
+    if(obj.hint)questBeat(relief?'The watch is relieved':obj.title,
+      relief?'Standard-Bearers can no longer rally the Bastion.':obj.hint,obj.sound||'questProgress');
+    else {centerMsg(obj.label,"Recovered in your quest journal");Sfx.play("questProgress");}
+    PropInteractions.effect(prop,state,'quest');
     prop.completed=true;syncStoryObjects(); saveGame();
     const cinematic=({mire_shard:'mire_shard',imprisoned_scholar:'ilyan',fortress_map:'fortress_map'})[obj.id];
     if(cinematic)campaignScene(cinematic,{subject:prop});
@@ -1472,7 +1493,7 @@ const Game = (() => {
     for (const q of DATA.QUESTS) {
       if (!q.optional || state.quests[q.id]) continue;
       const pre = q.pre ? state.quests[q.pre] : null;
-      if (!q.pre || (pre && ["active", "reward", "done"].includes(pre.state)))
+      if (!q.pre || pre?.state==='done' || (!q.preDone && ["active","reward"].includes(pre?.state)))
         state.quests[q.id] = { state: "offered" };
     }
   }
@@ -2357,7 +2378,6 @@ const Game = (() => {
     if (prop.interact === "board") { Sfx.play("click"); UI.openBoard(); return; }
     if (prop.interact === "caravan") { Sfx.play("click"); UI.openShrine(true); return; }   // the war-caravan: fast travel between attuned places
     if (prop.interact === "event") { triggerEvent(prop,p); return; }   // random world event
-    if (prop.interact === "memory_lore") { msg(prop.lore,"#d8c79a"); centerMsg(prop.label,"A fragment the cathedral could not erase"); return; }
     if (prop.interact === "hunt_lore") { msg(prop.lore,"#d8c79a"); centerMsg(prop.label,prop.lore); return true; }
     if (prop.interact === "shrine") {
       const zid = state.map.id;
@@ -2989,7 +3009,7 @@ const Game = (() => {
         if (mouse.x>=b.x && mouse.x<=b.x+b.w && mouse.y>=b.y && mouse.y<=b.y+b.h) { hoverProp=pr;return; }
         continue;
       }
-      if(PropInteractions.themed(pr)||pr.behavior){
+      if(PropInteractions.themed(pr)||pr.behavior||(state.map.cathedral&&pr.storyId)){
         const frame=propSpriteFrame(pr),sx=U.isoX(pr.x,pr.y)-cam.x,sy=U.isoY(pr.x,pr.y)-cam.y-elevLift(pr.x,pr.y,pr.surfaceId);
         const b=PropInteractions.bounds(frame,sx,sy,propFlip(pr),propScale(pr));
         if(!hidden(pr.x,pr.y)&&mouse.x>=b.x-5&&mouse.x<=b.x+b.w+5&&mouse.y>=b.y-5&&mouse.y<=b.y+b.h+5){hoverProp=pr;return;}
@@ -4968,7 +4988,7 @@ const Game = (() => {
     PropInteractions.drawEffects(ctx,pr,state,d.sx,d.sy,propFrame,pr===hoverProp);
     ctx.restore();
     const drawH = d.sy-PropInteractions.bounds(propFrame,d.sx,d.sy,mirror,propOptions.scale).y;
-    if(pr.journeySite&&pr.interact&&pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<6&&!state.bossBar)
+    if((pr.journeySite||state.map.cathedral&&pr.storyId)&&pr.interact&&pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<6&&!state.bossBar)
       nameplate(pr.label,d.sx,d.sy-drawH-3,'#edd397');
     if(pr.journeyClue&&!state.bossBar&&Math.hypot(pr.x-p.x,pr.y-p.y)<(pr.journeyClue==='ascent'?6:3)){
       const ending={cloth:'keepsake',water:'shrine_herald',ascent:'summit_lit'}[pr.journeyClue];

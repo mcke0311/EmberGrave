@@ -15,6 +15,39 @@ const decorative=m=>m.props.filter(p=>p.cathedralLamp||/^cathedral_(column|parap
 const before=[3359,3558,1793,2999],after=[];
 let checks=0;const ok=(value,message)=>{checks++;assert.ok(value,message);};const reports=[];
 const signature=m=>crypto.createHash('sha256').update(JSON.stringify({c:m.cathedral,props:m.props,spawns:m.spawns,monsters:m.monsterSpawns,blocked:[...m.blocked]})).digest('hex');
+function checkProcession(m,label){
+  const {rooms,connections,anchors}=m.cathedral,room=id=>rooms.find(n=>n.id===id);
+  const connects=(a,b)=>connections.some(l=>(l.from===a&&l.to===b)||(l.from===b&&l.to===a));
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const soldiers=m.monsterSpawns;
+  for(const p of soldiers){
+    ok(distance(p,m.spawns.default)>=12,label+' ambush on arrival');
+    ok(soldiers.every(q=>q===p||distance(p,q)>=2),label+' stacked defenders at '+p.landmarkId);
+  }
+  if(m.id==='cathedral1'){
+    ok(connections.filter(l=>l.from==='entry'||l.to==='entry').length===1&&connects('entry','nave'),label+' entry bypasses the nave');
+    const line=soldiers.filter(p=>p.landmarkId==='nave');
+    ok(line.some(p=>p.y>=room('nave').y+4)&&line.some(p=>p.y<room('nave').y),label+' nave has no reserves');
+  }else if(m.id==='cathedral2'){
+    const walk=['entry','ritual_0','ritual_1','ritual_2','bastion','sanctuary'];
+    for(let i=1;i<walk.length;i++)ok(connects(walk[i-1],walk[i]),label+' broken seal circuit');
+    for(let i=0;i<3;i++){
+      const guard=anchors['guard_'+i],seal=anchors['quieting_seal_'+i],piece=anchors['sword_piece_'+i];
+      ok(distance(seal,piece)>=6&&distance(guard,seal)<5&&distance(guard,piece)<5,label+' Hierophant cannot cover its objectives');
+    }
+  }else{
+    const town=m.id==='cathedral_cinderwatch';
+    ok(connects('shortcut','memory')&&connects('flank','sanctuary'),label+' disconnected inner route');
+    if(town)ok(connects('approach','shortcut')&&anchors.cinder_memorial.y>room('memory').y,label+' no roll-first route');
+    for(const [id,where] of [[town?'cinder_roll':'bastion_beacon','shortcut'],[town?'cinder_memorial':'bastion_bell','memory']]){
+      const p=m.props.find(p=>p.storyId===id),n=room(where);
+      ok(p&&distance(p,anchors[id])===0&&Math.abs(p.x-n.x)<n.w/2&&Math.abs(p.y-n.y)<n.h/2,label+' misplaced '+id);
+    }
+    const from=room('flank'),oath=anchors[town?'cinder_oath':'bastion_oath'];
+    for(const p of soldiers.filter(p=>p.cathedralEncounter))
+      ok(distance(p,from)<distance(oath,from),label+' guard behind the oath');
+  }
+}
 for(const zone of zones){
   let count=0;
   for(let seed=0;seed<100;seed++){
@@ -29,6 +62,7 @@ for(const zone of zones){
   const variants=new Set(),hashes=new Set(),rows=[];
   for(const seed of seeds){
     const m=M.generate(zone,seed),label=zone+'/'+seed,c=m.cathedral,sp=m.spawns.default;
+    checkProcession(m,label);
     ok(m.w===(D.ZONES[zone].memoryParent?72:112)&&m.h===m.w,label+' dimensions');
     const seen=new Uint8Array(m.w*m.h),queue=[(sp.x|0)+(sp.y|0)*m.w];seen[queue[0]]=1;
     for(let q=0;q<queue.length;q++){

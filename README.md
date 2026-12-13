@@ -114,21 +114,30 @@ for progression and save-compatibility checks.
 
 ### Act IV — The Cathedral of the Fallen
 
-Follow the nave to the three memory chapels. Investigate all three to open
-the ember gate. In **Cinderwatch Remembered**, clear the streets and square,
-then release the memory at the captain’s post. Use the post again for a
-shortcut to the return gate. Free the souls in the Bastion and Karrhal chapels and take
-the northern road to the Silent Belfry.
+Visit the nave and three memory chapels to open the ember gate. In
+**Cinderwatch Remembered**, clear the occupation and release the first soul
+at the captain’s post. Use the post again for a shortcut to the return gate.
+Free the souls in the Bastion and Karrhal chapels, then head north to the
+Silent Belfry. When the Empty Archangel rings the bell, step out of the
+first circle and back into its center for the second toll.
 
-In **The Cathedral Heart**, each Hierophant guards one seal and one fragment.
-Bring all three pieces to **The Last Bastion’s Echo**. Break the formations,
-defeat Marshal Vael and restore Seraneth’s sword. At the throne, destroy
-Malthoron’s bound souls and survive the final march to expose him.
+The **Bell Colossus** uses the same two-step dodge. Watch for its raised
+fists in the Bastion chapel. In Karrhal, the **Glass Widow** marks a cross
+at your feet. Move diagonally between the cyan and pink beams before they fire.
 
-Hollow Sentinels screen their allies. Flank them as they commit, interrupt
-the Fallen Standard-Bearer’s rally and step across the Phantom Lancer’s path.
-Watch for Soul Reavers circling behind you, Memory Revenants repeating a
-strike and Choir Hierophants protecting the line.
+Return to **Edran at the Dig Camp** for The Hollow King. Follow the inlaid
+bridges around **The Cathedral Heart**. Each Hierophant guards one seal and
+one fragment. Bring all three pieces to **The Last Bastion’s Echo**, defeat
+Marshal Vael and restore Seraneth’s sword. At the throne, watch the arrows on
+the advancing shield wall. Destroying a bound soul removes its attack lane
+and damages Malthoron.
+
+Edran also offers two optional quests. Their effects start in the field.
+
+| Quest | What to do | Combat effect |
+|---|---|---|
+| The Missing Roll | Find the watch roll in the courtyard passage and read it at the ruined market memorial. | Cinderwatch Revenants stop repeating strikes. |
+| Sound the Relief | Light the Bastion beacon in the fallen banner court and ring the bell at the abandoned muster, in either order. | Bastion Standard-Bearers lose their rally. |
 
 The [session map guide](docs/RANDOM_MAPS.md) describes generation and
 campaign persistence. The scene viewer is at `tests/cathedral_review.html`.
@@ -611,7 +620,7 @@ classes and checks the interactions with temporary heroes and isolated saves.
 
 ### The six Cinderwatch quests
 
-The journal covers all 25 quests. Press **Q** or open **Quests** on the phone to see your next step, find a reward ready to claim, or pin one objective. A pinned quest marks its target once you have explored that part of the map. Completed entries show the reward your hero received.
+The journal covers all 27 quests. Press **Q** or open **Quests** on the phone to see your next step, find a reward ready to claim, or pin one objective. A pinned quest marks its target once you have explored that part of the map. Completed entries show the reward your hero received.
 
 Quests come from the people (and postings) of Cinderwatch — look for the bobbing
 **!** over a giver's head, and a **?** when a reward is waiting. Most townsfolk

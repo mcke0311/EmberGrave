@@ -49,22 +49,23 @@ also sets the direction of its landing and pointer target.
 
 ## Act IV
 
-Layout version 5 keeps the nave, the northern sanctuary and the entry on
-one axis. The three chapels trade wings. A secondary passage can connect
-the entry and a chapel. The memories mirror their streets and ramparts
-and change which courtyards reconnect. Each route reserves at least three
-clear tiles. Landmarks use perimeter positions and the nave has one row
-arrangement for its pews.
+In the first cathedral the entrance leads to the nave. A gallery joins two
+chapels, with the third across the nave. Their positions change with the
+seed. The Cathedral Heart has an outer circuit through all three seals
+and crossings back to the Bastion gate. Diamond studs on each floor mosaic
+identify the chamber. Bridges reserve at least three clear tiles.
 
 The ember gate requires the nave and the three chapel visits. The Bastion
 gate requires all three sword pieces. Each memory tracks its four groups
-by guard ID. A side street can reach the commander early, but the oath
-requires the entire force to fall. The completed oath grants a return
-shortcut. The campaign ledger preserves discoveries and defeated guardians
-across sessions, even when the chapels change positions.
+by guard ID. Cinderwatch’s courtyard passage lets players gather the watch
+roll before reaching the market. Bastion ramparts lead through the muster
+and banner court. The oath requires all four groups and grants a return
+shortcut. The campaign ledger preserves optional discoveries and defeated
+guardians across sessions, even when the chapels change positions.
 
 Run `node tests/cathedral_layout_contract.mjs` for the four 100-seed
-layout checks. Use `node tests/middle_acts_campaign.mjs` for solo progression
+layout checks. Use `node tests/cathedral_quests.mjs` for journal, pins and
+reward checks, `node tests/middle_acts_campaign.mjs` for solo progression
 and `node tests/fallen_coop.cjs` for simulated host and guest transfers.
 
 ## Acts II and III
@@ -93,7 +94,7 @@ script with `before` on the original revision to populate the comparison images.
 | Field | Meaning |
 | --- | --- |
 | `layoutSeed` | Requested area generation seed |
-| `layoutVersion` | Generator compatibility version, currently 4 |
+| `layoutVersion` | Generator compatibility version, currently 5 |
 | `layoutAttemptSeed` | Seed used by the successful attempt |
 | `layoutAttempts` | Number of attempts, at most 9 including fallback |
 | `layoutFallback` | Whether the authored fallback was used |
@@ -109,7 +110,7 @@ blank generates a fresh seed each hosted session. Host snapshots send the
 authoritative session seed, area seed, and layout version to guests. Guests
 reconstruct the same geometry and reject incompatible layout versions. Co-op
 build and browser/worker cache identifiers advance together to
-`embergrave-coop-11`.
+`embergrave-coop-13`.
 
 ## Save recovery
 

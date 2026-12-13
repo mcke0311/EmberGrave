@@ -7,7 +7,7 @@ const BossVFX=(()=>{
   const LIMITS=Object.freeze({events:24,particles:96});
   const recipes=Object.freeze({
     cleave:'steel',charge:'fire',sunbeam:'gold',flood:'poison',fissure:'fire',bile:'poison',grasp:'poison',chains:'gold',portals:'gold',gold:'fire',
-    wings:'light',choir:'light',descent:'light',cross:'light',souls:'shadow',beam:'shadow',light:'light',lunge:'shadow',decoys:'shadow',echoes:'shadow',
+    wings:'light',toll:'light',aftertone:'light',choir:'light',descent:'light',cross:'light',souls:'shadow',beam:'shadow',light:'light',lunge:'shadow',decoys:'shadow',echoes:'shadow',
   });
   const colors={steel:['#fff0c9','#bf9670'],fire:['#ffe8a6','#ec803d'],poison:['#e8efb8','#91b657'],
     gold:['#fff0c3','#d7ad64'],light:['#fff6e8','#c5b9ef'],shadow:['#e5d6ff','#9981c2']};
@@ -44,9 +44,12 @@ const BossVFX=(()=>{
   function impact(e){
     if(!e.active||!e.attack)return;
     const a=e.attack,[bright,col]=palette(a),origin=a.visual||e.mon;
+    // The moving rank is its own impact. Flashing the full lane here would
+    // show damage ahead of the soldiers while the player can still dodge.
+    if(a.march)return;
     if(!['beam','lunge'].includes(a.id))push(e,{kind:a.id,x:e.mon.x,y:e.mon.y,shapes:a.shapes.map(s=>({...s})),bright,col,dur:.5,angle:origin.angle||0});
-    if(!['beam','lunge','decoys'].includes(a.id)){
-      const spots=['bile','descent','portals'].includes(a.id)?a.shapes:[e.mon];
+    if(!['beam','lunge','decoys','aftertone'].includes(a.id)){
+      const spots=['bile','descent','portals','toll'].includes(a.id)?a.shapes:[e.mon];
       for(const s of spots)burst(e,s.x,s.y,col,a.id==='portals'?8:12);
     }
     if(a.id==='decoys')for(const m of e.owned)if(!m.dead&&m.encounterKind==='decoy')m.bossVisualBirth=visual(e).time;

@@ -1387,9 +1387,14 @@ const CathedralEnvironment=(()=>{
   }
   function inlayKey(m,n){
     const kit=kits[n.material],ash=kit==='ash';
-    const used=!ash&&(n.id==='sanctuary'||n.id==='nave'||n.id.startsWith('ritual')||n.id==='karrhal')||ash&&(n.id==='flank'||n.id==='sanctuary');
+    const used=n.id==='shortcut'||n.id==='sanctuary'||(ash?n.id==='flank':n.id==='nave'||n.id.startsWith('ritual')||n.id==='karrhal');
     return used?'inlay_'+kit:null;
   }
+  // The same metal borders the bridge and the destination medallion.
+  // A seal's count of diamond studs also identifies it without colour.
+  const borders={cinderwatch:'#e8aa63',bastion:'#9abdd8',karrhal:'#c1badc',
+    ritual_0:'#9cd8ea',ritual_1:'#ecad72',ritual_2:'#d0a1df',sanctuary:'#d6b469'};
+  const border=(c,id)=>id==='shortcut'?c.baseMaterial===2?borders.cinderwatch:borders.bastion:borders[id];
   function decorateFloor(g,m,ox,oy,size,tile){
     const c=m.cathedral;
     g.save();g.translate(-ox,-oy);
@@ -1402,7 +1407,9 @@ const CathedralEnvironment=(()=>{
     for(const link of c.connections){
       const path=new Path2D();link.points.forEach((p,i)=>{const x=(p.x+.5)*tile,y=(p.y+.5)*tile;if(i)path.lineTo(x,y);else path.moveTo(x,y);});
       const ash=c.baseMaterial===2,width=(link.width-1.2)*tile;
-      g.strokeStyle=ash?'rgba(95,74,54,.38)':'rgba(174,159,126,.48)';g.lineWidth=width;g.stroke(path);
+      const trim=border(c,link.from==='shortcut'?link.from:link.to);
+      g.strokeStyle=trim?trim+'ae':ash?'rgba(95,74,54,.38)':'rgba(174,159,126,.48)';g.lineWidth=width;g.stroke(path);
+      if(trim){g.strokeStyle='rgba(19,23,34,.82)';g.lineWidth=width-6;g.stroke(path);}
       g.strokeStyle=g.createPattern(texture(ash?'street':'floor_'+kits[c.baseMaterial]),'repeat');g.lineWidth=width-(ash?9:14);g.globalAlpha=ash?.44:.86;g.stroke(path);g.globalAlpha=1;
     }
     g.restore();
@@ -1452,11 +1459,26 @@ const CathedralEnvironment=(()=>{
       // roundels leave clear stone between combatants and room boundaries.
       const medallion=inlayKey(m,n);
       if(medallion){
-        const diameter=(n.id==='sanctuary'&&!m.zone.memoryParent?15:n.id==='nave'?10:7)*tile,r=diameter/2,tex=texture(medallion);
+        const diameter=(n.id==='sanctuary'&&!m.zone.memoryParent?15:n.id==='nave'?10:n.id==='shortcut'?5:7)*tile,r=diameter/2,tex=texture(medallion);
         g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();
         g.drawImage(tex,tex.width*.09,tex.height*.09,tex.width*.82,tex.height*.82,x-r,y-r,diameter,diameter);g.restore();
         g.strokeStyle='rgba(20,27,32,.8)';g.lineWidth=6;g.beginPath();g.arc(x,y,r+3,0,Math.PI*2);g.stroke();
-        g.strokeStyle='rgba(186,160,107,.62)';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,Math.PI*2);g.stroke();
+        g.strokeStyle=(border(c,n.id)||'#baa06b')+'be';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,Math.PI*2);g.stroke();
+        if(n.id.startsWith('ritual')){
+          const count=1+Number(n.id.at(-1));
+          g.save();g.translate(x,y);
+          for(let side=0;side<4;side++){
+            for(let i=0;i<count;i++){
+              g.save();g.rotate((i-(count-1)/2)*.18);g.translate(0,r+5);
+              g.fillStyle='#282330';g.strokeStyle='#ad8d5f';g.lineWidth=1.5;
+              g.beginPath();g.moveTo(0,-10);g.lineTo(7,0);g.lineTo(0,10);g.lineTo(-7,0);g.closePath();g.fill();g.stroke();
+              g.scale(.63,.68);g.fillStyle=borders[n.id];g.rotate(Math.PI/4);g.fillRect(-5,-5,10,10);
+              g.fillStyle='#23162777';g.fillRect(0,-5,5,10);g.restore();
+            }
+            g.rotate(Math.PI/2);
+          }
+          g.restore();
+        }
       }
       // Continuous aisle embroidery ends before the roundel.
       if(n.processional)for(const sign of [-1,1]){

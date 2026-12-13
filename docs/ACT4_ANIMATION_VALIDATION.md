@@ -1,56 +1,66 @@
 # Act IV animation validation
 
-Implemented four painted sprite atlases containing **90 distinct frames across
-15 sequences**. Hollow Knights, Choir Priests, Soul Eaters, Memory Wraiths,
-Oathbound/Echoing guardians and Malthoron's summoned Knights use the new art in
-all four cathedral zones. Other acts and boss animation selection stay separate.
+Eight painted atlases contain 258 distinct poses in 43 six-frame sequences.
+The eight enemy types and two guardian profiles share the same combat
+sampler. The Archangel and Malthoron use the Sentinel's walk cycle for
+marching ranks and keep their own boss art.
+
+![The eight Act IV enemies drawn with the game renderer](../assets/act4_animations/painted/roster.png)
 
 ## Presentation
 
 The animation sampler reads the existing EnemySkills stage, remaining duration
 and multi-step index. Basic attacks record their actual windup duration when
 started. Rendering never advances simulation or consumes gameplay randomness.
-The guardian's first cleave remains visible for 120 ms of its existing second
-windup; the Wraith reforms during the first 100 ms of its existing strike windup.
-Neither changes damage timing. Death plays for the existing 0.6 seconds, holds
-its final frame and uses the existing 12-second corpse lifetime and final fade.
+The guardian's first cleave and the Colossus's first impact remain visible
+for 120 ms of the second windup. The Revenant reforms during the first
+100 ms of its strike windup. The idle sequence plays forward and back.
+Reduced motion holds the first idle pose and disables the extra blink fade.
+Death plays for 0.6 seconds and holds its last pose until the corpse fades.
 
-Enemy ground warning shapes, skill labels and cast bars are removed. Internal
-warning geometry still owns targeting and attack concurrency, including boss
-priority. Weapon trails and spell accents are authored in the poses; existing
-projectiles and successful healing/impact effects remain visible. Reduced motion
-avoids the additional blink opacity modulation. Boss cues remain unchanged.
+Ground warnings follow the shapes used for damage. The Colossus changes
+from a disk to a ring. The Widow shows both arms of its cross in distinct
+colors. A single hero at the intersection takes at most one hit.
 
 ## Art and reproduction
 
-The built-in **image_gen** tool generated the poses from the actual game sprites.
-Its transparency retries supplied genuine RGBA cutouts; no Python background
-removal was performed. Original generations are preserved under
-`assets/act4_animations/source/`, selected transparent outputs under `alpha/`,
-and shipped WebP atlases under `packed/`. All generation and transparency prompts,
-references and original output locations are retained in `generated.json`.
-`import.json` records source/output hashes, anchors, sequence order and scale.
-The four shipped atlases total approximately 1.64 MB.
+The built-in image generator produced the original RGBA sheets and the
+transparent revisions for the Lancer and Hierophant. See the PNGs and
+matching prompt files in [painted](../assets/act4_animations/painted/).
+The source sheets begin with idle and walk, followed by combat and death.
+`generated.json` specifies source hashes, size, game row order and any
+pose reordering. The fourth frame is the impact for a melee attack.
 
-The packer requires Pillow. It separates frames, preserves generated alpha,
-registers feet, applies one scale per actor (including fallen remains), packs
-lossless atlases, and compiles the same alpha-derived masks used by picking.
-It is registered with the main sprite build and supports:
+The Pillow importer groups connected silhouettes across nominal cell
+boundaries, uses a common scale per enemy, aligns each pose and builds
+the alpha masks used for picking. It writes lossless WebP atlases under
+`assets/act4_animations/packed/`, the import report and the sprite manifest.
+The main sprite build verifies the recorded source and output hashes.
 
 ```powershell
 python -X utf8 tools/import_act4_animations.py
 python -X utf8 tools/import_act4_animations.py --check
+node tests/act4_animation_contract.mjs
+node tests/fallen_browser.cjs
 python -X utf8 tests/cathedral_server.py
 ```
 
-Open `http://127.0.0.1:8744/tests/cathedral_review.html`. Select any of the six
+Open `http://127.0.0.1:8744/tests/cathedral_review.html`. Select any of the ten
 profiles, an attack/skill or death, and a facing. Use Show animation, Advance
 0.1 s, Advance 1 frame, or Play encounter. The Before enemy animations option
 loads the immutable working-tree snapshot captured before this update; the
 review server restores it without replacing existing files. Review saves remain
 isolated from the player's saves.
 
-## Results
+## Current results
+
+The animation contract passed 67,506 checks including 33,600 matched
+simulation samples. The Chrome test checked 763,576 opaque points across
+all 258 frames and both facings. It writes `tmp/act4-roster.png`, the three
+warning previews and gameplay captures for four zones and both boss arenas.
+Use `--record` to update the saved animation contract report.
+
+## Historical results for the original four atlases
 
 - **36,882 animation checks** and **19,950 matched simulation samples** against
   the exact pre-change runtime at 30, 60 and 120 Hz. All 90 frames exercised.

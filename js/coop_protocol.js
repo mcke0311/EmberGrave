@@ -1,7 +1,7 @@
 /* Shared, dependency-free wire contract. Also loaded by the Node relay. */
 (function(root){
   'use strict';
-  const VERSION=2, BUILD='embergrave-coop-11', MAX_PLAYERS=4;
+  const VERSION=2, BUILD='embergrave-coop-13', MAX_PLAYERS=4;
   const ZONES=['frosthaven','north_wild','mines','shattered_temple','shardpeak_shrine','deepfreeze_cavern','arena_korvath',
     'marshcamp','weeping_marsh','drowned_crypt','hollow_reeds','spawn_pools','ritual_site','arena_mire_mother',
     'khalcamp','desert_wastes','underground_market','sand_tombs','shard_flats','tomb_sanctum','khal_palace','arena_azram',

@@ -60,7 +60,13 @@ def compile_catalog(cat,report,m):
             if owned:clip={'asset':owned[0],'row':owned[1]['sequences'].index(kind)}
             elif kind in g['clips']:
                 old=g['clips'][kind];key='actor.act1.reuse.'+old['asset'].removeprefix('actor.')
-                report['entries'][key]={**m['entries'][old['asset']],'bundle':'actors:act1','act1Art':True}
+                # The northern priest and hound retain their original sheets.
+                # Later Act IV art has different silhouettes, cells and masks.
+                existing=report['entries'].get(key) or m['entries'].get(key)
+                if existing and existing['src'].startswith('assets/act1_animations/packed/'):
+                    report['entries'][key]=existing
+                else:
+                    report['entries'][key]={**m['entries'][old['asset']],'bundle':'actors:act1','act1Art':True}
                 clip={'asset':key,'row':old['row']}
             else:continue
             if g['id']=='beacon':clip['scale']=1
@@ -86,6 +92,7 @@ def main():
         for key,e in report['entries'].items():
             assert m['entries'][key]==e,key
             im=Image.open(ROOT/e['src']);assert im.mode=='RGBA' and im.getchannel('A').getextrema()[0]==0,key
+            assert im.size==(e['cell'][0]*e['cols'],e['cell'][1]*e['rows']),(key,'atlas size',im.size)
             if key.startswith('actor.act1.') and not key.startswith('actor.act1.reuse.'):
                 w,h=e['cell']
                 for row in range(e['rows']):

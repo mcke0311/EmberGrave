@@ -4,6 +4,12 @@
 const EnemySkills=(()=>{
   const zones=new Set(['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion']);
   const profiles=DATA.CATHEDRAL_ENEMY_SKILLS={
+    bell_colossus:{enemy:'bell_colossus',basic:1,skills:{
+      slam:{cd:8.5,windup:1.2,secondWindup:1.15,recovery:1.5,radius:3.2,inner:2.6,outer:6.4,
+        heavy:true,mult:1.15,secondMult:1.35,element:'phys',color:'#ffc05c'}}},
+    glass_widow:{enemy:'glass_widow',basic:.95,skills:{
+      prism:{cd:7.5,windup:1.55,recovery:1.15,range:10,radius:4.5,width:2.15,
+        heavy:true,mult:1.75,element:'light',color:'#6bfbee',accent:'#ff94d7'}}},
     phantom_lancer:{enemy:'phantom_lancer',basic:1,skills:{rush:{cd:6,windup:1.05,recovery:1.15,mult:1.45,range:10,speed:13,width:1.7}}},
     fallen_standard:{enemy:'fallen_standard',basic:.9,skills:{rally:{cd:9,windup:2.4,recovery:1.1,range:8}}},
     hollow_knight:{enemy:'hollow_knight',basic:1,skills:{cleave:{cd:6,windup:.8,recovery:.9,mult:1.25,radius:2.4,arc:100*Math.PI/180,guard:.3}}},
@@ -13,24 +19,44 @@ const EnemySkills=(()=>{
     cathedral_knight_guardian:{enemy:'hollow_knight',basic:1,elite:{id:'oathbound',name:'Oathbound',tint:'#b9aed8'},skills:{cleave:{cd:8,windup:.8,secondWindup:.7,recovery:1.3,mult:.8,radius:2.4,arc:100*Math.PI/180,guard:.3}}},
     cathedral_priest_guardian:{enemy:'choir_priest',basic:.8,element:'shadow',elite:{id:'echoing',name:'Echoing',tint:'#b9aed8'},skills:{heal:{cd:8,windup:.9,recovery:.35,amount:30,range:6},chorus:{cd:10,windup:1,recovery:1.1,mult:.65,radius:2.2,range:9,slow:20,slowTime:1.25}}},
   };
+  // Story posts are assigned after monster creation. Only their named
+  // Hierophants open with these variants of the ordinary choir cast.
+  const chorus=profiles.choir_priest.skills.chorus;
+  const sealChoruses={
+    quieting_seal_0:{...chorus,inner:1.35,radius:3.8,color:'#a4e9ff'},
+    quieting_seal_1:{...chorus,width:2.4,color:'#ffbf85'},
+    quieting_seal_2:{...chorus,mult:.65,secondWindup:1.05,color:'#efafff'},
+  };
   function profile(id,opts={},map=Game.state.map){
     if(!zones.has(map?.id))return null;
     const requested=profiles[opts.skillProfile];
     return requested?.enemy===id?requested:profiles[id]||null;
   }
   function eliteModifier(id,opts){const p=profile(id,opts);return p?.elite?{...p.elite,apply(){}}:null;}
-  const contains=(s,x,y)=>BossEncounters.contains(s,x,y);
+  // Both rays share one hit per target. Use these same locked lines for
+  // simulation, guest warnings and the two beams at the instant of impact.
+  function crystalCross(m,target,s){
+    const angle=Math.atan2(target.y-m.y,target.x-m.x);
+    const arms=[angle,angle+Math.PI/2].map(a=>({
+      kind:'line',x:target.x-Math.cos(a)*s.radius,y:target.y-Math.sin(a)*s.radius,
+      angle:a,width:s.width,length:2*s.radius
+    }));
+    return {kind:'cross',x:target.x,y:target.y,arms};
+  }
+  const contains=(s,x,y)=>s.kind==='cross'?s.arms.some(arm=>BossEncounters.contains(arm,x,y)):BossEncounters.contains(s,x,y);
   const los=(map,a,b)=>U.los((x,y)=>MapGen.walkable(map,x,y),a.x,a.y,b.x,b.y);
-  const interrupted=(m,p,t)=>p.dead||m.stunT>0||m.frozen>t||m.feared>t||m.pulled||m.beckon?.until>t||m.fleeUntil>t;
+  const disabled=(m,t)=>m.stunT>0||m.frozen>t||m.feared>t||m.pulled||m.beckon?.until>t||m.fleeUntil>t;
+  const interrupted=(m,p,t)=>p.dead||disabled(m,t);
   const circle=(p,radius)=>({kind:'circle',x:p.x,y:p.y,radius});
   const cone=(p,angle,s)=>({kind:'cone',x:p.x,y:p.y,angle,radius:s.radius,arc:s.arc});
+  const windupTime=a=>a.id==='blink'&&a.step?(a.step===2?.85:a.s.strikeWindup):a.step&&a.s.secondWindup||a.s.windup;
   function create(m,opts){const p=profile(m.defId,opts);return p?new Controller(m,p,opts?.skillProfile||m.defId):null;}
   class Controller {
     constructor(mon,p,id){
       this.mon=mon;this.profile=p;this.id=id;this.world=Game.state;this.map=this.world.map;
       this.cooldowns={};this.basicCd=0;this.healLock=0;this.active=null;
       const rng=U.rng(U.hash(mon.defId+':'+mon.x+':'+mon.y)^(this.map.cathedral?.seed??this.world.seed??0));
-      for(const [key,s]of Object.entries(p.skills))this.cooldowns[key]=s.cd*(.35+rng()*.55);
+      for(const [key,s]of Object.entries(p.skills))this.cooldowns[key]=s.heavy ? .25+rng()*.65 : s.cd*(.35+rng()*.55);
       if(p.enemy==='choir_priest')mon.def.projectile={speed:8,kind:'soulbolt',elem:'shadow'};
       if(p.enemy==='memory_wraith')mon.spriteOpts.weapon='none';
       this.stats={started:0,hits:0,healed:0,drained:0,canceled:0};
@@ -39,6 +65,7 @@ const EnemySkills=(()=>{
       const m=this.mon;
       return this.world.monsters.filter(o=>o!==m&&!o.dead&&m.packId&&m.packId===o.packId&&m.allied(o)&&U.dist(m.x,m.y,o.x,o.y)<radius&&los(this.map,m,o));
     }
+    remembered(zone,id){return this.map.id===zone&&this.world.flags&&DATA.CAMPAIGN.found(this.world,zone,id);}
     // Only presentation data crosses the worker boundary.
     visual(){
       const a=this.active;if(!a)return null;
@@ -47,11 +74,17 @@ const EnemySkills=(()=>{
     valid(){return Game.state===this.world&&Game.state.map===this.map&&!this.mon.dead&&(this.world.players||[this.world.player]).some(p=>!p.dead&&p.connected!==false)&&this.world.monsters.includes(this.mon)&&(!this.mon.bossOwner||this.mon.bossOwner.encounter?.active);}
     cancel(){if(this.active){this.stats.canceled++;this.active=null;this.mon.action=null;this.mon.path=null;this.mon.moving=false;}}
     warning(){const a=this.active;return a?.signature&&a.stage!=='recovery'?a.shape:null;}
-    slot(shape){
+    slot(shape,heavy){
       let count=0;
       for(const other of this.world.monsters){
         if(other.dead||other===this.mon)continue;
-        const s=other.enemySkills?.warning();if(s&&U.dist(s.x,s.y,shape.x,shape.y)<=10)count++;
+        const s=other.enemySkills?.warning();
+        if(s){
+          const distance=U.dist(s.x,s.y,shape.x,shape.y);
+          // Leave room for both potential aftershocks, even on the first toll.
+          if(distance<=13&&heavy&&other.enemySkills.active.s.heavy)return false;
+          if(distance<=10)count++;
+        }
         const e=other.encounter;if(e?.active&&e.stage==='windup'&&e.attack?.shapes.some(s=>U.dist(s.x,s.y,shape.x,shape.y)<=10))count++;
       }
       return count<2;
@@ -67,7 +100,13 @@ const EnemySkills=(()=>{
     clearPoint(x,y){
       const m=this.mon,map=this.map;
       if(!this.allowed(x,y)||!TerrainNavigation.clear(map,x,y,m.radius)||map.void?.[Math.floor(x)+Math.floor(y)*map.w])return false;
-      return ![this.world.player,...this.world.minions,...this.world.monsters].some(o=>o!==m&&!o.dead&&U.dist(x,y,o.x,o.y)<m.radius+(o.radius||.3)+.15);
+      // A second Revenant has to flank from another direction. Never mark a
+      // landing already occupied by a guest or claimed by a winding-up blink.
+      return ![...(this.world.players||[this.world.player]),...this.world.minions,...this.world.monsters].some(o=>{
+        if(o===m||o.dead)return false;
+        const gap=m.radius+(o.radius||.3)+.15,a=o.enemySkills?.active;
+        return U.dist(x,y,o.x,o.y)<gap||a?.id==='blink'&&!a.step&&a.stage==='windup'&&U.dist(x,y,a.point.x,a.point.y)<gap;
+      });
     }
     blinkPoint(target){
       const angle=Math.atan2(target.y-this.mon.y,target.x-this.mon.x);
@@ -91,46 +130,67 @@ const EnemySkills=(()=>{
       return length>=1.5?{kind:'line',x:m.x,y:m.y,angle,width:s.width,length}:null;
     }
     start(id,target){
-      const m=this.mon,s=this.profile.skills[id];if(!s||!this.valid()||this.active||this.cooldowns[id]>0)return false;
+      const m=this.mon,seal=id==='chorus'&&m.defId==='choir_priest'&&this.map.id==='cathedral2'&&sealChoruses[m.guardGroup];
+      const s=seal||this.profile.skills[id];
+      if(!s||!this.valid()||this.active||this.cooldowns[id]>0&&!(seal&&!this.stats.started))return false;
       if(['rush','blink'].includes(id)&&m.movementLocked())return false;
       let shape,point;
       const d=target?U.dist(m.x,m.y,target.x,target.y):Infinity;
       if(id==='rally'){
+        if(this.remembered('cathedral_bastion','bastion_beacon')&&this.remembered('cathedral_bastion','bastion_bell'))return false;
         if(!this.allies(s.range).length||d>13)return false;
         shape=circle(m,1);
       }else if(id==='heal'){target=this.patient(s);if(!target)return false;shape=circle(target,.75);}
       else if(!target||target.dead||target.untargetable||!los(this.map,m,target))return false;
+      else if(id==='slam'){if(d>s.radius)return false;shape=circle(m,s.radius);}
+      else if(id==='prism'){if(d>s.range)return false;shape=crystalCross(m,target,s);}
       else if(id==='cleave'){if(d>s.radius+.3)return false;shape=cone(m,Math.atan2(target.y-m.y,target.x-m.x),s);}
-      else if(id==='rush'){if(d<=3||d>Math.max(8,s.range))return false;shape=this.rushShape(target,s);}
+      else if(id==='rush'){if(d<=3||d>s.range)return false;shape=this.rushShape(target,s);}
       else if(id==='blink'){if(d<=4||d>s.range)return false;point=this.blinkPoint(target);if(point)shape=circle(point,m.radius+.3);}
-      else if(id==='chorus'){if(d>s.range)return false;shape=circle(target,s.radius);}
-      if(!shape||!this.slot(shape))return false;
+      else if(id==='chorus'){
+        if(d>s.range)return false;
+        if(s.inner)shape={kind:'ring',x:target.x,y:target.y,radius:s.radius,inner:s.inner};
+        else if(s.width)shape={kind:'line',x:m.x,y:m.y,angle:Math.atan2(target.y-m.y,target.x-m.x),length:s.range,width:s.width};
+        else shape=circle(target,s.radius);
+      }
+      if(!shape||!this.slot(shape,s.heavy))return false;
       this.cooldowns[id]=s.cd;
       this.active={id,s,target,point,shape,stage:'windup',remaining:s.windup,signature:true,hit:new Set(),step:0,
         aim:target?{x:target.x,y:target.y}:null};
       if(id==='rally')Sfx.play('shrine');
-      this.stats.started++;this.pose(s.windup);Sfx.play(id==='rush'?'vox_beast':id==='cleave'?'block':'curse');return true;
+      this.stats.started++;this.pose(s.windup);Sfx.play(id==='slam'?'watchBell':id==='rush'?'vox_beast':id==='cleave'?'block':'curse');return true;
     }
     pose(duration){const m=this.mon;m.path=null;m.moving=false;const a=this.active;if(a?.aim)m.face(a.aim.x,a.aim.y);m.startAction(['heal','chorus','bolt','blink'].includes(a?.id)?'cast':'attack',duration);}
     renderPose(o){
       const a=this.active;if(!a||this.mon.dead)return;
       o.state=['heal','chorus','bolt','blink'].includes(a.id)?'cast':'attack';
-      const windup=a.id==='blink'&&a.step?(a.step===2?.85:a.s.strikeWindup):a.id==='cleave'&&a.step?a.s.secondWindup:a.s.windup||.35;
+      const windup=windupTime(a)||.35;
       o.t=a.stage==='recovery'?.5+.5*(1-a.remaining/a.s.recovery):a.stage==='rush'?.5:
         a.id==='cleave'&&!a.step?.12:.1+.35*(1-a.remaining/windup);
-      o.ex.castColor=a.id==='heal'?'#a4d8da':'#c6b3ed';o.ex.walkPh=undefined;
+      o.ex.castColor=a.s.color||(a.id==='heal'?'#a4d8da':'#c6b3ed');o.ex.walkPh=undefined;
     }
-    recover(){const a=this.active;if(!a)return;if(this.mon.defId==='soul_eater')this.withdraw=.72;a.stage='recovery';a.remaining=a.s.recovery;this.mon.action=null;this.mon.moving=false;}
+    recover(){
+      const a=this.active,m=this.mon;if(!a)return;
+      if(m.defId==='soul_eater')this.withdraw=.72;
+      if(m.defId==='phantom_lancer'&&a.id==='rush'&&!a.struck){
+        a.exposed=true;Game.addFloat(m.x,m.y,'Exposed','#ffd173');
+      }
+      a.stage='recovery';a.remaining=a.s.recovery;m.action=null;m.moving=false;
+    }
     physicalMult(source,elem,detail){
       const a=this.active;
       if((!elem||elem==='phys')&&source&&!detail?.uniqueDot){
+        if(a?.exposed)return 1.35;
         if(a?.id==='cleave'&&a.stage!=='windup'&&Math.cos(Math.atan2(source.y-this.mon.y,source.x-this.mon.x)-a.shape.angle)<0)return 1.35;
         if(this.allies().some(o=>{
+          if(disabled(o,this.world.time))return false;
           const skill=o.enemySkills?.active;
           if(skill?.stage==='windup'&&['rally','chorus','heal'].includes(skill.id))return true;
           if(o.defId!=='hollow_knight'||skill||!o.aggro)return false;
-          const dx=o.x-this.mon.x,dy=o.y-this.mon.y;
-          return dx*dx+dy*dy<9&&dx*(source.x-o.x)+dy*(source.y-o.y)>0;
+          // A sentinel can screen only an attack that crosses its shield.
+          const dx=o.x-this.mon.x,dy=o.y-this.mon.y,sx=source.x-this.mon.x,sy=source.y-this.mon.y;
+          const dist2=dx*dx+dy*dy,cross=dx*sy-dy*sx;
+          return dist2<9&&dx*sx+dy*sy>dist2&&cross*cross<=sx*sx+sy*sy;
         }))return .75;
       }
       if(!a||a.id!=='cleave'||a.stage!=='windup'||a.step!==0||!source||detail?.uniqueDot||(elem&&elem!=='phys'))return 1;
@@ -140,15 +200,16 @@ const EnemySkills=(()=>{
     formationBonus(){
       // Break a file or draw a soldier away to remove the coordinated attack.
       if(!this.mon.packId||this.map.id==='cathedral_cinderwatch')return 1;
-      return this.allies(7).some(o=>o.aggro&&!o.stunT&&!(o.frozen>this.world.time))?1.32:1;
+      return this.allies(7).some(o=>o.aggro&&!disabled(o,this.world.time))?1.32:1;
     }
-    hit(target,mult,elem='phys',{accuracy=false,drain=false,slow=0,slowTime=0,extras=false}={}){
+    hit(target,mult,elem='phys',{accuracy=false,drain=false,slow=0,slowTime=0,extras=false,heavy=false}={}){
       const m=this.mon;if(m.dead||target.dead||target.untargetable||target.groundImmune)return 0;
       if(accuracy&&Math.random()>U.clamp(.62+(m.lvl-(target.lvl||this.world.player.lvl))*.03,.35,.92)){Game.addFloat(target.x,target.y,'miss','#9a9a9a');return 0;}
       if(m.blindUntil>this.world.time&&Math.random()<.7)return 0;
       if(target.stats?.dodge>0&&Math.random()*100<target.stats.dodge){Game.addFloat(target.x,target.y,'evade','#b0a0d0');return 0;}
       if(target.tryBlock?.(m)){Sfx.play('block');return 0;}
-      const before=Math.max(0,target.hp),damage=U.rf(...m.def.dmg)*(m.def.dmgMult||1)*2.2*m.witherMult()*mult*this.formationBonus();
+      // Heavy attacks are balanced on their own, even with a full escort.
+      const before=Math.max(0,target.hp),damage=U.rf(...m.def.dmg)*(m.def.dmgMult||1)*2.2*m.witherMult()*mult*(heavy?1:this.formationBonus());
       target.takeDamage(damage,m,elem);
       if(extras){
         for(const [kind,value]of Object.entries(m.def.elemDmg||{}))if(!target.dead)target.takeDamage(value*2,m,kind);
@@ -168,7 +229,9 @@ const EnemySkills=(()=>{
       for(const t of [...(this.world.players||[this.world.player]),...this.world.minions]){
         if(this.mon.dead||!this.valid())break;
         if(t.dead||t.untargetable||a.hit.has(t)||!contains(shape,t.x,t.y)||!los(this.map,this.mon,t))continue;
-        a.hit.add(t);this.hit(t,a.s.mult,a.id==='cleave'?'phys':'shadow',a.s);
+        a.hit.add(t);
+        const mult=a.step&&a.s.secondMult||a.s.mult;
+        this.hit(t,mult,a.s.element||(a.id==='cleave'?'phys':'shadow'),a.s);
       }
     }
     finishWindup(){
@@ -198,13 +261,27 @@ const EnemySkills=(()=>{
           this.hit(a.target,this.profile.basic,this.profile.element||'phys',{accuracy:true,drain:!!this.profile.drain,extras:true});
         Sfx.play(m.defId==='soul_eater'?'hit':this.profile.element==='shadow'?'curse':'swing');
       }else{
-        this.area(a);Sfx.play(a.id==='cleave'?'swing':'curse');Game.addNova(a.shape.x,a.shape.y,.55,a.id==='cleave'?'#d8c9a6':'#b6a2d1');
+        this.area(a);
+        if(a.id==='slam'){
+          Sfx.play('slam');
+          Game.addNova(a.shape.x,a.shape.y,a.shape.radius,a.s.color,{breakProps:false});
+        }else if(a.id==='prism'){
+          Sfx.play('blast');
+          for(const [i,arm] of a.shape.arms.entries()){
+            Game.beamFx(arm.x,arm.y,arm.x+Math.cos(arm.angle)*arm.length,arm.y+Math.sin(arm.angle)*arm.length,i?a.s.accent:a.s.color);
+          }
+        }else{
+          Sfx.play(a.id==='cleave'?'swing':'curse');Game.addNova(a.shape.x,a.shape.y,.55,a.id==='cleave'?'#d8c9a6':'#b6a2d1');
+        }
         if(this.active!==a||m.dead)return;
-        if(a.id==='blink'&&a.step===1){
+        if(a.id==='blink'&&a.step===1&&!this.remembered('cathedral_cinderwatch','cinder_memorial')){
           // The second strike repeats the committed cone at the first location.
           a.step=2;a.hit.clear();a.remaining=.85;this.pose(a.remaining);return;
         }
-        if(a.id==='cleave'&&a.s.secondWindup&&a.step===0){a.step=1;a.hit=new Set();a.remaining=a.s.secondWindup;this.pose(a.remaining);return;}
+        if(a.s.secondWindup&&a.step===0){
+          if(a.id==='slam')a.shape={kind:'ring',x:a.shape.x,y:a.shape.y,inner:a.s.inner,radius:a.s.outer};
+          a.step=1;a.hit.clear();a.remaining=a.s.secondWindup;this.pose(a.remaining);return;
+        }
       }
       this.recover();
     }
@@ -242,7 +319,7 @@ const EnemySkills=(()=>{
         this.withdraw-=dt;
         if(m.stepToward(dt,2*m.x-target.x,2*m.y-target.y,1.2))return;
       }
-      for(const key of ['rally','heal','chorus','cleave','rush','blink'])if(this.start(key,target))return;
+      for(const key of ['rally','heal','chorus','cleave','rush','blink','slam','prism'])if(this.start(key,target))return;
       const d=U.dist(m.x,m.y,target.x,target.y),ranged=this.profile.enemy==='choir_priest',hasLos=los(map,m,target);
       const reach=ranged?m.def.range:m.def.range+target.radius+m.radius-.2;
       if(d<=reach&&hasLos&&this.basicCd<=0){
@@ -254,13 +331,16 @@ const EnemySkills=(()=>{
         this.pose(duration);return;
       }
       if(!m.movementLocked()&&hasLos&&d>reach){
-        const side=(m.familyHome?.x??m.x)<(m.familyHome?.anchorX??target.x)?-1:1;
-        if(m.defId==='soul_eater'&&d>2&&d<7&&m.wheel(dt,target,d*.65,side*.58,1.15))return;
+        if(m.defId==='soul_eater'&&d>2&&d<7){
+          const side=(m.familyHome?.x??m.x)<(m.familyHome?.anchorX??target.x)?-1:1;
+          if(m.wheel(dt,target,d*.65,side*.58,1.15))return;
+        }
         if(m.packId&&m.familyHome){
           const rally=this.allies(9).find(o=>o.enemySkills?.active?.id==='rally'&&o.enemySkills.active.stage==='windup');
           if(rally||m.defId==='hollow_knight'&&d>4&&d<12){
             const anchor=rally||target,angle=Math.atan2(target.y-m.y,target.x-m.x);
-            const lane=U.clamp(m.familyHome.x-m.familyHome.anchorX,-2,2),depth=rally?2:-1;
+            const home=m.familyHome;
+            const lane=U.clamp((home.y-home.anchorY)*Math.cos(angle)-(home.x-home.anchorX)*Math.sin(angle),-2,2),depth=rally?2:-1;
             if(m.stepToward(dt,anchor.x+Math.cos(angle)*depth-Math.sin(angle)*lane,
               anchor.y+Math.sin(angle)*depth+Math.cos(angle)*lane,rally?1.35:1))return;
           }
@@ -294,8 +374,10 @@ const EnemySkills=(()=>{
         }
         ctx.restore();if(a.id!=='chorus')continue;
       }
-      const duration=a.id==='blink'&&a.step?(a.step===2?.85:a.s.strikeWindup):a.id==='cleave'&&a.step?a.s.secondWindup:a.s.windup;
-      CombatReadability.warning(ctx,()=>CombatReadability.trace(ctx,s,cam,Game.state.map,m.surfaceId),s,cam,1-a.remaining/duration,Game.state.map.zone,'#ddbadf');
+      const warn=(part,color)=>CombatReadability.warning(ctx,()=>CombatReadability.trace(ctx,part,cam,Game.state.map,m.surfaceId),part,cam,1-a.remaining/windupTime(a),Game.state.map.zone,color);
+      if(s.kind==='cross'){
+        warn(s.arms[0],a.s.color);warn(s.arms[1],a.s.accent);
+      }else warn(s,a.s.color||'#ddbadf');
     }
   }
   return {profiles,profile,eliteModifier,create,cancelAll,reserveBossWarning,draw,contains};

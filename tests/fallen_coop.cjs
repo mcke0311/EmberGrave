@@ -60,7 +60,7 @@ const {fixture}=require('./coop_runtime_fixture.cjs');
    if(parent)await travel('guest',parent);
  }
  await travel('host','khalcamp',true);
- await quest('q15','completeQuest');await quest('q16','acceptQuest');
+ await quest('q15','completeQuest');await quest('q16','acceptQuest');await quest('opt_cathedral_1','acceptQuest');
  await travel('guest','cathedral1',true);
  const nave=world('guest'),caster=nave.monsters.find(m=>m.defId==='hollow_knight');
  G.coop.withWorld(nave,()=>{
@@ -73,21 +73,26 @@ const {fixture}=require('./coop_runtime_fixture.cjs');
    at('guest',nave.map.cathedral.rooms.find(n=>n.id===id));r.tick(.05);
    assert(nave.flags.campaign['site:road_'+id]);
  }
- await travel('guest','cathedral_cinderwatch');clear();await use('cinder_oath');await travel('guest','cathedral1');
+ await travel('guest','cathedral_cinderwatch');clear();
+ await use('cinder_roll');await use('cinder_memorial');await quest('opt_cathedral_1','completeQuest');
+ await use('cinder_oath');await travel('guest','cathedral1');
  await r.depart('guest');await r.receive('guest',{kind:'hero',hero:scout});
  await travel('guest','cathedral1',true);
  assert(f.DATA.CAMPAIGN.found(world('guest'),'cathedral_cinderwatch','cinder_oath'));
  assert(f.DATA.CAMPAIGN.found(world('guest'),'cathedral1','trapped_soul_0'));
  for(let i=1;i<3;i++)await use('trapped_soul_'+i);
  await boss('empty_archangel','cathedral1');await quest('q16','completeQuest');await quest('q17','acceptQuest');
+ await quest('opt_cathedral_2','acceptQuest');
  await travel('guest','cathedral2');clear();
  for(let i=0;i<3;i++){await use('quieting_seal_'+i);await use('sword_piece_'+i);}
- await travel('guest','cathedral_bastion');clear();await use('bastion_oath');await travel('guest','cathedral2');
+ await travel('guest','cathedral_bastion');clear();
+ await use('bastion_bell');await use('bastion_beacon');await quest('opt_cathedral_2','completeQuest');
+ await use('bastion_oath');await travel('guest','cathedral2');
  await boss('malthoron');await use('hell_portal');
  assert.equal(world('guest').map.id,'hellgate');
  await r.checkpoint();
  const saved=structuredClone(f.saves.at(-1).campaign);
- assert.equal(saved.quests.q17.coopRewarded.length,2);
+ for(const id of ['q17','opt_cathedral_1','opt_cathedral_2'])assert.equal(saved.quests[id].coopRewarded.length,2);
  const resumed=fixture();await resumed.runtime.start({hostId:'host',hero,campaign:saved,seed:902});
  assert.equal(resumed.runtime.worlds.get('frosthaven').quests.q17.state,'done');
  console.log('PASS Act III handoff to Act V, replicated warning, both memories, boss retries, shared rewards and reload');

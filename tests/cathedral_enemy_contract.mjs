@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fixture} from './boss_fixture.mjs';
-const F=fixture(),{Game:G,MapGen:M,TerrainNavigation:N,Monster,Player,EnemySkills:E,BossEncounters:B}=F;
+const F=fixture({gameExports:['assignStoryPost']}),{Game:G,MapGen:M,TerrainNavigation:N,Monster,Player,EnemySkills:E,BossEncounters:B}=F;
 let checks=0;const ok=(v,s)=>{checks++;assert.ok(v,s);},near=(a,b,s)=>ok(Math.abs(a-b)<1e-6,`${s}: ${a} / ${b}`);
 const zones=['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion'];
 const seedCount=process.argv.includes('--abilities-only')?0:100;
@@ -17,8 +17,63 @@ function setup(id='hollow_knight',profile,zone='cathedral_cinderwatch',seed=123,
 function advance(f,dt){f.s.time+=dt;f.c.tick(dt,f.p,f.map);}
 function start(f,id){f.c.cooldowns[id]=0;ok(f.c.start(id,f.p),'start '+id);}
 function add(f,id,x=f.m.x+3,y=f.m.y+2){const m=new Monster(id,x,y);f.s.monsters.push(m);return m;}
+function remember(f,zone,target){F.DATA.CAMPAIGN.record(f.s,{kind:'interact',zone,target});}
 for(const zone of zones){const f=setup('hollow_knight',null,zone);ok(f.c,'profile active '+zone);}
 {const f=setup();f.s.map=M.generate('fields',123);ok(!new Monster('hollow_knight',f.m.x,f.m.y).enemySkills,'non Act IV unchanged');}
+for(const id of ['bell_colossus','glass_widow']){
+ for(const zone of Object.values(F.DATA.ZONES)){
+  if(zone.spawns?.includes(id))ok(zones.includes(zone.id),id+' leaked outside Act IV');
+ }
+ const f=setup(id);
+ ok(!f.m.def.projectile&&f.m.spriteOpts.weapon==='none','unarmed melee fallback '+id);
+ f.p.x=f.m.x+1;f.c.fight(f.p,f.map);
+ ok(f.c.active.id==='basic','ordinary melee attack '+id);
+}
+// The two bell strikes share a center. The second leaves a safe inner disk.
+for(const [first,second,hits] of [[2,2,1],[3.5,2,0],[3.5,4,1],[3,3,2],[3.5,6.5,0]]){
+ const f=setup('bell_colossus'),hp=f.p.hp;
+ start(f,'slam');f.p.x=f.m.x+first;
+ ok(f.c.warning().kind==='circle','first bell strike marked');
+ advance(f,1.19);near(f.p.hp,hp,'slam waits for its warning');advance(f,.01);
+ const ring=f.c.warning();ok(ring.kind==='ring'&&ring.x===f.m.x&&ring.y===f.m.y,'aftershock anchored');
+ f.p.x=f.m.x+second;const afterFirst=f.p.hp;
+ advance(f,1.14);near(f.p.hp,afterFirst,'aftershock gets its own warning');advance(f,.01);
+ ok(f.c.stats.hits===hits&&f.c.active.stage==='recovery','double slam evasion '+first+'/'+second);
+ near(hp-f.p.hp,(first<=3.2?25.3:0)+(second>=2.6&&second<=6.4?29.7:0),'two separate impacts');
+}
+{
+ const f=setup('bell_colossus');start(f,'slam');advance(f,1.2);f.p.x+=2;f.m.stunT=1;const hp=f.p.hp;
+ advance(f,2);ok(!f.c.active&&f.p.hp===hp,'stun interrupts the second toll');
+}
+{
+ const f=setup('glass_widow',null,'cathedral1'),hp=f.p.hp;
+ f.p.x=f.m.x+5;f.p.stats.resLight=0;
+ const escort=add(f,'soul_eater',f.m.x-1,f.m.y);escort.aggro=true;escort.packId=f.m.packId='glass';
+ const guests=[[3,0],[0,-3],[1.2,1.2],[4.6,0]].map(([dx,dy])=>({
+  x:f.p.x+dx,y:f.p.y+dy,hp:100,takeDamage(dmg,source,elem){assert.equal(elem,'light');this.hp-=dmg;}
+ }));
+ f.s.players.push(...guests);start(f,'prism');
+ const mark=f.c.warning(),snapshot=JSON.parse(JSON.stringify(f.c.visual()));
+ ok(mark.kind==='cross'&&mark.arms.length===2,'crystal cross has two rays');
+ ok(E.contains(snapshot.shape,f.p.x,f.p.y)&&!E.contains(snapshot.shape,guests[2].x,guests[2].y),'guest sees the same safe gap');
+ const drawn=[];
+ F.ctx.CombatReadability={warning(ctx,trace,part,cam,progress,zone,color){drawn.push({part,color});}};
+ E.draw({},{});delete F.ctx.CombatReadability;
+ ok(drawn.length===2&&drawn.every(({part},i)=>part===mark.arms[i])&&drawn[0].color!==drawn[1].color,'both rays drawn at their damage bounds');
+ const bell=add(f,'bell_colossus',f.p.x-1,f.p.y);bell.enemySkills.cooldowns.slam=0;
+ ok(!bell.enemySkills.start('slam',f.p),'nearby heavy attacks are staggered');
+ advance(f,1.54);near(f.p.hp,hp,'crystal warning duration');advance(f,.01);
+ near(hp-f.p.hp,38.5,'intersection hits once with no formation multiplier');
+ for(const [i,p] of guests.entries())near(100-p.hp,i<2?38.5:0,'crystal lane or safe gap for guest '+i);
+ ok(bell.enemySkills.start('slam',f.p),'recovery releases the next heavy attack');
+}
+{
+ const f=setup('glass_widow');f.p.x+=3;f.p.y+=2;
+ start(f,'prism');const mark=f.c.warning(),hp=f.p.hp;
+ f.p.x+=2;f.p.y-=1;
+ ok(!E.contains(mark,f.p.x,f.p.y),'diagonal evasion');
+ advance(f,1.55);near(f.p.hp,hp,'cross cannot turn to follow a moving hero');
+}
 for(const dt of [1/120,1/60,1/30,.05]){
  const f=setup();start(f,'cleave');const shape=JSON.stringify(f.c.warning()),hp=f.p.hp;
  advance(f,.8-dt);near(f.p.hp,hp,'cleave warning safe');advance(f,dt);near(hp-f.p.hp,27.5,'cleave damage');
@@ -87,11 +142,70 @@ for(const mode of ['normal','block','dodge','absorb','partial','overkill','noHea
  const f=setup('memory_wraith');f.p.x=f.m.x+5;start(f,'blink');const q=f.c.active.point,x=f.m.x;add(f,'hollow_knight',q.x,q.y);advance(f,.8);near(f.m.x,x,'blink occupied landing rejected');
 }
 {
+ const f=setup('memory_wraith');f.p.x=f.m.x+5;
+ const other=add(f,'memory_wraith',f.m.x-1,f.m.y),second=other.enemySkills;
+ start(f,'blink');const a=f.c.active.point,b=second.blinkPoint(f.p);
+ ok(a&&b&&(a.y-f.p.y)*(b.y-f.p.y)<0,'simultaneous blinks take opposite flanks');
+ f.c.cancel();near(second.blinkPoint(f.p).y,a.y,'interruption frees the reserved flank');
+ f.s.players.push({...a,radius:.34});near(second.blinkPoint(f.p).y,b.y,'guest blocks landing');
+}
+for(const zone of ['cathedral_cinderwatch','cathedral1']){
+ const f=setup('memory_wraith',null,zone);f.p.x=f.m.x+5;
+ remember(f,'cathedral_cinderwatch','cinder_memorial');start(f,'blink');advance(f,1.2);
+ ok(f.c.stats.hits===1,'memorial preserves initial strike');
+ ok((f.c.active.stage==='recovery')===(zone==='cathedral_cinderwatch'),'memorial effect is local');
+}
+for(const zone of ['cathedral_bastion','cathedral2']){
+ const f=setup('fallen_standard',null,zone),ally=add(f,'hollow_knight');
+ f.m.packId=ally.packId='bastion';
+ remember(f,'cathedral_bastion','bastion_bell');start(f,'rally');
+ remember(f,'cathedral_bastion','bastion_beacon');advance(f,2.4);
+ ok(f.c.active.stage==='recovery','an already announced rally can resolve');
+ f.c.cancel();f.c.cooldowns.rally=0;
+ ok(f.c.start('rally',f.p)===(zone!=='cathedral_bastion'),'both signals silence only Bastion rallies');
+}
+{
+ const f=setup('soul_eater');f.p.x=f.m.x+6;f.c.cooldowns.rush=0;
+ ok(!f.c.start('rush',f.p),'Reaver closes to striking distance before charging');
+}
+for(const sidestep of [true,false]){
+ const f=setup('phantom_lancer');f.p.x=f.m.x+5;start(f,'rush');
+ if(sidestep)f.p.y+=2;
+ advance(f,1.55);near(f.c.physicalMult(f.p,'phys'),sidestep?1.35:1,'only a missed lane leaves the Lancer exposed');
+ near(f.c.physicalMult(f.p,'shadow'),1,'opening is physical only');advance(f,1.15);
+ near(f.c.physicalMult(f.p,'phys'),1,'opening ends on recovery');
+}
+{
+ const f=setup('choir_priest',null,'cathedral1'),guard=add(f,'hollow_knight',f.m.x+2,f.m.y);
+ guard.aggro=true;guard.packId=f.m.packId='screen';f.p.x=f.m.x+4;
+ near(f.c.physicalMult(f.p,'phys'),.75,'Sentinel protects the officer directly behind');
+ f.p.y+=4;near(f.c.physicalMult(f.p,'phys'),1,'oblique flanking shot bypasses the shield');
+ f.p.y-=4;guard.stunT=1;near(f.c.physicalMult(f.p,'phys'),1,'stunned Sentinel cannot screen');
+}
+// Drive the three actual quest posts through the AI and their shared warning shapes.
+for(const [seal,kind] of ['ring','line','circle'].entries())for(const dodge of [false,true]){
+ const f=setup('choir_priest',null,'cathedral2');
+ G.__bossTest.assignStoryPost(f.m,f.map.monsterSpawns.find(o=>o.guardGroup==='quieting_seal_'+seal));
+ f.p.x=f.m.x+4;f.c.fight(f.p,f.map);
+ const mark=f.c.warning(),snap=f.c.visual();
+ ok(mark.kind===kind&&snap.shape===mark&&snap.s.color,'unique opening warning '+kind);
+ if(seal===0&&!dodge||seal===1&&dodge)f.p.y+=2;
+ advance(f,1.44);ok(!f.c.stats.hits,'full opening warning '+kind);advance(f,.01);
+ if(seal===2){
+   ok(f.c.stats.hits===1&&mark===f.c.warning()&&f.m.pose().ex.act4Animation.frame===3,'Names echoes at the original mark');
+   if(dodge)f.p.y+=3;
+   advance(f,1.04);ok(f.c.stats.hits===1,'Names second warning');advance(f,.01);
+ }
+ ok(f.c.stats.hits===(seal===2?1:0)+(dodge?0:1),'can evade '+kind);
+ ok(f.c.active.stage==='recovery','seal recovers '+kind);
+ f.c.cancel();ok(!f.c.start('chorus',f.p),'seal opening respects subsequent cooldown');
+}
+{
  const f=setup('choir_priest','cathedral_priest_guardian');start(f,'chorus');const shape=f.c.warning(),hp=f.p.hp;f.p.x+=2.21;advance(f,1);near(hp-f.p.hp,0,'chorus locked circle edge');near(f.c.active.remaining,1.1,'chorus recovery');ok(f.m.mods[0].id==='echoing','fixed priest identity');
  f.c.cancel();f.p.x=shape.x;f.p.y=shape.y;start(f,'chorus');advance(f,1);near(hp-f.p.hp,14.3,'chorus shadow damage');near(f.p.slowPct,20,'chorus slow');
 }
-for(const status of ['stun','freeze','fear','death','playerDeath','departure'])for(const id of ['hollow_knight','choir_priest','soul_eater','memory_wraith']){
- const f=setup(id);const skill={hollow_knight:'cleave',choir_priest:'heal',soul_eater:'rush',memory_wraith:'blink'}[id];
+for(const status of ['stun','freeze','fear','death','playerDeath','departure'])for(const id of ['hollow_knight','choir_priest','soul_eater','memory_wraith','bell_colossus','glass_widow']){
+ const f=setup(id);const skill={hollow_knight:'cleave',choir_priest:'heal',soul_eater:'rush',memory_wraith:'blink',bell_colossus:'slam',glass_widow:'prism'}[id];
  if(skill==='heal')add(f,'hollow_knight').hp-=50;if(['rush','blink'].includes(skill))f.p.x=f.m.x+5;
  start(f,skill);const hp=f.p.hp;if(status==='stun')f.m.stunT=1;if(status==='freeze')f.m.frozen=f.s.time+1;if(status==='fear')f.m.feared=f.s.time+1;
  if(status==='death')f.m.die(f.p);if(status==='playerDeath')G.onPlayerDeath(f.m);if(status==='departure'){E.cancelAll();f.s.map=M.generate('cathedral_bastion',9);}
@@ -148,6 +262,15 @@ for(const build of ['vanguard','veilranger','emberwitch'])for(const difficulty o
 let rushes=0,blinks=0;
 for(const zone of zones)for(let seed=0;seed<seedCount;seed++){
  const f=setup('soul_eater',null,zone,Math.imul(seed+1,2654435761)>>>0),map=f.map;
+ for(const [id,except] of [['bell_colossus','cathedral_cinderwatch'],['glass_widow','cathedral_bastion']]){
+  const heavy=map.monsterSpawns.filter(m=>m.id===id);
+  ok(heavy.length===Number(zone!==except),zone+' specialist count '+id);
+  for(const m of heavy){
+   ok(N.clear(map,m.x,m.y,.34*F.DATA.ENEMIES[id].big*1.18),'clear elite footprint '+zone+' '+id);
+   if(!zone.includes('cathedral_'))continue;
+   ok(m.storyGuardId===(zone==='cathedral_bastion'?'bastion_memory_5':'cinder_memory_4'),'stable memory guard slot');
+  }
+ }
  const finale=map.monsterSpawns.filter(m=>m.cathedralEncounter==='memory_guard');
  if(zone.includes('cathedral_')){ok(finale.length===5,'all five cache guards');ok(finale[0].skillProfile===(zone==='cathedral_bastion'?'cathedral_priest_guardian':'cathedral_knight_guardian'),'guardian profile');ok(finale.filter(s=>s.id==='choir_priest').length===(zone==='cathedral_bastion'?1:0),'mixed finale');}
  for(const room of map.cathedral.rooms){const group=map.monsterSpawns.filter(m=>Math.abs(m.x-room.x)<=2&&m.y>=room.y&&m.y<=room.y+2);if(room.id.startsWith('ritual'))ok(group.filter(m=>m.id==='choir_priest').length===0,'ritual objective priest supplies support');}

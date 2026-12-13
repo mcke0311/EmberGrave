@@ -1,22 +1,21 @@
 # Act IV — The Cathedral of the Fallen
 
 The [session layout planner](RANDOM_MAPS.md) uses version 5 for solo and co-op.
-The two 112×112 cathedral maps share a processional axis. Three chapels change
-wings between sessions. The destination stays north of the central hall.
-The 72×72 memories have mirrored approaches, different street proportions and
-side paths through a courtyard. Tall landmarks use perimeter sockets. Each
-bridge reserves a three-tile corridor before furnishing begins.
+The two 112×112 cathedral maps use different routes. The first starts in
+the nave and connects two of the three chapels by a gallery. The second
+loops through the seal chambers with crossings back to the Bastion gate.
+The two 72×72 memories use a market street and a rampart walk. Each has
+a courtyard route and at least three clear tiles across each bridge.
 
 ## Required chapters
 
 | Chapter | Entrance | Completion |
 |---|---|---|
-| Cinderwatch Remembered | Visit the nave and the three chapels, then take the ember gate in Cinderwatch chapel. | Break the occupation, defeat the Nameless Captain and return the townsfolk’s names in the square. This frees the first soul. |
+| Cinderwatch Remembered | Visit the nave and the three chapels, then take the ember gate in Cinderwatch chapel. | Break the occupation, defeat the Nameless Captain and release the first soul at the captain’s post. |
 | The Last Bastion’s Echo | Defeat the Hierophant at each seal, break the seal and take its fragment. Bring all three to the breached gate. | Clear the garrison and Marshal Vael’s last defense. Renew the oath to restore Seraneth’s sword. |
 
 The campaign ledger tracks each soldier in the four groups of 4, 6, 5 and 5.
-A route through the courtyard can reach the commander early. The chapter
-still requires all four groups. Use the completed oath again to return to
+Each chapter requires all four groups. Use the completed oath again to return to
 the entry gate. The commander’s five-member guard controls the rich cache.
 
 Returning during a session preserves maps, enemies, dropped items, explored
@@ -25,29 +24,62 @@ guard credit by ID. Completed quests, boss victories and discoveries survive
 migration. A previously rescued Cinderwatch soul grants its chapter, and
 anonymous priest kills count toward previously broken seals first.
 
+## Optional quests
+
+Edran offers **The Missing Roll** after the fortress map turn-in. Recover
+the roll in the courtyard passage and read it at the market memorial.
+This stops future repeated Revenant strikes in Cinderwatch.
+
+After the Empty Archangel turn-in, Edran offers **Sound the Relief**.
+Use the beacon in the fallen banner court and the bell at the abandoned
+muster in either order to prevent new rallies in the Bastion.
+
+The combat effects start on discovery, even before acceptance. Both quests
+pay out once at the Dig Camp. Neither changes the requirements for the
+chapter oaths, arenas or Act V portal.
+
 ## Combat
 
-The Hollow Sentinel screens allies. The Phantom Lancer commits to a marked
-lane. The Choir Hierophant channels protection and attacks a fixed position.
-The Soul Reaver circles and withdraws. The Memory Revenant repeats a strike
-at its original location. Interrupt the Fallen Standard-Bearer to deny the
-formation its rally. Each soldier uses an articulated atlas built with
-`tools/fallen_legion.py`. Check the packed artwork and picking masks with
+Hollow Sentinels protect allies behind them. Flank them or interrupt their
+stance. A Phantom Lancer that misses its charge takes 35% more physical
+damage during recovery. Soul Reavers circle before committing. Memory
+Revenants reserve separate landing spots and repeat their strike in place.
+Interrupt the Fallen Standard-Bearer to deny the formation its rally.
+
+The floor mosaics and bridge trim mark the three seal chambers. One
+diamond marks Silence, whose ring has a safe center. Two mark Iron,
+whose attack follows a fixed lane. Three mark Names, whose second strike
+lands on the first mark. The journal follows the chapel the hero enters.
+
+The Bell Colossus teaches the bell dodge before the Archangel. Move outside
+the first disk, then inside the ring. The Glass Widow locks two beams onto
+the hero's position. Step between the cyan and pink paths before the flash.
+The two attacks cannot overlap within 13 tiles of each other.
+
+All eight enemies use [painted animation sheets](ACT4_ANIMATION_VALIDATION.md).
+Check the packed artwork and picking masks with
 `python tools/import_act4_animations.py --check`.
 
-The Archangel’s second form alternates lanes and repeats the opening march.
+Both forms of the Archangel toll a bell twice over the original target.
+Leave the disk, then step back into the safe center. The King sends ranks
+from opposing sides. His bound souls add lanes to the pincer. Severing a
+tether removes its lane and deals damage up to the next phase threshold.
+The hero must still land the final blow.
 The King’s final assault combines a march, a sweep and a shifted march.
 Survivors have four seconds to deal 25% more damage. These attack sequences
 belong to the campaign arenas. Echo encounters retain their own rotations.
 
 ## Verification
 
-- `tests/cathedral_layout_contract.mjs` checks 100 seeds per area. The four
-  areas have 2,752 decorative placements across 400 maps against 11,709 at
-  revision `6eb319f`. The counter excludes interactive objects and gates.
+- `tests/cathedral_layout_contract.mjs` checks 100 seeds per area for safe
+  arrivals, reachable landmarks, clear bridges and spaced formations.
 - `tests/cathedral_enemy_balance.mjs` compares 80 paired melee encounters.
-  Total incoming damage rose 26.2%. Results vary by zone. The probe uses
-  a fixed loadout and measures damage through the end of each fight.
+  Against revision `6eb319f`, the fixed loadout took 22.1% more damage
+  across fights that lasted 1.6% longer in aggregate.
+- `tests/cathedral_boss_tactics.mjs` checks both boss sequences at multiple
+  tick rates, soul counters, phase thresholds and Echo isolation.
+- `tests/cathedral_quests.mjs` checks early discoveries, pins and reloads.
+  `tests/quest_journeys_browser.cjs` checks desktop and touch input.
 - `tests/cathedral_enemy_contract.mjs` and `tests/cathedral_boss_compatibility.mjs`
   check warning timing, interruption and recovery across three difficulties.
 - `tests/middle_acts_campaign.mjs` drives solo progression.
