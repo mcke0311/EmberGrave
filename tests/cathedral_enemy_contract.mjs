@@ -5,8 +5,8 @@ const F=fixture(),{Game:G,MapGen:M,TerrainNavigation:N,Monster,Player,EnemySkill
 let checks=0;const ok=(v,s)=>{checks++;assert.ok(v,s);},near=(a,b,s)=>ok(Math.abs(a-b)<1e-6,`${s}: ${a} / ${b}`);
 const zones=['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion'];
 const seedCount=process.argv.includes('--abilities-only')?0:100;
-function setup(id='hollow_knight',profile,zone='cathedral_cinderwatch',seed=123){
- const p=new Player('Skill QA','vanguard'),s=G.__bossTest.freshState(p,seed);s.map=M.generate(zone,seed);G.__bossTest.setState(s);G.debugFlags.god=false;
+function setup(id='hollow_knight',profile,zone='cathedral_cinderwatch',seed=123,build='vanguard',difficulty=0){
+ const p=new Player('Skill QA',build),s=G.__bossTest.freshState(p,seed);s.difficulty=difficulty;s.map=M.generate(zone,seed);G.__bossTest.setState(s);G.debugFlags.god=false;
  const n=s.map.cathedral.rooms.find(n=>n.id==='memory')||s.map.cathedral.rooms.find(n=>n.id==='nave')||s.map.cathedral.rooms[1];
  p.x=n.x+2;p.y=n.y;p.lvl=20;p.hp=p.stats.maxHp=1e6;
  Object.assign(p.stats,{armor:0,dodge:0,block:0,thorns:0,dmgReducePct:0,dmgReduceFlat:0,magicReduceFlat:0,dmgToMana:0,pShare:0,resFire:0});
@@ -78,7 +78,9 @@ for(const mode of ['normal','block','dodge','absorb','partial','overkill','noHea
 }
 {
  const f=setup('memory_wraith');f.p.x=f.m.x+5;const origin={x:f.m.x,y:f.m.y};start(f,'blink');const point={...f.c.active.point};advance(f,.799);near(f.m.x,origin.x,'blink not instant');advance(f,.001);near(f.m.x,point.x,'blink marked position');const hp=f.p.hp;
- advance(f,.399);near(f.p.hp,hp,'landing cone warned');advance(f,.001);near(hp-f.p.hp,19.8,'spectral strike');near(f.p.slowPct,20,'brief slow');near(f.p.slowT,1.25,'slow duration');near(f.c.active.remaining,.8,'blink recovery');
+ advance(f,.399);near(f.p.hp,hp,'landing cone warned');advance(f,.001);near(hp-f.p.hp,19.8,'spectral strike');near(f.p.slowPct,20,'brief slow');near(f.p.slowT,1.25,'slow duration');near(f.c.active.remaining,.85,'echo windup');
+ const mark=JSON.stringify(f.c.warning());advance(f,.84);near(hp-f.p.hp,19.8,'echo waits');
+ ok(mark===JSON.stringify(f.c.warning()),'echo mark stays fixed');advance(f,.01);near(hp-f.p.hp,39.6,'echo hits once');near(f.c.active.remaining,.8,'blink recovery');
  f.c.hit(f.p,.9,'shadow',{slow:20,slowTime:1.25});near(f.p.slowPct,20,'slow does not stack');near(f.p.slowT,1.25,'slow refreshes');
 }
 {
@@ -99,7 +101,7 @@ for(const status of ['stun','freeze','fear','death','playerDeath','departure'])f
  const f=setup(),b=add(f,'hollow_knight',f.m.x,f.m.y+1),c=add(f,'hollow_knight',f.m.x,f.m.y-1);start(f,'cleave');b.enemySkills.cooldowns.cleave=c.enemySkills.cooldowns.cleave=0;
  ok(b.enemySkills.start('cleave',f.p),'second warning allowed');ok(!c.enemySkills.start('cleave',f.p),'third warning deferred');b.enemySkills.cancel();
  const boss=add(f,'malthoron');boss.encounter.active=true;boss.encounter.stage='windup';boss.encounter.attack={shapes:[{x:f.p.x,y:f.p.y}]};ok(!c.enemySkills.start('cleave',f.p),'boss consumes one warning slot');
- boss.encounter.stage='idle';ok(c.enemySkills.start('cleave',f.p),'second regular warning starts before boss');boss.encounter.start('chains',f.p);ok(f.s.monsters.filter(m=>m.enemySkills?.warning()).length===1,'late boss warning takes priority without changing its timing');near(boss.encounter.timer,1,'boss warning timing preserved');
+ boss.encounter.stage='idle';ok(c.enemySkills.start('cleave',f.p),'second regular warning starts before boss');boss.encounter.start('chains',f.p);ok(f.s.monsters.filter(m=>m.enemySkills?.warning()).length===1,'late boss warning takes priority without changing its timing');near(boss.encounter.timer,1.25,'boss warning timing preserved');
 }
 {
  const f=setup('choir_priest'),sounds=[];F.ctx.Sfx.play=k=>sounds.push(k);f.c.fight(f.p,f.map);ok(f.c.active.id==='bolt'&&f.m.action.state==='cast','Soul Bolt casting pose');advance(f,.35);
@@ -118,6 +120,31 @@ for(const status of ['stun','freeze','fear','death','playerDeath','departure'])f
 }
 for(const id of ['malthoron','azram']){const f=F.fresh(id);f.e.active=true;f.e.start('chains',f.p);ok(f.e.attack.label===(id==='malthoron'?'Quieting Chains':'Chains of Khal-Zahir'),'boss chains identity');}
 // Authored spawn mixtures and collision safety at rooms, every entrance, bridges and arena edges.
+for(const build of ['vanguard','veilranger','emberwitch'])for(const difficulty of [0,1,2]){
+ const encounter=id=>setup(id,null,'cathedral1',128,build,difficulty);
+ const f=encounter('fallen_standard'),ally=add(f,'phantom_lancer',f.m.x-1,f.m.y);
+ const stray=add(f,'phantom_lancer',f.m.x-2,f.m.y);
+ for(const m of [f.m,ally,stray]){m.packId=m===stray?'other':'line';m.monsterFamily='hollow_order';m.aggro=true;}
+ const a=ally.enemySkills;
+ a.cooldowns.rush=stray.enemySkills.cooldowns.rush=6;
+ start(f,'rally');
+ near(a.physicalMult(f.p,'phys'),.75,'channel protects the file');
+ near(stray.enemySkills.physicalMult(f.p,'phys'),1,'rally leaked to another pack');
+ f.m.stunT=1;advance(f,.2);ok(!f.c.active,'stun failed to interrupt standard');
+ near(a.physicalMult(f.p,'phys'),1,'interrupted protection persisted');
+ near(a.cooldowns.rush,6,'interrupted rally fired');
+ f.m.stunT=0;start(f,'rally');advance(f,2.4);
+ near(a.cooldowns.rush,3,'rally did not refresh the line');
+ near(stray.enemySkills.cooldowns.rush,6,'rally refreshed another formation');
+ const l=encounter('phantom_lancer'),hp=l.p.hp;
+ l.p.x=l.m.x+8;start(l,'rush');
+ ok(l.c.warning().length>7.8,'lancer lane too short');
+ advance(l,1.04);near(l.p.hp,hp,'charge before warning ended');
+ advance(l,.68);ok(l.p.hp<hp&&l.c.active.stage==='recovery','charge impact or recovery missed');
+ const k=encounter('hollow_knight'),rear={x:k.m.x-2,y:k.m.y};
+ start(k,'cleave');near(k.c.physicalMult(k.p,'phys'),.7,'shield facing');
+ advance(k,.8);near(k.c.physicalMult(rear,'phys'),1.35,'committed sentinel rear opening');
+}
 let rushes=0,blinks=0;
 for(const zone of zones)for(let seed=0;seed<seedCount;seed++){
  const f=setup('soul_eater',null,zone,Math.imul(seed+1,2654435761)>>>0),map=f.map;

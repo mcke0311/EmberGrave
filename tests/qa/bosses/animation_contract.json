@@ -1,7 +1,7 @@
 {
   "passed": true,
-  "checks": 153986,
-  "combatSamples": 38437,
+  "checks": 154854,
+  "combatSamples": 38654,
   "presentationEnabledVersusDisabled": true,
   "limits": {
     "events": 24,

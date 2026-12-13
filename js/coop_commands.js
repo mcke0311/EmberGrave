@@ -1,6 +1,6 @@
 /* All decisions use host-owned objects. Commands contain IDs, never item data. */
 const CoopCommands=(()=>{
-  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','interact','portal','carry','place','offer','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction']);
+  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','storyTopic','interact','portal','carry','place','offer','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction']);
   const fail=message=>{throw Error(message);};
   function nearby(p,o,range=2.5){return o&&TerrainLayers.same(p,o)&&U.dist(p.x,p.y,o.x,o.y)<=range;}
   function management(p){return p.management||(p.management={carried:null,origin:null,offer:[null,null,null,null],origins:[null,null,null,null]});}
@@ -78,6 +78,11 @@ const CoopCommands=(()=>{
         if(!nearby(p,g,1.5)){p.command={type:'pickup',gi:g};Game.repath(p,g.x,g.y);return;}
         return Game.coop.pickup(g,p);
       }
+      case 'storyTopic':{
+        const npc=s.npcs.find(n=>n._coopId===c.targetId);
+        if(!nearby(p,npc))fail('Speak to the villager first.');
+        return Game.storyTopic(npc,{id:c.topic});
+      }
       case 'interact':{
         const o=[...s.npcs,...s.map.props].find(o=>o._coopId===c.targetId);if(!o)fail('Object is no longer available');
         if(!nearby(p,o,o.interactionRange||1.8)){p.command={type:'interact',obj:o};Game.repath(p,o.x,o.y);return;}
@@ -91,7 +96,7 @@ const CoopCommands=(()=>{
           if(s.quests[c.questId]?.state!=='reward')fail('Quest is not ready');
           Game.coop.completeQuest(c.questId);
           if(Coop.active)s.shrines.splice(0,s.shrines.length,...s.shrines.filter(z=>CoopProtocol.ZONES.includes(z)));
-          if(Coop.active&&q.target==='korvath'){s.flags.coopComplete=true;Coop.event('complete',{message:'Act I complete — thank you for playing the co-op beta!'});}
+          if(Coop.active&&q.target==='korvath'){s.flags.coopComplete=true;Coop.event('complete',{message:'Act I complete — the road to Greywater Landing is open.'});}
         }else Game.coop.acceptQuest(c.questId);
         return;
       }

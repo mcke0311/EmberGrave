@@ -26,8 +26,7 @@ clearings, marsh islands and boardwalks, mine passages, imperial courts, floatin
 cathedral platforms, and fortress halls. Terrain, ramps, thresholds, architecture,
 collision, scenery, encounters, and minimaps use those generated coordinates.
 Cathedral combat spaces and gateway aprons are reserved before furniture and
-encounters. Original zone destinations, objective IDs, enemy budgets, and boss
-mechanics remain authoritative.
+encounters.
 
 Finalized maps validate arrivals, exits, objectives, NPCs, interactions, enemy
 footprints, routes, and every ramp lane. Unsafe enemy positions are moved to
@@ -47,6 +46,26 @@ Carts and mine rails follow the route through their site. Workshops face their
 forge, boats follow the bank, and cathedral furnishings follow their footprint.
 Each passage pairs its painted opening with a reachable approach. The wall axis
 also sets the direction of its landing and pointer target.
+
+## Act IV
+
+Layout version 5 keeps the nave, the northern sanctuary and the entry on
+one axis. The three chapels trade wings. A secondary passage can connect
+the entry and a chapel. The memories mirror their streets and ramparts
+and change which courtyards reconnect. Each route reserves at least three
+clear tiles. Landmarks use perimeter positions and the nave has one row
+arrangement for its pews.
+
+The ember gate requires the nave and the three chapel visits. The Bastion
+gate requires all three sword pieces. Each memory tracks its four groups
+by guard ID. A side street can reach the commander early, but the oath
+requires the entire force to fall. The completed oath grants a return
+shortcut. The campaign ledger preserves discoveries and defeated guardians
+across sessions, even when the chapels change positions.
+
+Run `node tests/cathedral_layout_contract.mjs` for the four 100-seed
+layout checks. Use `node tests/middle_acts_campaign.mjs` for solo progression
+and `node tests/fallen_coop.cjs` for simulated host and guest transfers.
 
 ## Acts II and III
 
@@ -90,7 +109,7 @@ blank generates a fresh seed each hosted session. Host snapshots send the
 authoritative session seed, area seed, and layout version to guests. Guests
 reconstruct the same geometry and reject incompatible layout versions. Co-op
 build and browser/worker cache identifiers advance together to
-`embergrave-coop-10`.
+`embergrave-coop-11`.
 
 ## Save recovery
 

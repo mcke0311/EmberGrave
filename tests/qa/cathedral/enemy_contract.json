@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "checks": 3463207,
+  "checks": 3783313,
   "seedsPerZone": 100,
   "zones": [
     "cathedral1",
@@ -8,6 +8,6 @@
     "cathedral_cinderwatch",
     "cathedral_bastion"
   ],
-  "rushes": 128656,
-  "blinks": 119036
+  "rushes": 142153,
+  "blinks": 131612
 }

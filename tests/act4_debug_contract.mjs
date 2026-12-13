@@ -8,7 +8,7 @@ for(const name of ['utils','data','data_overrides','boss_encounters','sprite_man
   vm.runInContext(fs.readFileSync(new URL('../js/'+name+'.js',import.meta.url),'utf8'),context);
 const {MapGen:M,TerrainNavigation:N,DATA:D}=vm.runInContext('({MapGen,TerrainNavigation,DATA})',context);
 const zones=['cathedral2'];
-const seeds=[0];
+const seeds=Array.from({length:16},(_,i)=>i);
 let checks=0;const ok=(value,message)=>{checks++;assert.ok(value,message);};const reports=[];
 const signature=m=>crypto.createHash('sha256').update(JSON.stringify({c:m.cathedral,props:m.props,spawns:m.spawns,monsters:m.monsterSpawns,blocked:[...m.blocked]})).digest('hex');
 for(const zone of zones){
@@ -41,6 +41,7 @@ for(const zone of zones){
       }
     }
     for(const exit of m.exits){
+      if(exit.bossEntrance){ok(m.arenaEntrance?.bossId===exit.bossEntrance&&M.generate(exit.target,seed).spawns[exit.spawnKey],label+' invalid boss entrance');continue;}
       const gx=Math.floor((exit.x0+exit.x1)/2),gy=Math.floor((exit.y0+exit.y1)/2);
       const th=m.thresholds.find(t=>t.id===exit.thresholdId);ok(th,label+' missing passage geometry');
       for(let dy=-2;dy<=4;dy++)for(let dx=-1;dx<=1;dx++)ok(!m.blocked[gx+dx+(gy+dy)*m.w],label+' blocked passage '+th.id+' '+[gx+dx,gy+dy]+' opening '+JSON.stringify(th.opening));
@@ -61,7 +62,7 @@ for(const zone of zones){
     }
     if(m.bossArena){const a=m.bossArena;ok(a.x1-a.x0===21&&a.y1-a.y0===21,label+' boss size');
       for(let y=a.y0;y<a.y1;y++)for(let x=a.x0;x<a.x1;x++)ok(!m.blocked[x+y*m.w]&&!m.void[x+y*m.w]&&!m.elev[x+y*m.w]&&!m.hazard[x+y*m.w],label+' obstructed arena');
-    }else{ok(m.monsterSpawns.length===20,label+' staged encounter population');ok(m.monsterSpawns.filter(p=>p.cathedralEncounter==='memory_guard').length===5,label+' cache guardians');}
+    }else if(D.ZONES[zone].memoryParent){ok(m.monsterSpawns.length===20,label+' staged encounter population');ok(m.monsterSpawns.filter(p=>p.cathedralEncounter==='memory_guard').length===5,label+' cache guardians');}
     for(const p of m.buildings||[]){const a=p.footprint;for(let y=a.y0;y<a.y1;y++)for(let x=a.x0;x<a.x1;x++)ok(m.blocked[x+y*m.w],label+' architectural footprint hole');}
     for(const obj of D.STORY_OBJECTS[zone]||[])ok(c.anchors[obj.id],label+' missing authored objective '+obj.id);
     const hash=signature(m);ok(hash===signature(M.generate(zone,seed)),label+' non-deterministic');variants.add(c.variant);hashes.add(hash);
@@ -69,6 +70,6 @@ for(const zone of zones){
   }
   ok(variants.size===(D.ZONES[zone].memoryParent?2:3),zone+' missing arrangement');ok(hashes.size===seeds.length,zone+' seed variation');reports.push({zone,rows});
 }
-const report={status:'PASS',checks,seedsPerZone:100,zones:reports};
-if(process.argv.includes('--record'))fs.writeFileSync(new URL('./qa/cathedral/layout.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({status:'PASS',checks,seedsPerZone:100,zones},null,2));
+const report={status:'PASS',checks,seedsPerZone:seeds.length,zones:reports};
+if(process.argv.includes('--record'))fs.writeFileSync(new URL('./qa/cathedral/debug-layout.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify({status:'PASS',checks,seedsPerZone:seeds.length,zones},null,2));

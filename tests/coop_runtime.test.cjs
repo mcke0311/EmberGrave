@@ -158,7 +158,7 @@ test('a returning Gravebinder sees the same searched and consumed expedition rem
   await visit('reconnected');await f.runtime.receive('reconnected',{kind:'resync'});
   const snap=f.messages.findLast(m=>m.to==='reconnected'&&m.payload?.kind==='snapshot').payload;
   const used=snap.props.find(p=>p.propId===body.propId),fresh=snap.props.find(p=>p.propId===neighbor.propId);
-  assert.equal(snap.zone,cave.map.id);assert.equal(snap.layoutVersion,4);
+  assert.equal(snap.zone,cave.map.id);assert.equal(snap.layoutVersion,5);
   assert.deepEqual([used._coopId,used.x,used.y],[body._coopId,body.x,body.y]);
   assert.ok(used.searched&&used.corpseConsumed);assert.ok(!fresh.searched&&!fresh.corpseConsumed);
   const back=f.runtime.players.get('reconnected');Object.assign(back,{x:used.x,y:used.y});

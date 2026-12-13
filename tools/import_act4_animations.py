@@ -16,7 +16,10 @@ REPORT = ROOT / 'assets/act4_animations/import.json'
 MANIFEST = ROOT / 'js/sprite_manifest.js'
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data=path.read_bytes()
+    if path.suffix=='.py':
+        data=data.replace(b'\r\n', b'\n')
+    return hashlib.sha256(data).hexdigest()
 
 def cutouts(image, rows, split_touching=False):
     # Own complete connected silhouettes instead of cutting feet/extended hands
@@ -132,6 +135,10 @@ def main():
                 distinct.append(hashlib.sha256(cell.tobytes()).hexdigest())
                 if n%6==5:assert len(set(distinct[-6:]))==6,key+' repeated authored frames'
         print('PASS:',len(entries),'atlases; source hashes, alpha, padding, anchors and targeting masks');return
+    if json.loads(REPORT.read_text()).get('version')==2:
+        (ROOT / 'tmp').mkdir(exist_ok=True)
+        from fallen_legion import build
+        return build()
     config=json.loads(CONFIG.read_text());report=json.loads(REPORT.read_text()) if REPORT.exists() else {'version':1,'actors':{},'entries':{}}
     for spec in config['enemies']:
         if args.install_only:continue

@@ -24,7 +24,7 @@ const Coop=(()=>{
     stopped=true;clearInterval(pingTimer);clearTimeout(retry);wire('roomState',{open:false});wire('leave');ws?.close();ws=null;worker?.terminate();worker=null;active=false;loading=false;Game.coop.stop();ui()?.status('Host simulation stopped. Resume your saved campaign. '+message);
   }
   async function startWorker(record){
-    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-3&quests=1&layout=4&art=passages-1&tempo=1&command=1&snowbanks=1',document.baseURI));
+    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-3&quests=1&layout=5&art=passages-1&tempo=1&command=1&snowbanks=1',document.baseURI));
     worker.onerror=e=>workerFailed(e.message||'Worker failed.');worker.onmessageerror=()=>workerFailed('Worker communication failed.');
     worker.onmessage=({data:m})=>{
       if(m.type==='reply'){const p=workerPending.get(m.requestId);workerPending.delete(m.requestId);if(m.error)p?.reject(Error(m.error));else p?.resolve(m.value);return;}
@@ -155,7 +155,7 @@ const Coop=(()=>{
         if(typeof document!=='undefined'&&document.createElement)throw Error('Hosting requires Web Workers. Use Chrome on Android or a current desktop browser.');
         campaign=campaignId?await CoopStore.read('campaigns',campaignId):null;
         if(campaign&&campaign.ownerHeroId!==heroId)throw Error('Select the hero that owns this campaign.');
-        campaign ||= {id:P.randomId(),ownerHeroId:heroId,name:heroRecord.name+"'s Act I",seed:crypto.getRandomValues(new Uint32Array(1))[0],heroes:{},areas:{},quests:null,flags:null,shrines:['frosthaven']};
+        campaign ||= {id:P.randomId(),ownerHeroId:heroId,name:heroRecord.name+"'s campaign",seed:crypto.getRandomValues(new Uint32Array(1))[0],heroes:{},areas:{},quests:null,flags:null,shrines:['frosthaven']};
         for(const [zone,old] of Object.entries(campaign.areas||{}))areas[zone]={ground:old.ground||[]};
         heroRecord=campaign.heroes[heroRecord.id]||heroRecord;
         const p=C.restoreHero(heroRecord);p._coopId=localId;p.connected=true;
@@ -475,7 +475,7 @@ const Coop=(()=>{
     if(worker||!host)return submit({type:'travel',zone,spawn,...options});
     if(!host){notify('The host controls party travel.');return false;}
     if(busy&&!authority)await serial;
-    if(!P.ZONES.includes(zone)){notify('This destination is outside the Act I co-op beta.');return false;}
+    if(!P.ZONES.includes(zone)){notify('This destination is outside the co-op campaign.');return false;}
     if(['shattered_temple','arena_korvath'].includes(zone)&&!s().flags.fn_temple_open){notify('Shatter the three beacons and defeat the Oathsworn first.');return false;}
     if(travel||loading||busy&&!authority||!wipe&&s().players.some(p=>p.connected===false))return false;
     if(s().monsters.some(m=>m.encounter?.active)&&!wipe){notify('Finish the boss encounter before travelling.');return false;}

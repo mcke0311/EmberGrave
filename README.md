@@ -112,23 +112,26 @@ work, so narrative text is not mistaken for finished visuals. Review the campaig
 with `tests/story_campaign.html`; run `node tests/story_campaign_contract.mjs`
 for progression and save-compatibility checks.
 
-Act IV now uses authored gothic islands above a void: memory chapels, a broken
-arrival bridge, a procession ring and two reserved boss platforms. Optional
-**Cinderwatch Remembered** and **The Last Bastion’s Echo** add looped detours,
-elite encounters and guarded caches. Returning from a memory preserves the
-parent map; a new session reshuffles the cathedral. Thirty dedicated raster assets
-cover gateways, architecture, materials and completed story-object states. A further
-72 painted modules now connect the walls, deepen the floating foundations, blend
-outdoor ash into rock, and integrate entrances with their approach paths. Inspect
-the [environment overhaul](docs/ACT4_ENVIRONMENT.md) and its paired visual review at
-`tests/act4_environment_review.html`.
-See the [Cathedral of Memories design and validation guide](docs/CATHEDRAL_DESIGN.md)
-and the isolated review at `tests/cathedral_review.html`.
+### Act IV — The Cathedral of the Fallen
 
-The [latest Act IV visual pass](docs/ACT4_VISUAL_PASS.md) adds four original stone
-inlays, procession paving, colored lighting, architectural shadows and deeper
-floating foundations. Compare the current scenes with the starting version at
-`tests/act4_visual_review.html`.
+Follow the nave to the three memory chapels. Investigate all three to open
+the ember gate. In **Cinderwatch Remembered**, clear the streets and square,
+then release the memory at the captain’s post. Use the post again for a
+shortcut to the return gate. Free the souls in the Bastion and Karrhal chapels and take
+the northern road to the Silent Belfry.
+
+In **The Cathedral Heart**, each Hierophant guards one seal and one fragment.
+Bring all three pieces to **The Last Bastion’s Echo**. Break the formations,
+defeat Marshal Vael and restore Seraneth’s sword. At the throne, destroy
+Malthoron’s bound souls and survive the final march to expose him.
+
+Hollow Sentinels screen their allies. Flank them as they commit, interrupt
+the Fallen Standard-Bearer’s rally and step across the Phantom Lancer’s path.
+Watch for Soul Reavers circling behind you, Memory Revenants repeating a
+strike and Choir Hierophants protecting the line.
+
+The [session map guide](docs/RANDOM_MAPS.md) describes generation and
+campaign persistence. The scene viewer is at `tests/cathedral_review.html`.
 
 ## Raised terrain
 

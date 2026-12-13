@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {execFileSync} from 'node:child_process';
 import {fixture} from './boss_fixture.mjs';
-execFileSync('python',['tools/act4_animation_baseline.py','--restore']);
-const F=fixture(),B=fixture({sourceDirectory:'tmp/act4_animation/before/js'});
+// Run the identical simulation without the animation sampler as a control.
+const F=fixture(),B=fixture();
+vm.runInContext('Act4EnemyAnimation.sample=()=>{}',B.ctx);
 const A=vm.runInContext('Act4EnemyAnimation',F.ctx);
 let checks=0,samples=0;
 const ok=(x,label)=>{checks++;assert.ok(x,label);};
@@ -18,7 +18,7 @@ function scene(f,id='hollow_knight',skill='cleave',zone='cathedral_cinderwatch')
  const profile=f.EnemySkills.profiles[id],m=new f.Monster(profile.enemy,n.x,n.y,{elite:!!profile.elite,skillProfile:id});
  s.monsters=[m];m.aggro=true;const c=m.enemySkills;
  for(const k in c.cooldowns)c.cooldowns[k]=99;
- if(skill==='heal'){const ally=new f.Monster('hollow_knight',n.x+2,n.y+2);ally.hp=ally.maxHp/2;ally.stunT=99;s.monsters.push(ally);}
+ if(skill==='heal'||skill==='rally'){const ally=new f.Monster('hollow_knight',n.x+2,n.y+2);ally.packId=m.packId='watch';ally.hp=ally.maxHp/2;ally.stunT=99;s.monsters.push(ally);}
  if(['basic','bolt'].includes(skill))c.fight(p,s.map);else if(skill!=='death'){c.cooldowns[skill]=0;assert.ok(c.start(skill,p),id+' '+skill+' starts');}
  if(skill==='death')m.die(p);
  return {s,p,m,c};
@@ -31,7 +31,7 @@ const seen=new Set();
 for(const [id,profile]of Object.entries(F.EnemySkills.profiles))for(const skill of [profile.enemy==='choir_priest'?'bolt':'basic',...Object.keys(profile.skills),'death'])for(const dt of [1/120,1/60,1/30]){
  const x=scene(F,id,skill),y=scene(B,id,skill);
  for(let i=0;i<Math.round(5/dt);i++){
-  if(i===Math.round(3/dt)){x.m.die(x.p);y.m.die(y.p);}
+  if(i===Math.round(4/dt)){x.m.die(x.p);y.m.die(y.p);}
   F.tick(x.s,dt,dt);B.tick(y.s,dt,dt);
   assert.equal(state(x),state(y),`${id}/${skill} combat diverged at ${i} dt ${dt}`);samples++;
   const random=F.ctx.Math.random;F.ctx.Math.random=()=>{throw Error('Presentation consumed gameplay RNG');};
@@ -58,7 +58,7 @@ for(const condition of ['stun','freeze','fear','pull','beckon','flee','playerDea
  if(condition==='stun')x.m.stunT=1;if(condition==='freeze')x.m.frozen=1;if(condition==='fear')x.m.feared=1;
  if(condition==='pull')x.m.pulled={};if(condition==='beckon')x.m.beckon={until:1};if(condition==='flee')x.m.fleeUntil=1;
  if(condition==='playerDeath')x.p.dead=true;if(condition==='mapDeparture')F.Game.state.map=F.MapGen.generate('fields',123);
- ok(!x.m.pose().ex.act4Animation,condition+' clears stale pose');x.c.tick(.01,x.p,F.Game.state.map);ok(!x.c.active,condition+' cancels action');
+ ok(!x.m.pose().ex.act4Animation||x.m.pose().ex.act4Animation.id==='idle',condition+' clears stale pose');x.c.tick(.01,x.p,F.Game.state.map);ok(!x.c.active,condition+' cancels action');
 }
 for(const skill of ['heal','rush','blink','cleave']){
  const id={heal:'choir_priest',rush:'soul_eater',blink:'memory_wraith',cleave:'hollow_knight'}[skill],x=scene(F,id,skill);
@@ -76,6 +76,13 @@ for(const zone of ['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_
  const x=scene(F,'memory_wraith','blink');F.tick(x.s,.5,.025);F.motionMedia.matches=true;assert.equal(x.m.pose().ex.act4Animation.alpha,1);F.motionMedia.matches=false;checks++;
 }
 F.EnemySkills.draw(new Proxy({},{get(){throw Error('Enemy warning UI was painted');}}),{});checks++;
+for(const id of Object.keys(A.sequences)){
+ const x=scene(F,id,'basic');x.c.cancel();
+ for(const moving of [true,false])for(let i=0;i<60;i++){
+   x.s.time=i/30;x.m.moving=moving;const a=x.m.pose().ex.act4Animation;
+   assert.equal(a.id,moving?'walk':'idle');seen.add(id+':'+a.id+':'+a.frame);
+ }
+}
 for(const [id,sequences]of Object.entries(A.sequences))for(const sequence of sequences)for(let frame=0;frame<6;frame++)ok(seen.has(id+':'+sequence+':'+frame),'missing live frame '+id+'/'+sequence+'/'+frame);
 const actorCoverage={};for(const id of Object.keys(A.sequences))actorCoverage[id]=A.sequences[id].map(sequence=>({sequence,frames:[...seen].filter(k=>k.startsWith(id+':'+sequence+':')).map(k=>+k.split(':')[2]).sort()}));
 fs.mkdirSync('tests/qa/act4_animation',{recursive:true});

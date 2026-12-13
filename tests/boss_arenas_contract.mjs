@@ -103,5 +103,5 @@ for(const id of ids){
   }
 }
 fs.mkdirSync('tests/qa/boss_arenas',{recursive:true});
-fs.writeFileSync('tests/qa/boss_arenas/contract.json',JSON.stringify({checks,arenas:192,scenes},null,2)+'\n');
+if(!process.argv.includes('--no-record'))fs.writeFileSync('tests/qa/boss_arenas/contract.json',JSON.stringify({checks,arenas:192,scenes},null,2)+'\n');
 console.log('PASS '+checks+' arena, wall entrances, device, progression and lifecycle checks');

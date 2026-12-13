@@ -1,47 +1,60 @@
-# Act IV — Cathedral of Memories
+# Act IV — The Cathedral of the Fallen
 
-The [painted environment overhaul](ACT4_ENVIRONMENT.md) supersedes this document's
-original wall, foundation, floor and entrance presentation. It adds 72 coordinated
-assets, classified boundary assemblies and integrated clickable passages across
-all four locations; the campaign and memory-instance behavior below is preserved.
+The [session layout planner](RANDOM_MAPS.md) uses version 5 for solo and co-op.
+The two 112×112 cathedral maps share a processional axis. Three chapels change
+wings between sessions. The destination stays north of the central hall.
+The 72×72 memories have mirrored approaches, different street proportions and
+side paths through a courtyard. Tall landmarks use perimeter sockets. Each
+bridge reserves a three-tile corridor before furnishing begins.
 
-The [session layout planner](RANDOM_MAPS.md) now randomizes island positions,
-room proportions, connections, and optional routes in all four cathedral areas.
-Revisits and portal returns keep the same map during a session; loading a hero
-starts a new layout. The existing objectives and artwork remain in place.
+## Required chapters
 
-The two main cathedral levels use themed memory islands and seeded
-connections instead of the shared crypt halls. Each 112×112 map has generated
-room positions, dimensions, memory placements, routes, and dressing. Traversable
-islands sit above an authored dimensional backdrop with
-blocked void between them. Five- and seven-tile bridges connect the islands.
-
-The Shattered Cathedral has an arrival bridge, a nave, Cinderwatch, Last Bastion
-and Mount Karrhal chapels, and the Empty Archangel's sanctuary. The existing
-three soul IDs belong to their matching memory chapels. The Cathedral Heart has
-an outer procession ring, three ritual rooms containing the existing seals,
-priests and sword pieces, and Malthoron's central throne platform. Both boss
-floors retain the encounter system's flat, unobstructed 21×21 reservation.
-
-## Optional memories
-
-| Zone | Entrance | Encounter and return |
+| Chapter | Entrance | Completion |
 |---|---|---|
-| Cinderwatch Remembered (`cathedral_cinderwatch`) | Burned gate at the Cinderwatch chapel | A horseshoe street, ruined homes, memorial square and courtyard shortcut. Three five-enemy approach packs, then an elite Hollow Knight and four escorts. |
-| The Last Bastion’s Echo (`cathedral_bastion`) | Breached gate on the Heart's outer ring | Defensive courtyard, flanking barracks and a return court. Three five-enemy approach packs, then an elite Choir Priest and four escorts. |
+| Cinderwatch Remembered | Visit the nave and the three chapels, then take the ember gate in Cinderwatch chapel. | Break the occupation, defeat the Nameless Captain and return the townsfolk’s names in the square. This frees the first soul. |
+| The Last Bastion’s Echo | Defeat the Hierophant at each seal, break the seal and take its fragment. Bring all three to the breached gate. | Clear the garrison and Marshal Vael’s last defense. Renew the oath to restore Seraneth’s sword. |
 
-Each 72×72 side map has two mirrored arrangements and an environmental lore
-interaction. The target first-play detour is 4–6 minutes; this is a pacing target,
-not a forced timer. The rich cache stays locked until all five encounter members
-die. It uses the normal rich-chest loot roll and opens only once per map instance.
-There are no additional journal requirements or unique reward tables.
+The campaign ledger tracks each soldier in the four groups of 4, 6, 5 and 5.
+A route through the courtyard can reach the commander early. The chapter
+still requires all four groups. Use the completed oath again to return to
+the entry gate. The commander’s five-member guard controls the rich cache.
 
-Returns through a side-zone gate request the existing cached parent map. Enemy
-objects, dropped items, explored tiles and opened chests remain intact. A normal
-entry into either main cathedral generates a new arrangement and invalidates
-that parent's side-map, enemy and ground-item caches. The existing town-portal
-return behavior remains available. Saves still retain campaign progress and
-reload at the existing home location; map instances are not newly serialized.
+Returning during a session preserves maps, enemies, dropped items, explored
+tiles and opened chests. A fresh session rebuilds the geography and restores
+guard credit by ID. Completed quests, boss victories and discoveries survive
+migration. A previously rescued Cinderwatch soul grants its chapter, and
+anonymous priest kills count toward previously broken seals first.
+
+## Combat
+
+The Hollow Sentinel screens allies. The Phantom Lancer commits to a marked
+lane. The Choir Hierophant channels protection and attacks a fixed position.
+The Soul Reaver circles and withdraws. The Memory Revenant repeats a strike
+at its original location. Interrupt the Fallen Standard-Bearer to deny the
+formation its rally. Each soldier uses an articulated atlas built with
+`tools/fallen_legion.py`. Check the packed artwork and picking masks with
+`python tools/import_act4_animations.py --check`.
+
+The Archangel’s second form alternates lanes and repeats the opening march.
+The King’s final assault combines a march, a sweep and a shifted march.
+Survivors have four seconds to deal 25% more damage. These attack sequences
+belong to the campaign arenas. Echo encounters retain their own rotations.
+
+## Verification
+
+- `tests/cathedral_layout_contract.mjs` checks 100 seeds per area. The four
+  areas have 2,752 decorative placements across 400 maps against 11,709 at
+  revision `6eb319f`. The counter excludes interactive objects and gates.
+- `tests/cathedral_enemy_balance.mjs` compares 80 paired melee encounters.
+  Total incoming damage rose 26.2%. Results vary by zone. The probe uses
+  a fixed loadout and measures damage through the end of each fight.
+- `tests/cathedral_enemy_contract.mjs` and `tests/cathedral_boss_compatibility.mjs`
+  check warning timing, interruption and recovery across three difficulties.
+- `tests/middle_acts_campaign.mjs` drives solo progression.
+  `tests/fallen_coop.cjs` simulates host and guest transactions, including
+  reconnect, arena retries and the Act V handoff. It scripts enemy deaths.
+- `tests/fallen_browser.cjs` renders the four zones and both boss marches in
+  headless Chrome. Captures go to `tmp/fallen-*.webp`.
 
 ## Art and rendering
 
@@ -69,7 +82,7 @@ interaction identities: freed bindings, broken seals and emptied reliquaries
 keep their saved completion state. The Hell aperture becomes visible after
 Malthoron dies; its existing campaign prerequisites still control travel.
 
-## Review and verification
+## Earlier environment review
 
 Run `python tests/cathedral_server.py` and open
 `http://127.0.0.1:8744/tests/cathedral_review.html`. Select a zone, seed, arrangement
@@ -110,7 +123,7 @@ detection and title rendering. `python tests/cathedral_runtime_audit.py` compare
 those diagnostics with the pre-change snapshot: this pass introduces none.
 Cathedral source and packed-art checks are independently strict.
 
-## Recorded results
+## Historical results before layout version 5
 
 - **400 maps / 3,268,737 checks:** all four zones, 100 seeds each, with every
   required landmark present, reachable anchors, valid returns, completely clear

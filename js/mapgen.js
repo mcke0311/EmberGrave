@@ -8,7 +8,7 @@
 
 const MapGen = (() => {
 
-  const LAYOUT_VERSION = 4;
+  const LAYOUT_VERSION = 5;
   const looseProps = new WeakSet();
   const cryptRooms = new WeakMap();
   let planningLayout = true;
@@ -2840,7 +2840,7 @@ const MapGen = (() => {
     m.zone={...m.zone,dark:side?(bastion?.48:.44):(heart?.54:.46)};
     m.walls.fill(1);m.blocked.fill(1);m.void=new Uint8Array(m.w*m.h).fill(1);
     m.cathedralMaterials=new Uint8Array(m.w*m.h).fill(baseMaterial);
-    const c=m.cathedral={version:2,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
+    const c=m.cathedral={version:3,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
       void:m.void,baseMaterial,materials:['a4v2_floor_pale','a4v2_floor_dark','a4v2_floor_ash','a4v2_floor_bastion'],arenaReserved:true};
     const nodes={},routeClearance=new Uint8Array(m.w*m.h);
     function open(x,y,mat=baseMaterial){if(x<2||y<2||x>=m.w-2||y>=m.h-2)return;const i=idx(m,x,y);m.walls[i]=m.blocked[i]=m.void[i]=0;m.floor[i]=2;m.cathedralMaterials[i]=mat;}
@@ -2862,62 +2862,58 @@ const MapGen = (() => {
         const {x,y}=points[j-1],t=points[j],dx=t.x-x,dy=t.y-y,steps=Math.max(Math.abs(dx),Math.abs(dy));
         for(let k=0;k<=steps;k++){const xx=Math.round(x+dx*k/Math.max(1,steps)),yy=Math.round(y+dy*k/Math.max(1,steps));
           for(let oy=-rad;oy<=rad;oy++)for(let ox=-rad;ox<=rad;ox++){
-            open(xx+ox,yy+oy);if(Math.abs(ox)<=1&&Math.abs(oy)<=1)routeClearance[idx(m,xx+ox,yy+oy)]=1;
+            if(m.void[idx(m,xx+ox,yy+oy)])open(xx+ox,yy+oy);if(Math.abs(ox)<=1&&Math.abs(oy)<=1)routeClearance[idx(m,xx+ox,yy+oy)]=1;
           }
         }
       }
     }
-    function route(a,b,width=5,via=[]){
-      if(!planningLayout){carveConnection(a,b,width,via);return;}
-      if(c.planned)return;
-      const source={size:m.w,cathedral:true,compact:side,nodes:c.rooms.map(n=>[n.id,n.label,Math.floor(n.x),Math.floor(n.y),Math.floor(n.w/2),Math.floor(n.h/2)]),edges:[],branches:[]};
-      const plan=planComposition(zoneId,seed,source);
-      m.walls.fill(1);m.blocked.fill(1);m.void.fill(1);m.floor.fill(0);c.planned=true;
-      for(const [id,,x,y,rx,ry] of plan.nodes){
-        const n=nodes[id];Object.assign(n,{x:x+.5,y:y+.5,w:rx*2+1,h:ry*2+1});
-        for(let yy=0;yy<n.h;yy++)for(let xx=0;xx<n.w;xx++){
-          if(Math.min(xx,n.w-1-xx)+Math.min(yy,n.h-1-yy)<3)continue;
-          open(x-rx+xx,y-ry+yy,n.material);
-        }
+    // A longitudinal nave with three lateral chapels. The processional
+    // route is invariant, while the side aisles change with each session.
+    c.planned=true;
+    const jitter=()=>U.riR(r,-2,2),route=carveConnection;
+    if(!side){
+      const hub=heart?'bastion':'nave',flip=r()<.5?1:-1;
+      room('entry',heart?'The reliquary threshold':'The broken arrival bridge',55+flip*U.riR(r,0,9),94,17,17);
+      room(hub,heart?'The breached procession':'The nave of borrowed memories',55+jitter(),56+jitter(),29,31);
+      room('sanctuary',heart?'The Hollow King’s throne':'Sanctuary of the Empty Archangel',55+jitter(),21,31,31);
+      const wings=heart?[['ritual_0','The choir of silence',1],['ritual_1','The sundered armory',1],['ritual_2','The chamber of names',1]]:
+        [['cinderwatch','Cinderwatch chapel',2],['bastion','Last Bastion chapel',3],['karrhal','Mount Karrhal chapel',0]];
+      const slots=[[55-35*flip,55],[55+35*flip,36],[55+35*flip,76]];
+      const ids=[];
+      for(let i=0;i<3;i++){
+        const [id,label,material]=wings[(i+variant)%3],[x,y]=slots[i];
+        const n=room(id,label,x+jitter(),y+jitter(),23,23,material);ids.push(id);
+        if(heart){
+          c.anchors['quieting_seal_'+id.at(-1)]={x:n.x-3,y:n.y-2};
+          c.anchors['sword_piece_'+id.at(-1)]={x:n.x+3,y:n.y+2};
+          c.anchors['guard_'+id.at(-1)]={x:n.x-3,y:n.y+2};
+        }else c.anchors['trapped_soul_'+((i+variant)%3)]={x:n.x,y:n.y-2};
       }
-      for(const [from,to,optional] of plan.edges){
-        const p=nodes[from],q=nodes[to],horizontal=r()<.5;
-        const mid=horizontal?{x:Math.round((p.x+q.x)/2),y:p.y}:{x:p.x,y:Math.round((p.y+q.y)/2)};
-        const via=horizontal?[mid,{x:mid.x,y:q.y}]:[mid,{x:q.x,y:mid.y}];
-        carveConnection(p,q,optional?5:7,via);
-      }
-    }
-    if(!side&&!heart){
-      room('entry','The broken arrival bridge',15,94,13,13);
-      room('nave','The nave of borrowed memories',38+variant*3,68,27,25);
-      const slots=[[22,33],[60+variant*3,22],[89,53+variant*3]];
-      const memories=[['cinderwatch','Cinderwatch chapel',2],['bastion','Last Bastion chapel',3],['karrhal','Mount Karrhal chapel',0]];
-      for(let i=0;i<3;i++){const [id,label,mat]=memories[i],p=slots[(i+variant)%3];room(id,label,p[0],p[1],23,23,mat);}
-      room('sanctuary','Sanctuary of the Empty Archangel',85,91,29,29);
-      const ordered=slots.map(p=>c.rooms.find(n=>Math.floor(n.x)===p[0]&&Math.floor(n.y)===p[1]));
-      route('entry','nave',7);route('nave',ordered[0],7);route(ordered[0],ordered[1]);route(ordered[1],ordered[2]);
-      route(ordered[2],'nave');route('nave','sanctuary',7);route(ordered[1],'nave',5);
-      for(const [i,id] of ['cinderwatch','bastion','karrhal'].entries())c.anchors['trapped_soul_'+i]={x:nodes[id].x,y:nodes[id].y-2};
-    }else if(heart){
-      room('entry','The reliquary threshold',17,92,15,15);
-      const slots=[[23,54],[35+variant*3,21],[84,23+variant*3]];
-      for(let i=0;i<3;i++){const p=slots[(i+variant)%3];room('ritual_'+i,['The choir of silence','The sundered armory','The chamber of names'][i],p[0],p[1],23,23);}
-      room('bastion','The breached procession',91,70,21,23,3);room('sanctuary','The Hollow King’s throne',60,59,29,29);
-      const ordered=slots.map(p=>c.rooms.find(n=>Math.floor(n.x)===p[0]&&Math.floor(n.y)===p[1]));
-      route('entry',ordered[0],7);route(ordered[0],ordered[1],7);route(ordered[1],ordered[2],7);
-      route(ordered[2],'bastion',7);route('bastion','entry',5,[{x:85,y:96},{x:39,y:98}]);
-      route('bastion','sanctuary',7);route(ordered[variant%2],'sanctuary',5);
-      for(let i=0;i<3;i++){const n=nodes['ritual_'+i];c.anchors['quieting_seal_'+i]={x:n.x-3,y:n.y-2};c.anchors['sword_piece_'+i]={x:n.x+3,y:n.y+2};c.anchors['guard_'+i]={x:n.x-3,y:n.y+2};}
-      c.anchors.hell_portal={x:nodes.sanctuary.x,y:nodes.sanctuary.y-12};
+      // The arrival opens toward the south side of the nave. Keep the
+      // forward axis clear of the rear-facing return portal.
+      route('entry',hub,9,[{x:nodes.entry.x+flip*12,y:94},{x:nodes.entry.x+flip*12,y:74}]);
+      route(hub,'sanctuary',9);
+      for(const id of ids)route(hub,id,7);
+      route(ids[1],ids[2],5);
+      if(r()<.5)route('entry',ids[0],5,[{x:nodes[ids[0]].x,y:94}]);
+      if(heart)c.anchors.hell_portal={x:nodes.sanctuary.x,y:nodes.sanctuary.y-12};
     }else{
-      room('entry',bastion?'The shattered portcullis':'The ember gate',12,59,15,15);
-      room('approach',bastion?'The broken defense walk':'Ashen street',15,35,19,21);
-      room('memory',bastion?'The abandoned muster':'Houses without names',29,14,23,19);
-      room('flank',bastion?'The barracks flank':'The remembered memorial',55,22,21,21);
-      room('sanctuary',bastion?'The last defense':'The watch captain’s square',53,51,25,25);
-      room('shortcut',bastion?'The fallen banner court':'The courtyard passage',30,50,13,13);
-      route('entry','approach',7);route('approach','memory');route('memory','flank');route('flank','sanctuary',7);
-      route('sanctuary','shortcut');route('shortcut','entry');c.encounter={id:'memory_guard',members:5};
+      // A street around the market or a double line of ramparts. Both
+      // branches converge before the commander. No entry-to-cache edge.
+      const high=r()<.5;
+      room('entry',bastion?'The shattered portcullis':'The ember gate',13,59,15,15);
+      room('approach',bastion?'The broken defense walk':'Ashen street',13+jitter(),36+jitter(),17,17);
+      room('memory',bastion?'The abandoned muster':'The ruined market',high?27:39,14+jitter(),21,19);
+      room('flank',bastion?'The barracks flank':'Houses without names',57+jitter(),high?19:32,17,17);
+      room('sanctuary',bastion?'The last defense':'The watch captain’s square',54,56,23,23);
+      room('shortcut',bastion?'The fallen banner court':'The courtyard passage',34+jitter(),high?37:49,13,13);
+      route('entry','approach',7,[{x:nodes.entry.x+(variant?-10:10),y:59},{x:nodes.entry.x+(variant?-10:10),y:38}]);
+      route('approach','memory',7,[{x:nodes.approach.x,y:nodes.memory.y}]);
+      route('memory','flank',7,[{x:nodes.flank.x,y:nodes.memory.y}]);
+      route('flank','sanctuary',7);
+      route('shortcut',high?'approach':'memory');route('shortcut',r()<.5?'flank':'sanctuary');
+      c.encounter={id:'memory_guard',members:5};
+      c.anchors[bastion?'bastion_oath':'cinder_oath']={x:nodes.sanctuary.x,y:nodes.sanctuary.y-4};
     }
     if(!side){
       const n=nodes.sanctuary,x0=Math.floor(n.x)-10,y0=Math.floor(n.y)-10;
@@ -2930,8 +2926,9 @@ const MapGen = (() => {
     function prop(type,x,y,options={}){return addProp(m,type,x,y,{blocks:false,...options});}
     function architecture(type,n,dx,dy,width=3,height=2){
       const x=n.x+dx,y=n.y+dy,footprint={x0:Math.floor(x-width/2),y0:Math.floor(y-height/2),x1:Math.floor(x-width/2)+width,y1:Math.floor(y-height/2)+height};
+      if(Object.values(c.anchors).some(p=>U.dist(x,y,p.x,p.y)<4)||m.props.some(p=>U.dist(x,y,p.x,p.y)<4))return;
       if(c.reserved.some(a=>a.kind==='gate'&&x>=a.x0-2&&x<a.x1+2&&y>=a.y0-2&&y<a.y1+2))return;
-      for(let yy=footprint.y0;yy<footprint.y1;yy++)for(let xx=footprint.x0;xx<footprint.x1;xx++)if(inArena(xx+.5,yy+.5,0)||routeClearance[idx(m,xx,yy)]||
+      for(let yy=footprint.y0;yy<footprint.y1;yy++)for(let xx=footprint.x0;xx<footprint.x1;xx++)if(!walkable(m,xx+.5,yy+.5)||inArena(xx+.5,yy+.5,0)||routeClearance[idx(m,xx,yy)]||
         c.reserved.some(a=>a.kind==='combat'&&xx+.5>=a.x0&&xx+.5<a.x1&&yy+.5>=a.y0&&yy+.5<a.y1))return;
       for(let yy=footprint.y0;yy<footprint.y1;yy++)for(let xx=footprint.x0;xx<footprint.x1;xx++)if(xx>=0&&yy>=0&&xx<m.w&&yy<m.h)m.blocked[idx(m,xx,yy)]=1;
       const pr=prop('cathedral_'+type,x,y,{blocks:true,building:true,footprint});(m.buildings||(m.buildings=[])).push(pr);c.reserved.push({...footprint,kind:'architecture'});return pr;
@@ -2967,6 +2964,7 @@ const MapGen = (() => {
         approach:{x,y:y+2},arrival:{x,y:y+4},footprints,connections:[{x:x-5,y},{x:x+5,y}],parts:[]};
       const gateProp=prop('cathedral_'+type,x,y,{building:true,gate:true,thresholdId:id});
       (m.buildings??=[]).push(...footprints.map(footprint=>({type:gateProp.type,footprint,gate:true})));
+      if(DATA.ZONES[target].memoryParent)gateProp.memoryGate=target;
       if(type!=='arrival'){
         th.kit=type==='cinder_gate'?'ash':type==='bastion_gate'?'bastion':'dark';
         th.environmentDoor=true;gateProp.hidden=true;
@@ -3001,58 +2999,55 @@ const MapGen = (() => {
         const piece=architecture(type,n,dx,dy,4,2);if(piece){n.landmark={type:piece.type,x:piece.x,y:piece.y};break;}
       }
       if(!n.landmark)throw new Error('No cathedral landmark socket: '+zoneId+'/'+seed+'/'+id);
-      if(id!=='sanctuary'&&n.material!==2)architecture('column',n,-Math.floor(n.w/2)+2,2,2,2);
+      if(id==='nave')n.processional=true;
       addLight(m,n.x,n.y,side?7:8,n.material===2?'#c7955d':heart?'#929cc8':'#8faec9',false);
     }
-    const protectedPoint=(x,y)=>inArena(x,y)||c.reserved.some(a=>x>=a.x0-1&&x<a.x1+1&&y>=a.y0-1&&y<a.y1+1)||Object.values(c.anchors).some(a=>U.dist(x,y,a.x,a.y)<4)||Object.values(m.spawns).some(a=>U.dist(x,y,a.x,a.y)<5);
-    for(const n of c.rooms){
-      if(n.id==='entry'||n.id==='sanctuary')continue;
-      if(n.material!==2){
-        architecture('broken_arch',n,Math.floor(n.w/2)-2,-4,2,2);
-        architecture('parapet',n,4,Math.floor(n.h/2)-1,3,1);
-      }
-      for(let i=0;i<4;i++){const x=n.x+U.riR(r,-8,8),y=n.y+U.riR(r,-8,8);if(walkable(m,x,y)&&!protectedPoint(x,y))c.decals.push({type:side||i%2?'a4env_transition_'+['pale','dark','ash','bastion'][n.material]:'cathedral_glass',x,y,scale:.35+r()*.25,alpha:.7});}
-      for(const [dx,dy] of [[-7,6],[6,7]]){const x=n.x+dx,y=n.y+dy;if(walkable(m,x,y)&&!protectedPoint(x,y))addLooseProp(m,'cathedral_rubble',x,y,{blocks:false});}
-    }
-    // Warm pools frame each court. Lamps stay outside encounter reservations
-    // and the central three-tile routes; dressing consumes no layout RNG.
-    for(const n of c.rooms){
-      const dx=Math.floor(n.w/2)-3,dy=Math.floor(n.h/2)-3;
-      for(const [ox,oy] of [[-dx,-dy],[dx,-dy],[-dx,dy],[dx,dy]]){
-        const x=n.x+ox,y=n.y+oy;
-        if(!walkable(m,x,y)||inArena(x,y,0)||routeClearance[idx(m,x|0,y|0)]||
-          c.reserved.some(a=>x>=a.x0-1&&x<a.x1+1&&y>=a.y0-1&&y<a.y1+1)||
-          m.props.some(p=>U.dist(x,y,p.x,p.y)<2)||Object.values(c.anchors).some(p=>U.dist(x,y,p.x,p.y)<3))continue;
-        prop('brazier',x,y,{cathedralLamp:true});addLight(m,x,y,4.5,'#ff9c50',true);
-      }
-      if(n.landmark?.type==='cathedral_rose_window')addLight(m,n.landmark.x+2,n.landmark.y+3,6,'#759bd0',false);
-    }
-    function pack(n,ids,count,elite=false,encounter=null,skillProfile=null){
-      if(!encounter){
-        const members=DATA.familyMembers(zoneId,n,r);
-        // Ritual rooms already have a quest-owned priest at the seal.
-        ids=Array.from({length:count},(_,i)=>n.id.startsWith('ritual')&&members[i%members.length]==='choir_priest'?'hollow_knight':members[i%members.length]);
-      }
-      for(let i=0;i<count;i++){const x=n.x+(i%3-1)*2,y=n.y+Math.floor(i/3)*2;
-        const id=Array.isArray(ids)?ids[i]:ids;
-        if(c.planned||walkable(m,x,y)&&!inArena(x,y))m.monsterSpawns.push({id,x,y,elite:elite&&i===0,minion:elite&&i>0,cathedralEncounter:encounter,skillProfile:i===0?skillProfile:null,landmarkId:n.id,packId:zoneId+':'+n.id+':'+n.x+':'+n.y});
+    // No loose dressing in combat space. Light is baked into each
+    // landmark, with a single paired fire at the arrival.
+    for(const sign of [-1,1]){
+      const x=entry.x+sign*5,y=entry.y+4;
+      if(walkable(m,x,y)&&!routeClearance[idx(m,x|0,y|0)]){
+        prop('brazier',x,y,{cathedralLamp:true});addLight(m,x,y,5,'#ff9c50',true);
       }
     }
-    const K='hollow_knight',P='choir_priest',S='soul_eater',W='memory_wraith';
+    const K='hollow_knight',P='choir_priest',S='soul_eater',W='memory_wraith',L='phantom_lancer',B='fallen_standard';
+    function formation(id,ids,offset=0,profile=null){
+      const n=nodes[id],final=side&&id==='sanctuary';
+      // Shield line, reserves and rear officers. Stable semantic IDs survive rerolls.
+      const slots=[[0,2],[-2,2],[2,2],[-2,-1],[2,-1],[0,-3]];
+      for(const [i,enemy] of ids.entries()){
+        const [dx,dy]=slots[i],sp={id:enemy,x:n.x+dx+offset,y:n.y+dy,landmarkId:id,
+          elite:final&&!i,minion:final&&i>0,skillProfile:!i?profile:null,
+          packId:zoneId+':'+id+':'+offset};
+        if(side){
+          sp.guardGroup=(bastion?'bastion_':'cinder_')+id;
+          sp.storyGuardId=sp.guardGroup+'_'+i;
+          if(final)sp.cathedralEncounter='memory_guard';
+        }
+        m.monsterSpawns.push(sp);
+      }
+    }
     if(side){
-      const approaches=bastion?[[K,K,K,P,W],[K,K,P,W,W],[K,K,K,W,W]]:[[K,K,K,S,S],[K,K,S,W,W],[K,K,S,S,W]];
-      for(const [i,id] of ['approach','memory','flank'].entries())pack(nodes[id],approaches[i],5);
-      pack(nodes.sanctuary,bastion?[P,K,K,K,W]:[K,K,K,S,S],5,true,'memory_guard',bastion?'cathedral_priest_guardian':'cathedral_knight_guardian');
+      formation('approach',bastion?[K,K,L,B]:[S,S,W,S]);
+      formation('memory',bastion?[K,L,K,P,B,L]:[W,S,S,W,W,S]);
+      formation('flank',bastion?[L,L,K,K,B]:[W,S,W,S,S]);
+      formation('sanctuary',bastion?[P,K,K,L,B]:[K,K,L,K,B],0,bastion?'cathedral_priest_guardian':'cathedral_knight_guardian');
       prop('chest',nodes.sanctuary.x+4,nodes.sanctuary.y+4,{lootable:true,rich:true,encounterLock:'memory_guard',label:'The remembered cache',visual:'cathedral_reliquary',visualDone:'cathedral_reliquary_open'});
-      prop('cathedral_memorial',nodes.memory.x+5,nodes.memory.y+4,{interact:'memory_lore',label:bastion?'The last watch':'A name in the ashes',lore:bastion?'The stone remembers a final defense. The banners still turn toward an enemy that no longer exists. Here, the Quieting could not erase the oath.':'A doorframe remembers the height of a child. Warmth lingers in a hearth that has been cold for years. The cathedral has kept the streets, but stolen their names.'});
+      prop('cathedral_memorial',nodes.memory.x-6,nodes.memory.y+5,{interact:'memory_lore',displayScale:.58,label:bastion?'The last watch':'A name in the ashes',lore:bastion?'The watch still faces the vanished army. Their oath can bind the broken sword.':'A doorframe remembers the height of a child. The watch captain took the townsfolk to the square.'});
     }else{
-      for(const n of c.rooms){if(['entry','sanctuary'].includes(n.id))continue;pack(n,n.id.startsWith('ritual')?[K,K,K,S,W]:[K,K,P,S,W],5);if(n.id==='nave')pack({...n,x:n.x+6,y:n.y+3},K,4);}
+      if(heart){
+        formation('ritual_0',[K,K,K,B]);formation('ritual_1',[W,S,S,W,S]);
+        formation('ritual_2',[L,K,K,L,B]);formation('bastion',[K,L,K,B,P,L]);
+      }else{
+        formation('nave',[K,K,K,P],-5);formation('nave',[K,L,K,L,P],5);
+        formation('cinderwatch',[S,S,W,S]);formation('bastion',[K,L,K,B,P,L]);formation('karrhal',[W,S,W,W,S]);
+      }
       prop('chest',nodes.sanctuary.x+12,nodes.sanctuary.y+7,{lootable:true,rich:true,visual:'cathedral_reliquary',visualDone:'cathedral_reliquary_open'});
     }
     // Side-aisle furniture is seated after encounters, so neither the seeded
     // packs nor the reserved routes/objectives can be occupied by a pew.
     if(!side)for(const n of c.rooms){
-      if(!['nave','karrhal','ritual_0','ritual_2'].includes(n.id))continue;
+      if(n.id!=='nave')continue;
       let placed=0;
       const offset=Math.floor(n.w/2)-5;
       for(const dx of [-offset,offset,-offset+2,offset-2])for(const dy of [-8,-4,0,4,8]){
@@ -3489,7 +3484,7 @@ const MapGen = (() => {
       addLight(m,point.x,point.y,3,obj.npc?'#c0dcff':'#d8b880',false);
       for (const [j,id] of (obj.guards||[]).entries()) {
         const guard = m.act3?.anchors.guards?.[obj.id]?.[j] || m.cathedral?.anchors['guard_'+obj.id.slice(-1)] || candidates.filter(p=>U.dist(p.x,p.y,point.x,point.y)>1.5&&(!m.bossArena||!BossEncounters.insideArena(m.bossArena,p.x,p.y))).sort((a,b)=>U.dist2(a.x,a.y,point.x,point.y)-U.dist2(b.x,b.y,point.x,point.y))[j];
-        if (guard) m.monsterSpawns.push({id,x:guard.x,y:guard.y,...(m.act3?{storyGuardId:obj.id+'_'+j}:{})});
+        if (guard) m.monsterSpawns.push({id,x:guard.x,y:guard.y,...(m.act3?{storyGuardId:obj.id+'_'+j}:m.cathedral?{storyGuardId:obj.id+'_'+j,guardGroup:obj.id,landmarkId:'ritual_'+obj.id.at(-1),packId:zoneId+':ritual_'+obj.id.at(-1)+':0'}:{})});
       }
       if (zoneId==='underground_market' && !m.act3) {
         addProp(m,'cart',point.x+1,point.y,{blocks:false});
@@ -4290,12 +4285,18 @@ const MapGen = (() => {
     }
     for(const pack of packs.values()){
       pack.x=pack.spawns.reduce((n,s)=>n+s.x,0)/pack.spawns.length;pack.y=pack.spawns.reduce((n,s)=>n+s.y,0)/pack.spawns.length;
-      for(const sp of pack.spawns)sp.familyHome={x:sp.x,y:sp.y,anchorX:pack.x,anchorY:pack.y};
+      for(const sp of pack.spawns){
+        sp.familyHome={x:sp.x,y:sp.y,anchorX:pack.x,anchorY:pack.y};
+        if(map.id==='cathedral_cinderwatch'&&pack.family==='lost_memory')sp.familyHome.routine='prowl';
+        if(map.id==='cathedral_bastion')sp.familyHome.routine='guard';
+      }
       const first=pack.spawns[0],key=(first.landmarkId||Math.floor(pack.x/32)+':'+Math.floor(pack.y/32))+':'+pack.family;
       if(!territories.has(key))territories.set(key,{id:key,family:pack.family,x:pack.x,y:pack.y,packs:[]});
       territories.get(key).packs.push(pack.id);
     }
     map.ecology={revision:1,packs:[...packs.values()],territories:[...territories.values()]};
+    // The chapel landmarks themselves identify these garrisons.
+    if(map.cathedral)return map;
     // Small nonblocking signs of habitation reuse installed world art. They
     // sit outside combat bodies, passages, story objects, and arrival ground.
     for(const territory of territories.values()){
@@ -4443,7 +4444,7 @@ const MapGen = (() => {
   function construct(zoneId,seed){
     const map=act5Environment(act1Environment(generateImperial(zoneId,seed),seed),seed);
     for(const [id,[zone,room]] of Object.entries(DATA.ROADS.groups)){
-      if(zone!==zoneId)continue;
+      if(zone!==zoneId||map.cathedral)continue;
       const local=map.monsterSpawns.filter(p=>id.startsWith('market_relay_')?p.storyGuardId?.startsWith(id+'_'):
         p.landmarkId===room&&(!map.act2||DATA.monsterFamily(p.id)==='silent_choir'));
       for(const [j,key] of DATA.ROADS.ids(id).entries()){

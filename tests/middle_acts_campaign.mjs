@@ -25,7 +25,8 @@ async function denied(zone){
   assert.equal(await G.usePortal(),false);s.portal=null;assert.equal(map,s.map);
 }
 function visit(id){
-  const target=(s.map.act2||s.map.act3).landmarks.find(l=>l.id===id);
+  if(D.CAMPAIGN.site(s,'road_'+id))return;
+  const target=(s.map.cathedral?.rooms||(s.map.act2||s.map.act3).landmarks).find(l=>l.id===id);
   G.repath(p,target.x,target.y);
   for(let i=0;i<1800&&p.path?.length;i++){
     p.moveAlong(.05,4.5,s.map,null);T.updateRoadVisit(p);
@@ -48,7 +49,23 @@ function fight(...group){
       if(p.hp<p.stats.maxHp*.65&&p.healPool<p.stats.maxHp*.15&&p.belt[0])p.quaff(0);
       if(p.mana<p.stats.maxMana*.3&&p.manaPool<p.stats.maxMana*.1&&p.belt[1])p.quaff(1);
       const skill=p.resolveSkill(spec.main);
+      // In the Bastion interrupt the officers first and step out of marked lanes.
+      if(s.map.cathedral){
+        const priority=m=>m.defId==='choir_priest'?0:m.defId==='fallen_standard'?1:2;
+        living.sort((a,b)=>priority(a)-priority(b));
+      }
       p.command={type:'attack',target:living[0],skill:!skill.mana||p.mana>=skill.mana(p.effRank(spec.main))?spec.main:'basic',hold:true};
+    }
+    if(s.map.cathedral){
+      const lane=living.map(m=>m.enemySkills?.warning()).find(a=>a&&a.kind==='line'&&f.BossEncounters.contains(a,p.x,p.y));
+      if(lane){
+        for(const sign of [-1,1]){
+          const x=p.x+sign*2*Math.sin(lane.angle),y=p.y-sign*2*Math.cos(lane.angle);
+          if(f.TerrainNavigation.segment(s.map,p.x,p.y,x,y,p.radius)){
+            p.command=null;G.repath(p,x,y);break;
+          }
+        }
+      }
     }
     s.time+=.05;p.update(.05);
     for(const m of [...s.monsters])if(group.includes(m)||group.includes(m.summonOwner))m.update(.05,p,s.map);
@@ -56,6 +73,7 @@ function fight(...group){
     s.projectiles=s.projectiles.filter(q=>!q.dead);
     T.updateFx(.05);T.flush(0);
   }
+  if(p.dead&&s.map.zone.memoryParent)return;
   assert.ok(group.every(m=>m.dead),group[0].name+' HP '+group.map(m=>m.hp)+' player '+p.hp+' distance '+dist(group[0]));
 }
 function clear(id,n){fight(...guards(id,n));assert.ok(D.ROADS.cleared(s,id));}
@@ -121,6 +139,46 @@ await enter('khal_palace');await denied('arena_azram');clear('audience',3);
 await enter('arena_azram');boss('azram');use('fortress_map');
 await enter('khalcamp');await denied('cathedral1');reward('q15');
 assert.ok(await G.travelToShrine('cathedral1'));assert.equal(s.map.id,'cathedral1');
+// Play both memories and the dedicated arenas before following the shard.
+G.acceptQuest('q16');
+await denied('arena_empty_archangel');await denied('cathedral2');
+async function memory(prefix,zone,parent){
+  await enter(zone,'from_parent');
+  for(const [room,n] of [['approach',4],['memory',6],['flank',5],['sanctuary',5]]){
+    const id=prefix+'_'+room;
+    let targets=guards(id,n);
+    for(let retry=0;retry<5&&targets.length;retry++){
+      fight(...targets);
+      if(p.dead){
+        console.log('Revive and resume',id);
+        await G.returnToTown();assert.ok(!p.dead);
+        await enter(parent);await enter(zone,'from_parent');
+      }
+      targets=s.monsters.filter(m=>!m.dead&&m.guardGroup===id);
+    }
+    assert.ok(D.ROADS.cleared(s,id),id);
+  }
+  use(prefix+'_oath');assert.ok(D.CAMPAIGN.found(s,zone,prefix+'_oath'));
+  use(prefix+'_oath');assert.equal(p.x,s.map.spawns.default.x);
+  await enter(parent,'from_'+zone);
+}
+await denied('cathedral_cinderwatch');
+for(const id of Object.keys(D.ROADS.chapels))visit(id);
+await memory('cinder','cathedral_cinderwatch','cathedral1');
+assert.ok(D.CAMPAIGN.found(s,'cathedral1','trapped_soul_0'));
+for(let i=1;i<3;i++)use('trapped_soul_'+i);
+await enter('arena_empty_archangel');boss('empty_archangel');
+await enter('cathedral1','from_arena');await enter('khalcamp');reward('q16');G.acceptQuest('q17');
+await enter('cathedral1');await enter('cathedral2','from_cathedral1');
+await denied('arena_malthoron');await denied('cathedral_bastion');
+for(let i=0;i<3;i++){
+  clear('quieting_seal_'+i,1);use('quieting_seal_'+i);use('sword_piece_'+i);
+}
+await denied('arena_malthoron');
+await memory('bastion','cathedral_bastion','cathedral2');
+await enter('arena_malthoron');boss('malthoron');use('hell_portal');
+await new Promise(resolve=>setTimeout(resolve,20));
+assert.equal(s.quests.q17.state,'done');assert.equal(s.map.id,'hellgate');
 // Probe every sealed field or arena threshold with a real movement skill.
 let probed=0;
 for(const zone of ['weeping_marsh','ritual_site','desert_wastes','khal_palace']){
@@ -137,4 +195,4 @@ for(const zone of ['weeping_marsh','ritual_site','desert_wastes','khal_palace'])
   }
 }
 assert.equal(probed,7);
-console.log('PASS Oris to Act IV, persistent guards, landmark paths, teleport, portals, waystones, death and regeneration');
+console.log('PASS Oris to the Act V entrance, persistent guards, landmark paths, teleport, portals, waystones, death and regeneration');

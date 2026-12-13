@@ -23,6 +23,24 @@ function fresh(zone='marshcamp') {
   p.x=s.map.bossArena?s.map.bossArena.cx+2:s.map.spawns.default.x;p.y=s.map.bossArena?s.map.bossArena.cy:s.map.spawns.default.y;
   G.__test.setState(s);return s;
 }
+// The old campaign ledger had anonymous priest kills and optional memories.
+for(const flags of [
+  {roadVersion:1,campaign:{'interact:cathedral1:trapped_soul_0':1,'interact:cathedral2:quieting_seal_2':1,'interact:cathedral2:sword_piece_2':1,'kill:cathedral2:choir_priest':1}},
+  {roadVersion:1,dead_malthoron:true},
+  {roadVersion:1,campaign:{'site:guard_quieting_seal_2_0':1,'kill:cathedral2:choir_priest':1}},
+  {roadVersion:1,completed:true}
+]){
+  const legacy={flags,difficulty:0,quests:flags.completed?{q16:{state:'done'},q17:{state:'reward'}}:{}};
+  D.ROADS.restore(legacy);
+  const cleared=flags.completed||flags.dead_malthoron;
+  ok(D.ROADS.cleared(legacy,'quieting_seal_2'),'legacy designated guardian');
+  ok(D.ROADS.cleared(legacy,'quieting_seal_0')===!!cleared,'duplicate anonymous credit');
+  ok(C.found(legacy,'cathedral_bastion','bastion_oath')===!!cleared,'Bastion migration');
+  ok(C.found(legacy,'cathedral_cinderwatch','cinder_oath')===!!(cleared||C.found(legacy,'cathedral1','trapped_soul_0')),'Cinderwatch migration');
+  if(cleared)ok(!D.ROADS.lock(legacy,'cathedral_bastion')&&C.found(legacy,'cathedral1','trapped_soul_2'),'completed boss reset');
+  const before=JSON.stringify(legacy);D.ROADS.restore(legacy);
+  ok(JSON.stringify(legacy)===before,'migration is idempotent');
+}
 function activate(s,id){s.quests[id]={state:'offered'};G.acceptQuest(id)}
 function event(s,kind,zone,target){C.record(s,{kind,zone,target})}
 let s=fresh();activate(s,'q10');
@@ -61,6 +79,21 @@ const angel=new Monster('empty_archangel',s.player.x+2,s.player.y);
 angel.takeDamage(1e8,s.player);ok(!angel.dead&&angel.hp===angel.maxHp,'false angel skipped soul rescue');
 angel.scorch={until:100,dps:1e8};angel.update(1,s.player,s.map);angel.die(s.player);
 ok(!angel.dead,'damage over time/execute bypassed soul rescue');angel.scorch=null;
+function memory(zone){
+  const original=s.map;
+  s.map=M.generate(zone,456);
+  const oath=s.map.props.find(p=>p.storyId?.endsWith('_oath'));
+  G.__test.interactImmediate(oath);ok(!oath.completed,'memory skipped defenders');
+  for(const g of s.map.monsterSpawns.filter(p=>p.guardGroup))G.__test.questKillEvent({...g,defId:g.id});
+  G.__test.interactImmediate(oath);ok(oath.completed&&oath.interact==='memory_return','memory shortcut missing');
+  G.__test.interactImmediate(oath);ok(s.player.x===s.map.spawns.default.x,'shortcut missed entry');
+  s.map=original;
+}
+ok(D.ROADS.lock(s,'cathedral_cinderwatch'),'unvisited chapels bypassed');
+for(const id of Object.keys(D.ROADS.chapels))C.markSite(s,'road_'+id);
+ok(!D.ROADS.lock(s,'cathedral_cinderwatch'),'three chapels did not open the gate');
+memory('cathedral_cinderwatch');
+ok(C.found(s,'cathedral1','trapped_soul_0'),'the occupation still holds the first soul');
 for(const n of s.map.npcs.filter(n=>n.storyId))G.__test.interactImmediate(new Npc(n.id,n.x,n.y,n));
 ok(!G.bossWard(angel),'souls failed to release false angel ward');
 G.__test.questKillEvent(angel);ok(s.quests.q16.state==='reward','souls plus boss did not complete q16');
@@ -69,8 +102,12 @@ s=fresh('cathedral2');activate(s,'q17');
 s.quests.q16={state:'done'};
 const king=new Monster('malthoron',s.player.x+2,s.player.y);
 ok(!!G.bossWard(king),'Hollow King bypasses seals/sword');
-for(const p of s.map.props.filter(p=>p.storyId&&p.storyId!=='hell_portal'))G.__test.interactImmediate(p);
 for(let i=0;i<3;i++)G.__test.questKillEvent({defId:'choir_priest'});
+ok(D.ROADS.lock(s,'cathedral_bastion'),'Bastion opened without sword');
+for(const g of s.map.monsterSpawns.filter(p=>p.guardGroup))G.__test.questKillEvent({...g,defId:g.id});
+for(const p of s.map.props.filter(p=>p.storyId&&p.storyId!=='hell_portal'))G.__test.interactImmediate(p);
+ok(!D.ROADS.lock(s,'cathedral_bastion')&&G.bossWard(king),'Bastion gate/ward');
+memory('cathedral_bastion');
 ok(!G.bossWard(king),'all cathedral objectives failed to remove ward');
 G.__test.questKillEvent(king);ok(s.quests.q17.state==='reward','cathedral objectives did not complete q17');
 
@@ -141,6 +178,11 @@ for(const ending of ['destroy','seal','give']){
 s=fresh('cathedral2');G.__test.syncStoryObjects();
 let questChest=s.map.props.find(p=>p.storyId==='sword_piece_0');
 ok(questChest&&!questChest.opened&&questChest.interact==='story','unclaimed quest chest is already open');
+G.__test.interactImmediate(questChest);ok(!questChest.opened,'piece available before seal');
+const seal=s.map.props.find(p=>p.storyId==='quieting_seal_0');
+G.__test.interactImmediate(seal);ok(!seal.completed,'seal available before its guard');
+G.__test.questKillEvent({defId:'choir_priest',guardGroup:seal.storyId,storyGuardId:seal.storyId+'_0'});
+G.__test.interactImmediate(seal);
 G.__test.interactImmediate(questChest);ok(questChest.opened&&!questChest.interact,'claimed quest chest still looks closed');
 s.map=M.generate('cathedral2',456);G.__test.syncStoryObjects();
 questChest=s.map.props.find(p=>p.storyId==='sword_piece_0');

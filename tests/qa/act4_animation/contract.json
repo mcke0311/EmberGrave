@@ -1,8 +1,122 @@
 {
   "status": "PASS",
-  "checks": 36882,
-  "matchedSimulationSamples": 19950,
+  "checks": 54838,
+  "matchedSimulationSamples": 27300,
   "actorCoverage": {
+    "phantom_lancer": [
+      {
+        "sequence": "basic",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "rush",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "death",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    ],
+    "fallen_standard": [
+      {
+        "sequence": "basic",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "rally",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "death",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    ],
     "hollow_knight": [
       {
         "sequence": "basic",
@@ -39,6 +153,28 @@
       },
       {
         "sequence": "death",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
         "frames": [
           0,
           1,
@@ -93,6 +229,28 @@
           4,
           5
         ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
       }
     ],
     "soul_eater": [
@@ -120,6 +278,28 @@
       },
       {
         "sequence": "death",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
         "frames": [
           0,
           1,
@@ -166,6 +346,28 @@
       },
       {
         "sequence": "death",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "idle",
+        "frames": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "sequence": "walk",
         "frames": [
           0,
           1,

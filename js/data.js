@@ -1362,21 +1362,25 @@ DATA.ENEMIES = {
     sounds:"boss", title:"The Undying King of Khal-Zahir" },
 
   /* ---- ACT IV: The Shattered Cathedral (gothic, lvl 17–20) ---- */
-  hollow_knight: { id:"hollow_knight", name:"Hollow Knight", family:"knight", lvl:17, hp:90, dmg:[15,26], armor:14, def:55, xp:150,
+  hollow_knight: { id:"hollow_knight", name:"Hollow Sentinel", family:"knight", lvl:17, hp:90, dmg:[15,26], armor:14, def:55, xp:150,
     speed:2.2, atkRate:1.0, range:1.1, sight:10, shield:true, block:30, sprite:"knight",
     pal:{ armor:"#4a4658", trim:"#7060a0", eye:"#c080ff", skin:"#1a1820" }, sounds:"metal" },
-  choir_priest: { id:"choir_priest", name:"Choir Priest", family:"cultist", lvl:18, hp:70, dmg:[12,20], armor:6, def:50, xp:170,
+  choir_priest: { id:"choir_priest", name:"Choir Hierophant", family:"cultist", lvl:18, hp:70, dmg:[12,20], armor:6, def:50, xp:170,
     speed:1.9, atkRate:0.6, range:9, sight:13, projectile:{ speed:8, kind:"shardbolt", elem:"fire" }, keepDist:6,
     heals:{ cd:7, amount:30, radius:8 }, sprite:"robed",
     pal:{ robe:"#2a2436", trim:"#a060d0", skin:"#9a8aa0", eye:"#d0a0ff" }, sounds:"human",
     flavor:"a Silent Choirman who found his terrible voice" },
-  soul_eater: { id:"soul_eater", name:"Soul Eater", family:"demon", lvl:18, hp:56, dmg:[14,24], armor:5, def:70, xp:160,
+  soul_eater: { id:"soul_eater", name:"Soul Reaver", family:"demon", lvl:18, hp:56, dmg:[14,24], armor:5, def:70, xp:160,
     speed:3.6, atkRate:1.5, range:0.9, sight:13, pack:[2,4], lifeOnHit:true, sprite:"hound",
     pal:{ fur:"#3a2e44", trim:"#6040a0", eye:"#d080ff" }, sounds:"beast" },
-  memory_wraith: { id:"memory_wraith", name:"Memory Wraith", family:"demon", lvl:19, hp:62, dmg:[15,25], armor:4, def:75, xp:175,
+  memory_wraith: { id:"memory_wraith", name:"Memory Revenant", family:"demon", lvl:19, hp:62, dmg:[15,25], armor:4, def:75, xp:175,
     speed:2.6, atkRate:1.0, range:0.9, sight:14, teleports:{ cd:4, minDist:4 }, sprite:"robed",
     pal:{ robe:"#26222e", trim:"#7868a0", skin:"#16141c", eye:"#d0c0ff" }, sounds:"metal",
     flavor:"wears a face you almost recognize" },
+  phantom_lancer: {id:'phantom_lancer',name:'Phantom Lancer',family:'knight',lvl:19,hp:76,dmg:[16,27],armor:9,def:56,xp:170,
+    speed:2.8,atkRate:1,range:1.6,sight:14,sprite:'knight',pal:{armor:'#3d526a',eye:'#73f5df'},sounds:'metal'},
+  fallen_standard: {id:'fallen_standard',name:'Fallen Standard-Bearer',family:'knight',lvl:19,hp:86,dmg:[12,21],armor:10,def:52,xp:175,
+    speed:1.9,atkRate:.8,range:1.4,sight:13,sprite:'knight',pal:{armor:'#554448',eye:'#ffc481'},sounds:'metal'},
   empty_archangel: { id:"empty_archangel", name:"The Empty Archangel", family:"demon", lvl:18, hp:7100, dmg:[90,150], armor:14, def:60, xp:5400,
     speed:2.4, atkRate:0.9, range:1.6, sight:24, boss:"mini", big:2.0, sprite:"boss",
     pal:{ bone:"#e8e4d0", trim:"#9088b0", eye:"#c080ff", armor:"#c8c4b8" },
@@ -1894,20 +1898,21 @@ DATA.QUESTS = [
 
   /* ===== ACT IV — The Shattered Cathedral ===== */
   { id:"q16", name:"The Empty Archangel", giver:"edran",
-    brief:"The drifting cathedral rebuilds each level from the memories of everyone touched by the shards. Some halls remember Cinderwatch, others the Last Bastion or the depths beneath Mount Karrhal. Rescue three trapped souls before the walls absorb them. Then destroy the Empty Archangel: a soulless false angel made from Seraneth's discarded armor and corrupted Sunderstone energy, speaking with her voice.",
+    brief:"Find the nave. Listen in the three chapels for the voices of the Last Bastion, Mount Karrhal and Cinderwatch. Together they open the ember gate. Break the spectral watch in Cinderwatch and free the town at the square. The first soul will follow you home. Free the other two from the walls of the Bastion and Karrhal chapels. In the Silent Belfry, destroy the Empty Archangel. It wears Seraneth’s discarded armor and speaks with her voice.",
     type:"killBoss", target:"empty_archangel", zone:"cathedral1",
     done:"The three souls are free and the Empty Archangel is silent. It had Seraneth's voice and armor, but no soul. The Silent Choir's demonic priests maintain the Quieting deeper inside. Break their seals, recover Seraneth's shattered sword, and confront the Hollow King.",
-    objectives:[...[0,1,2].map(i => ({ kind:"interact", target:"trapped_soul_"+i, zone:"cathedral1", label:"Free the soul in the "+["Cinderwatch","Last Bastion","Mount Karrhal"][i]+" chapel" }))],
+    objectives:[{kind:"interact",target:"cinder_oath",zone:"cathedral_cinderwatch",label:"Release Cinderwatch in the captain’s square"},...[0,1,2].map(i => ({ kind:"interact", target:"trapped_soul_"+i, zone:"cathedral1", label:"Free the soul in the "+["Cinderwatch","Last Bastion","Mount Karrhal"][i]+" chapel" }))],
     reward:{ gold:1300, item:{ rarity:"rare", ilvl:18 }, glyph:true } },
   { id:"q17", name:"The Hollow King", giver:"edran",
-    brief:"Three chapels hold the Quieting seals and the pieces of Seraneth’s sword. Break the seals, take back the blade, and silence the priests who guard it. At the heart of the cathedral, Malthoron waits in the armor you remember.",
+    brief:"Three chapels hold the Quieting seals and the pieces of Seraneth’s sword. Defeat each Hierophant, break his seal and reclaim the fragment. Carry all three to the Last Bastion. Break the siege and renew the watch’s oath to mend the blade. At the heart of the cathedral, Malthoron waits in the armor you remember.",
     type:"killBoss", target:"malthoron", zone:"cathedral2",
     done:"Malthoron is destroyed. His collected shards collapse into a portal leading directly into the Burning Hells. Someone else guided him: he was only gathering them for a hidden master. The Quieting seals are broken, and Seraneth's sword is yours. Follow the collapsing shards through the portal at the heart of his ruined fortress.",
     objectives:[
       { kind:"quest", target:"q16", label:"Complete The Empty Archangel for Edran" },
       ...[0,1,2].map(i => ({ kind:"interact", target:"quieting_seal_"+i, zone:"cathedral2", label:"Break Quieting seal "+(i+1) })),
       ...[0,1,2].map(i => ({ kind:"interact", target:"sword_piece_"+i, zone:"cathedral2", label:"Recover the "+["hilt","broken edge","point"][i]+" of Seraneth’s sword" })),
-      { kind:"kill", target:"choir_priest", zone:"cathedral2", count:3, label:"Defeat the Silent Choir’s demonic priests" }
+      {kind:"kill",target:"choir_priest",zone:"cathedral2",count:3,label:"Silence the three seal Hierophants"},
+      {kind:"interact",target:"bastion_oath",zone:"cathedral_bastion",label:"Restore the sword at the last defense"}
     ],
     reward:{ gold:1600, item:{ rarity:"unique", ilvl:19 }, skillPts:2 } },
 
@@ -2263,13 +2268,13 @@ DATA.ZONES = {
 
   /* ===== ACT IV — The Shattered Cathedral ===== */
   cathedral1: { id:"cathedral1", musicTrack:"cathedral", name:"The Shattered Cathedral", kind:"dungeon", theme:"cathedral", dark:0.78, lvl:18, music:"dungeon",
-            spawns:["hollow_knight","choir_priest","soul_eater","memory_wraith"], boss:"empty_archangel" },
+            spawns:["hollow_knight","phantom_lancer","fallen_standard","choir_priest","soul_eater","memory_wraith"], boss:"empty_archangel" },
   cathedral2: { id:"cathedral2", musicTrack:"cathedral", name:"The Cathedral Heart", kind:"dungeon", theme:"cathedral", dark:0.80, lvl:20, music:"dungeon",
-            spawns:["hollow_knight","choir_priest","memory_wraith","soul_eater"], boss:"malthoron" },
+            spawns:["hollow_knight","phantom_lancer","fallen_standard","choir_priest","memory_wraith","soul_eater"], boss:"malthoron" },
   cathedral_cinderwatch: { id:"cathedral_cinderwatch", artZone:"cathedral1", musicTrack:"cathedral", name:"Cinderwatch Remembered", kind:"dungeon", theme:"cathedral", dark:0.57, lvl:18, music:"dungeon", memoryParent:"cathedral1",
-            spawns:["hollow_knight","memory_wraith","soul_eater"] },
+            spawns:["hollow_knight","phantom_lancer","fallen_standard","memory_wraith","soul_eater"] },
   cathedral_bastion: { id:"cathedral_bastion", artZone:"cathedral2", musicTrack:"cathedral", name:"The Last Bastion’s Echo", kind:"dungeon", theme:"cathedral", dark:0.61, lvl:20, music:"dungeon", memoryParent:"cathedral2",
-            spawns:["hollow_knight","choir_priest","memory_wraith"] },
+            spawns:["hollow_knight","phantom_lancer","fallen_standard","choir_priest"] },
 
   /* ===== ACT V — The Throne of Cinders ===== */
   hellgate: { id:"hellgate", musicTrack:"breach", name:"The Breach", kind:"camp", theme:"hellwild", dark:0.50, lvl:20, music:"town" },
@@ -4061,7 +4066,7 @@ DATA.MONSTER_FAMILIES = {
   gilded_host:{name:'Gilded Host',routine:'patrol',habitat:'tomb|court|palace|guard|procession',members:['tomb_guard','gilded_thrall','soul_chained'],site:'camp'},
   bound_souls:{name:'Unquiet Souls',routine:'guard',habitat:'prison|crypt|sanctum|binding',members:['prisoned_shade','dune_shade'],site:'barrow'},
   shardforged:{name:'Shardforged',routine:'guard',habitat:'engine|relay|quarry|aqueduct|flats|forge',members:['gilt_construct','shard_construct','crystal_marauder'],site:'sigil'},
-  hollow_order:{name:'Hollow Order',routine:'patrol',habitat:'nave|bastion|sanctuary|ritual',members:['hollow_knight','choir_priest'],site:'camp'},
+  hollow_order:{name:'Hollow Order',routine:'patrol',habitat:'nave|bastion|sanctuary|ritual',members:['hollow_knight','choir_priest','phantom_lancer','fallen_standard'],site:'camp'},
   lost_memory:{name:'Lost Memories',routine:'guard',habitat:'memory|cinderwatch|karrhal|flank',members:['memory_wraith','soul_eater'],site:'sigil'},
   ash_legion:{name:'Ash Legion',routine:'patrol',habitat:'gate|forge|barrack|causeway|forecourt|wall',members:['ash_fiend','impaler','ashfiend_reaver','infernal_warlord','r50_knight','r55_knight','r59_robed','r64_robed','r84_warlord'],site:'camp'},
   cinder_brood:{name:'Cinder Brood',routine:'prowl',habitat:'pit|brood|waste|furnace|treasury',members:['cinder_hound','pit_brute','wretch_lord','brimstone_brute','cinder_imp','hex_imp','flesh_engine','ash_drake','r53_imp'],site:'den'},
@@ -4160,6 +4165,8 @@ DATA.STORY_OBJECTS = {
   underground_market: [0,1,2].map(i => ({ id:"market_relay_"+i, type:"embershard", label:"Disable shard relay "+(i+1), guards:["gilt_construct","gilt_construct"], text:"The relay cracks. Sunderstone energy drains from the ancient market machines." })),
   sand_tombs: [{ id:"imprisoned_scholar", npc:"edran", art:"resident_khalcamp_0", label:"Scholar Ilyan — break the bindings", text:"Ilyan staggers free. ‘Tell Edran: the palace symbols are the Render’s forgotten experiments. Azram has fused himself to a fragment. The city’s impossible passages lead to his throne.’" }],
   khal_palace: [{ id:"fortress_map", type:"board", label:"Recover the fortress map", requireKill:"azram", text:"Azram’s map marks a ruined cathedral suspended between the Waking World and Hell: the fortress of Malthoron, the Hollow King. You take the map and his shard." }],
+  cathedral_cinderwatch:[{id:'cinder_oath',type:'shrine',label:'Return the names of Cinderwatch',text:'One by one, voices answer from the empty houses. A soul slips free of the chapel wall. ‘It was taking my name. You remembered me.’'}],
+  cathedral_bastion:[{id:'bastion_oath',type:'shrine',label:'Reforge Seraneth’s sword',text:'The last watch kneels. Three shards join in a single line of fire. The blade can break the King’s final assault.'}],
   cathedral1: [0,1,2].map(i => ({ id:"trapped_soul_"+i, npc:"surv_elder", art:"surv_elder", label:"Trapped soul "+(i+1)+" — release from the wall", text:["The soul pulls free of a memory of Cinderwatch. ‘It was taking my name. You remembered me.’", "A soul escapes the Last Bastion’s remembered walls. ‘The Choir’s priests keep the Quieting alive below.’", "The last soul slips from stone that remembers the depths beneath Mount Karrhal. ‘Find the Warden’s broken sword. Do not trust her empty armor.’"][i] })),
   cathedral2: [
     ...[0,1,2].map(i => ({ id:"quieting_seal_"+i, type:"shrine", label:"Break Quieting seal "+(i+1), guards:["choir_priest"], text:"The seal breaks. A voice returns to the world as the Quieting ritual loses its hold." })),
@@ -4212,6 +4219,7 @@ DATA.CAMPAIGN = (() => {
   function markSite(state,id) { if(site(state,id))return false; ledger(state)["site:"+id]=1;return true; }
   function count(state, o) {
     if (o.kind === "quest") return state.quests[o.target]?.state === "done" ? 1 : 0;
+    if(o.kind==='kill'&&o.target==='choir_priest'&&o.zone==='cathedral2')return [0,1,2].filter(i=>DATA.ROADS.cleared(state,'quieting_seal_'+i)).length;
     if(o.kind==='kill'&&o.target==='gilt_construct'&&o.zone==='underground_market'){
       return [0,1,2].flatMap(i=>DATA.ROADS.ids('market_relay_'+i)).filter(id=>DATA.ROADS.slain(state,id)).length;
     }
@@ -4234,6 +4242,8 @@ DATA.CAMPAIGN = (() => {
   function record(state, event) {
     event={...event,zone:DATA.campaignZone(event.zone)};
     const book = ledger(state);
+    if(event.kind==='interact'&&event.zone==='cathedral_cinderwatch'&&event.target==='cinder_oath')
+      book['interact:cathedral1:trapped_soul_0']=1;
     // Count only declared targets, with bounded storage. Unique discoveries
     // cannot be farmed by talking, clicking, saving or regenerating a map.
     for (const q of DATA.QUESTS) for (const o of objectives(q)) {
@@ -4257,6 +4267,11 @@ DATA.ROADS = (() => {
     prison:['sand_tombs','prison',2,'Prison Warden','Defeat the wardens holding Ilyan'],
     audience:['khal_palace','audience',3,'Royal Guard','Break the royal guard in the audience court']
   };
+  for(const [prefix,zone] of [['cinder','cathedral_cinderwatch'],['bastion','cathedral_bastion']]){
+    for(const [room,n,task] of [['approach',4,'Break the vanguard'],['memory',6,'Defeat the occupation'],['flank',5,'Clear the flank'],['sanctuary',5,'Defeat the commander and the last watch']])
+      groups[prefix+'_'+room]=[zone,room,n,null,task];
+  }
+  for(let i=0;i<3;i++)groups['quieting_seal_'+i]=['cathedral2','ritual_'+i,1,['Hierophant of Silence','Hierophant of Iron','Hierophant of Names'][i],'Silence the Hierophant'];
   for(let i=0;i<3;i++)groups['market_relay_'+i]=['underground_market','relay_'+i,2,'Relay Guardian '+(i+1),'Destroy the guards at relay '+(i+1)];
   const ids=group=>Array.from({length:groups[group][2]},(_,i)=>group+'_'+i);
   const slain=(s,key)=>DATA.CAMPAIGN.site(s,'guard_'+key);
@@ -4266,9 +4281,14 @@ DATA.ROADS = (() => {
   const steps={
     q11:['hamlet','bell'],q12:['procession'],q13:['caravan','market_relay_0','market_relay_1','market_relay_2'],q14:['prison'],q15:['audience']
   };
+  const chapels={nave:'Find the central nave.',bastion:'Investigate the Last Bastion chapel.',karrhal:'Investigate the Mount Karrhal chapel.',cinderwatch:'Investigate the Cinderwatch chapel.'};
   function objective(s,qid){
     if(earned(s,qid)||qid==='q12'&&DATA.CAMPAIGN.bossDead(s,'mire_mother')||
        qid==='q15'&&DATA.CAMPAIGN.bossDead(s,'azram'))return null;
+    if(qid==='q16'&&!DATA.CAMPAIGN.found(s,'cathedral_cinderwatch','cinder_oath')){
+      for(const [id,next] of Object.entries(chapels))if(!DATA.CAMPAIGN.site(s,'road_'+id))
+        return {zone:'cathedral1',target:'landmark:'+id,next};
+    }
     for(const id of steps[qid]||[]){
       if(!groups[id]){
         if(!DATA.CAMPAIGN.site(s,'road_'+id))return {zone:id==='hamlet'?'weeping_marsh':'desert_wastes',target:'landmark:'+id,next:id==='hamlet'?'Investigate the abandoned stilt hamlet.':'Follow the buried road to the caravan court.'};
@@ -4280,6 +4300,9 @@ DATA.ROADS = (() => {
       }
     }
     return null;
+  }
+  function chapter(s,prefix){
+    return ['approach','memory','flank','sanctuary'].map(room=>prefix+'_'+room).find(id=>!cleared(s,id));
   }
   function lock(s,zone){
     // A return arch must remain usable even on a legacy save that reached
@@ -4299,10 +4322,41 @@ DATA.ROADS = (() => {
       case 'khal_palace':case 'arena_azram':
         return quest('q14','Edran')||(zone==='arena_azram'?fight('q15'):null);
       case 'cathedral1':return quest('q15','Edran');
+      case 'cathedral_cinderwatch':return objective(s,'q16')?.next||null;
+      case 'cathedral2':return done(s,'q16')||DATA.CAMPAIGN.bossDead(s,'empty_archangel')?null:'Free the three souls and defeat the Empty Archangel.';
+      case 'cathedral_bastion':return earned(s,'q17')||[0,1,2].every(i=>DATA.CAMPAIGN.found(s,'cathedral2','sword_piece_'+i))?null:'Collect all three sword fragments before entering the Last Bastion.';
       default:return null;
     }
   }
   function restore(s){
+    if(!s.flags.cathedralVersion){
+      // Legacy campaigns had no named guard credit. Never undo a discovery.
+      const book=(s.flags.campaign ||= {});
+      const credit=(z,id)=>book['interact:'+z+':'+id]=1;
+      const king=earned(s,'q17')||DATA.CAMPAIGN.bossDead(s,'malthoron');
+      const archangel=king||earned(s,'q16')||DATA.CAMPAIGN.bossDead(s,'empty_archangel');
+      const seals=[0,1,2];
+      for(const i of seals){
+        if(archangel)credit('cathedral1','trapped_soul_'+i);
+        if(king){
+          credit('cathedral2','quieting_seal_'+i);
+          credit('cathedral2','sword_piece_'+i);
+        }
+      }
+      if(DATA.CAMPAIGN.found(s,'cathedral1','trapped_soul_0'))credit('cathedral_cinderwatch','cinder_oath');
+      if(king)credit('cathedral_bastion','bastion_oath');
+      // Allocate anonymous kills to already opened seals first. Named kills
+      // must never count a second time when a new campaign is reloaded.
+      const sealed=i=>DATA.CAMPAIGN.found(s,'cathedral2','quieting_seal_'+i);
+      const named=i=>'site:guard_quieting_seal_'+i+'_0';
+      let kills=seals.some(i=>book[named(i)])?0:book['kill:cathedral2:choir_priest']||0;
+      seals.sort((a,b)=>Number(sealed(b))-Number(sealed(a)));
+      for(const i of seals){
+        if(sealed(i)||kills>0)book[named(i)]=1;
+        if(kills>0)kills--;
+      }
+      s.flags.cathedralVersion=1;
+    }
     if(s.flags.roadVersion)return;
     // A completed interaction implies the encounter that now precedes it.
     const credit=id=>groups[id]?ids(id).forEach(k=>DATA.CAMPAIGN.markSite(s,'guard_'+k)):DATA.CAMPAIGN.markSite(s,'road_'+id);
@@ -4314,7 +4368,7 @@ DATA.ROADS = (() => {
     for(const id of steps.q13)if(earned(s,'q13')||DATA.CAMPAIGN.found(s,'underground_market',id))credit(id);
     s.flags.roadVersion=1;
   }
-  return {groups,ids,slain,cleared,objective,lock,restore};
+  return {groups,ids,slain,cleared,objective,lock,restore,chapter,chapels};
 })();
 // One description of the next playable action for offers, the journal, world pins and dialogue.
 DATA.questGuide = function(state,q) {
@@ -4368,16 +4422,25 @@ DATA.questGuide = function(state,q) {
       rows.push(describe(goals[0]));
       for(const [i,room] of ["Choir of Silence","Sundered Armory","Chamber of Names"].entries()){
         const seal=describe(goals.find(o=>o.target==="quieting_seal_"+i)),piece=describe(goals.find(o=>o.target==="sword_piece_"+i));
+        const guard='quieting_seal_'+i;
+        if(!DATA.ROADS.cleared(state,guard))rows.push({label:room+' · Defeat the Hierophant',done:false,target:'guards:'+guard});
         rows.push({label:room+" · "+(seal.done?"seal broken":"break the seal")+" · "+(piece.done?"recovered ":"recover the ")+["hilt","broken edge","point"][i],
           done:seal.done&&piece.done,target:seal.done?piece.target:seal.target});
       }
-      rows.push(...goals.filter(o=>o.kind==="kill").map(describe));
+      rows.push(describe(goals.find(o=>o.target==='bastion_oath')),...goals.filter(o=>o.kind==="kill").map(describe));
     }else{
       // A shard or map can be taken only after its guardian dies.
       if(["q12","q15"].includes(q.id))goals.splice(1,0,goals.pop());
       rows.push(...goals.map(describe));
     }
     const next=rows.find(r=>!r.done);
+    if(next&&['interact:cinder_oath','interact:bastion_oath'].includes(next.target)){
+      const group=DATA.ROADS.chapter(state,next.target.split(':')[1].split('_')[0]);
+      if(group){
+        const [zone,,total,,label]=DATA.ROADS.groups[group],count=DATA.ROADS.ids(group).filter(k=>DATA.ROADS.slain(state,k)).length;
+        return step(DATA.ZONES[zone].name+' · '+label+' '+count+'/'+total,'guards:'+group,rows,zone);
+      }
+    }
     if(next?.target.startsWith("quest:")){
       const prerequisite=DATA.QUESTS.find(p=>p.id===next.target.slice(6)),guide=DATA.questGuide(state,prerequisite);
       return step(prerequisite.name+" · "+guide.next,guide.target,rows,guide.zone);

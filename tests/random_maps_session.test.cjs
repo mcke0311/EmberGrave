@@ -40,7 +40,7 @@ test('solo loading rerolls geometry, preserves progress, and keeps every session
  assert.equal(revisited,body);assert.ok(revisited.searched&&revisited.corpseConsumed);
  assert.ok(!other.searched&&!other.corpseConsumed);
  // Exercise session caching with the corresponding campaign roads open.
- for(const id of ['q10','q11','q12','q13','q14','q15'])G.state.quests[id]={state:'done'};
+ for(const id of ['q10','q11','q12','q13','q14','q15','q16'])G.state.quests[id]={state:'done'};
  for(const zone of ['sand_tombs','cathedral1','cathedral2']){
   await G.enterMap(zone,'default');const map=G.state.map;
   await G.enterMap('frosthaven','default');await G.enterMap(zone,'default');assert.equal(G.state.map,map,zone+' changed on re-entry');
@@ -79,7 +79,7 @@ test('painted props meet their fixtures, aisles and approach tracks',()=>{
 test('expedition and Ashen Fields sites retain their seeded resources and legacy save identities',()=>{
  const f=fixture(),{M,P}=vm.runInContext('({M:MapGen,P:PropInteractions})',f.context);
  const cave=M.generate('deepfreeze_cavern',12345),graves=cave.props.filter(p=>p.type==='grave');
- assert.equal(cave.layoutVersion,4);
+ assert.equal(cave.layoutVersion,5);
  assert.equal(graves.length,6);assert.equal(graves.filter(p=>p.searchable).length,3);
  assert.deepEqual(new Set(graves.map(p=>p.dressingSite)),new Set(['gallery-graves','shelf-graves','cache-graves','forward-stores']));
  const firstPack=cave.monsterSpawns.slice().sort((a,b)=>{

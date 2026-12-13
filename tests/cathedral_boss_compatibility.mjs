@@ -27,5 +27,28 @@ for(const id of ['empty_archangel','malthoron']){
   e.reset();ok(m.hp===m.maxHp&&e.phase===0&&m.def.armor===e.base.armor&&!e.arena.sealed,'complete retry reset');
  }
 }
+for(const build of ['vanguard','veilranger','emberwitch'])for(const difficulty of [0,1,2]){
+ for(const [id,phase,move] of [['empty_archangel',1,'fracture'],['malthoron',2,'last_watch']]){
+  const {s,p,e,m}=current.fresh(id,3321,build,difficulty);
+  current.tick(s,.1);e.phaseChange(phase);e.start(move,p);
+  const first=e.attack,health=p.hp;
+  p.x=e.home.x;p.y=e.home.y;
+  current.tick(s,1.4);
+  ok(p.hp===health&&e.stage==='windup'&&first.march,'ranks damaged during warning');
+  current.tick(s,1.4);
+  ok(p.hp<health&&first.hit.has(p),'march missed its marked center');
+  const hit=p.hp;current.tick(s,.5);
+  ok(p.hp===hit&&e.attack!==first,'ranks damaged twice');
+  if(phase===1)ok(e.attack.shapes.every(lane=>Math.abs(lane.x-e.home.x)>1.2),'second march has no safe center');
+  for(let t=0;t<340&&e.stage!=='recovery';t++)current.tick(s,.025);
+  ok(e.stage==='recovery'&&e.timer>=2,'missing recovery after assault');
+  if(phase===2){
+   ok(e.damageMultiplier()===1.25,'missing sword opening');
+   current.tick(s,4.1);
+   ok(e.damageMultiplier()===1,'sword opening persisted');
+  }
+  e.reset();
+ }
+}
 fs.writeFileSync('tests/qa/cathedral/enemy_boss_compatibility.json',JSON.stringify({status:'PASS',checks,method:'Existing Act IV story prerequisites, lore and thresholds; optional combat counters, difficulty-scaled armor, combat and retry at 120/30/20 Hz.'},null,2)+'\n');
 console.log('PASS '+checks+' Act IV boss compatibility checks');

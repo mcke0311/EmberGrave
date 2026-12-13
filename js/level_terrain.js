@@ -1458,21 +1458,20 @@ const CathedralEnvironment=(()=>{
         g.strokeStyle='rgba(20,27,32,.8)';g.lineWidth=6;g.beginPath();g.arc(x,y,r+3,0,Math.PI*2);g.stroke();
         g.strokeStyle='rgba(186,160,107,.62)';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,Math.PI*2);g.stroke();
       }
-      // Broken mortar and stone dust collect by the perimeter, leaving the
-      // central aisle readable. These details are baked only once per chunk.
-      for(let i=0;i<26;i++){
-        const side=i%4,a=hash(i,n.x|0,c.seed),b=hash(i,n.y|0,79);
-        const px=x+(side<2?(side?1:-1)*(w/2-25-a*34):(a-.5)*(w-60));
-        const py=y+(side>=2?(side===3?1:-1)*(h/2-25-b*34):(b-.5)*(h-60));
-        if(px<ox-30||px>ox+size+30||py<oy-30||py>oy+size+30)continue;
-        g.save();g.translate(px,py);g.rotate(a*6.28);g.fillStyle=ash?'rgba(17,14,13,.38)':'rgba(15,22,28,.24)';
-        g.beginPath();g.ellipse(0,0,10+a*13,4+b*5,0,0,Math.PI*2);g.fill();
-        for(let j=0;j<3;j++){
-          const xx=(j-1)*9,yy=j%2*6;g.fillStyle=ash?'#665e50':'#737d80';
-          g.beginPath();g.moveTo(xx,yy);g.lineTo(xx+4+a*6,yy-3);g.lineTo(xx+7,yy+3+b*4);g.lineTo(xx-2,yy+3);g.closePath();g.globalAlpha=.38;g.fill();
-        }g.restore();
+      // Continuous aisle embroidery ends before the roundel.
+      if(n.processional)for(const sign of [-1,1]){
+        g.save();g.translate(x,y);g.scale(1,sign);
+        const start=5.3*tile,end=h/2-30;
+        g.fillStyle='rgba(35,50,88,.72)';g.fillRect(-2*tile,start,tile*4,end-start);
+        for(const edge of [-1,1]){
+          g.fillStyle='rgba(210,177,114,.65)';
+          for(const inset of [4,11])g.fillRect(edge*(tile*2-inset),start,2,end-start);
+          for(let v=start+18;v<end;v+=32){
+            g.save();g.translate(edge*(tile*2-7),v);g.rotate(Math.PI/4);g.fillRect(-4,-4,8,8);g.restore();
+          }
+        }
+        g.restore();
       }
-      // Coloured lancets fall across the paving from the actual rose window.
       if(n.landmark?.type==='cathedral_rose_window'){
         const lx=(n.landmark.x+3)*tile,ly=(n.landmark.y+6)*tile,r=tile*8;
         const wash=g.createRadialGradient(lx,ly,0,lx,ly,r);wash.addColorStop(0,'rgba(93,159,195,.28)');wash.addColorStop(1,'rgba(51,97,155,0)');
@@ -1490,7 +1489,7 @@ const CathedralEnvironment=(()=>{
     const frame=key=>(reference||SpriteAssets.getFrame)(SpriteAssets.maps.props['a4v2_'+key],0);
     const b=m.cathedral.environment;let saved=cache.get(b);
     if(saved&&!reference&&saved.revision===b.revision)return saved;
-    const floor=reference?{moveTo(){},lineTo(){},closePath(){}}:new Path2D(),faces=[],walls=[],crags=[],piers=new Set();
+    const floor=reference?{moveTo(){},lineTo(){},closePath(){}}:new Path2D(),faces=[],walls=[],crags=[],piers=new Map();
     const kits=['pale','dark','ash','bastion'];
     for(const contour of b.contours||[]){
       // A simplified edge can cross a chamber and its bridge. Split at room
@@ -1536,9 +1535,9 @@ const CathedralEnvironment=(()=>{
           const t=(j+1)/Math.ceil(span/290);return{x:U.lerp(left.x,right.x,t),y:U.lerp(left.y,right.y,t),sx:U.lerp(left.sx,right.sx,t),sy:U.lerp(left.sy,right.sy,t)};
         })]){
           const key=Math.round(p.sx/20)+':'+Math.round(p.sy/20);
-          if(piers.has(key)||m.thresholds?.some(th=>Math.abs(p.x-th.opening.x)<8&&Math.abs(p.y-th.opening.y)<5))continue;
-          const refresh=m.campaignVisual&&hash(p.x,p.y,53)>.52?'a4refresh_'+(hash(p.x,p.y,67)>.5?0:3):null;
-          piers.add(key);const f=refresh?(reference||SpriteAssets.getFrame)(SpriteAssets.maps.props[refresh],0):frame('pier_'+kit);
+          if(piers.has(key)||[...piers.values()].some(q=>Math.hypot(q.sx-p.sx,q.sy-p.sy)<145)||m.thresholds?.some(th=>Math.abs(p.x-th.opening.x)<8&&Math.abs(p.y-th.opening.y)<5))continue;
+          const refresh=m.campaignVisual&&span>=300&&hash(p.x,p.y,53)>.76?'a4refresh_'+(hash(p.x,p.y,67)>.5?0:3):null;
+          piers.set(key,p);const f=refresh?(reference||SpriteAssets.getFrame)(SpriteAssets.maps.props[refresh],0):frame('pier_'+kit);
           walls.push({kind:'cathedralWall',kit,refresh,wx:p.sx-f.sw/2,wy:p.sy,d:p.x+p.y+.08,span:f.sw,slope:0,height:f.sh,f,pier:true});
         }
         // The near edge is a low plinth. Complete rear walls use identical
@@ -1556,7 +1555,7 @@ const CathedralEnvironment=(()=>{
       const x=th.opening.x,y=th.opening.y;
       if(th.environmentDoor){
         const f=frame('door_'+th.kit);
-        walls.push({kind:'cathedralWall',kit:th.kit,wx:U.isoX(x,y)-f.sw/2,wy:U.isoY(x,y)-f.sw/4,
+        walls.push({kind:'cathedralWall',kit:th.kit,gateId:th.id,wx:U.isoX(x,y)-f.sw/2,wy:U.isoY(x,y)-f.sw/4,
           d:x+y,span:f.sw,slope:.5,door:true,height:f.sh,f,uv:0});
       }
       // Return walls connect the threshold's solid flanks to the chamber.
@@ -1629,6 +1628,7 @@ const CathedralEnvironment=(()=>{
   }
   function append(draws,m,cam,player,W,H){
     for(const d of assembly(m).walls){
+      if(d.gateId)d.freed=m.props.some(p=>p.thresholdId===d.gateId&&p.memoryGate&&p.completed);
       d.sx=d.wx-cam.x;d.sy=d.wy-cam.y;
       if(d.sx>W||d.sx+d.span<0||Math.min(d.sy,d.sy+d.span*d.slope)-d.height>H||Math.max(d.sy,d.sy+d.span*d.slope)<0)continue;
       draws.push(d);
@@ -1671,11 +1671,35 @@ const CathedralEnvironment=(()=>{
         ctx.restore();
       }
       ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,-f.sh+(d.pier?16:0),f.sw,f.sh);
+      if(d.freed){
+        ctx.globalCompositeOperation='screen';
+        ctx.drawImage(haze('#78ffda'),f.sw*.19,-f.sh*.92,f.sw*.62,f.sh*1.08);
+        ctx.strokeStyle='#b8ffde';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(f.sw*.5,-f.sh*.46,21,0,Math.PI*2);ctx.stroke();
+      }
     }
     else{
       const tex=texture('wall_'+d.kit),uv=((d.uv%tex.width)+tex.width)%tex.width;
       ctx.save();ctx.beginPath();ctx.rect(-.5,-d.height,d.span+1,d.height);ctx.clip();ctx.translate(-uv,-tex.height);
       ctx.fillStyle=ctx.createPattern(tex,'repeat');ctx.fillRect(uv-.5,tex.height-d.height,d.span+1,d.height);ctx.restore();
+      // The lancets share world UVs across the rear wall spans.
+      if(!d.front&&!d.bridge&&d.height>80&&d.kit==='pale'){
+        ctx.save();ctx.beginPath();ctx.rect(0,-d.height,d.span,d.height);ctx.clip();
+        const h=d.height,offset=((d.uv%190)+190)%190;
+        for(let x=95-offset;x<d.span+36;x+=190)for(let i=-1;i<=1;i++){
+          const cx=x+i*17,top=-h*(i===0?.91:.77);
+          ctx.beginPath();ctx.moveTo(cx-7,-20);ctx.lineTo(cx-7,top+16);ctx.quadraticCurveTo(cx-7,top+8,cx,top);
+          ctx.quadraticCurveTo(cx+7,top+8,cx+7,top+16);ctx.lineTo(cx+7,-20);ctx.closePath();
+          const glass=ctx.createLinearGradient(cx,top,cx,-20);
+          glass.addColorStop(0,'#18254b');glass.addColorStop(.38,i===0?'#f2ca87':'#83c7dd');glass.addColorStop(.65,'#435ca7');glass.addColorStop(1,'#252846');
+          ctx.fillStyle=glass;ctx.fill();ctx.strokeStyle='#161c31';ctx.lineWidth=3;ctx.stroke();
+          ctx.strokeStyle='rgba(26,27,47,.74)';ctx.lineWidth=1.4;
+          for(let y=top+20;y<-31;y+=16){
+            ctx.beginPath();ctx.moveTo(cx-7,y);ctx.lineTo(cx+7,y+11);ctx.moveTo(cx+7,y);ctx.lineTo(cx-7,y+11);ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
       // Directional light gives the two wall orientations different values.
       ctx.fillStyle=d.slope<0?'rgba(89,125,146,.10)':'rgba(7,14,25,.17)';ctx.fillRect(0,-d.height,d.span,d.height);
       // A narrow coping has actual thickness; its two shared edges meet at
@@ -1717,6 +1741,19 @@ const CathedralEnvironment=(()=>{
       g.drawImage(haze(color),-image.width*.3,image.height*.25,image.width*1.6,image.height);
       g.globalCompositeOperation='source-over';
       const shade=g.createLinearGradient(0,0,0,image.height);shade.addColorStop(0,'rgba(5,11,21,0)');shade.addColorStop(1,'rgba(5,11,21,.3)');g.fillStyle=shade;g.fillRect(0,0,image.width,image.height);
+      if(m.id==='cathedral2'){
+        // Suspended iron chains stay behind every traversable surface.
+        for(const [fraction,angle,size] of [[.13,-.32,1.1],[.82,.52,.75],[.68,.47,.36]]){
+          g.save();g.translate(image.width*fraction,image.height*.5);g.rotate(angle);g.scale(size,size);
+          for(let i=-Math.ceil(image.height/(size*46));i<=Math.ceil(image.height/(size*46));i++){
+            const y=i*46,w=i%2?15:4;
+            for(const [weight,color] of [[14,'#090d19'],[9,'#3d3a4d'],[3,'#6d6273']]){
+              g.beginPath();g.ellipse(0,y,w,31,0,0,Math.PI*2);g.lineWidth=weight;g.strokeStyle=color;g.stroke();
+            }
+          }
+          g.restore();
+        }
+      }
       saved={w:W,h:H,image};backdropCache.set(m,saved);
     }
     ctx.drawImage(saved.image,-80-Math.sin(cam.x*.0003)*55,-50-Math.sin(cam.y*.0003)*30);
@@ -1735,7 +1772,14 @@ const CathedralEnvironment=(()=>{
         ray.addColorStop(0,'rgba(111,174,225,0)');ray.addColorStop(.25,'rgba(134,188,225,.10)');ray.addColorStop(1,'rgba(117,175,210,0)');ctx.fillStyle=ray;
         for(const offset of [-35,0,35]){ctx.beginPath();ctx.moveTo(offset-8,-220);ctx.lineTo(offset+12,-220);ctx.lineTo(offset+170,160);ctx.lineTo(offset+80,160);ctx.closePath();ctx.fill();}ctx.restore();
       }else if(l.type==='cathedral_houses'){
-        ctx.globalAlpha=.40;ctx.drawImage(haze('#e28f49'),x-155,y-60,310,140);ctx.globalAlpha=1;
+        ctx.globalAlpha=.85;ctx.drawImage(haze('#f67126'),x-200,y-155,400,220);ctx.globalAlpha=1;
+        for(let j=0;j<13;j++){
+          const u=x+Math.sin(j*19)*80,v=y-28-Math.abs(Math.cos(j*17))*38,h=28+12*Math.sin(j*16+t*5);
+          const fire=ctx.createLinearGradient(u,v,u,v-h);
+          fire.addColorStop(0,'#ffcd6fa8');fire.addColorStop(.52,'#ff642c99');fire.addColorStop(1,'#d8421800');
+          ctx.fillStyle=fire;ctx.beginPath();ctx.moveTo(u-7,v);ctx.quadraticCurveTo(u+6,v-h*.4,u+9*Math.sin(t*4+j),v-h);
+          ctx.lineTo(u+7,v);ctx.closePath();ctx.fill();
+        }
       }
     }
     // Sparse drifting ash / stone dust is world-anchored, never a screen-space

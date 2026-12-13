@@ -50,7 +50,15 @@ const BossEncounters = (() => {
   function create(mon) { return definitions[mon.defId] ? new Encounter(mon) : null; }
   class Encounter {
     constructor(mon) {
-      this.mon=mon; this.config=definitions[mon.defId]; this.world=Game.state; this.map=Game.state.map;
+      this.mon=mon; this.config=definitions[mon.defId];
+      // Campaign-only choreography. Echo runs and the Lord's borrowed attacks
+      // retain their original timing and patterns.
+      if(Game.state.map?.zone.arena&&!Game.state.map.zone.echo){
+        const rotations=mon.defId==='empty_archangel'?[['wings','procession','descent'],['fracture','descent','procession']]:
+          mon.defId==='malthoron'?[['phalanx','cleave','chains'],['souls','procession','cleave'],['last_watch','souls']]:null;
+        if(rotations)this.config={...this.config,rotations};
+      }
+      this.world=Game.state; this.map=Game.state.map;
       this.base=JSON.parse(JSON.stringify(mon.def)); this.baseOpts=JSON.parse(JSON.stringify(mon.spriteOpts));
       this.baseScale=mon.scale; this.baseRadius=mon.radius; this.baseName=mon.name;
       this.arena=this.map?.bossArena?.bossId===mon.defId?this.map.bossArena:{bossId:mon.defId,cx:mon.x,cy:mon.y,x0:mon.x-10.5,x1:mon.x+10.5,y0:mon.y-10.5,y1:mon.y+10.5};
@@ -405,7 +413,13 @@ const BossEncounters = (() => {
       if(this.sequence)for(const owned of this.owned)if(owned.encounterKind==="decoy"){owned.dead=true;owned.hp=0;owned.corpseT=0;}
       if(id==="portals"&&this.portalPhases.has(this.phase))id=this.phase===2?"gold":"chains";
       let steps=[{id}],recovery=null;
-      if(id==="memory") {
+      if(id==='fracture'){
+        steps=[{id:'procession'},{id:'procession',reverse:true},{id:'reprise'}];recovery=2.2;
+      }else if(id==='last_watch'){
+        steps=[{id:'procession'},{id:'beam'},{id:'procession',reverse:true}];recovery=4;
+      }else if(id==='phalanx'){
+        steps=[{id:'phalanx'},{id:'cleave'}];recovery=2.7;
+      }else if(id==="memory") {
         steps=[
           [{id:"fissure",remembered:"korvath"},{id:"bile",remembered:"mire_mother"}],
           [{id:"chains",remembered:"azram"},{id:"wings",remembered:"empty_archangel"}],
@@ -430,6 +444,23 @@ const BossEncounters = (() => {
       const a={id,remembered,stepIndex:sequence.index,stepCount:sequence.steps.length,shapes:[],windup:1.25,recovery:this.config.recovery||3,mult:1.05,elem:"phys",duration:.22,age:0,tick:0,color:this.config.color,hit:new Set()};
       const line=(ang,width=1.4,length=9)=>({...base,kind:"line",angle:ang,width,length});
       switch(id) {
+        case 'reprise':
+        case 'phalanx':
+        case 'procession': {
+          const reverse=sequence.steps[sequence.index].reverse;
+          a.label=id==='reprise'?'Echo of the first march':id==='phalanx'?'Shield wall · flank the line':reverse?'Broken ranks · change lanes':'The fallen advance · find the gap';
+          a.windup=id==='reprise'?1:1.5;a.duration=1.55;a.mult=id==='phalanx'?1:.78;
+          a.elem=m.defId==='malthoron'?'shadow':'light';a.march=true;
+          const count=id==='phalanx'?1:2;
+          for(let j=-count;j<=count;j++){
+            const lane=j*4.6+(reverse?2.3:0);
+            const x=this.home.x+lane;
+            let reach=12;
+            while(reach>0&&!insideArena(this.arena,x,this.home.y-reach,1.2))reach-=.5;
+            if(reach>0)a.shapes.push({kind:'line',x,y:this.home.y-reach,angle:Math.PI/2,width:2.35,length:2*reach});
+          }
+          Sfx.play(id==='phalanx'?'block':'curse');break;
+        }
         case "cleave":a.label="Committed Cleave";a.shapes=[{...base,kind:"cone",radius:4,arc:Math.PI*.7}];break;
         case "fissure":a.label="Oathbreak Fissure";a.shapes=[line(angle)];a.mult=1.2;a.elem="fire";break;
         case "charge": {
@@ -568,7 +599,7 @@ const BossEncounters = (() => {
           this.completeMechanic('Throne ward shattered');return;
         }
         a.recovery=2;this.label='Misaligned · turn the mirror';
-      } else if(!['beam','lunge','charge'].includes(a.id))for(const s of a.shapes){this.damage(s,a.mult,a.elem,a.hit,a.control);if(!this.active||this.attack!==a)return;}
+      } else if(!a.march&&!['beam','lunge','charge'].includes(a.id))for(const s of a.shapes){this.damage(s,a.mult,a.elem,a.hit,a.control);if(!this.active||this.attack!==a)return;}
       if(!this.active)return; // A lethal impact may synchronously reset the entire fight.
       if(a.id==="echoes")this.clearOwned();
       if(['echoes','choir'].includes(a.id))this.mechanic=null;
@@ -605,6 +636,14 @@ const BossEncounters = (() => {
       this.timer-=dt;
       if(this.stage==="execute") {
         const a=this.attack;a.age+=dt;
+        if(a.march){
+          // Sweep only the interval actually travelled this tick. One hit per rank.
+          for(const lane of a.shapes){
+            const start=lane.length*Math.max(0,a.age-dt)/a.duration,end=lane.length*Math.min(1,a.age/a.duration);
+            this.damage({...lane,y:lane.y+start-.35,length:end-start+.7},a.mult,a.elem,a.hit);
+            if(!this.active||this.attack!==a)return;
+          }
+        }
         if(a.id==="beam") {
           a.shapes[0].angle=a.startAngle+Math.min(1,a.age/a.duration)*.9*a.sweepDirection;
           a.tick-=dt;if(a.tick<=0){a.tick=.45;this.damage(a.shapes[0],a.mult,a.elem);}
@@ -631,6 +670,11 @@ const BossEncounters = (() => {
       if(this.stage==="windup"){this.execute();return;}
       if(this.stage==="execute") {
         if(this.sequence&&++this.sequence.index<this.sequence.steps.length){this.startStep(player);return;}
+        if(this.attack.march&&m.defId==='malthoron'&&this.phase===2&&this.attack.stepCount===3){
+          this.heartExposedUntil=this.world.time+4;this.recordCounter('restoredSword');
+          Game.addNova(m.x,m.y,4,'#ffde87');Sfx.play('shrine');
+          this.recover(4,'Seraneth’s sword · +25% damage');return;
+        }
         this.recover(this.attack.recovery);return;
       }
       if(this.stage==="recovery"||this.stage==="transition"){this.attack=null;this.stage="idle";this.timer=.45;this.pose="idle";this.label="";this.setArt();return;}
@@ -768,6 +812,18 @@ const BossEncounters = (() => {
         ctx.fillStyle=e.config.color;ctx.lineWidth=e.stage==="windup"?2.5:4;
         if(typeof CombatReadability!=='undefined')CombatReadability.warning(ctx,()=>trace(ctx,s,cam),s,cam,e.stage==='windup'?1-e.timer/attack.windup:1,Game.state.map.zone,e.config.color);
         else{trace(ctx,s,cam);ctx.globalAlpha=e.stage==="windup"?.14+.18*(1-e.timer/attack.windup):(typeof BossVFX!=='undefined'&&BossVFX.enabled?.18:.52);ctx.fill();ctx.globalAlpha=.95;ctx.stroke();}
+        if(attack.march){
+          const advance=e.stage==='execute'?Math.min(1,attack.age/attack.duration):0;
+          const x=U.isoX(s.x,s.y+s.length*advance)-cam.x,y=U.isoY(s.x,s.y+s.length*advance)-cam.y;
+          ctx.save();ctx.globalAlpha=e.stage==='windup'?.48:.85;
+          const key='actor.act4.hollow_knight';
+          if(typeof SpriteAssets!=='undefined'&&SpriteAssets.getFrame&&typeof Act4EnemyAnimation!=='undefined'){
+            const row=Act4EnemyAnimation.sequences.hollow_knight.indexOf('walk');
+            const frame=SpriteAssets.getFrame(key,row*6+Math.floor(advance*24)%6);
+            SpriteAssets.drawFrame(ctx,frame,x,y,{scale:.47,flip:true});
+          }
+          ctx.restore();
+        }
         if(attack.id==="beam") {
           const progress=e.stage==="windup"?0:attack.age/attack.duration;
           trace(ctx,{...s,angle:attack.startAngle+Math.min(1,progress+.22/.9)*.9*attack.sweepDirection},cam);

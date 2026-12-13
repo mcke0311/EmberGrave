@@ -36,9 +36,9 @@ const CoopUI=(()=>{
     const d=shell('Multiplayer parties','lobby');
     const back=button('← Back to heroes',()=>{close();open().catch(e=>UI.msg(e.message));});d.querySelector('.coop-header button').replaceWith(back);
     d.append(el('p',hero.name+' · Level '+hero.lvl+' '+DATA.CLASSES[hero.classId].name,'coop-note'));
-    d.append(el('p','Up to four players · Explore Act I together or separately','coop-note'));
+    d.append(el('p','Up to four players · Explore Acts I–IV together or separately','coop-note'));
     const campaigns=await CoopStore.campaigns();if(dialog!==d)return;
-    const saved=el('select');saved.id='coopCampaign';const opt=el('option','New Act I campaign');opt.value='';saved.append(opt);
+    const saved=el('select');saved.id='coopCampaign';const opt=el('option','New campaign');opt.value='';saved.append(opt);
     for(const c of campaigns.filter(c=>c.ownerHeroId===hero.id)){const o=el('option',c.name);o.value=c.id;saved.append(o);}
     saved.value=draft[hero.id]||'';saved.onchange=()=>draft[hero.id]=saved.value;field(d,'Host campaign',saved);
     const name=field(d,'Party name (hosting)',el('input'));name.id='coopName';name.maxLength=40;name.value=hero.name+"'s party";

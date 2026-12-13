@@ -253,7 +253,7 @@ const Game = (() => {
     return {
       /* You begin already tasked; later tiers start in town without the tutorial. */
       quests: { q7: { state: "active", count: 0 }, q1: { state: "offered" } },
-      shrines: ["frosthaven", "town"], home: "frosthaven", flags: {},
+      shrines: ["frosthaven", "town"], home: "frosthaven", flags: {cathedralVersion:1},
     };
   }
   function campaignSnapshot(s = state) {
@@ -804,15 +804,12 @@ const Game = (() => {
         const mon = new Monster(sp.id, pos.x, pos.y, { elite: sp.elite || extraElite, minion: sp.minion, skillProfile:sp.skillProfile,
           packId:sp.packId,monsterFamily:sp.monsterFamily,familyHome:sp.familyHome&&{...sp.familyHome,x:pos.x,y:pos.y} });
         if(typeof Coop!=="undefined"&&Coop.active)mon._coopId='spawn_'+zoneId+'_'+map.monsterSpawns.indexOf(sp);
-        if(sp.guardGroup){
-          mon.guardGroup=sp.guardGroup;mon.storyGuardId=sp.storyGuardId;
-          mon.name=DATA.ROADS.groups[sp.guardGroup][3];
-        }else if(!sp.boss&&guardPosts.some(g=>U.dist2(g.x,g.y,sp.x,sp.y)<12*12)){
+        assignStoryPost(mon,sp);
+        if(!sp.guardGroup&&!sp.boss&&guardPosts.some(g=>U.dist2(g.x,g.y,sp.x,sp.y)<12*12)){
           // Sentries hold their own post. Passing through their pack or
           // hitting them still starts a fight, even after the objective falls.
           mon.reservePost=true;
         }
-        if (sp.cathedralEncounter) mon.cathedralEncounter=sp.cathedralEncounter;
         if (sp.journeyActor){
           mon.journeyActor=sp.journeyActor;
           if(sp.journeyActor==='shrine_herald')mon.name=mon.def.name='Choir Herald of the Hollow Reeds';
@@ -1137,7 +1134,7 @@ const Game = (() => {
     const [kind,id]=target.split(':'),map=state.map;
     const giver=id=>[...state.npcs.filter(n=>n.id===id),...map.props.filter(p=>id==='board'&&p.interact==='board')];
     let targets=[];
-    if(kind==='landmark')targets=(map.act2||map.act3)?.landmarks.filter(n=>n.id===id)||[];
+    if(kind==='landmark')targets=((map.act2||map.act3)?.landmarks||map.cathedral?.rooms||[]).filter(n=>n.id===id&&guide.zone===map.id);
     else if(kind==='guards')targets=state.monsters.filter(m=>!m.dead&&m.guardGroup===id);
     else if(kind==='giver')targets=giver(id);
     else if(kind==='site')targets=map.props.filter(p=>p.journeySite===id);
@@ -1149,8 +1146,12 @@ const Game = (() => {
     else if(kind==='boss'||kind==='kill')targets=state.monsters.filter(m=>!m.dead&&m.defId===id);
     if(!targets.length){
       const arena=(kind==='kill'||kind==='boss')?DATA.BOSS_ARENAS?.[id]:null;
-      const dest=arena&&map.id===arena.parentZone?arena.zone:guide.zone;
+      const dest=map.zone.memoryParent&&guide.zone!==map.id?map.zone.memoryParent:arena&&map.id===arena.parentZone?arena.zone:guide.zone;
       targets=map.exits.filter(e=>e.target===dest).map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}));
+    }
+    if(map.zone.memoryParent&&guide.zone!==map.id){
+      const shortcut=map.props.find(p=>p.interact==='memory_return');
+      if(shortcut&&U.dist(state.player.x,state.player.y,shortcut.x,shortcut.y)<U.dist(state.player.x,state.player.y,map.spawns.default.x,map.spawns.default.y))targets=[shortcut];
     }
     return targets.filter(p=>map.explored[(p.x|0)+(p.y|0)*map.w]);
   }
@@ -1186,6 +1187,7 @@ const Game = (() => {
     UI.renderIfOpen("quest");
   }
   function storyTopic(npc, topic) {
+    if(typeof Coop!=='undefined'&&Coop.active&&!Coop.committing)return Coop.submit({type:'storyTopic',targetId:npc._coopId,topic:topic.id});
     const allowed = DATA.STORY_TOPICS[npc.spriteOpts.npcArt] || [];
     if (!allowed.some(t=>t.id===topic.id)) return;
     campaignEvent({kind:"talk",zone:state.map.id,target:topic.id});
@@ -1283,6 +1285,17 @@ const Game = (() => {
     }else if(id.startsWith('quarry_'))msg('A conduit breaks. The captain’s armor goes dark.','#d8c79a');
     syncJourneyWorld();return true;
   }
+  function assignStoryPost(mon,sp){
+    if(sp.guardGroup){
+      mon.guardGroup=sp.guardGroup;mon.storyGuardId=sp.storyGuardId;
+      const title=DATA.ROADS.groups[sp.guardGroup][3];
+      if(title)mon.name=title;
+    }
+    if(sp.cathedralEncounter){
+      mon.cathedralEncounter=sp.cathedralEncounter;
+      if(sp.elite)mon.name=sp.guardGroup==='bastion_sanctuary'?'Marshal Vael, the Last Watch':'The Nameless Captain';
+    }
+  }
   function syncStoryObjects() {
     const zone = state.map.id;
     state.npcs = state.npcs.filter(n=>!n.storyId || !DATA.CAMPAIGN.found(state,zone,n.storyId));
@@ -1297,23 +1310,41 @@ const Game = (() => {
         }
       }
       if (prop.soulBinding) prop.completed=DATA.CAMPAIGN.found(state,zone,prop.soulBinding);
+      if(prop.memoryGate){
+        prop.completed=DATA.CAMPAIGN.found(state,prop.memoryGate,prop.memoryGate==='cathedral_bastion'?'bastion_oath':'cinder_oath');
+      }
       if (!prop.storyId) continue;
       const obj = DATA.STORY_OBJECTS[zone].find(o=>o.id===prop.storyId);
       prop.interact = !obj.travel && DATA.CAMPAIGN.found(state,zone,obj.id) ? null : "story";
       prop.completed = !obj.travel && DATA.CAMPAIGN.found(state,zone,obj.id);
+      if(prop.completed&&obj.id.endsWith('_oath')){
+        prop.interact='memory_return';prop.label='Shortcut to the return gate';
+      }
       if (prop.type === "chest") prop.opened = !prop.interact;
       if (obj.travel&&obj.requireKill) prop.hidden=!DATA.CAMPAIGN.bossDead(state,obj.requireKill);
       if(state.map.act3 && zone==='underground_market')prop.visualType=prop.interact?'relay_active':'relay_disabled';
       // Keep the reward marker visible; interaction explains any unmet condition.
     }
   }
-  function interactStory(prop) {
+  function interactStory(prop,player=state.player) {
     const zone=state.map.id, obj=DATA.STORY_OBJECTS[zone]?.find(o=>o.id===prop.storyId);
     if (!obj || (!obj.travel && DATA.CAMPAIGN.found(state,zone,obj.id))) return false;
     if (obj.requireKill && !DATA.CAMPAIGN.bossDead(state,obj.requireKill)) {
       msg(`Defeat ${DATA.ENEMIES[obj.requireKill].name} first.`,"#d8b880"); return false;
     }
-    const guard=obj.id==='imprisoned_scholar'?'prison':obj.id.startsWith('market_relay_')?obj.id:null;
+    if(obj.id.startsWith('trapped_soul_')&&!DATA.CAMPAIGN.found(state,'cathedral_cinderwatch','cinder_oath')){
+      msg('Release Cinderwatch through the ember gate first.','#d8b880');return false;
+    }
+    if(obj.id.startsWith('sword_piece_')&&!DATA.CAMPAIGN.found(state,zone,'quieting_seal_'+obj.id.at(-1))){
+      msg('Break the seal in this chapel first.','#d8b880');return false;
+    }
+    if(obj.id.endsWith('_oath')){
+      const lock=DATA.ROADS.lock(state,zone);
+      if(lock){msg(lock,'#d8b880');return false;}
+      const group=DATA.ROADS.chapter(state,obj.id.split('_')[0]);
+      if(group){msg(DATA.ROADS.groups[group][4]+' first.','#d8b880');return false;}
+    }
+    const guard=obj.id.startsWith('quieting_seal_')?obj.id:obj.id==='imprisoned_scholar'?'prison':obj.id.startsWith('market_relay_')?obj.id:null;
     if (guard?!DATA.ROADS.cleared(state,guard):obj.guards && state.monsters.some(m=>!m.dead && obj.guards.includes(m.defId) && U.dist(m.x,m.y,prop.x,prop.y)<5)) {
       msg("The guardians still hold this place. Defeat them first.","#d8b880"); return false;
     }
@@ -1324,6 +1355,7 @@ const Game = (() => {
       }
       if (state.quests.q17?.state === "reward") completeQuest("q17");
       msg(obj.text,"#d8c79a");
+      if(typeof Coop!=='undefined'&&Coop.active)return Coop.requestTravel(obj.travel,'default',{via:'shard'},player);
       if(!campaignScene('hell_portal',{subject:prop},()=>enterMap(obj.travel,"default")))enterMap(obj.travel,"default");
       return;
     }
@@ -1429,7 +1461,8 @@ const Game = (() => {
         }
       }
     }
-    if(state.map.id!=='underground_market'||mon.defId!=='gilt_construct'||mon.guardGroup)
+    if((state.map.id!=='underground_market'||mon.defId!=='gilt_construct'||mon.guardGroup)&&
+       (state.map.id!=='cathedral2'||mon.defId!=='choir_priest'||mon.guardGroup))
       campaignEvent({kind:"kill",zone:state.map.id,target:mon.defId});
     if(journeyChanged||mon.guardGroup)saveGame();
   }
@@ -1461,7 +1494,7 @@ const Game = (() => {
     /* turning in an act-boss quest opens the caravan road to the next act's camp */
     if (q.type === "killBoss") {
       const act = DATA.ACTS.find(a => a.boss === q.target);
-      if (act && act.next && !state.shrines.includes(act.next) && !(typeof Coop!=="undefined"&&Coop.active)) {
+      if (act && act.next && !state.shrines.includes(act.next) && (typeof Coop==="undefined"||!Coop.active||CoopProtocol.ZONES.includes(act.next))) {
         state.shrines.push(act.next);
         const dest = DATA.ZONES[act.next] ? DATA.ZONES[act.next].name : "the road south";
         centerMsg("THE CARAVAN ROAD OPENS", `Speak to the caravan or any travel shrine to journey to ${dest}`);
@@ -2306,7 +2339,11 @@ const Game = (() => {
     if(typeof Coop!=="undefined"&&Coop.active&&Coop.openInteraction(prop,p))return;
     if(opening.interact(prop))return;
     if(prop.journeySite)return touchJourney(prop);
-    if (prop.storyId) return interactStory(prop);
+    if(prop.interact==='memory_return'){
+      const point=state.map.spawns.default;
+      p.x=point.x;p.y=point.y;p.path=p.command=null;Sfx.play('portal');return true;
+    }
+    if (prop.storyId) return interactStory(prop,p);
     /* people get a conversation (the board is a special "NPC") */
     if (prop.isNpc || (prop.def && DATA.NPCS[prop.id])) {
       if (prop.survivor) { rescueSurvivor(prop); return; }   // free the trapped, don't chat
@@ -3120,6 +3157,17 @@ const Game = (() => {
   }
 
   function updateRoadVisit(p) {
+    if(state.map.id==='cathedral1'&&!p.dead){
+      if(!DATA.ROADS.objective(state,'q16'))return;
+      for(const n of state.map.cathedral.rooms){
+        if(!DATA.ROADS.chapels[n.id]||Math.abs(n.x-p.x)>n.w/2-2||Math.abs(n.y-p.y)>n.h/2-2)continue;
+        if(!DATA.CAMPAIGN.markSite(state,'road_'+n.id))return;
+        const whispers={nave:'Three voices echo in the chapels.',bastion:'Our watch never ended. Find the town that burned.',karrhal:'The mountain remembers a sword breaking.',cinderwatch:'They took our names to the market square.'};
+        centerMsg(n.label,DATA.ROADS.objective(state,'q16')?whispers[n.id]:'The three voices open the ember gate in Cinderwatch chapel.');
+        Sfx.play('questProgress');campaignEvent();saveGame();return;
+      }
+      return;
+    }
     const visit=state.map.id==='weeping_marsh'?'hamlet':state.map.id==='desert_wastes'?'caravan':null;
     if(visit&&!p.dead&&!DATA.CAMPAIGN.site(state,'road_'+visit)){
       const n=(state.map.act2||state.map.act3).landmarks.find(n=>n.id===visit);
@@ -3136,7 +3184,7 @@ const Game = (() => {
     const p = state.player;
     for(const hero of state.players||[p])PropInteractions.update(state,hero);
     if(!headless&&typeof Cinematics!=='undefined'&&Cinematics.active)return;
-    updateRoadVisit(p);
+    for(const hero of state.players||[p])updateRoadVisit(hero);
     updatePropSpawners(dt);
     opening.update(dt);
     if (!headless && LootFilter.version !== lootFilterVersion) refreshLoot();   // re-apply the filter only when it changed
@@ -4446,7 +4494,8 @@ const Game = (() => {
     /* ---- map exits: click-to-travel markers (ground ring + rising chevrons; brighter + labelled on hover) ---- */
     for (const ex of state.map.exits) {
       const door=bossDoorGeometry(ex,cam);
-      const lock=DATA.ROADS.lock(state,ex.target);
+      const boss=ex.bossEntrance;
+      const lock=DATA.ROADS.lock(state,ex.target)||(boss&&!DATA.CAMPAIGN.bossDead(state,boss)&&bossWard({defId:boss}));
       if(door){
         if(door.right<0||door.left>W||door.bottom<0||door.top-40>H)continue;
         if(lock)drawRoadSeal(door,ex);
@@ -5290,7 +5339,8 @@ const Game = (() => {
   async function preloadCoop(zone){
     if(!CoopProtocol.ZONES.includes(zone))throw Error('Unsupported co-op area');
     await SpriteAssets.loadBundle('zone:'+(DATA.ZONES[zone].artZone||zone));
-    await SpriteAssets.loadBundle('actors:act1');
+    const act=DATA.ACTS.find(a=>a.zones.includes(zone))?.id||1;
+    await SpriteAssets.loadBundle('actors:act'+(act===5?1:act));
     const arenaArt=DATA.ZONES[zone]?.arena||DATA.ZONES[zone]?.arenaEntrance;
     if(arenaArt)await SpriteAssets.loadBundle('arena:'+arenaArt);
     const boss=DATA.ZONES[zone]?.boss;
@@ -5321,12 +5371,14 @@ const Game = (() => {
       const arrival=safeArrival(world.map,world.map.spawns.default),reach=computeReach(world.map,arrival.x,arrival.y);
       for(const [index,sp]of world.map.monsterSpawns.entries()){
         if(!world.map.zone.echo&&sp.boss&&(world.flags['dead_'+sp.id+'@0']||world.flags['dead_'+sp.id]))continue;
+        if(sp.guardGroup&&DATA.ROADS.slain(world,sp.storyGuardId))continue;
         const pos=sp.boss?sp:nearestReach(world.map,reach,sp.x,sp.y);
         const mon=new Monster(sp.id,pos.x,pos.y,{elite:sp.elite,minion:sp.minion,skillProfile:sp.skillProfile,packId:sp.packId,monsterFamily:sp.monsterFamily,familyHome:sp.familyHome});
+        assignStoryPost(mon,sp);
         mon._coopId='spawn_'+zone+'_'+(zone==='mines'?U.hash(sp.id+':'+sp.x+':'+sp.y):index);world.monsters.push(mon);
       }
       world.npcs=world.map.npcs.filter(n=>!(n.survivor&&rescuedSurvivors().includes(n.sid))).map(n=>new Npc(n.id,n.x,n.y,{survivor:n.survivor,sid:n.sid,npcArt:n.npcArt,displayName:n.displayName,storyId:n.storyId}));
-      syncRescueSurvivors();syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();setupBeaconQuest(world.map);syncOptionalQuests();placeEvents(world.map);
+      syncRescueSurvivors();syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();setupBeaconQuest(world.map);setupRitualQuest(world.map);syncOptionalQuests();placeEvents(world.map);
       if(typeof CursedEvents!=="undefined")CursedEvents.restore(world);
       if(typeof TacticalElites!=="undefined")TacticalElites.setup(world);
       if(typeof Echoes!=="undefined")Echoes.prepare(world);
@@ -5429,7 +5481,7 @@ const Game = (() => {
   }
 
   return {
-    coop: {enterWorld:()=>campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true}),withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
+    coop: {enterWorld:()=>{syncStoryObjects();campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});},withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
     directCast,submitCommand,playerOwner,closestPlayer,renderPosition,
     bossCinematic,cinematicActor,cinematicWorld,cinematicSnapshot,resetCinematicCamera,
     init, newGame, loadGame, saveGame, listSaves, deleteSave, saveAndQuit,

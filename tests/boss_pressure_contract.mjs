@@ -18,7 +18,9 @@ function setup(id,phase=0,difficulty=0){
 }
 
 const before=fixture({dataSeed:7331,sourceDirectory:ensureSnapshot('tmp/boss_pressure/catalog_before', 'tests/fixtures/boss_pressure_before.json.gz')});
+const renamed={hollow_knight:'Hollow Sentinel',choir_priest:'Choir Hierophant',soul_eater:'Soul Reaver',memory_wraith:'Memory Revenant'};
 for(const [id,enemy] of Object.entries(before.DATA.ENEMIES))if(!original[id]){
+  if(renamed[id])enemy.name=renamed[id];
   ok(JSON.stringify(D.ENEMIES[id])===JSON.stringify(enemy),id+' unrelated enemy catalog entry preserved');
 }
 for(const [id,damage] of Object.entries(original)){

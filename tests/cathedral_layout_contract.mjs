@@ -9,9 +9,23 @@ for(const name of ['utils','data','data_overrides','boss_encounters','sprite_man
 const {MapGen:M,TerrainNavigation:N,DATA:D}=vm.runInContext('({MapGen,TerrainNavigation,DATA})',context);
 const zones=['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion'];
 const seeds=[0,1,12345,4294967295,...Array.from({length:96},(_,i)=>Math.imul(i+37,2654435761)>>>0)];
+// Baseline from 6eb319f, seeds 0–99. Count only freestanding scenery
+// and lamps. Gates, pickups, family sites and story objects are excluded.
+const decorative=m=>m.props.filter(p=>p.cathedralLamp||/^cathedral_(column|parapet|broken_arch|rubble|buttress|pews|memorial|houses|defenses|rose_window|throne|mountain_shrine)$/.test(p.type)&&!p.interact).length;
+const before=[3359,3558,1793,2999],after=[];
 let checks=0;const ok=(value,message)=>{checks++;assert.ok(value,message);};const reports=[];
 const signature=m=>crypto.createHash('sha256').update(JSON.stringify({c:m.cathedral,props:m.props,spawns:m.spawns,monsters:m.monsterSpawns,blocked:[...m.blocked]})).digest('hex');
 for(const zone of zones){
+  let count=0;
+  for(let seed=0;seed<100;seed++){
+    const map=M.generate(zone,seed),links=map.cathedral.connections;
+    count+=decorative(map);
+    ok(!map.props.some(p=>p.type==='cathedral_rubble'||p.type==='cathedral_broken_arch'),'scattered rubble or arch');
+    ok(!links.some(l=>[l.from,l.to].sort().join()==='entry,sanctuary'),'entry skips procession');
+    ok(!map.layoutFallback,'fallback layout');
+    if(map.zone.memoryParent)for(const sp of map.monsterSpawns)ok(sp.storyGuardId&&D.ROADS.ids(sp.guardGroup).includes(sp.storyGuardId),'stable chapter guard');
+  }
+  after.push(count);ok(count<=.4*before[zones.indexOf(zone)],zone+' decoration budget');
   const variants=new Set(),hashes=new Set(),rows=[];
   for(const seed of seeds){
     const m=M.generate(zone,seed),label=zone+'/'+seed,c=m.cathedral,sp=m.spawns.default;
@@ -74,6 +88,6 @@ for(const zone of zones){
   }
   ok(variants.size===(D.ZONES[zone].memoryParent?2:3),zone+' missing arrangement');ok(hashes.size===seeds.length,zone+' seed variation');reports.push({zone,rows});
 }
-const report={status:'PASS',checks,seedsPerZone:100,zones:reports};
+const report={status:'PASS',checks,seedsPerZone:100,zones:reports,before,after};
 if(process.argv.includes('--record'))fs.writeFileSync(new URL('./qa/cathedral/layout.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({status:'PASS',checks,seedsPerZone:100,zones},null,2));
+console.log(JSON.stringify({status:'PASS',checks,seedsPerZone:100,zones,before,after},null,2));

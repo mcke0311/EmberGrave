@@ -32,7 +32,7 @@ const CoopRuntime=(()=>{
       ground:w.ground.map(g=>({...C.encode(g,true),item:g.item?{...Game.serializeItem(g.item),netId:g.item._coopId}:null})),partySize:w.map._coopSize||1};
   });}
   function getWorld(zone,p){
-    if(!P.ZONES.includes(zone))fail('This destination is outside Act I.');
+    if(!P.ZONES.includes(zone))fail('This destination is outside the campaign.');
     if(worlds.has(zone))return worlds.get(zone);
     const w=Game.coop.createWorld(p,campaign.seed,campaign,zone,sessionSeed);w._visuals=[];w._busy=false;w._queue=Promise.resolve();if(w.map.zone.echo)w._echoRun=campaign.flags.echoRun?.id;
     worlds.set(zone,w);
@@ -79,7 +79,7 @@ const CoopRuntime=(()=>{
   }
   async function start(args){
     sessionSeed=args.seed??U.newWorldSeed();
-    hostId=args.hostId;campaign=args.campaign||{id:P.randomId(),ownerHeroId:args.hero.id,name:args.hero.name+"'s Act I",seed:args.seed??crypto.getRandomValues(new Uint32Array(1))[0],heroes:{},areas:{},quests:{},flags:{},shrines:['frosthaven']};
+    hostId=args.hostId;campaign=args.campaign||{id:P.randomId(),ownerHeroId:args.hero.id,name:args.hero.name+"'s campaign",seed:args.seed??crypto.getRandomValues(new Uint32Array(1))[0],heroes:{},areas:{},quests:{},flags:{},shrines:['frosthaven']};
     if(campaign.ownerHeroId!==args.hero.id)fail('Select the hero that owns this campaign.');
     if(campaign.schemaVersion>2)fail('This campaign needs a newer game version.');
     campaign.schemaVersion=2;campaign.areas||={};campaign.heroes||={};campaign.quests||={};campaign.flags||={};campaign.shrines||=['frosthaven'];
@@ -89,10 +89,13 @@ const CoopRuntime=(()=>{
     if(!Object.keys(campaign.quests).length)campaign.quests.q7={state:'active',count:0};
     campaign.shrines=campaign.shrines.filter(z=>P.ZONES.includes(z));
     campaign.flags.opening={v:2,stage:'complete',rescued:true,defeated:[]};delete campaign.quests.q1;
-    // Prepare the six deterministic worlds before live play, so later arrivals never
-    // block occupied worlds on map generation. Empty worlds still do not simulate.
+    campaign.difficulty??=0;
+    DATA.ROADS.restore(campaign);
+    for(const act of DATA.ACTS)if(act.next&&campaign.quests[DATA.QUESTS.find(q=>q.target===act.boss)?.id]?.state==='done'&&!campaign.shrines.includes(act.next))campaign.shrines.push(act.next);
+    if(campaign.quests.q9?.state==='done')campaign.quests.q10??={state:'offered'};
+    // Prepare the starting worlds before live play. Later acts load on first travel.
     const preview=C.restoreHero(campaign.heroes[args.hero.id]||args.hero);
-    for(const zone of P.ZONES.filter(z=>!z.startsWith('echo_')))getWorld(zone,preview);
+    for(const zone of DATA.ACTS[0].zones)getWorld(zone,preview);
     await admit(hostId,args.hero,args.view);active=true;return true;
   }
   async function admit(id,record,view){
@@ -122,8 +125,17 @@ const CoopRuntime=(()=>{
     }
     if(safe)fail('There is no safe footing beside that player.');return Game.coop.arrival(point);
   });}
+  function checkCampaignTravel(p,zone){
+    const world=worldOf(p);
+    const lock=DATA.ROADS.lock(world,zone);
+    if(lock)fail(lock);
+    const boss=DATA.ZONES[zone]?.arena;
+    if(boss&&!DATA.ZONES[zone].echo&&!DATA.CAMPAIGN.bossDead(world,boss)){
+      const ward=scope(world,()=>Game.bossWard({defId:boss}));if(ward)fail(ward);
+    }
+  }
   function prepareTransfer(p,zone,spawn='default',options={}){
-    validZone(zone);if(transfers.has(p._coopId))fail('Travel is already loading.');
+    validZone(zone);checkCampaignTravel(p,zone);if(transfers.has(p._coopId))fail('Travel is already loading.');
     if(worlds.get(zone)?.map.bossArena?.sealed&&p.worldId!==zone)fail('The arena is sealed. Wait for the encounter to end.');
     const ticket={id:P.randomId(),playerId:p._coopId,from:p.worldId,generation:p.travelGeneration,zone,spawn,options,x:p.x,y:p.y,at:clock};
     transfers.set(p._coopId,ticket);send({kind:'prepareWorld',id:ticket.id,zone},p._coopId);return true;
@@ -132,6 +144,8 @@ const CoopRuntime=(()=>{
     validZone(zone);const w=worldOf(p);if(p.dead)fail('Return to Frosthaven to revive.');
     if(w.monsters.some(m=>m.encounter?.active))fail('Finish the boss encounter before travelling.');
     const exit=w.map.exits.find(e=>e.target===zone&&CoopCommands.nearby(p,{x:U.clamp(p.x,e.x0,e.x1),y:U.clamp(p.y,e.y0,e.y1),surfaceId:e.surfaceId||0},3));
+    if(options.via==='shard'&&zone==='hellgate'&&w.map.id==='arena_malthoron'&&w.quests.q17?.state==='done'&&
+        w.map.props.some(o=>o.storyId==='hell_portal'&&!o.hidden&&CoopCommands.nearby(p,o,3)))return ()=>prepareTransfer(p,zone,'default',{via:'shard'});
     if(options.via==='shrine'){
       if(!campaign.shrines.includes(zone)||!w.map.props.some(o=>['shrine','caravan'].includes(o.interact)&&CoopCommands.nearby(p,o,3)))fail('Use a nearby waystone to travel.');
     }else if(!exit)fail('Move closer to the exit.');
@@ -195,7 +209,8 @@ const CoopRuntime=(()=>{
       if(ticket.options.via==='exit'&&!from.map.exits.some(e=>e.target===ticket.zone&&CoopCommands.nearby(p,{x:U.clamp(p.x,e.x0,e.x1),y:U.clamp(p.y,e.y0,e.y1),surfaceId:e.surfaceId||0},3)))fail('Move closer to the exit.');
       if(ticket.options.via==='shrine'&&(!campaign.shrines.includes(ticket.zone)||!from.map.props.some(o=>['shrine','caravan'].includes(o.interact)&&CoopCommands.nearby(p,o,3))))fail('Use a nearby waystone to travel.');
       if(ticket.options.via==='portal'&&(!p._portal||p.worldId!=='frosthaven'&&p._portal.mapId!==p.worldId||!CoopCommands.nearby(p,p.worldId==='frosthaven'?from.map.spawns.portal:p._portal,3)))fail('Move closer to your portal.');
-      validZone(ticket.zone);
+      validZone(ticket.zone);checkCampaignTravel(p,ticket.zone);
+      if(ticket.options.via==='shard'&&!from.map.props.some(o=>o.storyId==='hell_portal'&&!o.hidden&&CoopCommands.nearby(p,o,3)))fail('Move closer to the portal.');
       if(ticket.options.via==='echo'&&(campaign.flags.echoRun?.id!==ticket.options.echoRun||campaign.flags.echoRun?.phase!==ticket.options.echoPhase))fail('The expedition changed.');
       if(ticket.options.targetId&&(Math.hypot(p.x-ticket.x,p.y-ticket.y)>.05||combat(p)||combat(target)||target.worldId!==ticket.zone||target.travelGeneration!==ticket.options.targetGeneration))fail('Your teammate moved or entered combat.');
       const to=getWorld(ticket.zone,p);if(to._busy||to._campaignBusy||to._cinematic)fail('The destination is busy. Try again.');
@@ -276,11 +291,14 @@ const CoopRuntime=(()=>{
       if(!p.connected||p.worldId!==m.worldId||p.travelGeneration!==m.generation){if(!internalCommand)acknowledge(id,m.seq,false,'Your area changed.');return;}
       const economic=CoopCommands.economic.has(c.type);let unlock=null,shared=null,detached=false,worldBackups=[],grants=[];
       if(economic){const previous=economyChain;economyChain=new Promise(resolve=>unlock=resolve);await previous;transactionActive=true;}
-      const campaignChange=['acceptQuest','completeQuest','interact','startEvent','echoAction'].includes(c.type);
+      const campaignChange=['acceptQuest','completeQuest','storyTopic','interact','startEvent','echoAction'].includes(c.type);
       if(campaignChange){
         const original=Object.fromEntries(['quests','flags','shrines','heroes','pendingRewards'].map(key=>[key,campaign[key]||{}]));
         shared={original,before:structuredClone(original),staged:structuredClone(original)};bindCampaign(shared.staged);
-        for(const area of worlds.values())if(c.type==='completeQuest'&&area!==w&&area.players.length)worldBackups.push([area,backup(area)]);
+        // The final shard also turns in q17. Stage remote inventories exactly
+        // once, just as when the host claims a reward at a quest giver.
+        const turnIn=c.type==='completeQuest'||c.type==='interact'&&w.map.props.some(o=>o._coopId===c.targetId&&o.storyId==='hell_portal');
+        for(const area of worlds.values())if(turnIn&&area!==w&&area.players.length)worldBackups.push([area,backup(area)]);
       }
       w._busy=true;
       try{

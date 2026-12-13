@@ -1,5 +1,10 @@
 # Sites deployment
 
+The local Cathedral of the Fallen build requires `embergrave-coop-11` on
+the browser, worker and relay. Check the release with
+`node tools/verify_coop_release.cjs`. The publication records below describe
+earlier releases.
+
 Current website (updated 2026-10-03): https://embergravegame.com
 The original address https://embergravegame.mcke0311.chatgpt.site also remains live.
 The existing Site is now public. Preserve its current audience and project ID
