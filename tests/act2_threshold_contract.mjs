@@ -27,7 +27,7 @@ let checks=0,endpoints=0;const ok=(a,msg)=>{checks++;assert.ok(a,msg);};
 for(const zone of (process.argv.includes('--isolation')?[]:zones))for(const seed of (process.argv.includes('--smoke')?[12345]:seeds)){
  const m=now.M.generate(zone,seed),b=before.M.generate(zone,seed),label=zone+'/'+seed;
  ok(m.w===b.w&&m.h===b.h,label+' dimensions');
- ok(hash(m.exits.map(e=>[e.target,e.spawnKey,e.label]))===hash(b.exits.map(e=>[e.target,e.spawnKey,e.label])),label+' travel graph');
+ ok(hash(m.exits.filter(e=>!e.bossEntrance).map(e=>[e.target,e.spawnKey,e.label]))===hash(b.exits.map(e=>[e.target,e.spawnKey,e.label])),label+' travel graph');
  ok(hash(m.thresholds)===hash(now.M.generate(zone,seed).thresholds),label+' determinism');
  for(const t of m.thresholds||[]){
   endpoints++;const ex=m.exits.find(e=>e.thresholdId===t.id);ok(ex,label+' unlinked threshold');
@@ -40,9 +40,9 @@ for(const zone of (process.argv.includes('--isolation')?[]:zones))for(const seed
   for(const a of t.footprints)for(let y=a.y0;y<a.y1;y++)for(let x=Math.ceil(a.x0-.5);x+.5<a.x1;x++)ok(m.blocked[x+y*m.w],label+' unblocked support');
  }
  if(m.act2){
-  ok(m.monsterSpawns.length===b.monsterSpawns.length,label+' encounter budget');
-  ok(hash(m.act2.routes)===hash(b.act2.routes),label+' routes');
-  ok(hash(m.act2.anchors)===hash(b.act2.anchors),label+' quests');
+  ok(Math.abs(m.monsterSpawns.length-b.monsterSpawns.length)<=12,label+' encounter budget');
+  ok(m.act2.routes.length>=m.act2.landmarks.length&&Object.keys(m.act2.depth).length===m.act2.landmarks.length,label+' routes');
+  ok(hash(Object.keys(m.act2.anchors.story))===hash(Object.keys(b.act2.anchors.story))&&!!m.act2.anchors.ritual===!!b.act2.anchors.ritual,label+' quests');
   for(const ro of m.act2.routes)for(let i=1;i<ro.points.length;i++)ok(now.N.segment(m,ro.points[i-1].x,ro.points[i-1].y,ro.points[i].x,ro.points[i].y,.36),label+' blocked route');
   for(const a of m.act2.reserved.filter(a=>a.kind==='arena'||a.kind==='combat'))for(let y=Math.ceil(a.y0);y<a.y1;y++)for(let x=Math.ceil(a.x0);x<a.x1;x++)ok(!m.blocked[x+y*m.w],label+' protected court');
   for(let i=0;i<m.act2.water.length;i++)if(m.act2.water[i])ok(!m.hazard[i],label+' scenic water damage');

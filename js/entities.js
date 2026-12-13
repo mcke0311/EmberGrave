@@ -2827,8 +2827,21 @@ class ImperialCombat {
   }
   valid(){return Game.state===this.world&&Game.state.map===this.map&&!this.mon.dead&&!(this.world.players||[this.world.player]).every(p=>p.dead);}
   disabled(){const m=this.mon;return m.stunT>0||m.frozen>this.world.time||m.feared>this.world.time||m.beckon?.until>this.world.time||m.fleeUntil>this.world.time||!!m.pulled;}
-  cancel(){this.epoch++;this.active=null;if(['attack','cast'].includes(this.mon.action?.state))this.mon.action=null;this.mon.jumpZ=0;}
-  tick(dt){this.cooldown=Math.max(0,this.cooldown-dt);if(this.profile.role!=='boss')this.mon.attackCd=Math.max(0,this.mon.attackCd-dt);if(!this.valid()||this.disabled())this.cancel();}
+  cancel(){
+    this.epoch++;this.active=null;this.tether=null;
+    if(['attack','cast'].includes(this.mon.action?.state))this.mon.action=null;
+    this.mon.jumpZ=0;
+  }
+  tick(dt){
+    this.cooldown=Math.max(0,this.cooldown-dt);
+    if(this.profile.role!=='boss')this.mon.attackCd=Math.max(0,this.mon.attackCd-dt);
+    if(!this.valid()||this.disabled())this.cancel();
+    if(this.tether){
+      const t=this.tether.target,m=this.mon;
+      if(t.dead||this.world.time>=this.tether.until||U.dist(t.x,t.y,m.x,m.y)>8||!this.los(t))this.tether=null;
+      else Act2EnemyCombat.slow(t,{pct:28,duration:.12});
+    }
+  }
   targets(){return [...(this.world.players||[this.world.player]),...this.world.minions].filter(t=>TerrainLayers.same(this.mon,t)&&!t.dead&&!t.untargetable);}
   los(t){return (t.surfaceId===undefined||TerrainLayers.same(this.mon,t))&&U.los((x,y)=>MapGen.walkable(this.map,x,y,this.mon.surfaceId),this.mon.x,this.mon.y,t.x,t.y);}
   clear(p){return TerrainSurface.supported(this.map,p.x,p.y,this.mon.radius,this.mon.surfaceId);}
@@ -2846,11 +2859,14 @@ class ImperialCombat {
     this.active={kind,spec,target,shape,point,origin:{x:m.x,y:m.y},stage:'windup',remaining:windup,windup,recovery,hit:new Set()};
     this.lastAttack=kind;m.path=null;m.moving=false;m.face(target.x,target.y);
     m.startAction(['blink','bolt','fan'].includes(kind)?'cast':'attack',windup+recovery+(kind==='charge'?2:kind==='leap'?.55:0));
-    if(kind!=='melee'&&kind!=='bolt')Sfx.play(kind==='blink'?'portal':'shrine');
+    if(kind!=='melee'&&kind!=='bolt'){
+      if(this.profile.role!=='boss')m.packReady(.65);
+      Sfx.play(({blink:'portal',bash:'block',charge:'swing',sweep:'swing',leap:'swing',pulse:'shrine',fan:'frost'})[kind]||'shrine');
+    }
   }
   destination(target,mode){
     const m=this.mon,base=Math.atan2(m.y-target.y,m.x-target.x),radius=mode==='retreat'?6:1.6;
-    for(const offset of [0,.65,-.65,1.3,-1.3,Math.PI]){
+    for(const offset of mode==='retreat'?[0,.65,-.65,1.3,-1.3,Math.PI]:[Math.PI,1.3,-1.3,.65,-.65,0]){
       const p={x:target.x+Math.cos(base+offset)*radius,y:target.y+Math.sin(base+offset)*radius};
       if(this.free(p)&&U.los((x,y)=>MapGen.walkable(this.map,x,y),p.x,p.y,target.x,target.y)&&TerrainNavigation.findPath(this.map,m,p,{radius:m.radius,hop:false}))return p;
     }
@@ -2858,6 +2874,7 @@ class ImperialCombat {
   }
   trySpecial(force=false){
     const m=this.mon,s=this.profile.special,t=m.pickTarget(this.world.player);
+    if(s&&!force&&this.profile.role!=='boss'&&!m.packReady())return false;
     if(s&&["blink","charge","leap"].includes(s.kind)&&m.movementLocked())return false;
     if(!s||this.active||(!force&&this.cooldown>0)||!t||!this.valid()||this.disabled()||!this.los(t))return false;
     const distance=U.dist(m.x,m.y,t.x,t.y),angle=Math.atan2(t.y-m.y,t.x-m.x);
@@ -2880,7 +2897,9 @@ class ImperialCombat {
       if(distance>s.radius)return false;
       shape={kind:s.arc?'cone':'circle',x:m.x,y:m.y,angle,radius:s.radius,arc:s.arc};
     }
-    this.cooldown=s.cd;this.begin(s.kind,s,t,shape,point);return true;
+    this.cooldown=s.cd;
+    const timing=m.defId==='gilt_construct'?{...s,windup:1.1,recovery:1.35}:m.defId==='gilded_thrall'?{...s,windup:.9,recovery:1.05}:s;
+    this.begin(s.kind,timing,t,shape,point);return true;
   }
   damage(target,mult,elem='phys'){
     if(target.dead||!TerrainLayers.same(this.mon,target))return;
@@ -2890,6 +2909,9 @@ class ImperialCombat {
   area(a){
     for(const t of this.targets())if(!t.groundImmune&&!a.hit.has(t)&&BossEncounters.contains(a.shape,t.x,t.y)&&this.los(t)){
       a.hit.add(t);this.damage(t,a.spec.mult,a.spec.elem);
+      if(this.mon.defId==='chained_sovereign'&&t===this.world.player&&!t.dead){
+        this.tether={target:t,until:this.world.time+2.5};Sfx.play('block');
+      }
     }
   }
   fire(target,mult=1,angle=null,lane=null){
@@ -2920,6 +2942,8 @@ class ImperialCombat {
     }else if(a.kind==='bolt'){
       if(!t.dead&&this.los(t))this.fire(a.point);
     }else if(a.kind==='melee'){
+      if(m.defId==='sand_raider')this.withdrawUntil=this.world.time+1.1;
+      if(m.defId==='dune_shade')this.withdrawUntil=this.world.time+1.65;
       if(t.dead||!this.los(t)||U.dist(m.x,m.y,t.x,t.y)>m.def.range+t.radius+m.radius+.4)return;
       if(Math.random()>U.clamp(.62+(m.lvl-(t.lvl||this.world.player.lvl))*.03,.35,.92)){Game.addFloat(t.x,t.y,'miss','#9a9a9a');return;}
       if(t.stats?.dodge>0&&Math.random()*100<t.stats.dodge){Game.addFloat(t.x,t.y,'evade','#b0a0d0');return;}
@@ -2963,6 +2987,28 @@ class ImperialCombat {
     if(this.trySpecial())return true;
     if(this.profile.role==='boss')return false;
     const d=U.dist(m.x,m.y,t.x,t.y),ranged=!!m.def.projectile,los=this.los(t);
+    if(m.packId&&los&&m.familyHome){
+      const side=this.side??=((U.hash(m.packId+m.familyHome.x)&1)?1:-1);
+      if(m.defId==='dune_shade'&&this.withdrawUntil>this.world.time&&d<5&&m.wheel(dt,t,6,-side*.7,1.28))return true;
+      if(m.defId==='sand_raider'){
+        if(this.withdrawUntil>this.world.time&&d<4&&m.wheel(dt,t,5,side*.4,1.2))return true;
+        if((!m.packReady()||d>3&&d<7)&&m.wheel(dt,t,m.packReady()?1.3:3,side*.9))return true;
+      }
+      if(this.profile.role==='defender'&&d>3&&d<9){
+        const rear=this.world.monsters.find(a=>a.packId===m.packId&&!a.dead&&a.def.projectile);
+        if(rear){
+          const range=U.dist(rear.x,rear.y,t.x,t.y);
+          const k=Math.min(.8,2.5/(range||1));
+          if(m.stepToward(dt,U.lerp(rear.x,t.x,k),U.lerp(rear.y,t.y,k),.9))return true;
+        }
+      }
+      if(m.defId==='gilt_construct'&&d>4&&U.dist(m.x,m.y,m.familyHome.x,m.familyHome.y)>4&&this.cooldown>2){
+        if(m.stepToward(dt,m.familyHome.x,m.familyHome.y))return true;
+      }
+      if(m.defId==='shard_construct'&&d>4&&d<8&&m.attackCd>0){
+        m.face(t.x,t.y);m.moving=false;m.path=null;return true;
+      }
+    }
     if(ranged&&d<m.def.keepDist-1&&los&&d>.01){
       const p={x:m.x+(m.x-t.x)/d*1.5,y:m.y+(m.y-t.y)/d*1.5};
       if(TerrainNavigation.segment(this.map,m.x,m.y,p.x,p.y,m.radius)){m.path=[{cx:p.x,cy:p.y}];m.moveAlong(dt,m.def.speed,this.map,this.world.monsters);return true;}
@@ -2970,7 +3016,11 @@ class ImperialCombat {
     const reach=ranged?m.def.range:m.def.range+t.radius+m.radius-.2;
     if(los&&d<reach){
       m.path=null;m.moving=false;m.face(t.x,t.y);
-      if(m.attackCd<=0){const duration=ranged?.55:Math.min(.6,.9/m.def.atkRate);m.attackCd=1/m.def.atkRate;this.begin(ranged?'bolt':'melee',{windup:duration*.55,recovery:duration*.45},t,null,{x:t.x,y:t.y});}
+      if(m.attackCd<=0&&(m.defId!=='sand_raider'||m.packReady(.45))){
+        const duration=ranged?.55:Math.min(.6,.9/m.def.atkRate);
+        m.attackCd=1/m.def.atkRate;
+        this.begin(ranged?'bolt':'melee',{windup:duration*.55,recovery:duration*.45},t,null,{x:t.x,y:t.y});
+      }
     }else{
       let aim=t;
       if(this.profile.role==='flanker'&&d>3&&d<8){const a=Math.atan2(m.y-t.y,m.x-t.x)+(Math.floor(m.x+m.y)%2?.65:-.65),p={x:t.x+Math.cos(a)*2,y:t.y+Math.sin(a)*2};if(this.clear(p))aim=p;}
@@ -3137,6 +3187,7 @@ class Monster extends Entity {
   /* this monster deals reduced damage while withered / spore-weakened / inside a war-banner */
   witherMult() {
     let m = 1;
+    if(this.choirUntil>Game.state.time)m*=1.18;
     if (this.curseWither && Game.state.time < this.curseWither.until) m *= 1 - this.curseWither.pct / 100;
     if (this.bannerWeak && Game.state.time < this.bannerWeak.until) m *= 1 - this.bannerWeak.pct / 100;
     return Math.max(0.1, m);
@@ -3180,6 +3231,10 @@ class Monster extends Entity {
     // snapshots opt out. Raw player item procs use this final damage boundary.
     const elemental = (source instanceof Player) && !detail?.elementScaled && !detail?.environment ? DATA.elementMultiplier(source, elem) : 1;
     let dmg = amount * elemental * (this.enemySkills?.physicalMult(source,elem,detail) ?? 1);
+    const roots=this.act2Combat?.pending;
+    if(roots?.id==='slam'&&roots.released&&this.defId.endsWith('_treant'))dmg*=1.25;
+    if(this.imperialCombat?.profile.guard&&this.imperialCombat.active&&source&&
+       Math.cos(Math.atan2(source.y-this.y,source.x-this.x)-this.visAng)<-.4)dmg*=1.3;
     if(this.journeyActor==="quarry_captain"&&!DATA.CAMPAIGN.site(Game.state,"quarry_left")&&!DATA.CAMPAIGN.site(Game.state,"quarry_right"))dmg*=.55;
     if(typeof TacticalElites!=='undefined')dmg*=TacticalElites.multiplier(Game.state,this);
     const hpBefore = this.hp;
@@ -3252,7 +3307,8 @@ class Monster extends Entity {
     for(const other of TerrainLayers.targets(Game.state.monsters)){
       if(other===this||other.dead||other.aggro||other.isBoss||other.beacon||!this.allied(other))continue;
       // An alert ends at this pack. Woken allies do not relay it into a chain.
-      if(this.packId?other.packId!==this.packId:other.packId||other.monsterFamily!==this.monsterFamily)continue;
+      if(this.guardGroup!==other.guardGroup)continue;
+      if(!this.guardGroup&&(this.packId?other.packId!==this.packId:other.packId||other.monsterFamily!==this.monsterFamily))continue;
       if(U.dist2(this.x,this.y,other.x,other.y)>81||!this.combatLos(other))continue;
       other.aggro=true;other.path=null;
     }
@@ -3367,6 +3423,10 @@ class Monster extends Entity {
     const nextForm=this.encounter && this.def.phases?.[this.encounter.phase];
     if (nextForm) { this.hp=Math.max(this.hp,this.maxHp*nextForm.at); return; }
     this.dead = true;
+    if(this.guardGroup){
+      Game.addNova(this.x,this.y,1.8,this.act2Combat?'#95ded1':'#ecb952');
+      Sfx.play(this.act2Combat?'reedChorus':'block');
+    }
     if(this.packId&&Game.state.map.ecology){
       const map=Game.state.map,territory=map.ecology.territories.find(t=>t.packs.includes(this.packId));
       if(territory&&!Game.state.monsters.some(m=>!m.dead&&territory.packs.includes(m.packId))){
@@ -3724,7 +3784,8 @@ class Monster extends Entity {
 
     /* A corpse cannot trigger an alert. Reacquiring it after the death reset
        above would replay the monster's voice on every update. */
-    if (!player.dead && !this.aggro && heroDistance < this.def.sight && U.los(walk, this.x, this.y, player.x, player.y)) {
+    const sight=this.reservePost?Math.min(this.def.sight,4.5):this.def.sight;
+    if (!player.dead && !this.aggro && heroDistance < sight && U.los(walk, this.x, this.y, player.x, player.y)) {
       this.aggro = true;
       Sfx.play("vox_" + (this.def.sounds || "bone"));
       /* a boss with a first-sight cutscene plays it once, ever */
@@ -4106,6 +4167,30 @@ class Monster extends Entity {
       this.chase(dt, tgt, map, walk);
     }
   }
+  // Pack timing lives on the current map. A stagger never survives travel to
+  // another area and never interferes with an attack already in flight.
+  packReady(reserve=0){
+    const group=this.guardGroup||this.packId;
+    if(!group)return true;
+    const s=Game.state,slots=s.map.packAttacks??=new Map();
+    if(slots.get(group)>s.time)return false;
+    if(reserve)slots.set(group,s.time+reserve);
+    return true;
+  }
+  stepToward(dt,x,y,pace=1){
+    const map=Game.state.map,d=Math.hypot(x-this.x,y-this.y);
+    if(d<.25||this.movementLocked())return false;
+    const k=Math.min(1,1.6/d),cx=this.x+(x-this.x)*k,cy=this.y+(y-this.y)*k;
+    if(!TerrainNavigation.segment(map,this.x,this.y,cx,cy,this.radius)||map.hazard?.[(cx|0)+(cy|0)*map.w])return false;
+    this.path=[{cx,cy,x:cx|0,y:cy|0}];
+    this.moveAlong(dt,this.def.speed*pace,map,TerrainLayers.targets(Game.state.monsters));
+    this.repathT=0;
+    return true;
+  }
+  wheel(dt,target,radius,offset,pace){
+    const a=Math.atan2(this.y-target.y,this.x-target.x)+offset;
+    return this.stepToward(dt,target.x+Math.cos(a)*radius,target.y+Math.sin(a)*radius,pace);
+  }
   chase(dt, player, map, walk) {
     this.repathT -= dt;
     if (this.repathT <= 0) {
@@ -4357,6 +4442,10 @@ class Projectile {
           else if (mon) {
             mon.dealAttack(player,hitDmg,elem||'phys','projectile');
             if(this.enemySlow)Act2EnemyCombat.slow(player,this.enemySlow);
+            if(mon.defId==='soul_chained'&&mon.imperialCombat&&!mon.dead){
+              mon.imperialCombat.tether={target:player,until:Game.state.time+2};
+              Sfx.play('block');
+            }
             if (elem === "fire") Sfx.play("fireHit");
           }
           this.dead = true; return;

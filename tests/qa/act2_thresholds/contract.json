@@ -1,7 +1,7 @@
 {
   "status": "PASS",
-  "checks": 67595,
-  "seedCount": 1,
-  "endpoints": 10,
+  "checks": 2019683,
+  "seedCount": 30,
+  "endpoints": 300,
   "isolation": "Current shared-workspace other-act code with only Act 2 threshold generation disabled"
 }

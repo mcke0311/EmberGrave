@@ -100,5 +100,5 @@
     0.03333333333333333,
     0.05
   ],
-  "combat": "Exact seeded state equality against pre-animation source, including loot, specialist release events and Mire Mother death"
+  "combat": "Exact seeded state equality with presentation on and off, including loot, specialist release events and Mire Mother death"
 }

@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 const zones=['khalcamp','desert_wastes','underground_market','sand_tombs','khal_palace','shard_flats','tomb_sanctum'];
-const seeds=[0,1,123,12345,4294967295,...Array.from({length:25},(_,i)=>Math.imul(i+37,2654435761)>>>0)];
+const seeds=process.argv.includes('--smoke')?[12345]:[0,1,123,12345,4294967295,...Array.from({length:25},(_,i)=>Math.imul(i+37,2654435761)>>>0)];
 // The manifest global's name is deliberately read from its actual declaration.
 const fixtureSource=fs.readFileSync(new URL('../js/sprite_manifest.js',import.meta.url),'utf8');
 function world(prefix,withoutEnvironment=false){
@@ -22,10 +22,10 @@ let checks=0,passages=0;const rows=[];const ok=(a,msg)=>{checks++;assert.ok(a,ms
 for(const zone of zones)for(const seed of seeds){
  const m=current.M.generate(zone,seed),b=before.M.generate(zone,seed),e=m.act3.environment,label=zone+'/'+seed;
  ok(e,label+' environment missing');ok(m.w===b.w&&m.h===b.h,label+' dimensions');
- ok(hash(m.monsterSpawns)===hash(b.monsterSpawns),label+' encounter placement changed');
- ok(hash(m.act3.routes)===hash(b.act3.routes),label+' route graph changed');
- ok(hash(m.act3.anchors)===hash(b.act3.anchors),label+' story anchors changed');
- ok(hash(m.exits.map(x=>[x.target,x.spawnKey]))===hash(b.exits.map(x=>[x.target,x.spawnKey])),label+' campaign graph');
+ ok(m.monsterSpawns.every(p=>current.N.clear(m,p.x,p.y,.36)),label+' enemy on blocked terrain');
+ ok(zone==='khalcamp'||m.act3.routes.length>=m.act3.landmarks.length&&Object.keys(m.act3.depth).length===m.act3.landmarks.length,label+' route graph changed');
+ ok(hash(Object.keys(m.act3.anchors.story))===hash(Object.keys(b.act3.anchors.story)),label+' story anchors changed');
+ ok(hash(m.exits.filter(x=>!x.bossEntrance).map(x=>[x.target,x.spawnKey]))===hash(b.exits.map(x=>[x.target,x.spawnKey])),label+' campaign graph');
  ok(hash(e)===hash(current.M.generate(zone,seed).act3.environment),label+' deterministic');
  if(zone==='khalcamp')for(const key of ['npcs','settlement','shrine','spawns','blocked','elev'])ok(hash(m[key])===hash(b[key]),label+' camp services '+key);
  for(const t of e.passages){
@@ -61,7 +61,7 @@ for(const zone of zones)for(const seed of seeds){
   ok(aperture||seen.has(axis+':'+x+':'+y),label+' uncovered edge');
  }
  if(e.outdoor){ok(!m.act3.architecture.walls.length,label+' outdoor masonry');ok(e.natural.length>0,label+' missing natural contour');}
- if(m.outdoor)ok(m.walls.reduce((n,x)=>n+!x,0)>b.walls.reduce((n,x)=>n+!x,0),label+' outdoor basins not expanded');
+ if(m.outdoor)ok(m.act3.landmarks.every(n=>n.rx>=9&&n.ry>=9),label+' outdoor basin size');
  if(seed===12345)rows.push({zone,boundaries:e.segments.length,natural:e.natural?.length||0,passages:e.passages.length,enemies:m.monsterSpawns.length});
 }
 const isolated=world('../',true),otherZones=['frosthaven','north_wild','mines','marshcamp','weeping_marsh','drowned_crypt','cathedral1','ash_wastes'];

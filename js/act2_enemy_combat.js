@@ -75,6 +75,9 @@ class Act2EnemyCombat {
     const m=this.mon;if(m.aggro)for(const k of Object.keys(this.cooldowns))this.cooldowns[k]-=dt;
     if(!this.valid()||m.summonOwner?.dead){this.cancel();return false;}
     const p=this.pending;if(!p)return false;
+    if(!p.released&&p.id==='chant'&&(m.flashT>0||U.dist(m.x,m.y,this.world.player.x,this.world.player.y)<2.7)){
+      this.cancel();m.action=null;Game.addFloat(m.x,m.y,'Silenced','#abefea');return true;
+    }
     if(!p.released&&(this.blocked()||m.action!==p.action)){this.cancel();return false;}
     p.age+=dt;m.path=null;m.moving=false;
     for(const f of p.warnings)f.ttl=Math.max(0,p.windup-p.age);
@@ -88,6 +91,7 @@ class Act2EnemyCombat {
       for(const f of p.warnings)f.ttl=0;
       if(typeof Act2EnemyAnimation!=='undefined'&&!['dive','requiem','slam','sacrifice'].includes(p.id))Act2EnemyAnimation.emit(m,p.id,[],p.elem);
       p.release();if(this.pending!==p||m.dead)return true;
+      if(['marsh_serpent','marsh_wretch','lure_child'].includes(m.defId)&&['melee','lunge','blink'].includes(p.id))this.breakAway=this.world.time+p.recovery+(p.motion?.duration||0)+.85;
     }
     const motion=p.motion;
     if(p.released&&motion){
@@ -104,7 +108,11 @@ class Act2EnemyCombat {
   owned(){return this.world.monsters.filter(m=>!m.dead&&m.summonOwner===this.mon);}
   spawn(id,x,y,split=false){
     const radius=DATA.ENEMIES[id].big*.34||.34,p=this.point(x,y,radius);if(!p)return null;
-    const child=new Monster(id,p.x,p.y,{minion:true,summonOwner:this.mon});
+    const owner=this.mon;
+    const grouped=['brood_mother','lure_child','choir_herald','choirmaster'].includes(owner.defId);
+    const pack=grouped?{packId:owner.packId||('summons:'+owner.defId),monsterFamily:DATA.monsterFamily(id),
+      familyHome:{x:p.x,y:p.y,anchorX:owner.x,anchorY:owner.y}}:{};
+    const child=new Monster(id,p.x,p.y,{minion:true,summonOwner:owner,...pack});
     child.aggro=true;child.act2Grace=.6;delete child.def.summons;
     if(split){child.summonOwner=null;child.scale*=.62;child.radius*=.62;child.spriteOpts.scale=child.scale;child.hp=child.maxHp=Math.round(child.maxHp*.35);delete child.def.splitOnDeath;}
     this.world.monsters.push(child);this.mon.attackNova(p.x,p.y,.8,this.color(id==='marsh_larvae'?'poison':'shadow'));return child;
@@ -112,8 +120,13 @@ class Act2EnemyCombat {
   summon(){
     const m=this.mon,s=m.def.summons;if(!s)return false;
     const available=s.max-this.owned().length;if(available<=0)return false;
+    const lure=m.defId==='lure_child';
+    if(lure&&!m.packReady(1.1))return false;
     this.cooldowns.summon=s.cd;
-    this.start('summon',[],.5,.2,()=>{for(let i=0;i<Math.min(s.count,available);i++){
+    if(lure){Game.addFloat(m.x,m.y,'Hollow call','#b7ddea');Sfx.play('reedChorus');}
+    this.start('summon',[],lure?1.05:.5,.2,()=>{
+      if(lure)this.breakAway=this.world.time+1.6;
+      for(let i=0;i<Math.min(s.count,available);i++){
       if(this.owned().length>=s.max)break;const a=Math.random()*Math.PI*2,id=Array.isArray(s.id)?U.pick(s.id):s.id;
       this.spawn(id,m.x+Math.cos(a)*2,m.y+Math.sin(a)*2);
     }},m.defId==='brood_mother'?'poison':'shadow');return true;
@@ -162,11 +175,59 @@ class Act2EnemyCombat {
       if(m.def.elemDmg)for(const [elem,v] of Object.entries(m.def.elemDmg))target.takeDamage(v*2,m,elem);
     });
   }
+  // Controllers own all timings. Occupied banks, blocked sight lines and
+  // roots fall back to normal pathfinding instead of teleporting to a flank.
+  tactics(dt,t,d,los){
+    const m=this.mon,id=m.defId,now=this.world.time,home=m.familyHome||m;
+    if(!los||(!m.packId||!m.familyHome)&&id!=='choir_herald')return false;
+    const side=this.side??=((U.hash(m.packId+':'+home.x+':'+home.y)&1)?1:-1);
+    if(!this.emerged&&['drowned_dead','marsh_serpent','marsh_wretch'].includes(id)){
+      this.emerged=true;
+      this.start('emerge',[],id==='drowned_dead'?.65:.32,.1,()=>{
+        Game.addNova(m.x,m.y,1.25,'#85d5c5');Sfx.play(id==='drowned_dead'?'vox_bone':'vox_beast');
+      },'cold');return true;
+    }
+    if(id==='silent_cultist'||id==='song_thrall'||id==='choir_herald'){
+      if(d>3.5&&d<11&&now>=(this.nextChant||0)&&m.packReady()){
+        const allies=this.world.monsters.filter(a=>a!==m&&!a.dead&&a.act2Combat&&!a.isBoss&&
+          U.dist(m.x,m.y,a.x,a.y)<6&&U.los((x,y)=>MapGen.walkable(this.map,x,y),m.x,m.y,a.x,a.y)).slice(0,id==='choir_herald'?5:2);
+        if(allies.length){
+          this.nextChant=now+(id==='choir_herald'?6:9);m.packReady(1.4);
+          this.start('chant',[],1.25,.4,()=>{
+            for(const ally of allies)if(!ally.dead&&U.dist(m.x,m.y,ally.x,ally.y)<6){
+              ally.choirUntil=this.world.time+4;Game.addNova(ally.x,ally.y,.8,'#8cdcdc');
+            }
+          },'cold');
+          this.pending.chorus=allies;Sfx.play('reedChorus');return true;
+        }
+      }
+      if(d>5&&d<m.def.range&&U.dist(m.x,m.y,home.x,home.y)>2&&this.cooldowns.basic>0)
+        return m.stepToward(dt,home.x,home.y,.8);
+    }
+    if(id==='drowned_dead'&&d>2&&d<8)return m.wheel(dt,t,1.1,side*.9,.85);
+    if(id==='bog_bloat'&&d>2.2&&d<8){
+      const critical=m.hp<m.maxHp*.4;
+      if(critical&&!this.swollen){this.swollen=true;Game.addNova(m.x,m.y,1.3,'#b3db74');Sfx.play('vox_insect');}
+      return m.wheel(dt,t,critical?.9:1.8,side*(critical?.3:.85),critical?1.35:1);
+    }
+    if(id==='marsh_serpent'||id==='marsh_wretch'||id==='lure_child'){
+      if(this.breakAway>now&&d<5)return m.wheel(dt,t,6,side*.65,1.2);
+      if(d>3&&d<7&&(this.cooldowns.lunge>0||!m.def.charge))return m.wheel(dt,t,2,side*1.1,1.12);
+    }
+    if(id==='marsh_larvae'||id==='sludge_horror'){
+      const nest=m.summonOwner&&!m.summonOwner.dead?m.summonOwner:home;
+      const phase=(now+(U.hash(m.packId)%5))%5;
+      if(phase>3.6&&d<8&&m.stepToward(dt,nest.x,nest.y,1.15))return true;
+      if(phase<1.4&&d>2)return m.wheel(dt,t,1,side*.4,1.3);
+    }
+    return false;
+  }
   act(dt,player,map){
     if(!this.valid()||this.mon.dead)return;
     const m=this.mon,t=m.pickTarget(player);if(!t)return;m.moving=false;
     const d=U.dist(m.x,m.y,t.x,t.y),los=U.los((x,y)=>MapGen.walkable(map,x,y),m.x,m.y,t.x,t.y);
     if(m.def.enrage&&!m.enraged&&m.hp<m.maxHp*m.def.enrage){m.enraged=true;m.def.speed*=1.4;m.def.atkRate*=1.3;m.def.dmgMult=(m.def.dmgMult||1)*1.25;m.tint='#b987d9';}
+    if(this.tactics(dt,t,d,los))return;
     if(m.def.summons&&this.cooldowns.summon<=0&&d<12&&los&&this.summon())return;
     if(m.def.detonateAllies&&this.cooldowns.sacrifice<=0&&d<m.def.detonateAllies.range&&los&&this.sacrifice())return;
     if(m.def.meteorRain&&this.cooldowns.requiem<=0&&d<m.def.meteorRain.range&&los&&this.requiem(t))return;
@@ -174,13 +235,17 @@ class Act2EnemyCombat {
       this.cooldowns.blink=m.def.teleports.cd;const a=Math.atan2(t.y-m.y,t.x-m.x)+Math.PI/2,p=this.point(t.x+Math.cos(a)*2.6,t.y+Math.sin(a)*2.6);
       if(p){this.start('blink',[{kind:'circle',...p,radius:m.radius+.3}],.6,.6,()=>{if(this.supported(p.x,p.y)){m.x=p.x;m.y=p.y;m.path=null;this.mon.attackNova(p.x,p.y,.7,this.color('shadow'));}},'shadow');return;}
     }
-    if(m.def.slam&&this.cooldowns.slam<=0&&d<m.def.slam.radius+.4&&los){
+    if(m.def.slam&&this.cooldowns.slam<=0&&d<m.def.slam.radius+.4&&los&&m.packReady(.9)){
       const s=m.def.slam,shapes=[{kind:'circle',x:m.x,y:m.y,radius:s.radius}];this.cooldowns.slam=s.cd;
-      this.start('slam',shapes,s.windup,s.recovery,()=>this.impact(shapes,s.mult,s.elem),s.elem);return;
+      if(m.defId.endsWith('_treant')){
+        const point=this.point(t.x,t.y,.35);
+        if(point&&this.clearSegment(m,point,.35))shapes.push({kind:'circle',...point,radius:1.6});
+      }
+      this.start('slam',shapes,s.windup,shapes.length>1?1.55:s.recovery,()=>this.impact(shapes,s.mult,s.elem),s.elem);return;
     }
     if(m.def.charge&&!m.movementLocked()&&this.cooldowns.lunge<=0&&d>2.6&&d<m.def.charge.range&&los){
       const from={x:m.x,y:m.y},length=Math.min(d+1,m.def.charge.range),angle=Math.atan2(t.y-m.y,t.x-m.x),to={x:m.x+Math.cos(angle)*length,y:m.y+Math.sin(angle)*length},width=m.radius*2+.6;
-      if(this.supported(to.x,to.y)&&this.clearSegment(from,to)){
+      if(this.supported(to.x,to.y)&&this.clearSegment(from,to)&&m.packReady(.8)){
         this.cooldowns.lunge=m.def.charge.cd;
         this.start('lunge',[{kind:'line',...from,angle,length,width}],.7,.8,()=>{},'poison',{kind:'lunge',from,to,width,duration:length/(m.def.charge.speed||12),hit:new Set()});return;
       }
@@ -191,7 +256,11 @@ class Act2EnemyCombat {
       }
     }
     if(m.def.projectile){
-      if(los&&d<m.def.range&&this.cooldowns.basic<=0){this.bolt(t,!!m.def.volley&&this.cooldowns.volley<=0);return;}
+      if(los&&d<m.def.range&&this.cooldowns.basic<=0){
+        const volley=!!m.def.volley&&this.cooldowns.volley<=0;
+        if((!volley&&!m.guardGroup)||m.packReady(volley?.8:.5))this.bolt(t,volley);
+        return;
+      }
       if(los&&d<m.def.keepDist-1){const p=this.point(m.x+(m.x-t.x)/(d||1)*1.5,m.y+(m.y-t.y)/(d||1)*1.5);if(p&&this.clearSegment(m,p)){m.path=[{cx:p.x,cy:p.y}];m.moveAlong(dt,m.def.speed,map,this.world.monsters);return;}}
       if(!los||d>m.def.range-1)m.chase(dt,t,map,(x,y)=>MapGen.walkable(map,x,y));return;
     }

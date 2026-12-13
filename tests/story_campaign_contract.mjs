@@ -41,7 +41,8 @@ s=fresh('underground_market');activate(s,'q13');
 event(s,'enter','underground_market','underground_market');
 for(let i=0;i<20;i++)G.__test.questKillEvent({defId:'sand_raider'});
 ok(C.count(s,C.objectives(q('q13'))[1])===0,'generic kills substituted for constructs');
-for(let i=0;i<6;i++)G.__test.questKillEvent({defId:'gilt_construct'});
+C.markSite(s,'road_caravan');
+for(const sp of s.map.monsterSpawns.filter(p=>p.guardGroup))G.__test.questKillEvent({...sp,defId:sp.id});
 for(const prop of s.map.props.filter(p=>p.storyId))G.__test.interactImmediate(prop);
 ok(s.quests.q13.state==='reward','market objectives failed');
 ok(s.map.props.filter(p=>p.storyId).every(p=>!p.interact),'relays remain repeatable');
@@ -49,6 +50,7 @@ ok(s.map.props.filter(p=>p.storyId).every(p=>!p.interact),'relays remain repeata
 s=fresh('sand_tombs');activate(s,'q14');
 for(let i=0;i<16;i++)G.__test.questKillEvent({defId:'tomb_guard'});
 ok(s.quests.q14.state==='active','kills still rescue the scholar');
+for(const sp of s.map.monsterSpawns.filter(p=>p.guardGroup==='prison'))G.__test.questKillEvent({...sp,defId:sp.id});
 const scholar=s.map.npcs.find(n=>n.storyId);
 s.npcs=[new Npc(scholar.id,scholar.x,scholar.y,{...scholar})];G.__test.interactImmediate(s.npcs[0]);
 ok(s.quests.q14.state==='reward'&&s.npcs.length===0,'scholar rescue not recorded/removed');

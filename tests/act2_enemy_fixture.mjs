@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {fixture} from './boss_fixture.mjs';
 export function enemyFixture(options={}){
  const f=fixture({dataSeed:7331,...options});
- const open=f.MapGen.generate('ritual_site',12345),a=open.bossArena;
+ const open=f.MapGen.generate('ritual_site',12345),a=open.act2.arena;
  function scene(id='drowned_dead',zone='weeping_marsh',opts={}){
   const p=new f.Player('Act 2 skills','vanguard'),s=f.Game.__bossTest.freshState(p,12345);
   s.map={...open,id:zone,zone:f.DATA.ZONES[zone]};s.quests={q11:{state:'active',siteDestroyed:true},q12:{state:'active'}};

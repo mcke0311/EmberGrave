@@ -260,6 +260,7 @@ const Game = (() => {
       (progress.shrines.find(id => DATA.ZONES[id]?.kind === "camp" || id === "town") || "frosthaven");
     if (!DATA.ZONES[progress.home]) progress.home = "frosthaven";
     Object.assign(s, progress);
+    DATA.ROADS.restore(s);
   }
   function freshState(player, seed, sessionSeed = seed) {
     return {
@@ -653,6 +654,8 @@ const Game = (() => {
     if(typeof Coop!=="undefined"&&Coop.active&&!Coop.loading)return Coop.requestTravel(zoneId,spawnKey,arguments[2]||{});
     if (!state || (state.difficultyTransition && state.difficultyTransition !== difficultyChange)) return false;
     if(state.map?.bossArena?.sealed&&!revive){msg('Defeat the boss before leaving the arena.','#d8b880');return false;}
+    const road=DATA.ROADS.lock(difficultyChange?.campaign||state,zoneId);
+    if(road){msg(road,'#ffcd87');return false;}
     const arenaBoss=DATA.ZONES[zoneId]?.arena;
     if(reuseCachedMap===true&&state.map?.zone.arena&&zoneId===state.map.zone.parentZone)
       reuseCachedMap=state.arenaParents?.[state.map.id]||true;
@@ -784,15 +787,25 @@ const Game = (() => {
          player can actually foot-reach from their arrival point — fixes "enemies I can't reach" */
       const arrival = safeArrival(map, arrivalPosition || map.spawns[spawnKey] || map.spawns.default);
       const reach = computeReach(map, arrival.x, arrival.y);
+      const guardPosts=map.monsterSpawns.filter(sp=>sp.guardGroup);
       for (const sp of map.monsterSpawns) {
         /* bosses stay dead per difficulty tier (legacy flags count as Normal) */
         const deadKey = "dead_" + sp.id + "@" + state.difficulty;
         if (!map.zone.echo && sp.boss && (state.flags[deadKey] || (state.difficulty === 0 && state.flags["dead_" + sp.id]))) continue;
+        if(sp.guardGroup&&DATA.ROADS.slain(state,sp.storyGuardId))continue;
         const extraElite = !sp.boss && !sp.elite && !sp.minion && Math.random() < diff.eliteBoost;
         const pos = sp.boss ? { x: sp.x, y: sp.y } : nearestReach(map, reach, sp.x, sp.y);   // keep hand-placed bosses put
         const mon = new Monster(sp.id, pos.x, pos.y, { elite: sp.elite || extraElite, minion: sp.minion, skillProfile:sp.skillProfile,
           packId:sp.packId,monsterFamily:sp.monsterFamily,familyHome:sp.familyHome&&{...sp.familyHome,x:pos.x,y:pos.y} });
         if(typeof Coop!=="undefined"&&Coop.active)mon._coopId='spawn_'+zoneId+'_'+map.monsterSpawns.indexOf(sp);
+        if(sp.guardGroup){
+          mon.guardGroup=sp.guardGroup;mon.storyGuardId=sp.storyGuardId;
+          mon.name=DATA.ROADS.groups[sp.guardGroup][3];
+        }else if(!sp.boss&&guardPosts.some(g=>U.dist2(g.x,g.y,sp.x,sp.y)<12*12)){
+          // Sentries hold their own post. Passing through their pack or
+          // hitting them still starts a fight, even after the objective falls.
+          mon.reservePost=true;
+        }
         if (sp.cathedralEncounter) mon.cathedralEncounter=sp.cathedralEncounter;
         if (sp.journeyActor){
           mon.journeyActor=sp.journeyActor;
@@ -1117,7 +1130,9 @@ const Game = (() => {
     const [kind,id]=target.split(':'),map=state.map;
     const giver=id=>[...state.npcs.filter(n=>n.id===id),...map.props.filter(p=>id==='board'&&p.interact==='board')];
     let targets=[];
-    if(kind==='giver')targets=giver(id);
+    if(kind==='landmark')targets=(map.act2||map.act3)?.landmarks.filter(n=>n.id===id)||[];
+    else if(kind==='guards')targets=state.monsters.filter(m=>!m.dead&&m.guardGroup===id);
+    else if(kind==='giver')targets=giver(id);
     else if(kind==='site')targets=map.props.filter(p=>p.journeySite===id);
     else if(kind==='actor')targets=state.monsters.filter(m=>!m.dead&&(id==='bell'?m.journeyActor?.startsWith('bell_risen_'):m.journeyActor===id));
     else if(kind==='interact'||kind==='story')targets=[...map.props,...state.npcs].filter(p=>p.storyId===id&&!p.hidden);
@@ -1291,7 +1306,8 @@ const Game = (() => {
     if (obj.requireKill && !DATA.CAMPAIGN.bossDead(state,obj.requireKill)) {
       msg(`Defeat ${DATA.ENEMIES[obj.requireKill].name} first.`,"#d8b880"); return false;
     }
-    if (obj.guards && state.monsters.some(m=>!m.dead && obj.guards.includes(m.defId) && U.dist(m.x,m.y,prop.x,prop.y)<5)) {
+    const guard=obj.id==='imprisoned_scholar'?'prison':obj.id.startsWith('market_relay_')?obj.id:null;
+    if (guard?!DATA.ROADS.cleared(state,guard):obj.guards && state.monsters.some(m=>!m.dead && obj.guards.includes(m.defId) && U.dist(m.x,m.y,prop.x,prop.y)<5)) {
       msg("The guardians still hold this place. Defeat them first.","#d8b880"); return false;
     }
     if (obj.travel) {
@@ -1371,6 +1387,11 @@ const Game = (() => {
   }
   function questKillEvent(mon) {
     const journeyChanged=journeyKill(mon);
+    if(mon.guardGroup&&DATA.CAMPAIGN.markSite(state,'guard_'+mon.storyGuardId)){
+      const group=mon.guardGroup,keys=DATA.ROADS.ids(group),n=keys.filter(key=>DATA.ROADS.slain(state,key)).length;
+      msg(DATA.ROADS.groups[group][4]+' · '+n+'/'+keys.length,'#e6c381');
+      Sfx.play(n===keys.length?'shrine':'questProgress');
+    }
     for (const q of DATA.QUESTS) {
       let st = state.quests[q.id];
       /* an act boss never respawns, so credit its kill even if the quest was never offered/accepted —
@@ -1401,8 +1422,9 @@ const Game = (() => {
         }
       }
     }
-    campaignEvent({kind:"kill",zone:state.map.id,target:mon.defId});
-    if(journeyChanged)saveGame();
+    if(state.map.id!=='underground_market'||mon.defId!=='gilt_construct'||mon.guardGroup)
+      campaignEvent({kind:"kill",zone:state.map.id,target:mon.defId});
+    if(journeyChanged||mon.guardGroup)saveGame();
   }
   /* optional side quests are offered (appear at their giver) once their act is underway —
      i.e. their prerequisite main quest has been started/finished. They never block the main chain. */
@@ -1419,6 +1441,7 @@ const Game = (() => {
     const q = DATA.QUESTS.find(x => x.id === qid);
     const st = state.quests[qid];
     if (!st || st.state !== "reward" || (qid==="q18"&&!state.flags.ending)) return;
+    if((qid==='q12'&&state.quests.q11?.state!=='done')||(qid==='q15'&&state.quests.q14?.state!=='done'))return;
     if(typeof Coop!=="undefined"&&Coop.active)Coop.rewardParticipants(q);
     st.state = "done";
     const p = state.player;
@@ -2968,6 +2991,77 @@ const Game = (() => {
       labelY:Math.max(22,y-f.anchorY*scale-14),labelWidth:Math.max(120,(ex.label||'Travel').length*8+30),
       showLabel:ex===hoverExit||U.dist(state.player.x,state.player.y,pr.x,pr.y)<7};
   }
+  // Distinct shapes remain readable when elemental colours overlap. These are
+  // projections of live links, so interruptions also remove the visual.
+  function drawFormation(m,x,y,cam){
+    const choir=m.act2Combat?.pending,chain=m.imperialCombat?.tether;
+    const singing=choir?.id==='chant'&&!choir.released,empowered=m.choirUntil>state.time;
+    const recovery=m.imperialCombat?.active?.stage==='recovery'&&m.defId==='gilt_construct';
+    const exposed=choir?.id==='slam'&&choir.released&&m.defId.endsWith('_treant');
+    const calling=choir?.id==='summon'&&!choir.released&&m.defId==='lure_child';
+    if(!m.guardGroup&&!singing&&!chain&&!empowered&&!exposed&&!recovery&&!calling)return;
+    const color=m.act2Combat?'#8cebd7':'#ffce71',pulse=Math.sin(state.time*5);
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;
+    if(calling){
+      for(const sign of [-1,1]){
+        const spread=sign*choir.age*35;
+        ctx.strokeStyle='#b7ddea';ctx.globalAlpha=.75-choir.age*.4;
+        ctx.beginPath();ctx.ellipse(x+spread,y-33,5,8,0,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(x+spread-4,y-26);ctx.lineTo(x+spread-10,y-7);
+        ctx.quadraticCurveTo(x+spread,y-2,x+spread+10,y-7);ctx.lineTo(x+spread+4,y-26);ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    }
+    if(recovery||exposed){
+      ctx.strokeStyle=exposed?'#bcdb8a':'#ffc870';
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(x+side*6,y-25);ctx.lineTo(x+side*12,y-31);
+        ctx.lineTo(x+side*9,y-35);ctx.lineTo(x+side*(16+pulse*3),y-44);ctx.stroke();
+      }
+    }
+    if(singing||chain){
+      for(const target of chain?[chain.target]:choir.chorus){
+        if(target.dead)continue;
+        const tx=U.isoX(target.x,target.y)-cam.x,ty=U.isoY(target.x,target.y)-cam.y-surfaceLift(target.x,target.y,target.surfaceId)-27;
+        ctx.beginPath();ctx.moveTo(x,y-38);ctx.quadraticCurveTo((x+tx)/2,(y+ty)/2-7+pulse*4,tx,ty);
+        ctx.strokeStyle=chain?'#452e26':'#1b4144';ctx.lineWidth=4;ctx.stroke();
+        ctx.setLineDash(chain?[5,3]:[2,5]);ctx.lineDashOffset=-state.time*18;
+        ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+      }
+    }
+    if(empowered||singing){
+      ctx.globalAlpha=.76;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-4,17+pulse*2,7,0,0,Math.PI*2);ctx.stroke();
+    }
+    if(m.guardGroup){
+      ctx.translate(x,y-76*m.scale+pulse*2);ctx.fillStyle='#141014';ctx.strokeStyle=color;
+      ctx.lineWidth=1.75;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,0);ctx.lineTo(0,8);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-10,-4);ctx.lineTo(0,10);ctx.lineTo(10,-4);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawRoadSeal(g,ex){
+    const marsh=['drowned_crypt','ritual_site','arena_mire_mother'].includes(ex.target);
+    const width=Math.min(58,g.width||35),slope=g.slope??.5;
+    ctx.save();ctx.translate(g.x,g.y);ctx.transform(1,slope,0,1,0,0);
+    const color=marsh?'#92efdc':'#ffd071';
+    const veil=ctx.createLinearGradient(0,0,0,-86);
+    veil.addColorStop(0,marsh?'#176a65ca':'#a3541ecd');veil.addColorStop(1,'#10193000');
+    ctx.fillStyle=veil;ctx.fillRect(-width,-86,width*2,87);
+    ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=6;
+    for(let i=-3;i<=3;i++){
+      const x=i*width/3;
+      ctx.globalAlpha=.56+.22*Math.sin(state.time*2+i);
+      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,-65+8*Math.abs(i));ctx.stroke();
+    }
+    ctx.globalAlpha=.95;ctx.translate(0,-33);ctx.lineWidth=2;
+    for(const size of [10,16]){
+      ctx.beginPath();
+      if(marsh)ctx.arc(0,0,size,0,Math.PI*2);
+      else {ctx.moveTo(0,-size);ctx.lineTo(size,0);ctx.lineTo(0,size);ctx.lineTo(-size,0);ctx.closePath();}
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function thresholdGeometry(th,ex,cam){
     const o=th.opening,x=U.isoX(o.x,o.y)-cam.x,y=U.isoY(o.x,o.y)-cam.y-surfaceLift(o.x,o.y,th.surfaceId??0);
     const showLabel=ex===hoverExit||U.dist(state.player.x,state.player.y,th.approach.x,th.approach.y)<7;
@@ -3011,12 +3105,24 @@ const Game = (() => {
     }
   }
 
+  function updateRoadVisit(p) {
+    const visit=state.map.id==='weeping_marsh'?'hamlet':state.map.id==='desert_wastes'?'caravan':null;
+    if(visit&&!p.dead&&!DATA.CAMPAIGN.site(state,'road_'+visit)){
+      const n=(state.map.act2||state.map.act3).landmarks.find(n=>n.id===visit);
+      if(n&&U.dist(n.x,n.y,p.x,p.y)<Math.min(n.rx,n.ry)+1){
+        DATA.CAMPAIGN.markSite(state,'road_'+visit);
+        centerMsg(n.label,visit==='hamlet'?'The bell is calling the villagers. Follow the sound.':'The road under the sand leads to the market.');
+        Sfx.play(visit==='hamlet'?'reedChorus':'questProgress');campaignEvent();saveGame();
+      }
+    }
+  }
   function update(dt) {
     if(!headless&&typeof Cinematics!=='undefined'&&Cinematics.active)return;
     state.time += dt;
     const p = state.player;
     for(const hero of state.players||[p])PropInteractions.update(state,hero);
     if(!headless&&typeof Cinematics!=='undefined'&&Cinematics.active)return;
+    updateRoadVisit(p);
     updatePropSpawners(dt);
     opening.update(dt);
     if (!headless && LootFilter.version !== lootFilterVersion) refreshLoot();   // re-apply the filter only when it changed
@@ -3905,10 +4011,18 @@ const Game = (() => {
         }
         case "prop": drawProp(d); break;
         case "mon": {
-          drawEntity(d.mon, d.sx, d.sy);
+          const rise=d.mon.act2Combat?.pending,hidden=!d.mon.dead&&d.mon.familyHome&&d.mon.act2Combat&&!d.mon.act2Combat.emerged&&
+            ['drowned_dead','marsh_serpent','marsh_wretch'].includes(d.mon.defId);
+          if(hidden||rise?.id==='emerge'){
+            const k=hidden?0:Math.min(1,rise.age/rise.windup);
+            ctx.save();ctx.globalAlpha=.45+.55*k;
+            ctx.beginPath();ctx.rect(d.sx-140,d.sy-200,280,200);ctx.clip();
+            drawEntity(d.mon,d.sx,d.sy+(1-k)*32*d.mon.scale);ctx.restore();
+          }else drawEntity(d.mon, d.sx, d.sy);
           d.sy-=surfaceLift(d.mon.x,d.mon.y,d.mon.surfaceId);
           /* hex rune above cursed monsters */
           const m2 = d.mon;
+          if(!m2.dead&&(m2.act2Combat||m2.imperialCombat))drawFormation(m2,d.sx,d.sy,cam);
           if (!m2.dead && state.player.companyFocus===m2 && state.player.companyOrderUntil>state.time) {
             const y=d.sy-66*m2.scale;
             ctx.save();ctx.strokeStyle="#342713";ctx.fillStyle="#f3cb78";ctx.lineWidth=2;
@@ -4318,9 +4432,11 @@ const Game = (() => {
     /* ---- map exits: click-to-travel markers (ground ring + rising chevrons; brighter + labelled on hover) ---- */
     for (const ex of state.map.exits) {
       const door=bossDoorGeometry(ex,cam);
+      const lock=DATA.ROADS.lock(state,ex.target);
       if(door){
         if(door.right<0||door.left>W||door.bottom<0||door.top-40>H)continue;
-        if(door.showLabel)nameplate('→ '+(ex.label||'Travel')+(state.map.bossArena?.sealed?' (sealed)':''),door.x,door.labelY,ex===hoverExit?'#fff0c5':'#d5d2ba');
+        if(lock)drawRoadSeal(door,ex);
+        if(door.showLabel)nameplate(lock?lock:'→ '+(ex.label||'Travel')+(state.map.bossArena?.sealed?' (sealed)':''),door.x,door.labelY,lock?'#ffcf86':ex===hoverExit?'#fff0c5':'#d5d2ba');
         continue;
       }
       const th=state.map.thresholds?.find(t=>t.id===ex.thresholdId);
@@ -4332,7 +4448,8 @@ const Game = (() => {
           const slope=g.slope;
           ctx.beginPath();ctx.moveTo(g.x-g.width,g.y-g.width*slope);ctx.lineTo(g.x+g.width,g.y+g.width*slope);ctx.stroke();ctx.restore();
         }
-        if(g.showLabel)nameplate('→ '+(ex.label||'Travel'),g.x,g.labelY,hl?'#fff0c5':'#d5d2ba');
+        if(lock)drawRoadSeal(g,ex);
+        if(g.showLabel)nameplate(lock?lock:'→ '+(ex.label||'Travel'),g.x,g.labelY,lock?'#ffcf86':hl?'#fff0c5':'#d5d2ba');
         continue;
       }
       const cx = (ex.x0 + ex.x1) / 2, cy = (ex.y0 + ex.y1) / 2;
@@ -4540,6 +4657,7 @@ const Game = (() => {
     const point=renderPosition(e);
     sy -= elevLift(point.x, point.y,point.surfaceId);   // stand on top of raised terrain
     let alpha = e.cinematicAlpha??1;
+    if(e.defId==='dune_shade'&&!e.dead&&e.imperialCombat?.withdrawUntil>state.time&&e.moving)alpha*=.48;
     sy-=e.cinematicZ||0;
     if(typeof Cinematics!=='undefined'&&Cinematics.drawActor?.(ctx,e,sx,sy))return;
     if (e.dead && e.corpseT !== undefined && e.corpseT < 3) alpha = Math.max(0, e.corpseT / 3);

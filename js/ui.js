@@ -1963,7 +1963,7 @@ const UI = (() => {
     if(typeof UpgradeUI!=="undefined"&&Game.state.map.id==='frosthaven')el.append(actionButton("Sunderstone Echoes"+(Echoes.unlocked(Game.state)?"":" · Complete the saga"),()=>UpgradeUI.echoes(),"manage-primary"));
     const here = Game.state.map.id;
     const groups = DATA.ACTS;
-    const attuned=id=>(Game.state.shrines || []).includes(id);
+    const attuned=id=>(Game.state.shrines || []).includes(id)&&!DATA.ROADS.lock(Game.state,id);
     const initialDestination=g=>g.zones.find(id=>id===here)||g.zones.find(attuned)||g.zones[0];
     let currentAct=Math.max(0,groups.findIndex(g=>g.zones.includes(here))), selected=initialDestination(groups[currentAct]), pending=false;
     const intro=textNode("p","wp-intro",asCaravan?"Choose an attuned waystone. The caravan will take you there.":"Across the sundered world, the stones remember your passage.");el.appendChild(intro);
@@ -1995,7 +1995,7 @@ const UI = (() => {
       detail.appendChild(textNode("div","wp-sigil","◇"));detail.appendChild(textNode("p","wp-eyebrow",group.name));detail.appendChild(textNode("h2","",z.name));
       const types={camp:"Safe haven",town:"Safe haven",wild:"Wilderness",dungeon:"Dungeon"};
       detail.appendChild(textNode("p","wp-facts",`${types[z.kind]||"Frontier"} · Recommended level ${DATA.effectiveLevel(z.lvl,Game.state.difficulty)}`));
-      detail.appendChild(textNode("p","wp-description",selected===here?"You stand beside this waystone.":attuned(selected)?"This stone knows your touch. The road is open.":"Find and attune this waystone in the world to unlock travel."));
+      detail.appendChild(textNode("p","wp-description",selected===here?"You stand beside this waystone.":DATA.ROADS.lock(Game.state,selected)||(attuned(selected)?"This stone knows your touch. The road is open.":"Find and attune this waystone in the world to unlock travel.")));
       const travel=textNode("button","wp-travel",pending?"Opening the road…":"Travel to "+z.name);travel.type="button";travel.disabled=pending||selected===here||!attuned(selected);detail.appendChild(travel);
       travel.addEventListener("click",async()=>{
         if(pending)return;const destination=selected;pending=true;status.textContent="Opening the road…";render();

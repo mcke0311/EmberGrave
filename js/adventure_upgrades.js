@@ -19,10 +19,27 @@ const CursedEvents=(()=>{
   function start(s,p,actor){
     if(!eligible(p)||!s.map.props.includes(p)||records(s)[key(s,p)])return false;
     if(!TerrainLayers.same(actor,p)||U.dist(actor.x,actor.y,p.x,p.y)>2.5)return false;
-    const ev=p.ev,ids=(s.map.zone.spawns||[]).filter(id=>DATA.ENEMIES[id]&&!DATA.ENEMIES[id].boss);
+    const ev=p.ev;
+    let ids=(s.map.zone.spawns||[]).filter(id=>DATA.ENEMIES[id]&&!DATA.ENEMIES[id].boss);
+    if(s.map.act2||DATA.ACT3_ROSTERS[s.map.id]){
+      const pools=DATA.familyPools(s.map.id);
+      const nearest=(s.map.ecology?.territories||[]).filter(t=>pools[t.family])
+        .sort((a,b)=>U.dist(a.x,a.y,p.x,p.y)-U.dist(b.x,b.y,p.x,p.y))[0];
+      const local=pools[nearest?.family]||pools[Object.keys(pools)[0]]||ids;
+      // A cache draws one local family. Cap shooters and heavy specialists
+      // just as the surrounding encounter planner does.
+      const counts={ranged:0,specialist:0,melee:0};
+      ids=[];
+      for(let i=0;i<(ev.count||4);i++){
+        const id=local[i%local.length],imperial=DATA.ACT3_ENEMY_PROFILES[id]?.act3Combat.role;
+        const role=s.map.act2?DATA.ACT2_COMBAT.role(id):imperial==='ranged'?'ranged':imperial==='heavy'?'specialist':'melee';
+        if(++counts[role]<=({ranged:2,specialist:1,melee:6})[role])ids.push(id);
+      }
+    }
     if(!ids.length)return false;
     const r={v:2,key:key(s,p),zone:s.map.id,layoutSeed:s.map.layoutSeed,layoutVersion:s.map.layoutVersion,anchorId:p.eventAnchorId||p.landmarkId||null,status:'active',prop:{...p},guards:[],reward:null};
-    for(let i=0;i<(ev.count||4);i++){
+    const limit=s.map.act2||DATA.ACT3_ROSTERS[s.map.id]?ids.length:ev.count||4;
+    for(let i=0;i<limit;i++){
       const mon=Game.spawnPropMonster(p,ids[i%ids.length]);if(!mon)continue;
       mon.cursedKey=r.key;mon.cursedIndex=r.guards.length;mon._coopId='curse_'+U.hash(r.key)+'_'+mon.cursedIndex;
       if(ev.kind==='curse'&&r.guards.length===0){mon.maxHp*=2;mon.hp=mon.maxHp;mon.def.dmgMult=(mon.def.dmgMult||1)*1.25;mon.name='Accursed '+mon.name;}
@@ -79,7 +96,9 @@ const CursedEvents=(()=>{
       if(r.status!=='active')continue;
       r.guards.forEach((g,i)=>{
         if(g.dead||s.monsters.some(m=>m.cursedKey===r.key&&m.cursedIndex===i))return;
-        const mon=new Monster(g.id,g.x,g.y,{surfaceId:g.surfaceId,packId:r.key});
+        const encounter=s.map.act2||DATA.ACT3_ROSTERS[s.map.id];
+        const mon=new Monster(g.id,g.x,g.y,{surfaceId:g.surfaceId,packId:encounter?p.propId||r.key:r.key,
+          familyHome:encounter?{x:g.x,y:g.y,anchorX:p.x,anchorY:p.y}:null});
         mon.def=JSON.parse(JSON.stringify(g.def));mon.hp=g.hp;mon.maxHp=g.maxHp;mon.name=g.name;mon.aggro=true;
         mon.cursedKey=r.key;mon.cursedIndex=i;mon.sourcePropId=p.propId;mon._coopId='curse_'+U.hash(r.key)+'_'+i;s.monsters.push(mon);
       });

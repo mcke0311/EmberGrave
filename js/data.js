@@ -1857,12 +1857,12 @@ DATA.QUESTS = [
     ],
     reward:{ gold:650, item:{ rarity:"rare", ilvl:12 } } },
   { id:"q11", name:"Below the Black Water", giver:"oris",
-    brief:"Enter the flooded crypts beneath the abandoned monastery. Hunt the Silent Choir to the ritual heart and shatter it; their High Choirmaster, Vorthel, will rise to defend it. They are moving a stolen Embershard toward a demonic ritual site beyond the crypts. Stop their procession before the shard can be carried through the gateway they are building.",
+    brief:"Search the abandoned stilt hamlet. Three cantors at the leaning bell keep the monastery sealed. Silence them and descend into the Flooded Crypts. Shatter the Ritual Heart in the nave, then kill Vorthel, the High Choirmaster. Bring me his orders.",
     type:"ritual", target:"drowned_ritual", zone:"drowned_crypt", boss:"choirmaster",
     done:"Vorthel is dead, and the flooded ritual lies broken. His orders name the next courier: the Mire Mother, a demon formed from everyone the marsh consumed. She guards the Embershard embedded in her chest at the Choir's ritual site. Recover it before the cult can carry it any farther.",
     reward:{ gold:700, item:{ rarity:"rare", ilvl:13 }, glyph:true } },
   { id:"q12", name:"The Mire Mother", giver:"oris",
-    brief:"The Mire Mother is a mass of the bodies consumed by the marsh, grown around the stolen Embershard embedded in her chest. Hunt her at the Choir's ritual site, then take the exposed shard from her remains before it can be carried into the demonic gateway.",
+    brief:"The Mire Mother is a mass of the bodies consumed by the marsh, grown around the stolen Embershard embedded in her chest. At the Choir's ritual site, slay the three Procession Keepers at the last dry threshold. Enter the Drowned Heart, kill the Mire Mother and bring me her shard.",
     type:"killBoss", target:"mire_mother", zone:"ritual_site",
     done:"You recovered the shard from her chest. Bound around it were the Choir's plans: they are building a gateway beneath Khal-Zahir, an ancient city buried in the southern desert. This marsh was only the first gathering point. A scholar's waystone calls from the dig. Follow the plans south.",
     objectives:[{ kind:"quest", target:"q11", label:"Complete Below the Black Water for Oris" }, { kind:"interact", target:"mire_shard", zone:"ritual_site", label:"Recover the shard from the Mire Mother’s remains" }],
@@ -1870,23 +1870,23 @@ DATA.QUESTS = [
 
   /* ===== ACT III — The City Beneath the Sand ===== */
   { id:"q13", name:"What the Quakes Uncovered", giver:"edran",
-    brief:"Violent earthquakes have uncovered Khal-Zahir, a desert metropolis erased from history after its rulers tried to contact the Burning Hells. Embershards have reactivated its ancient machines and opened impossible passages. Enter the underground market below the Shifting Wastes. Disable three shard relays and destroy six Gilded Constructs before the machines wake the rest of the city. I will assist you from the Dig Camp.",
+    brief:"Violent earthquakes have uncovered Khal-Zahir, a desert metropolis erased from history after its rulers tried to contact the Burning Hells. Embershards have reactivated its ancient machines and opened impossible passages. Follow the buried road to the caravan court in the Shifting Wastes. In the Underground Market, destroy the two guardians at each of the three shard relays and disable the machines. I will assist you from the Dig Camp.",
     type:"story", zone:"underground_market",
     done:"The relays are dark. These symbols connect the Embershards to the Render's forgotten experiments with the Sunderstone. He was shaping a key, and someone has resumed his work. An Archivist of my order is imprisoned beyond the market, in tombs whose passages shift around him. Find him alive.",
     objectives:[
       { kind:"enter", target:"underground_market", zone:"underground_market", label:"Explore the underground market" },
-      { kind:"kill", target:"gilt_construct", zone:"underground_market", count:6, label:"Destroy shard-powered Gilded Constructs" },
+      { kind:"kill", target:"gilt_construct", zone:"underground_market", count:6, label:"Destroy the six Relay Guardians" },
       ...[0,1,2].map(i => ({ kind:"interact", target:"market_relay_"+i, zone:"underground_market", label:"Disable shard relay "+(i+1) }))
     ],
     reward:{ gold:800, item:{ rarity:"rare", ilvl:15 } } },
   { id:"q14", name:"The Shifting Tombs", giver:"edran",
-    brief:"An imprisoned Archivist, Scholar Ilyan, is chained inside the Shifting Tombs. The reawakened machines open passages that should not exist, and the tombs conceal twisting routes through their buried courts. Find Ilyan and break his bindings. Killing the guards alone will not free him.",
+    brief:"An imprisoned Archivist, Scholar Ilyan, is chained inside the Shifting Tombs. The reawakened machines open passages that should not exist, and the tombs conceal twisting routes through their buried courts. Defeat both Prison Wardens and break Ilyan's bindings. Return to me when he is safe.",
     type:"story", zone:"sand_tombs",
     done:"Ilyan is free. He recognized the palace inscriptions and confirmed my fear: these are the Render's forgotten experiments. Azram, Khal-Zahir's undead ruler, has fused himself to a fragment. His gold plates bind chained souls to his body. The palace is open; take back what he guards.",
     objectives:[{ kind:"interact", target:"imprisoned_scholar", zone:"sand_tombs", label:"Find and free Scholar Ilyan" }],
     reward:{ gold:900, item:{ rarity:"rare", ilvl:16 }, glyph:true } },
   { id:"q15", name:"The Gilded King", giver:"edran",
-    brief:"Enter the palace of Azram the Gilded. Khal-Zahir's undead king is fused with an Embershard, his body encased in gold plates and chained souls. During the battle he can tear portals into earlier battlefields and summon the enemies you left behind. Defeat him and recover the fortress map from his throne.",
+    brief:"Break the formation of three Royal Guards in the audience court to reach Azram the Gilded. Khal-Zahir's undead king is fused with an Embershard, his body encased in gold plates and chained souls. During the battle he can tear portals into earlier battlefields and summon the enemies you left behind. Defeat him and recover the fortress map from his throne.",
     type:"killBoss", target:"azram", zone:"khal_palace",
     done:"The map marks Malthoron's fortress: a ruined cathedral suspended between the Waking World and Hell, assembled from memories stolen by the shards. You carry Azram's fragment and the route to the Hollow King. Follow the map into the breach between worlds.",
     objectives:[{ kind:"quest", target:"q14", label:"Complete The Shifting Tombs for Edran" }, { kind:"interact", target:"fortress_map", zone:"khal_palace", label:"Recover the map to Malthoron’s fortress" }],
@@ -4212,6 +4212,9 @@ DATA.CAMPAIGN = (() => {
   function markSite(state,id) { if(site(state,id))return false; ledger(state)["site:"+id]=1;return true; }
   function count(state, o) {
     if (o.kind === "quest") return state.quests[o.target]?.state === "done" ? 1 : 0;
+    if(o.kind==='kill'&&o.target==='gilt_construct'&&o.zone==='underground_market'){
+      return [0,1,2].flatMap(i=>DATA.ROADS.ids('market_relay_'+i)).filter(id=>DATA.ROADS.slain(state,id)).length;
+    }
     if (o.kind === "kill" && (state.flags["dead_"+o.target+"@"+state.difficulty] || (state.difficulty === 0 && state.flags["dead_"+o.target]))) return o.count || 1;
     return Math.min(o.count || 1, ledger(state)[key(o)] || 0);
   }
@@ -4220,6 +4223,7 @@ DATA.CAMPAIGN = (() => {
     for (const q of DATA.QUESTS) {
       const st = state.quests[q.id];
       if (st?.state !== "active") continue;
+      if(q.id==='q13'&&DATA.ROADS.objective(state,q.id))continue;
       const complete = st.journey && DATA.QUEST_JOURNEYS[q.id]
         ? site(state,DATA.QUEST_JOURNEYS[q.id].finish)
         : q.objectives && objectives(q).every(o => count(state,o) >= (o.count || 1));
@@ -4244,12 +4248,82 @@ DATA.CAMPAIGN = (() => {
   return { objectives, count, sync, record, found, bossDead, remaining, site, markSite };
 })();
 
+// Story fights belong to landmarks. Keys survive different terrain, spawn order
+// and elite rolls. Relay pairs retain their original map generator identities.
+DATA.ROADS = (() => {
+  const groups = {
+    bell:['weeping_marsh','bell',3,'Bell Cantor','Silence the cantors at the leaning bell'],
+    procession:['ritual_site','threshold',3,'Procession Keeper','Break the procession at the last dry threshold'],
+    prison:['sand_tombs','prison',2,'Prison Warden','Defeat the wardens holding Ilyan'],
+    audience:['khal_palace','audience',3,'Royal Guard','Break the royal guard in the audience court']
+  };
+  for(let i=0;i<3;i++)groups['market_relay_'+i]=['underground_market','relay_'+i,2,'Relay Guardian '+(i+1),'Destroy the guards at relay '+(i+1)];
+  const ids=group=>Array.from({length:groups[group][2]},(_,i)=>group+'_'+i);
+  const slain=(s,key)=>DATA.CAMPAIGN.site(s,'guard_'+key);
+  const cleared=(s,group)=>ids(group).every(key=>slain(s,key));
+  const done=(s,id)=>s.quests[id]?.state==='done';
+  const earned=(s,id)=>['reward','done'].includes(s.quests[id]?.state);
+  const steps={
+    q11:['hamlet','bell'],q12:['procession'],q13:['caravan','market_relay_0','market_relay_1','market_relay_2'],q14:['prison'],q15:['audience']
+  };
+  function objective(s,qid){
+    if(earned(s,qid)||qid==='q12'&&DATA.CAMPAIGN.bossDead(s,'mire_mother')||
+       qid==='q15'&&DATA.CAMPAIGN.bossDead(s,'azram'))return null;
+    for(const id of steps[qid]||[]){
+      if(!groups[id]){
+        if(!DATA.CAMPAIGN.site(s,'road_'+id))return {zone:id==='hamlet'?'weeping_marsh':'desert_wastes',target:'landmark:'+id,next:id==='hamlet'?'Investigate the abandoned stilt hamlet.':'Follow the buried road to the caravan court.'};
+      }else if(!cleared(s,id)){
+        const [zone,,total,,label]=groups[id],count=ids(id).filter(key=>slain(s,key)).length;
+        return {zone,target:'guards:'+id,next:label+' · '+count+'/'+total};
+      }else if(id.startsWith('market_relay_')&&!DATA.CAMPAIGN.found(s,'underground_market',id)){
+        return {zone:'underground_market',target:'interact:'+id,next:'Disable shard relay '+(Number(id.at(-1))+1)+'.'};
+      }
+    }
+    return null;
+  }
+  function lock(s,zone){
+    // A return arch must remain usable even on a legacy save that reached
+    // this area out of order. Active arena seals are owned by the boss.
+    if(s.map?.zone?.arena&&s.map.zone.parentZone===zone)return null;
+    if(zone==='khalcamp'&&(s.map?.id==='desert_wastes'||s.home===zone))return null;
+    const quest=(id,giver)=>done(s,id)?null:'Complete '+DATA.QUESTS.find(q=>q.id===id).name+' for '+giver+'.';
+    const fight=id=>objective(s,id)?.next||null;
+    switch(zone){
+      case 'drowned_crypt':return quest('q10','Oris')||
+        (!s.quests.q11||s.quests.q11.state==='offered'?'Accept Below the Black Water from Oris.':fight('q11'));
+      case 'ritual_site':case 'arena_mire_mother':
+        return quest('q11','Oris')||(zone==='arena_mire_mother'?fight('q12'):null);
+      case 'khalcamp':return quest('q12','Oris');
+      case 'underground_market':return DATA.CAMPAIGN.site(s,'road_caravan')||earned(s,'q13')?null:'Find the caravan court in the Shifting Wastes.';
+      case 'sand_tombs':return quest('q13','Edran');
+      case 'khal_palace':case 'arena_azram':
+        return quest('q14','Edran')||(zone==='arena_azram'?fight('q15'):null);
+      case 'cathedral1':return quest('q15','Edran');
+      default:return null;
+    }
+  }
+  function restore(s){
+    if(s.flags.roadVersion)return;
+    // A completed interaction implies the encounter that now precedes it.
+    const credit=id=>groups[id]?ids(id).forEach(k=>DATA.CAMPAIGN.markSite(s,'guard_'+k)):DATA.CAMPAIGN.markSite(s,'road_'+id);
+    if(s.quests.q11?.siteDestroyed||earned(s,'q11'))steps.q11.forEach(credit);
+    if(DATA.CAMPAIGN.bossDead(s,'mire_mother')||earned(s,'q12'))credit('procession');
+    if(DATA.CAMPAIGN.bossDead(s,'azram')||earned(s,'q15'))credit('audience');
+    if(DATA.CAMPAIGN.found(s,'sand_tombs','imprisoned_scholar')||earned(s,'q14'))credit('prison');
+    if(s.shrines.includes('underground_market')||DATA.CAMPAIGN.count(s,DATA.QUESTS.find(q=>q.id==='q13').objectives[0]))credit('caravan');
+    for(const id of steps.q13)if(earned(s,'q13')||DATA.CAMPAIGN.found(s,'underground_market',id))credit(id);
+    s.flags.roadVersion=1;
+  }
+  return {groups,ids,slain,cleared,objective,lock,restore};
+})();
 // One description of the next playable action for offers, the journal, world pins and dialogue.
 DATA.questGuide = function(state,q) {
   const st=state.quests[q.id], zone=DATA.ZONES[q.zone]?.name||"this region", giver=DATA.NPCS[q.giver].name;
   const site=id=>DATA.CAMPAIGN.site(state,id);
   const step=(next,target,details=[],zoneId=q.zone)=>({next,target,details,zone:zoneId});
   if(st?.state==="done")return step("Completed",null);
+  const road=DATA.ROADS.objective(state,q.id);
+  if(road)return step(road.next,road.target,[],road.zone);
   if(st?.state==="reward"){
     if(q.id==="q18")return step("Choose the fate of the Cinder-Core at the throne.","core");
     if(q.id==="q17")return step("Step through the shard portal at the Hollow King’s throne into the Burning Hells.","story:hell_portal",[],"arena_malthoron");

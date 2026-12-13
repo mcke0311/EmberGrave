@@ -44,7 +44,7 @@ for(const zone of ['frosthaven_approach','frosthaven','marshcamp','khalcamp','he
 function scene(){
   const p=new Player('Family QA','vanguard'),s=G.__bossTest.freshState(p,123);
   s.map=M.generate('shattered_temple',123);G.__bossTest.setState(s);
-  const a=s.map.bossArena;p.x=a.cx+30;p.y=a.cy;p.hp=p.stats.maxHp=1e6;
+  const {x:cx,y:cy}=s.map.arenaEntrance.room,a={cx,cy};p.x=cx+30;p.y=cy;p.hp=p.stats.maxHp=1e6;
   return{s,p,a};
 }
 {

@@ -7,6 +7,18 @@ const rewards=[];G.onMonsterDeath=m=>rewards.push(m.defId);
 const tick=(s,t)=>f.tick(s,t,.025),freezeOther=c=>{for(const k in c.cooldowns)c.cooldowns[k]=999;};
 const scene=(id,zone,opts)=>{const q=f.scene(id,zone,opts);freezeOther(q.c);return q;};
 const member=(s,p,dx=0)=>({x:p.x+dx,y:p.y,radius:.36,hp:1e6,maxHp:1e6,dead:false,slowT:0,slowPct:0,takeDamage(n){this.hp-=n;}});
+// Chant links are transient. Pressure during the warning must cancel the buff.
+for(const interrupt of [true,false]){
+ const {s,p,m,c}=scene('silent_cultist','weeping_marsh',{packId:'choir',familyHome:{x:1,y:1}});
+ const ally=new f.Monster('drowned_dead',m.x+1,m.y+1);
+ s.monsters.push(ally);
+ ok(c.tactics(.05,p,4,true)&&c.pending.id==='chant','choir should support a nearby ally');
+ if(interrupt)m.flashT=.1;
+ for(let i=0;i<28;i++){s.time+=.05;c.update(.05);}
+ ok((ally.choirUntil>s.time)===!interrupt,'chant interruption or buff failed');
+ ok(ally.witherMult()===(interrupt?1:1.18),'chant damage modifier');
+ s.time+=5;ok(ally.witherMult()===1,'chant failed to expire');
+}
 // Every retained identity executes a real basic attack with matching equipment.
 for(const id of [...new Set(Object.values(D.ACT2_COMBAT.pools).flatMap(Object.keys)), 'choir_herald','brood_mother','choirmaster']){
  const {s,p,m,c}=scene(id);m.x=p.x-(m.def.projectile?4:1);c.cooldowns.basic=0;const old=p.hp;tick(s,4);
@@ -37,7 +49,11 @@ for(const interrupt of ['stun','freeze','hit','travel','death']){
 // Owned summons cap correctly, are supported, cannot recurse, and cleanup pays nothing.
 for(const [id,cap] of [['lure_child',4],['choir_herald',4],['brood_mother',6],['choirmaster',6]]){
  const {s,p,m,c}=scene(id);
- for(let i=0;i<6;i++){c.summon();tick(s,.8);}
+ for(let i=0;i<6;i++){
+  c.summon();
+  if(id==='lure_child'&&i===0){tick(s,.9);ok(!c.owned().length,'Hollow call must telegraph the reinforcements');tick(s,.4);}
+  else tick(s,id==='lure_child'?1.3:.8);
+ }
  ok(c.owned().length===cap,id+' summon cap');
  for(const a of c.owned()){ok(!a.def.summons,id+' recursion');ok(f.TerrainNavigation.clear(s.map,a.x,a.y,a.radius),id+' supported child');}
  const child=c.owned()[0],before=rewards.length;child.die(p);ok(rewards.length===before+1,'ordinary summon kill rewards');
@@ -104,7 +120,9 @@ for(const zone of Object.keys(D.ACT2_COMBAT.pools)){
  for(const a of group)ok(a.act2Combat.supported(a.x,a.y)&&a.act2Grace>0,zone+' event footprint and arrival grace');
  for(const family of ['undead','beast','demon','construct'])ok(G.__bossTest.enemiesByFamily(family,13).every(id=>ids.includes(id)),zone+' event family '+family);
  s.monsters=[];const event={interact:'event',type:'shrine',x:m.x,y:m.y,ev:{name:'Contract ambush',kind:'ambush',fam:'construct',count:6}};
- s.map.props=[...s.map.props,event];G.__bossTest.triggerEvent(event);
+ s.map.props=[...s.map.props,event];p.x=m.x-2;
+ if(!vm.runInContext("typeof CursedEvents!=='undefined'",f.ctx))vm.runInContext(fs.readFileSync('js/adventure_upgrades.js','utf8'),f.ctx);
+ ok(vm.runInContext('CursedEvents',f.ctx).start(s,event,p),'sealed event starts');
  ok(s.monsters.length>=1&&s.monsters.length<=6&&s.monsters.every(a=>a.act2Combat&&ids.includes(a.defId)),zone+' actual event integration');
  ok(new Set(s.monsters.map(a=>a.monsterFamily)).size===1,zone+' event answers one local family');
  ok(s.monsters.filter(a=>D.ACT2_COMBAT.role(a.defId)==='ranged').length<=2&&s.monsters.filter(a=>D.ACT2_COMBAT.role(a.defId)==='specialist').length<=1,zone+' actual event pressure caps');

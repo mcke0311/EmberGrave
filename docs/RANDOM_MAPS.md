@@ -48,6 +48,24 @@ forge, boats follow the bank, and cathedral furnishings follow their footprint.
 Each passage pairs its painted opening with a reachable approach. The wall axis
 also sets the direction of its landing and pointer target.
 
+## Acts II and III
+
+Version 4 deals rooms into neighbouring positions, varies the orientation,
+and reconnects side courts around a required route. Each act uses its own
+landmarks. The finished walkable floor is checked again with each intermediate
+tier removed. Reaching a major destination through either cut rejects the seed.
+After eight failed attempts these eleven areas use seed 1 with the same checks.
+
+The campaign ledger stores visits and the individual guard identities. A
+different session layout keeps cleared guards dead. Side areas, ordinary packs
+and optional quests do not unlock the next act. The same road check runs on
+entrances, arena access, portals, waystones and caravan travel.
+
+Run `node tests/middle_acts_campaign.mjs` for campaign and bypass checks,
+`node tests/middle_acts_playthrough.mjs` for class trials and
+`node tests/middle_acts_browser.cjs` for the two-size gallery. Run the browser
+script with `before` on the original revision to populate the comparison images.
+
 ## Seeds and metadata
 
 `MapGen.generate(zoneId, worldSeed)` remains deterministic for an explicit unsigned
@@ -56,7 +74,7 @@ also sets the direction of its landing and pointer target.
 | Field | Meaning |
 | --- | --- |
 | `layoutSeed` | Requested area generation seed |
-| `layoutVersion` | Generator compatibility version, currently 3 |
+| `layoutVersion` | Generator compatibility version, currently 4 |
 | `layoutAttemptSeed` | Seed used by the successful attempt |
 | `layoutAttempts` | Number of attempts, at most 9 including fallback |
 | `layoutFallback` | Whether the authored fallback was used |
@@ -72,7 +90,7 @@ blank generates a fresh seed each hosted session. Host snapshots send the
 authoritative session seed, area seed, and layout version to guests. Guests
 reconstruct the same geometry and reject incompatible layout versions. Co-op
 build and browser/worker cache identifiers advance together to
-`embergrave-coop-9`.
+`embergrave-coop-10`.
 
 ## Save recovery
 

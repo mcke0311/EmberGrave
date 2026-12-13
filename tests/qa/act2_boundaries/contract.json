@@ -1,19 +1,19 @@
 {
   "status": "PASS",
-  "checks": 571594,
+  "checks": 578256,
   "seedCount": 30,
   "results": [
     {
       "zone": "weeping_marsh",
-      "segments": 707,
-      "shorelines": 145,
+      "segments": 739,
+      "shorelines": 88,
       "kits": [
         "shore"
       ]
     },
     {
       "zone": "drowned_crypt",
-      "segments": 336,
+      "segments": 331,
       "shorelines": 1,
       "kits": [
         "masonry",
@@ -22,25 +22,25 @@
     },
     {
       "zone": "hollow_reeds",
-      "segments": 471,
-      "shorelines": 131,
+      "segments": 493,
+      "shorelines": 69,
       "kits": [
         "shore"
       ]
     },
     {
       "zone": "spawn_pools",
-      "segments": 485,
+      "segments": 481,
       "shorelines": 1,
       "kits": [
         "root",
-        "shore",
-        "masonry"
+        "masonry",
+        "shore"
       ]
     },
     {
       "zone": "ritual_site",
-      "segments": 295,
+      "segments": 314,
       "shorelines": 1,
       "kits": [
         "masonry",

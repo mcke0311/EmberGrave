@@ -427,7 +427,7 @@ The existing phone, touch, menu, opening, boss activation, merchant, and icon
 checks also passed. These are desktop browser checks; a physical phone was not
 attached. Implementation notes are in [PHONE_EXPERIENCE.md](PHONE_EXPERIENCE.md).
 
-Frontend, worker, and committed relay source use `embergrave-coop-9`. The live
+Frontend, worker, and committed relay source use `embergrave-coop-10`. The live
 Render relay still reports `embergrave-coop-3`. Updating the existing service is
 pending owner sign-in to Render; new co-op clients require the matching relay.
 This mismatch was already present before this publication.

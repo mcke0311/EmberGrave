@@ -8,7 +8,7 @@
 
 const MapGen = (() => {
 
-  const LAYOUT_VERSION = 3;
+  const LAYOUT_VERSION = 4;
   const looseProps = new WeakSet();
   const cryptRooms = new WeakMap();
   let planningLayout = true;
@@ -24,8 +24,123 @@ const MapGen = (() => {
   // Semantic room identities survive rerolls. Coordinates and links do not.
   // Place large rooms first, keeping entire courts on a single terrace and
   // enough room around them for architecture, thresholds and route shoulders.
+  // Cells describe possible neighbours, not tile coordinates. Each expedition
+  // deals the side courts again, chooses a spanning tree and opens extra links.
+  // No connection can cross another room or skip a story tier.
+  const expeditions = {
+    weeping_marsh:['entry hamlet reeds pools wreck bell monastery procession graveyard - - -','procession monastery','entry hamlet bell','wreck graveyard'],
+    drowned_crypt:['entry cloister reliquary stores ossuary aisle - - nave','nave','entry cloister','reliquary stores'],
+    hollow_reeds:['entry fork grove - boats island - skiff shrine','shrine','entry fork','boats grove'],
+    spawn_pools:['entry nursery nest - cistern west - east brood','brood','entry nursery','west east'],
+    ritual_site:['entry stalls offering side gallery threshold - - basin','basin threshold','entry stalls','offering side'],
+    desert_wastes:['entry caravan overlook - flats crossroads market tombs sanctum - - palace','market tombs palace','entry caravan crossroads','flats sanctum'],
+    underground_market:['entry bazaar - - stores relay_0 - relay_2 relay_1','relay_0 relay_1 relay_2','entry bazaar stores','relay_0 relay_1 relay_2'],
+    sand_tombs:['entry burial vault - engine prison - reliquary -','prison','entry burial engine','vault reliquary'],
+    khal_palace:['entry avenue west east audience approach - - throne','approach throne','entry avenue audience','east west'],
+    shard_flats:['entry basin causeway - lowroad quarry - - overlook','quarry','entry basin','causeway lowroad'],
+    tomb_sanctum:['entry procession reliquary - ossuary vigil - - sovereign','sovereign','entry procession','reliquary ossuary']
+  };
+  function expeditionPlan(zone,source,rows,r){
+    const [cells,,road,swap]=expeditions[zone],ids=cells.split(' '),cols=ids.length/3;
+    const main=road.split(' '),terminal=source.bossNode,slots=swap.split(' ');
+    for(let j=slots.length-1;j>0;j--){
+      const a=ids.indexOf(slots[j]),b=ids.indexOf(slots[U.riR(r,0,j)]);
+      [ids[a],ids[b]]=[ids[b],ids[a]];
+    }
+    if(zone==='tomb_sanctum'){
+      const j=U.pickR(r,[2,4,5]);[ids[5],ids[j]]=[ids[j],ids[5]];
+    }
+    if(zone==='shard_flats'){
+      // Keep the quarry beyond the high and low roads. The lookout can sit
+      // beyond the quarry or reconnect to either road around the outside.
+      const k=U.pickR(r,[7,8,8]);[ids[k],ids[8]]=[ids[8],ids[k]];
+    }
+    if(zone==='desert_wastes'&&r()<.5)[ids[2],ids[4]]=[ids[4],ids[2]];
+    // Reconfigure the approach through either side of the first loop.
+    if(cols===3&&!['underground_market','shard_flats','tomb_sanctum'].includes(zone)&&r()<.5){
+      [ids[1],ids[3]]=[ids[3],ids[1]];
+    }
+    const flipX=cols===3&&r()<.5,flipY=r()<.5,transpose=cols===3&&r()<.5;
+    const positions=new Map(),bands=layoutBands(zone,source).map(b=>({...b,at:42+U.riR(r,-2,2)}));
+    for(const n of rows){
+      const k=ids.indexOf(n[0]);if(k<0)throw Error('Missing room '+n[0]);
+      let x=k%cols,y=Math.floor(k/cols);if(transpose)[x,y]=[y,x];
+      if(flipX)x=cols-1-x;if(flipY)y=2-y;
+      positions.set(n[0],{x,y});
+      const west=cols===4&&n[0]==='entry';
+      n[2]=west?n[2]:Math.round(22+x*(source.size-44)/(cols-1))+U.riR(r,-4,4);
+      n[3]=Math.round(24+y*(source.size-46)/2)+U.riR(r,-4,4);
+      // Keep terrace steps wholly in the channels between courts.
+      for(const b of bands){
+        const col=b.axis==='x'?x:y;
+        n[b.axis==='x'?2:3]=[20,64,106][col]+U.riR(r,-3,3);
+      }
+    }
+    const edges=[],choices=[],joined=new Set(['entry']);
+    const link=(a,b,optional=false)=>{edges.push([a,b,optional]);joined.add(b);};
+    for(let i=1;i<main.length;i++)link(main[i-1],main[i]);
+
+    for(const [a,p] of positions)for(const [b,q] of positions){
+      if(a>=b||Math.abs(p.x-q.x)+Math.abs(p.y-q.y)!==1||a==='entry'||b==='entry')continue;
+      if(edges.some(e=>e.includes(a)&&e.includes(b)))continue;
+      choices.push({a,b,rank:r()});
+    }
+    choices.sort((a,b)=>a.rank-b.rank);
+    while(joined.size<rows.length){
+      const i=choices.findIndex(({a,b})=>joined.has(a)!==joined.has(b)&&!(joined.has(terminal)&&(a===terminal||b===terminal)));
+      if(i<0)throw Error('Disconnected '+zone);
+      const {a,b}=choices.splice(i,1)[0];if(joined.has(a))link(a,b);else link(b,a);
+    }
+    for(const {a,b} of choices)if(a!==terminal&&b!==terminal&&(edges.length<rows.length||r()<.55))link(a,b,true);
+    // A diagonal cut through a vacant corner makes a different return route.
+    // Only connect peers or adjacent tiers, never the entry or boss chamber.
+    const levels=new Map([['entry',0]]);
+    for(const [id,d] of levels)for(const [a,b] of edges){
+      const other=a===id?b:b===id?a:null;
+      if(other&&!levels.has(other))levels.set(other,d+1);
+    }
+    const links=[];
+    for(const [a,p] of positions)for(const [b,q] of positions){
+      if(a>=b||[a,b].some(k=>k==='entry'||k===terminal)||Math.abs(levels.get(a)-levels.get(b))>1)continue;
+      if(Math.abs(p.x-q.x)===1&&Math.abs(p.y-q.y)===1)links.push([a,b,true]);
+    }
+    if(!['desert_wastes','tomb_sanctum','shard_flats'].includes(zone)&&links.length&&(edges.length<rows.length||r()<.72))edges.push(U.pickR(r,links));
+    return {...source,planned:true,nodes:rows,layoutBands:bands,edges,branches:[]};
+  }
+
+  function checkExpedition(m){
+    const plan=expeditions[m.id];if(!plan)return;
+    const f=m.act2||m.act3,depth=new Map([['entry',0]]);
+    for(const [id,d] of depth)for(const e of f.routes){
+      const next=e.from===id?e.to:e.to===id?e.from:null;
+      if(next&&!depth.has(next))depth.set(next,d+1);
+    }
+    if(depth.size!==f.landmarks.length||f.routes.length<depth.size)throw Error('Disconnected or missing loop in '+m.id);
+    const goals=plan[1].split(' ').map(id=>f.landmarks.find(n=>n.id===id));
+    // Cut the finished floor at each intermediate tier. Crossing corridors,
+    // extra door aprons and neighbouring courts can otherwise bypass the graph.
+    for(const tier of [1,2]){
+      const closed=new Uint8Array(m.w*m.h);
+      for(const n of f.landmarks)if(depth.get(n.id)===tier)
+        protectRect(m,closed,{x0:n.x-n.rx,y0:n.y-n.ry,x1:n.x+n.rx,y1:n.y+n.ry},1);
+      const start=m.spawns.default,q=[(start.x|0)+(start.y|0)*m.w],seen=new Uint8Array(closed.length);
+      seen[q[0]]=1;
+      for(let k=0;k<q.length;k++){
+        const i=q[k],x=i%m.w,y=i/m.w|0;
+        for(const j of [i-1,i+1,i-m.w,i+m.w]){
+          if(j<0||j>=seen.length||closed[j]||seen[j]||Math.abs(j%m.w-x)>1||!walkable(m,j%m.w+.5,(j/m.w|0)+.5))continue;
+          seen[j]=1;q.push(j);
+        }
+      }
+      for(const n of goals){
+        const points=[n,n.exit,n.entrance,m.arenaEntrance?.approach];
+        if(depth.get(n.id)<3||points.some(p=>p&&seen[(p.x|0)+(p.y|0)*m.w]))throw Error('Shortcut to '+m.id+'/'+n.id);
+      }
+    }
+    f.depth=Object.fromEntries(depth);
+  }
   function planComposition(zoneId, seed, source) {
-    if(!planningLayout)return source;
+    if(!planningLayout&&!expeditions[zoneId])return source;
     const r=U.rng(seed^U.hash('layout:'+zoneId)),size=source.size;
     const oldBands=layoutBands(zoneId,source),bandJitter=zoneId==='shardpeak_shrine'?1:3,bands=oldBands.map(b=>({...b,at:b.at+U.riR(r,-bandJitter,bandJitter)}));
     const bossId=source.bossNode||(zoneId==='throne'?'boss':source.cathedral?'sanctuary':null);
@@ -34,6 +149,7 @@ const MapGen = (() => {
       if(!fixed){const min=source.cathedral?6:9;n[4]=Math.max(min,n[4]+U.riR(r,-1,1));n[5]=Math.max(min,n[5]+U.riR(r,-1,1));}
       return n;
     });
+    if(expeditions[zoneId])return expeditionPlan(zoneId,source,rows,r);
     // Keep the guarded crossing direct and the sheltered fork around the ridge.
     // Mirror the pass and move its courts each expedition without rewiring that choice.
     if(zoneId==='shardpeak_shrine'){
@@ -2066,7 +2182,7 @@ const MapGen = (() => {
       // protected court. Its passage is open; only the flanking banks are solid.
       const organic=type.startsWith('reeds'),split=organic||type.startsWith('ritual'),half=split?1.5:1;
       let point;
-      for(const back of [0,3,6,9])for(const dx of [-4,4,0,-7,7,-11,11,-15,15]){
+      for(const back of [0,3,6,9])for(const dx of [0,-4,4,-7,7,-11,11,-15,15]){
         if(point)break;
         const x=Math.floor(n.x+dx)+.5,y=Math.floor(n.y-n.ry)-back+.5;
         const cells=[];for(let yy=Math.floor(y-1);yy<=Math.floor(y+1);yy++)for(let xx=Math.floor(x-6.5);xx<=Math.floor(x+6.5);xx++)if(Math.abs(xx+.5-x)>=half)cells.push([xx,yy]);
@@ -2077,7 +2193,7 @@ const MapGen = (() => {
       // The broad approach tapers only at the authored doorway; the landmark
       // routes retain their original clearance and endpoints.
       const approach={x,y:y+1.6},arrival={x,y:y+4.5};
-      for(let yy=Math.floor(y-5);yy<=n.y;yy++){
+      for(let yy=Math.floor(y-(organic?5:2));yy<=n.y;yy++){
         const t=U.clamp((yy-y-4)/Math.max(1,n.y-y-4),0,1),cx=U.lerp(x,n.x,t),radius=yy<y-1?3.7:U.lerp(half,3.7,U.clamp((yy-y)/6,0,1));
         for(let xx=Math.floor(cx-radius);xx<=cx+radius;xx++)open(xx,yy,true);
       }
@@ -2101,6 +2217,12 @@ const MapGen = (() => {
       if(!organic){
         part('a2boundary_masonry_east',x-5,y+.65);
         part('a2boundary_masonry_east',x+5,y+.65);
+        // Return the facade into the bank instead of shearing off both wings.
+        for(const sign of [-1,1]){
+          const px=x+sign*6;
+          if(!walkable(m,px,y-2)&&!walkable(m,px,y-3))
+            part('a2boundary_masonry_south',px,y-1.05);
+        }
       }
       m.thresholds??=[];m.thresholds.push(th);
       reserve('threshold',approach,4);reserve('arrival',arrival,3);
@@ -2171,6 +2293,12 @@ const MapGen = (() => {
       territories[family]=[preferred];available.splice(available.indexOf(preferred),1);
     }
     for(const n of available){const family=DATA.familyAt(zoneId,n);(territories[family] ||= []).push(n);}
+    const choirCourt=zoneId==='weeping_marsh'?nodes.bell:zoneId==='ritual_site'?nodes.threshold:null;
+    if(choirCourt){
+      const choir=territories.silent_choir;
+      const owner=Object.values(territories).find(list=>list.includes(choirCourt));
+      const i=owner.indexOf(choirCourt);[owner[i],choir[0]]=[choir[0],owner[i]];
+    }
     const familyVisits={};
     const fits=(x,y,radius)=>{
       for(let yy=Math.floor(y-radius);yy<=Math.floor(y+radius);yy++)for(let xx=Math.floor(x-radius);xx<=Math.floor(x+radius);xx++)if(!walkable(m,xx,yy)||m.hazard[idx(m,xx,yy)])return false;
@@ -2265,7 +2393,7 @@ const MapGen = (() => {
       }
     }
     function connect(from,to,optional=false){
-      const a=nodes[from],b=nodes[to],horizontal=r()<.5;
+      const a=nodes[from],b=nodes[to],horizontal=Math.abs(a.x-b.x)>Math.abs(a.y-b.y);
       let bend=Math.round((horizontal?a.x+b.x:a.y+b.y)/2)+U.riR(r,-3,3)+.5;
       const crossingBand=zoneId==='shard_flats'&&!horizontal?(c.layoutBands?.[0].at??58):zoneId==='tomb_sanctum'&&horizontal?(c.layoutBands?.[0].at??60):null;
       // A route must finish its ramp before turning across the upper landing.
@@ -2402,11 +2530,26 @@ const MapGen = (() => {
     const combat=f.landmarks.filter(n=>n.id!=='entry'&&n.id!==c.bossNode),defs=Object.fromEntries(m.zone.spawns.map(id=>[id,DATA.resolveEnemy(id,zoneId)]));
     for(let k=0;k<c.packs;k++){
       const n=combat[k%combat.length],elite=c.rewards.includes(n.id)&&k<combat.length;
-      const members=DATA.familyMembers(zoneId,n,r),type=members[0],def=defs[type],role=def.act3Combat?.role||'melee';
-      const count=def.pack?U.riR(r,def.pack[0],def.pack[1]):U.riR(r,2,4),group={landmarkId:n.id,role,elite,spawns:[]};
+      const guards=k<combat.length&&(n.id==='prison'?['tomb_guard','tomb_guard']:n.id==='audience'?['gilded_thrall','tomb_guard','gilded_thrall']:null);
+      const members=guards||DATA.familyMembers(zoneId,n,r);
+      // Introduce one local pack, then add a complementary unit on a different
+      // flank. Keep packs homogeneous for alerts and family-site ownership.
+      if(!guards&&k>=combat.length){
+        const first=f.encounters[k%combat.length].role;
+        const options=m.zone.spawns.filter(id=>defs[id].act3Combat.role!==first);
+        if(options.length&&(k<combat.length*2||k%2===0)){
+          const lead=U.pickR(r,options),kin=m.zone.spawns.filter(id=>id!==lead&&DATA.monsterFamily(id)===DATA.monsterFamily(lead));
+          members.splice(0,members.length,lead,...kin);
+        }
+      }
+      const type=members[0],def=defs[type],role=def.act3Combat?.role||'melee';
+      const count=guards?guards.length:def.pack?U.riR(r,def.pack[0],def.pack[1]):U.riR(r,2,4),group={landmarkId:n.id,role,elite,spawns:[]};
       const incoming=f.routes.find(ro=>ro.to===n.id),previous=f.landmarks.find(p=>p.id===incoming?.from)||f.landmarks[0];
       const angle=Math.atan2(n.y-previous.y,n.x-previous.x),forward=role==='ranged'?3.5:role==='defender'?-2:0,side=role==='flanker'?(k%2?3.5:-3.5):0;
-      const center={x:n.x+Math.cos(angle)*forward-Math.sin(angle)*side,y:n.y+Math.sin(angle)*forward+Math.cos(angle)*side};
+      const flank=Math.floor(k/combat.length)*2.4+angle;
+      const spread=guards?0:Math.min(5.5,.58*Math.min(n.rx,n.ry));
+      const center={x:n.x+Math.cos(angle)*forward-Math.sin(angle)*side+Math.cos(flank)*spread,
+        y:n.y+Math.sin(angle)*forward+Math.cos(angle)*side+Math.sin(flank)*spread};
       for(let i=0;i<count;i++){
         const id=members[i%members.length],radius=.34*(defs[id].big||1)*(elite&&i===0?1.18:1);
         let p=null;for(let attempt=0;attempt<120&&!p;attempt++){const base=attempt<40?center:n,spread=attempt<40?3:6,x=Math.floor(base.x+U.riR(r,-spread,spread))+.5,y=Math.floor(base.y+U.riR(r,-spread,spread))+.5;
@@ -3630,6 +3773,16 @@ const MapGen = (() => {
       }
       const id='imperial_'+m.id+'_'+ex.target;
       const returnKey=m.id==='khalcamp'?'from_wild':m.id!=='desert_wastes'?'from_wild':({khalcamp:'from_camp',underground_market:'from_market',sand_tombs:'from_tombs',khal_palace:'from_palace',shard_flats:'from_flats',tomb_sanctum:'from_sanctum'})[ex.target];
+      if(!m.settlement){
+        // The earlier placeholder gate was near the court centre. Align the
+        // actual spawn and the return view with the finished opening instead.
+        const d=edge?4:5,at={x:opening.x+(opening.axis?side*d:0),y:opening.y+(opening.axis?0:side*d)};
+        if(TerrainSurface.supported(m,at.x,at.y,.5)&&!m.hazard[index(at.x,at.y)]&&
+           !m.monsterSpawns.some(p=>Math.hypot(p.x-at.x,p.y-at.y)<5)){
+          m.spawns[returnKey]=at;
+          if(n.id==='entry')m.spawns.default={...at};
+        }
+      }
       const th={id,act:3,revision:2,type:key,opening,approach,arrival:{...(m.spawns[returnKey]||m.spawns.default)},footprints,connections,side,
         family:key,interior:!outdoor,parts:[],surfaceId:0};
       if(!edge)th.wallCoverage=opening.axis?{x0:opening.x-3,x1:opening.x+2,y0:opening.y-4.5,y1:opening.y+4.5}:{x0:opening.x-4.5,x1:opening.x+4.5,y0:opening.y-3,y1:opening.y+2};
@@ -3728,7 +3881,9 @@ const MapGen = (() => {
       !env.passages.some(t=>Math.hypot(x-t.approach.x,y-t.approach.y)<4);
     if(!m.settlement)for(const n of f.landmarks){
       const count=outdoor?1:2;let placed=0;
-      for(const [dx,dy] of [[-6,-5],[6,5],[-5,6],[5,-6],[-8,0],[8,0],[0,-8],[0,8]]){
+      const owner=n.artPosition||n.entrance;if(!owner)continue;
+      const offsets=[[-3,2],[3,2],[2,-3],[2,3],[-3,-2],[3,-2]].map(([x,y])=>[owner.x-n.x+x,owner.y-n.y+y]);
+      for(const [dx,dy] of offsets){
         const x=Math.floor(n.x+dx)+.5,y=Math.floor(n.y+dy)+.5;
         if(!lampSafe(x,y)||routeDistance(x,y)<2.6)continue;
         addProp(m,'brazier',x,y,{blocks:false,artZone:'imperial',imperialLamp:true});
@@ -4287,6 +4442,15 @@ const MapGen = (() => {
   }
   function construct(zoneId,seed){
     const map=act5Environment(act1Environment(generateImperial(zoneId,seed),seed),seed);
+    for(const [id,[zone,room]] of Object.entries(DATA.ROADS.groups)){
+      if(zone!==zoneId)continue;
+      const local=map.monsterSpawns.filter(p=>id.startsWith('market_relay_')?p.storyGuardId?.startsWith(id+'_'):
+        p.landmarkId===room&&(!map.act2||DATA.monsterFamily(p.id)==='silent_choir'));
+      for(const [j,key] of DATA.ROADS.ids(id).entries()){
+        if(!local[j])throw Error('Missing '+key);
+        Object.assign(local[j],{storyGuardId:key,guardGroup:id});
+      }
+    }
     settleFamilies(map,seed);
     // Preserve the parent map's authored scenery and reserved boss footprint;
     // replace its encounter only after the existing presentation pass finishes.
@@ -4356,7 +4520,7 @@ const MapGen = (() => {
     const sp=m.spawns.default;if(!sp)throw Error('Layout has no arrival');
     seen||=footReach(m,sp.x,sp.y);
     const supported=p=>seen[(p.x|0)+(p.y|0)*m.w]&&TerrainNavigation.clear(m,p.x,p.y,.36)&&(!m.surfaceVersion||TerrainSurface.supported(m,p.x,p.y,.36));
-    const f=m.frontier||m.act2||m.composition||m.cathedral;
+    const f=m.frontier||m.act2||m.act3||m.composition||m.cathedral;
     const targets=[...Object.values(m.spawns),...(f?.landmarks||f?.rooms||[]),...m.npcs,...m.monsterSpawns,
       ...m.props.filter(p=>(p.interact||p.lootable||p.storyId)&&!p.blocks),
       ...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2})),
@@ -4535,7 +4699,10 @@ const MapGen = (() => {
         m.props.find(p=>!p.hidden&&(p.building||p.lootable)&&p.landmarkId===id)||n.artPosition;
       // The front corners of a wall or stall are visible from the isometric camera.
       const x=owner?owner.x+1:n.x-(n.rx||9)*.6,y=owner?owner.y+1:n.y+(n.ry||9)*.55;
-      add(id+'-'+kind,x,y,[kind],12);
+      add(id+'-'+kind,x,y,[kind],expeditions[m.id]?9:12);
+      if(expeditions[m.id])for(const p of m.props){
+        if(p!==owner&&p.building&&!p.hidden&&p.landmarkId===id)add(id+'-'+kind+'-'+p.x,p.x+1,p.y+1,[kind],7);
+      }
     }
     if(m.opening){
       add('watch-wagon',17,69,['stores']);add('caravan-wreck',26,46,['stores']);
@@ -4717,7 +4884,7 @@ const MapGen = (() => {
     // Place them first so a cosmetic stone cannot take the last accessible seat.
     const required=p=>p.type==='grave'||!!(p.breakable||p.lootable||p.searchable);
     const preferred=new Map(),first=!m.opening&&loose.some(required)&&firstEncounter(m);
-    if(first){
+    if(first&&!expeditions[m.id]){
       const distance=p=>Math.hypot(p.x-first.x,p.y-first.y);
       for(const kind of ['graves','stores','offerings']){
         const resources=loose.filter(p=>required(p)&&!p.landmarkId&&role(p)===kind).sort((a,b)=>distance(a)-distance(b));
@@ -4748,11 +4915,14 @@ const MapGen = (() => {
         const limit=kind==='masonry'?1:kind==='nature'||kind==='reeds'?3:2;
         const options=(byKind.get(kind)||[]).filter(s=>(keep||s.used<limit)&&
           (kind!=='stores'||!p.landmarkId||s.id===p.landmarkId+'-stores'));
-        const score=s=>Math.hypot(p.x-s.x,p.y-s.y)+(keep?s.used*6:(s.used?-8:0));
+        const score=s=>expeditions[m.id]?Math.hypot(p.x-s.x,p.y-s.y)*.08+Math.floor(s.used/4)*8-(s.used%4)*2:
+          Math.hypot(p.x-s.x,p.y-s.y)+(keep?s.used*6:(s.used?-8:0));
         options.sort((a,b)=>score(a)-score(b));
         if(preferred.has(p))options.unshift(preferred.get(p));
         for(const s of options){
-          point=seats(s).find(q=>available(q,p,kind));
+          if(expeditions[m.id]&&s.last&&s.used%4)point=seats(s).find(q=>Math.hypot(q.x-s.last.x,q.y-s.last.y)<3.2&&available(q,p,kind));
+          point||=seats(s).find(q=>available(q,p,kind));
+          if(point)s.last=point;
           if(point){site=s;break;}
         }
       }
@@ -4894,11 +5064,19 @@ const MapGen = (() => {
       }
       // Timber decks already have a continuous plank approach.
       if(th?.act===2&&/reeds|causeway/.test(th.type))continue;
+      const middle=th?.act===2||th?.act===3||['mire_mother','azram'].includes(m.zone.arena||m.zone.arenaEntrance);
+      if(middle){
+        const light=th?.act===2||m.id.includes('mire_mother')||m.id==='ritual_site'?'#78ddc6':'#ffce80';
+        for(const s of [-1,1]){
+          const d=(o.halfWidth||1.4)+.8;
+          addLight(m,o.x+(axis?0:s*d),o.y+(axis?s*d:0),5,light,true);
+        }
+      }
       const sign=Math.sign(axis?a.x-o.x:a.y-o.y)||1;
       const edge=!bossDoor&&Math.min(o.x,o.y,m.w-o.x,m.h-o.y)<2;
       m.landings.push({x:o.x,y:o.y,dx:axis?sign:0,dy:axis?0:sign,
-        width:Math.min(2.45,(o.halfWidth||1.45)+.45),length:th?.act===0&&m._arch?3.5:5.5,
-        tail:edge&&th?.act===0?4.5:0});
+        width:Math.min(middle?2.8:2.45,(o.halfWidth||1.45)+(middle?.85:.45)),length:middle?10:th?.act===0&&m._arch?3.5:5.5,
+        tail:edge&&(th?.act===0||th?.act===3)?4.5:0});
     }
   }
 
@@ -4995,7 +5173,9 @@ const MapGen = (() => {
     try{
       for(let attempt=0;attempt<(adventure?9:1);attempt++){
         planningLayout=attempt<8;
-        const attemptSeed=attempt===0||attempt===8?seed:(seed^U.hash(zoneId+':layout-attempt:'+attempt))>>>0;
+        // Known-good layouts still go through the full terrain validation.
+        const attemptSeed=attempt===8&&expeditions[zoneId]?1:
+          attempt===0||attempt===8?seed:(seed^U.hash(zoneId+':layout-attempt:'+attempt))>>>0;
         try{
           const m=construct(zoneId,attemptSeed);
           let reachable;
@@ -5013,6 +5193,7 @@ const MapGen = (() => {
             arrangeGround(m,composition,mask,attemptSeed);
             campaignVisuals(m,attemptSeed,mask);
           }
+          checkExpedition(m);
           identifyProps(m);
           Object.assign(m,{layoutSeed:seed,layoutVersion:LAYOUT_VERSION,layoutAttemptSeed:attemptSeed,layoutAttempts:attempt+1,layoutFallback:attempt===8});
           if(failures.length)m.layoutDiagnostics={failures};

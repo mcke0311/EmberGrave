@@ -39,6 +39,8 @@ test('solo loading rerolls geometry, preserves progress, and keeps every session
  const revisited=G.state.map.props.find(p=>p.propId===body.propId);
  assert.equal(revisited,body);assert.ok(revisited.searched&&revisited.corpseConsumed);
  assert.ok(!other.searched&&!other.corpseConsumed);
+ // Exercise session caching with the corresponding campaign roads open.
+ for(const id of ['q10','q11','q12','q13','q14','q15'])G.state.quests[id]={state:'done'};
  for(const zone of ['sand_tombs','cathedral1','cathedral2']){
   await G.enterMap(zone,'default');const map=G.state.map;
   await G.enterMap('frosthaven','default');await G.enterMap(zone,'default');assert.equal(G.state.map,map,zone+' changed on re-entry');
@@ -77,7 +79,7 @@ test('painted props meet their fixtures, aisles and approach tracks',()=>{
 test('expedition and Ashen Fields sites retain their seeded resources and legacy save identities',()=>{
  const f=fixture(),{M,P}=vm.runInContext('({M:MapGen,P:PropInteractions})',f.context);
  const cave=M.generate('deepfreeze_cavern',12345),graves=cave.props.filter(p=>p.type==='grave');
- assert.equal(cave.layoutVersion,3);
+ assert.equal(cave.layoutVersion,4);
  assert.equal(graves.length,6);assert.equal(graves.filter(p=>p.searchable).length,3);
  assert.deepEqual(new Set(graves.map(p=>p.dressingSite)),new Set(['gallery-graves','shelf-graves','cache-graves','forward-stores']));
  const firstPack=cave.monsterSpawns.slice().sort((a,b)=>{
@@ -125,12 +127,19 @@ test('generation retries eight deterministic layouts before using the authored f
  const fs=require('node:fs'),context=vm.createContext({console,Math,performance,COOP_WORKER:true});
  for(const name of ['utils','data','data_overrides','boss_encounters','sprite_manifest','prop_interactions','mapgen','navigation']){
   let source=fs.readFileSync('js/'+name+'.js','utf8');
-  if(name==='mapgen')source=source.replace('if(!planningLayout)return source;','if(!planningLayout)return source;throw Error("Forced planner failure");');
+  if(name==='mapgen')source=source.replace('const m=construct(zoneId,attemptSeed);','if(planningLayout)throw Error("Forced planner failure");$&');
   vm.runInContext(source,context);
  }
  const M=vm.runInContext('MapGen',context),a=M.generate('mines',123),b=M.generate('mines',123);
  assert.ok(a.layoutFallback);assert.equal(a.layoutAttempts,9);assert.equal(a.layoutDiagnostics.failures.length,8);assert.equal(a.layoutSeed,123);assert.equal(a.layoutVersion,M.layoutVersion);assert.equal(hash(a),hash(b));
  assert.equal(a.frontier.landmarks.find(n=>n.id==='entry').x,18.5);
+ for(const zone of ['weeping_marsh','drowned_crypt','hollow_reeds','spawn_pools','ritual_site','desert_wastes','underground_market','sand_tombs','khal_palace','shard_flats','tomb_sanctum']){
+  const m=M.generate(zone,123),area=m.act2||m.act3;
+  assert.ok(m.layoutFallback&&m.layoutAttempts===9,zone);
+  assert.equal(m.layoutAttemptSeed,1);
+  assert.equal(Object.keys(area.depth).length,area.landmarks.length,zone);
+  assert.ok(area.routes.length>=area.landmarks.length,'Missing loop in '+zone);
+ }
 });
 
 test('partial legacy beacons and earned pending rewards survive a new hosted world',async()=>{

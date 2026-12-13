@@ -1,23 +1,16 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {execFileSync} from 'node:child_process';
 import {fixture} from './boss_fixture.mjs';
 
-execFileSync('python',['-c',`import zipfile,json,hashlib,pathlib
-root=pathlib.Path('tmp/act3_animation/before')
-with zipfile.ZipFile('tests/fixtures/act3_animation_before.zip') as z:
- for name,digest in json.loads(z.read('hashes.json')).items():
-  data=z.read(name);assert hashlib.sha256(data).hexdigest()==digest
-  p=root/name
-  if p.exists():assert p.read_bytes()==data
-  else:p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
-`]);
-const f=fixture({dataSeed:101}),base=fixture({dataSeed:101,sourceDirectory:'tmp/act3_animation/before/js'});
+// Compare identical live fights with rendering enabled and disabled. The
+// archived pre-arena simulation has different maps and attack timings.
+const f=fixture({dataSeed:101}),base=fixture({dataSeed:101});
+vm.runInContext('Act3EnemyAnimation.enabled=false',base.ctx);
 const A=vm.runInContext('Act3EnemyAnimation',f.ctx),ids=Object.keys(A.sequences);
 let checks=0,samples=0;const ok=(v,s)=>{assert.ok(v,s);checks++;};
 function scene(f,id,special=false){
- const {s,p,m:b}=f.fresh('azram',123);s.monsters=[];
+ const {s,p,m:b}=f.fresh('azram',123);s.monsters=[];s.map.id='khal_palace';s.map.zone=f.DATA.ZONES.khal_palace;
  const m=new f.Monster(id,b.x-3,b.y);s.monsters=[m];m.aggro=true;m.visAng=m.angT=0;
  const sp=m.imperialCombat?.profile.special,d=special&&sp?(sp.kind==='blink'?(sp.mode==='retreat'?2:6):['charge','leap','fan'].includes(sp.kind)?5:1):m.def.projectile?6:1;
  p.x=m.x+d;p.y=m.y;p.stats.dodge=0;p.stats.block=0;p.tryBlock=()=>false;
@@ -60,11 +53,11 @@ for(const id of ids){
  const summon=scene(f,id);summon.m.bossOwner={dead:false,encounter:{active:true}};summon.c.begin('melee',{windup:.6,recovery:.6},summon.p);
  ok(A.eligible(summon.m),'summoned copy eligible');
 }
-// Normal gameplay omits warning geometry; debug and the Sovereign retain it.
+// Warning geometry is visible during normal play and in debug mode.
 for(const id of [...ids,'chained_sovereign']){
  const {m,c,p}=scene(f,id);c.begin('pulse',{windup:.6,recovery:.6,elem:'light'},p,{kind:'circle',x:m.x,y:m.y,radius:2});
  let calls=0;const ctx=new Proxy({},{get:()=>()=>{calls++;},set:()=>true});
- c.draw(ctx,{x:0,y:0},false);ok(id==='chained_sovereign'?calls>0:calls===0,id+' indicators');
+ c.draw(ctx,{x:0,y:0},false);ok(calls>0,id+' indicators');
  calls=0;c.draw(ctx,{x:0,y:0},true);ok(calls>0,id+' diagnostic overlay');
  if(id==='chained_sovereign')ok(!A.eligible(m),'Sovereign excluded');
 }

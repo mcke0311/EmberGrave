@@ -60,7 +60,8 @@ const Act2EnemyAnimation=(()=>{
       frame=e.stage==='windup'?Math.min(2,Math.floor(clamp(1-e.timer/e.attack.windup)*3)):
         e.stage==='execute'?3:4+Math.min(1,Math.floor(clamp(1-e.timer/e.recoveryDuration)*2));
     }else if(p&&m.action===p.action){
-      id=p.id;frame=phase(p.age,p.windup,p.recovery,p.motion?.duration||0);
+      id=p.id==='chant'?'bolt':p.id==='emerge'?'melee':p.id;
+      frame=phase(p.age,p.windup,p.recovery,p.motion?.duration||0);
       if(id==='requiem'&&p.steps?.length)frame=p.steps[0].done&&!p.released?3:phase(p.age,p.steps[0].at,p.recovery,p.windup-p.steps[0].at);
       if(p.released)frame=Math.max(3,frame);
       // Dive has an authored launch, flight, and separate landing pose.

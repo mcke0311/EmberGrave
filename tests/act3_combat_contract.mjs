@@ -6,13 +6,31 @@ const f=fixture({gameExports:['enemiesByFamily']}),{DATA:D,Game:G,Monster,U,Terr
 let checks=0;const ok=(value,label)=>{checks++;assert.ok(value,label);};
 const reports=[];
 function setup(id,distance=5){
-  const {s,p,m:b}=f.fresh('azram',123);s.monsters=[];
+  const {s,p,m:b}=f.fresh('azram',123);s.monsters=[];s.map.id='khal_palace';s.map.zone=D.ZONES.khal_palace;
   const m=new Monster(id,b.x-3,b.y);s.monsters=[m];m.aggro=true;p.x=m.x+distance;p.y=m.y;
   m.visAng=m.angT=0;p.stats.dodge=0;p.stats.block=0;p.tryBlock=()=>false;
   const hits=[];p.takeDamage=(amount,source,elem)=>hits.push({amount,elem,target:'hero'});
   return {s,p,m,c:m.imperialCombat,hits};
 }
 function companion(s,p,x,y,hits){const t={x,y,radius:.36,lvl:17,hp:1e6,dead:false,untargetable:false,tryBlock:()=>false,takeDamage:(amount,source,elem)=>hits.push({amount,elem,target:'companion'})};s.minions=[t];return t;}
+{
+  const {s,p,m,c}=setup('gilt_construct',1.5);
+  const peer=new Monster('gilt_construct',m.x,m.y+1);
+  s.monsters.push(peer);peer.aggro=true;
+  m.packId='first';peer.packId='second';m.guardGroup=peer.guardGroup='market_relay_0';
+  c.cooldown=peer.imperialCombat.cooldown=0;
+  ok(c.trySpecial()&&c.active.windup>=1,'relay pulse needs a warning');
+  ok(!peer.imperialCombat.trySpecial(),'separate guard spawns overlapped their pulses');
+  s.time+=.8;ok(peer.imperialCombat.trySpecial(),'second relay guard never responded');
+  c.advance(1.15);ok(c.active.stage==='recovery'&&c.active.remaining>1,'missing pulse recovery');
+}
+{
+  const {s,p,m,c}=setup('soul_chained',4);
+  c.fire(p);f.tick(s,.7);
+  ok(c.tether?.target===p&&p.slowPct===28,'chain should snag a stationary hero');
+  p.x=m.x+9;c.tick(.05);
+  ok(!c.tether,'out-of-range tether survived');
+}
 for(const [id,profile] of Object.entries(D.ACT3_ENEMY_PROFILES)){
   const a=D.resolveEnemy(id,'khal_palace'),base=D.ENEMIES[id],outside=D.resolveEnemy(id,'weeping_marsh');
   for(const field of ['hp','dmg','xp','armor','def','lvl','speed','atkRate'])ok(JSON.stringify(a[field])===JSON.stringify(base[field]),id+' preserves '+field);

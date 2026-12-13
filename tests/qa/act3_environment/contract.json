@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "checks": 402493,
+  "checks": 545410,
   "seeds": 30,
   "zones": [
     {
@@ -12,45 +12,45 @@
     },
     {
       "zone": "desert_wastes",
-      "boundaries": 512,
-      "natural": 140,
+      "boundaries": 709,
+      "natural": 209,
       "passages": 6,
-      "enemies": 126
+      "enemies": 141
     },
     {
       "zone": "underground_market",
-      "boundaries": 239,
+      "boundaries": 296,
       "natural": 0,
       "passages": 1,
-      "enemies": 52
+      "enemies": 56
     },
     {
       "zone": "sand_tombs",
-      "boundaries": 306,
+      "boundaries": 374,
       "natural": 0,
       "passages": 1,
-      "enemies": 116
+      "enemies": 109
     },
     {
       "zone": "khal_palace",
-      "boundaries": 259,
+      "boundaries": 427,
       "natural": 0,
       "passages": 1,
-      "enemies": 43
+      "enemies": 38
     },
     {
       "zone": "shard_flats",
-      "boundaries": 329,
-      "natural": 98,
+      "boundaries": 465,
+      "natural": 131,
       "passages": 1,
-      "enemies": 61
+      "enemies": 67
     },
     {
       "zone": "tomb_sanctum",
-      "boundaries": 289,
+      "boundaries": 373,
       "natural": 0,
       "passages": 1,
-      "enemies": 116
+      "enemies": 113
     }
   ],
   "passages": 360,

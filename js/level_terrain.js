@@ -192,7 +192,7 @@ const LevelTerrain = (() => {
     for(const l of m.landings||[]){
       if(l.x*TILE<ox-9*TILE||l.y*TILE<oy-9*TILE||l.x*TILE>ox+w+9*TILE||l.y*TILE>oy+h+9*TILE)continue;
       const p=landingPaint(m,l);
-      g.save();g.globalAlpha=m.act5Environment ? .78 : .54;
+      g.save();g.globalAlpha=m.act2Visual||m.act3?.environment ? .88 : m.act5Environment ? .78 : .54;
       g.drawImage(p.image,p.x-ox,p.y-oy);g.restore();
     }
   }
@@ -1162,7 +1162,9 @@ const ImperialEnvironment=(()=>{
       add(dune?ground:parts,asset,p.x,p.y,{natural:true,span:5,scale:p.scale*(dune?1.7:1.04),f});
     }
     for(const t of e.passages){
-      for(const p of t.parts||[])add(parts,p.asset,p.x,p.y,{span:p.span,doorJoin:true});
+      // Exterior facades include their own stone returns. The single-cell
+      // masonry caps are for interior walls and float above dune shoulders.
+      if(!e.outdoor)for(const p of t.parts||[])add(parts,p.asset,p.x,p.y,{span:p.span,doorJoin:true});
       const o=t.opening,asset='a3passage_'+t.family+'_'+(t.interior?'in':'out')+'_'+(o.axis?'south':'east');
       const f=getFrame(SpriteAssets.maps.props[asset],0);
       add(parts,asset,o.x,o.y,{span:o.halfWidth*2,passage:t,f:reference?f:passageFrame(f)});
