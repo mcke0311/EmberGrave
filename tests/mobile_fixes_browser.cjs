@@ -8,7 +8,7 @@ const {assert,fs,base,out,settle,setup,revealBySwipe}=require('./mobile_fix_help
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});await settle(page);
    for(const id of classes){
-    await page.locator('#choose-'+id).tap();
+    await page.locator('#choose-'+id).tap();await page.locator('.camp-inspect').tap();
     for(const label of ['Class regalia','Starting gear']){
      await page.getByRole('button',{name:label,exact:true}).tap();
      for(let angle=0;angle<4;angle++){
@@ -24,10 +24,11 @@ const {assert,fs,base,out,settle,setup,revealBySwipe}=require('./mobile_fix_help
       ok(result.bottom<=result.controlTop&&result.controlsBottom<=height,`${width}/${id}: preview and controls overlap`);
      }
     }
+    await page.locator('.camp-inspect').tap();
    }
    await page.locator('#choose-vanguard').tap();await settle(page);await page.screenshot({path:`${out}/hero-${width}x${height}.png`});
   }
-  await page.getByRole('button',{name:'Next',exact:true}).tap();await page.locator('#nameInput').fill('Mobile fixes');
+  await page.locator('#nameInput').fill('Mobile fixes');
   await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>MobileShell.blocked);
   await page.setViewportSize({width:844,height:390});await page.waitForFunction(()=>!MobileShell.blocked);
   ok(await page.locator('#nameInput').inputValue()==='Mobile fixes','rotation preserves identity');

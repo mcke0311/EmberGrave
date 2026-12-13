@@ -149,13 +149,18 @@ const Game = (() => {
   async function requireSpriteBundle(bundleId, label, { recoverable = false } = {}) {
     const loading = document.createElement("div");
     loading.id = "spriteLoading";
-    loading.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#120d0b;color:#d8c79a;font:15px var(--font-game);letter-spacing:.08em";
-    loading.textContent = `${label} 0%`;
+    loading.role = "progressbar";
+    loading.ariaLabel = label;
+    const progress = (done, total) => {
+      const pct = total ? Math.round(done / total * 100) : 0;
+      loading.textContent = `${label} · ${pct}%`;
+      loading.ariaValueNow = String(pct);
+      loading.style.cssText = `--progress:${pct}%`;
+    };
+    progress(0,1);
     document.body.appendChild(loading);
     try {
-      await SpriteAssets.loadBundle(bundleId, (done, total) => {
-        loading.textContent = `${label} ${Math.round(done / total * 100)}%`;
-      });
+      await SpriteAssets.loadBundle(bundleId, progress);
       loading.remove();
       return true;
     } catch (err) {
@@ -635,6 +640,7 @@ const Game = (() => {
       if (lifecycleSeq === playerLoadoutSeq) fatalRuntime(err, "3D player loading");
       return;
     }
+    setMapOverlay(false);
     state = freshState(player, U.newWorldSeed(), U.newWorldSeed());
     saveSlotKey = SAVE_PREFIX + Date.now();
     opening.begin();
@@ -869,7 +875,7 @@ const Game = (() => {
     const wasOpening=opening.active();
     opening.arrived(openingMode);
     if(zoneId === "frosthaven_approach")opening.restoreLoot();
-    if (!wasOpening) centerZone(map.zone.name);
+    if (mapOverlay) setMapOverlay(false);
     UI.refreshBelt(); UI.refreshBuffs();
     /* any safe hub (the town or an act camp) stocks vendors, attunes, autosaves */
     if (zoneId === "town" || map.zone.kind === "camp") {
@@ -887,7 +893,7 @@ const Game = (() => {
     if (act && !state.flags["seen_act" + act.id]) {
       state.flags["seen_act" + act.id] = true;
       if(!wasOpening)centerMsg(act.intro[0], act.intro[1]);
-    }
+    } else if (!wasOpening) centerZone(map.zone.name);
     mmRebuildT = 0;
     running = resumeRunning;
     if(!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
@@ -1045,6 +1051,7 @@ const Game = (() => {
       if (lifecycleSeq === playerLoadoutSeq) fatalRuntime(err, "3D player loading");
       return;
     }
+    setMapOverlay(false);
     state = freshState(p, d.seed, U.newWorldSeed());
     const validTier = value => Number.isInteger(value) && !!DATA.DIFFICULTIES[value];
     state.unlockedDiff = validTier(d.unlockedDiff) ? d.unlockedDiff : 0;
@@ -2400,6 +2407,10 @@ const Game = (() => {
   /* =====================================================================
      INPUT
      ===================================================================== */
+  function setMapOverlay(visible) {
+    mapOverlay = visible;
+    if (!headless) UI.updateMapControls(visible);
+  }
   function bindInput() {
     const updateMouse = e => {
       const rect = canvas.getBoundingClientRect();
@@ -2411,6 +2422,7 @@ const Game = (() => {
       if (e.sourceCapabilities?.firesTouchEvents) return;
       if (!running || !state) return;
       if (UI.escOpen() || UI.cinematicActive()) return;
+      if (mapOverlay) { setMapOverlay(false); return; }
       Sfx.init();
       updateMouse(e);
       if (e.button === 0) { cancelGroundHold(); mouse.l = true; heldTarget = null; }
@@ -2444,12 +2456,13 @@ const Game = (() => {
         case "c": UI.togglePanel("char"); break;
         case "t": case "s": UI.togglePanel("skills"); break;
         case "q": UI.togglePanel("quest"); break;
-        case "m": mapOverlay = !mapOverlay; break;
+        case "m": if (!e.repeat) setMapOverlay(!mapOverlay); break;
         case "l": LootFilter.setEnabled(!LootFilter.config.enabled); msg("Loot filter " + (LootFilter.config.enabled ? "on." : "off."), "#9b8a60"); break;
         case "f1": case "f2": case "f3": case "f4": if(!e.repeat&&!UI.anyOpen()&&!UI.cinematicActive())UI.quickCast(+k[1] - 1); e.preventDefault(); break;
         case " ": case "spacebar": tryJump(); e.preventDefault(); break;   // hop toward the cursor
         case "escape":
           if (UI.anyOpen()) UI.closeAll();
+          else if (mapOverlay) setMapOverlay(false);
           else UI.openEsc();
           break;
         case "`": case "~": UI.toggleDebug(); break;
@@ -2692,6 +2705,7 @@ const Game = (() => {
   }
   function touchTap(clientX, clientY) {
     if (!touchReady()) return;
+    if (mapOverlay) { setMapOverlay(false); return; }
     resetTouch(); cancelGroundHold();
     const rect = canvas.getBoundingClientRect();
     mouse.x = (clientX-rect.left)*canvas.width/rect.width;
@@ -2709,7 +2723,7 @@ const Game = (() => {
       else UI.openEsc();
     } else if (touchReady()) {
       if (action === 'jump') { PropInteractions.cancel(state); tryJump(touchAim()); }
-      if (action === 'map') mapOverlay = !mapOverlay;
+      if (action === 'map') setMapOverlay(!mapOverlay);
       if (action === 'loot') { options.alwaysLabels = !options.alwaysLabels; saveOptions(); }
     }
   }
@@ -3712,7 +3726,7 @@ const Game = (() => {
       if(!TerrainLayers.same(gi,state.player))return;
       const text = gi.gold ? `${gi.gold} gold` : ((gi.item.identified ? gi.item.name : gi.item.baseName) + (gi.item.count > 1 ? ` (${gi.item.count})` : ""));
       const sz = Math.max(10, Math.round(12 * (f.size || 1)));
-      ctx.font = `${sz}px Exocet, Georgia, serif`;
+      ctx.font = `600 ${sz}px system-ui`;
       const tw = ctx.measureText(text).width + 10, bh = sz + 4;
       const lx = sx - tw / 2, ly = sy - 30 - (tossZ || 0) - (sz - 12);
       ctx.globalAlpha = faded ? 0.38 : 1;
@@ -3745,7 +3759,7 @@ const Game = (() => {
       plate(gi, f, sx, sy, 0, false, true);
       ctx.fillStyle = f.color + "28"; ctx.beginPath(); ctx.ellipse(sx, sy, 15, 7.5, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.font = "12px Exocet, Georgia, serif";
+    ctx.font = "600 12px system-ui";
   }
 
   function render() {
@@ -4034,7 +4048,7 @@ const Game = (() => {
             const bob2 = Math.sin(state.time * 3 + m2.x) * 2;
             ctx.fillStyle = "#b070d0";
             ctx.shadowColor = "#b070d0"; ctx.shadowBlur = 6;
-            ctx.font = "12px Exocet, Georgia, serif"; ctx.textAlign = "center";
+            ctx.font = "600 12px system-ui"; ctx.textAlign = "center";
             ctx.fillText("✦", d.sx, d.sy - 56 * m2.scale + bob2);
             ctx.textAlign = "left"; ctx.shadowBlur = 0;
           }
@@ -4101,7 +4115,7 @@ const Game = (() => {
           /* Bone Golem: float its stitched-corpse count over its skull */
           if (mi.kindId === "bone_golem" && !mi.dead) {
             const ny = d.sy - 52 * (mi.spriteOpts.scale || 1) - 18, label = "✚ " + (mi.stitches || 1) + "/" + (mi.maxStitch || mi.stitches || 1);
-            ctx.font = "bold 13px Exocet, Georgia, serif"; ctx.textAlign = "center";
+            ctx.font = "bold 13px system-ui"; ctx.textAlign = "center";
             ctx.fillStyle = "#0a0805"; ctx.fillText(label, d.sx + 1, ny + 1);
             ctx.fillStyle = "#e6d6a6"; ctx.shadowColor = "#7a0000"; ctx.shadowBlur = 6; ctx.fillText(label, d.sx, ny); ctx.shadowBlur = 0;
             ctx.textAlign = "left";
@@ -4339,7 +4353,7 @@ const Game = (() => {
     ctx.textAlign = "center";
     for (const f of floats) {
       const sx = U.isoX(f.x, f.y) - cam.x, sy = U.isoY(f.x, f.y) - cam.y - surfaceLift(f.x,f.y,f.surfaceId) - 46 - f.t * 30;
-      ctx.font = (f.big ? "bold 17px" : "13px") + " Exocet, Georgia, serif";
+      ctx.font = f.big ? "bold 19px system-ui" : "600 14px system-ui";
       ctx.globalAlpha = U.clamp(1.4 - f.t, 0, 1);
       ctx.fillStyle = "#000";
       ctx.fillText(f.text, sx + 1, sy + 1);
@@ -4536,12 +4550,12 @@ const Game = (() => {
         const marker=bx+bw*phase.at;
         ctx.fillStyle=b.hp/b.maxHp>phase.at?"#efcf92":"#6a5530";ctx.fillRect(marker-1,by,2,14);
       }
-      ctx.font = "13px Exocet, Georgia, serif"; ctx.textAlign = "center";
+      ctx.font = "600 14px system-ui"; ctx.textAlign = "center";
       ctx.fillStyle = "#e8d8a8";
       const disguised=b.defId==="vethriss"&&b.encounter?.phase===0;
       ctx.fillText(b.name + (!disguised&&b.def.title ? " — " + b.def.title : ""), bossCenter, by - 8);
       const bt = DATA.ENEMY_TYPES[b.type] || DATA.ENEMY_TYPES.humanoid;
-      ctx.font = "10px Exocet, Georgia, serif"; ctx.fillStyle = bt.color;
+      ctx.font = "600 11px system-ui"; ctx.fillStyle = bt.color;
       ctx.fillText(bt.name.toUpperCase(), bossCenter, by + 25);
       if(b.encounter){
         ctx.fillStyle=b.encounter.config.color;ctx.font="14px Georgia, serif";
@@ -4724,9 +4738,9 @@ const Game = (() => {
   function nameplate(text, sx, sy, color, hpFrac, typeInfo, subLine, above = false) {
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)return;
     ctx.textAlign = "center";
-    ctx.font = "13px Exocet, Georgia, serif";
+    ctx.font = "13px system-ui";
     let tw = ctx.measureText(text).width;
-    ctx.font = "10px Exocet, Georgia, serif";
+    ctx.font = "600 11px system-ui";
     let subW = 0;
     if (subLine) {
       subW = subLine.segments
@@ -4740,12 +4754,12 @@ const Game = (() => {
     if (above) sy -= boxH - 14;
     ctx.fillStyle = "rgba(5,4,3,.8)";
     ctx.fillRect(sx - tw / 2, sy - 14, tw, boxH);
-    ctx.font = "13px Exocet, Georgia, serif";
+    ctx.font = "13px system-ui";
     ctx.fillStyle = color;
     ctx.fillText(text, sx, sy);
     let yy = sy + 4;
     if (subLine) {   /* small line above the bar (e.g. monster resistances) */
-      ctx.font = "10px Exocet, Georgia, serif";
+      ctx.font = "600 11px system-ui";
       if (subLine.segments) {   /* per-stat colored segments, drawn left-to-right, centered as a group */
         ctx.textAlign = "left";
         let x = sx - subW / 2;
@@ -4762,7 +4776,7 @@ const Game = (() => {
       yy += 6;
     }
     if (typeInfo) {
-      ctx.font = "10px Exocet, Georgia, serif"; ctx.fillStyle = typeInfo.color;
+      ctx.font = "600 11px system-ui"; ctx.fillStyle = typeInfo.color;
       ctx.fillText(typeInfo.label, sx, yy + 9);
     }
     ctx.textAlign = "left";
@@ -5046,9 +5060,9 @@ const Game = (() => {
     if (mmRebuildT <= 0) { mmRebuildT = 20; rebuildMm(); }
     const m = state.map, p = state.player;
     mmCtx.clearRect(0, 0, 220, 160);
-    mmCtx.fillStyle = "rgba(5,4,3,.6)";
+    mmCtx.fillStyle = "rgba(8,15,21,.48)";
     mmCtx.fillRect(0, 0, 220, 160);
-    const sc = 3;
+    const sc = 5;
     mmCtx.imageSmoothingEnabled = false;
     if(m.layers&&p.surfaceId)mmCtx.globalAlpha=.35;
     mmCtx.drawImage(mmCanvas, p.x - 220 / sc / 2, p.y - 160 / sc / 2, 220 / sc, 160 / sc, 0, 0, 220, 160);
@@ -5071,24 +5085,31 @@ const Game = (() => {
     /* notable loot the filter flagged for the minimap */
     for (const gi of state.ground) { const f = gi.filt; if (f && f.minimap && !f.hide) dot(gi.x, gi.y, f.minimap, 3); }
     if(m.layers){
-      mmCtx.fillStyle='#0b0b0b';mmCtx.fillRect(4,3,111,18);mmCtx.font='12px Exocet, Georgia, serif';mmCtx.fillStyle='#ead5a0';mmCtx.fillText(p.surfaceId?'Upper gallery':'Lower passage',8,16);
+      mmCtx.fillStyle='#0b0b0b';mmCtx.fillRect(4,3,111,18);mmCtx.font='600 12px system-ui';mmCtx.fillStyle='#ead5a0';mmCtx.fillText(p.surfaceId?'Upper gallery':'Lower passage',8,16);
     }
-    dot(p.x, p.y, "#ffffff", 3);
+    // Keep the hero legible over bright snow, paths and overlapping markers.
+    mmCtx.beginPath(); mmCtx.arc(110,80,5.5,0,Math.PI*2);
+    mmCtx.strokeStyle="#ffe5a8"; mmCtx.lineWidth=1; mmCtx.stroke();
+    mmCtx.fillStyle="#201b14"; mmCtx.fill();
+    mmCtx.beginPath(); mmCtx.arc(110,80,2.75,0,Math.PI*2);
+    mmCtx.fillStyle="#fff8d5"; mmCtx.fill();
     for(const t of pinTargets())pinDiamond(mmCtx,110+(t.x-p.x)*sc,80+(t.y-p.y)*sc);
   }
   function renderMapOverlay() {
     const m = state.map, p = state.player;
     const W = canvas.width, H = canvas.height;
-    const sc = Math.min(8, Math.min(W / m.w, H / m.h) * 0.85);
-    const ox = W / 2 - p.x * sc, oy = H / 2 - p.y * sc;
+    const phone = typeof MobileShell !== 'undefined' && MobileShell.enabled;
+    const top = phone ? 84 : 76, bottom = phone ? 66 : 198;
+    const sc = Math.min(16, (W - 56) / m.w, Math.max(90,H - top - bottom) / m.h);
+    const ox = (W - m.w * sc) / 2, oy = (H + top - bottom - m.h * sc) / 2;
     ctx.save();
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.9;
     ctx.fillStyle = "#060504";
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
     if(m.layers&&p.surfaceId)ctx.globalAlpha=.3;
     ctx.drawImage(mmCanvas, ox, oy, m.w * sc, m.h * sc);
-    ctx.globalAlpha=.78;
+    ctx.globalAlpha=1;
     ctx.imageSmoothingEnabled = true;
     const dot = (wx, wy, col, s) => { ctx.fillStyle = col; ctx.fillRect(ox + wx * sc - s / 2, oy + wy * sc - s / 2, s, s); };
     if(m.layers){
@@ -5097,18 +5118,30 @@ const Game = (() => {
     }
     for (const ex of m.exits) {
       dot((ex.x0 + ex.x1) / 2, (ex.y0 + ex.y1) / 2, "#d8b860", 8);
-      ctx.font = "12px Exocet, Georgia, serif"; ctx.fillStyle = "#d8b860";
-      ctx.fillText(ex.label, ox + (ex.x0 + ex.x1) / 2 * sc + 8, oy + (ex.y0 + ex.y1) / 2 * sc + 4);
+      ctx.font = "600 12px system-ui"; ctx.fillStyle = "#d8b860";
+      const labelX = ox + (ex.x0 + ex.x1) / 2 * sc;
+      const alignLeft = labelX + ctx.measureText(ex.label).width + 14 < W;
+      ctx.textAlign = alignLeft ? "left" : "right";
+      ctx.fillText(ex.label, labelX + (alignLeft ? 8 : -8), oy + (ex.y0 + ex.y1) / 2 * sc + 4);
     }
     if (m.shrine) dot(m.shrine.x, m.shrine.y, "#8fd8ff", 6);
     for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) dot(mon.x, mon.y, !TerrainLayers.same(p,mon)?'#564747':mon.isBoss ? "#ff5030" : "#c03030", 3);
     for (const n of state.npcs) dot(n.x, n.y, "#50c050", 5);
     dot(p.x, p.y, "#ffffff", 6);
     for(const t of pinTargets())pinDiamond(ctx,ox+t.x*sc,oy+t.y*sc);
-    ctx.font = "16px Exocet, Georgia, serif";
-    ctx.fillStyle = "#d8c79a"; ctx.textAlign = "center";
-    ctx.fillText(m.zone.name + (m.layers?(p.surfaceId?' · Upper gallery':' · Lower passage'):'') + "  —  press M to close", W / 2, 30);
-    ctx.textAlign = "left";
+    ctx.strokeStyle="#fff4c1";ctx.beginPath();ctx.arc(ox+p.x*sc,oy+p.y*sc,8,0,Math.PI*2);ctx.stroke();
+    ctx.font = "600 16px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe5af";
+    const name=m.zone.name+(m.layers?(p.surfaceId?' · Upper gallery':' · Lower passage'):'');
+    ctx.fillText(name,W/2,phone?73:30,W-48);
+    if(!phone) {
+      ctx.font="13px system-ui";ctx.fillStyle="#dde3e4";
+      ctx.fillText("Click the map or press M or Esc to close",W/2,52);
+      const key=[["#fff4c1","You"],["#50c050","Allies"],["#ef5959","Enemies"],["#8fd8ff","Waypoint"],["#d8b860","Exit"]];
+      key.forEach(([color,text],index)=>{
+        const x=W/2+(index-2)*Math.min(90,W/5);
+        ctx.fillStyle=color;ctx.fillText("◆ "+text,x,H-bottom+18);
+      });
+    }
     ctx.restore();
   }
 

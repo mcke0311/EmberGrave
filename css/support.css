@@ -1,4 +1,4 @@
-@import url("./fonts.css?v=2");
+@import url("./fonts.css?v=3");
 :root { color-scheme: dark; font-family: var(--font-game); color: #e7e4db; background: #080d12; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100svh; background: linear-gradient(90deg, #05090ef5 0%, #05090ee8 30%, #05090e87 62%, #05090e33), linear-gradient(0deg, #05090e, transparent 45%), url('../assets/ui/title/sundered-citadel.webp') 62% center / cover fixed; }
@@ -6,14 +6,14 @@ a { color: inherit; text-underline-offset: .3em; }
 a:focus-visible { outline: 2px solid #ffe1a4; outline-offset: 6px; }
 [hidden] { display: none !important; }
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 32px 6vw; }
-.brand { font: 25px/1.2 var(--font-game); letter-spacing: .12em; color: #e4c58f; text-decoration: none; }
+.brand { font: 25px/1.2 var(--font-display); letter-spacing: .12em; color: #e4c58f; text-decoration: none; }
 .brand span { display: block; font: 12px/1.6 var(--font-game); letter-spacing: .15em; color: #c5bda9; margin-top: 7px; }
 .back-link { font-size: 14px; padding: 12px 0; }
 .back-link:hover { color: #ffe1a4; }
 main { padding: 46px 6vw 28px; }
 .support { max-width: 540px; }
 .eyebrow { color: #dfbc7f; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 20px; }
-h1 { font: normal clamp(48px, 6vw, 82px)/1.05 var(--font-game); letter-spacing: -.035em; margin: 0 0 26px; color: #f0e8d8; }
+h1 { font: normal clamp(48px, 6vw, 82px)/1.05 var(--font-story); letter-spacing: -.035em; margin: 0 0 26px; color: #f0e8d8; }
 h1 em { font-weight: normal; color: #e4b876; }
 .intro { max-width: 470px; font-size: 18px; line-height: 1.7; color: #c2c9ca; margin: 0 0 32px; }
 .contribution { padding: 26px 28px; border: 1px solid #ad895957; border-top: 2px solid #c6a06a; background: #0a101be6; }

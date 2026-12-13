@@ -73,7 +73,18 @@ const UI = (() => {
     return row;
   }
 
+  function updateMapControls(visible) {
+    for (const button of document.querySelectorAll('#mapToggle, #mobileControls [data-action="map"]')) {
+      button.setAttribute("aria-pressed", String(visible));
+    }
+    const label = document.querySelector("#mapToggle span");
+    if (label) label.textContent = visible ? "Close map" : "Map";
+  }
   function init() {
+    $("mapToggle").addEventListener("click", () => Game.touchAction("map"));
+    $("hudMenu").addEventListener("click", () => {
+      if (Game.state?.player && !Game.state.player.dead && !cinematicActive()) openEsc();
+    });
     $("questTracker")?.addEventListener("click",openPinnedQuest);
     // Capture covers dynamic controls and handlers that stop propagation. Keep
     // click feedback here so individual actions cannot play the same click twice.
@@ -82,9 +93,13 @@ const UI = (() => {
         e.type === "change" ? "select,input[type=range],input[type=color]" :
         'button,[role=button],.invitem,.eqslot,.invgrid,.dlgopt,.wprow:not(.wphere),.choicebtn,#cinematic:not(.hidden),input:not([type=range]):not([type=color]):not([type=hidden])';
       const control = e.target.closest?.(selector);
-      if (!control || !control.closest("#game") || control.closest(':disabled,[inert],[aria-disabled="true"]')) return;
-      if (e.type === "change") queueMicrotask(() => Sfx.play("click"));
-      else Sfx.play("click");
+      if (!control || !control.closest("#game,.coop-dialog,#coopHUD") || control.closest(':disabled,[inert],[aria-disabled="true"]')) return;
+      if (control.closest("[data-preview-sound]")) return;
+      const tone = control.matches(".pclose,.menu-close,.menu-back,.title-back") ? "close"
+        : control.matches("[role=tab],.manage-tabs button,.qtab") ? "tab"
+        : control.matches(".primary,.manage-primary,.skill-learn") ? "confirm" : "press";
+      if (e.type === "change") queueMicrotask(() => Sfx.play("click",tone));
+      else Sfx.play("click",tone);
     };
     document.addEventListener("click", feedback, true);
     document.addEventListener("contextmenu", feedback, true);
@@ -204,6 +219,9 @@ const UI = (() => {
       if (by > level + 4) { ctx.beginPath(); ctx.arc(bx, by, 1.2 + i * .35, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
+    const shade=ctx.createRadialGradient(cx,cy,r*.62,cx,cy,r);
+    shade.addColorStop(0,"#03030700");shade.addColorStop(1,"#030307aa");
+    ctx.fillStyle=shade;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
     /* inner rim and glass highlights */
     ctx.strokeStyle = "rgba(0,0,0,.72)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,.13)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx - 1, cy - 1, r - 1, Math.PI * 1.05, Math.PI * 1.72); ctx.stroke();
@@ -215,8 +233,8 @@ const UI = (() => {
     const p = Game.state && Game.state.player;
     if (!p) return;
     refreshQuestTracker();
-    drawOrb(els.orbHp, U.clamp(p.hp / p.stats.maxHp, 0, 1), ["#c03030", "#5a0c0c"], "#1a0606");
-    drawOrb(els.orbMp, U.clamp(p.mana / p.stats.maxMana, 0, 1), ["#3858c0", "#101c54"], "#060a1a");
+    drawOrb(els.orbHp, U.clamp(p.hp / p.stats.maxHp, 0, 1), ["#da3c37", "#680d1c"], "#1a0606");
+    drawOrb(els.orbMp, U.clamp(p.mana / p.stats.maxMana, 0, 1), ["#356fda", "#14265f"], "#060a1a");
     els.hpText.textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
     els.mpText.textContent = `${Math.ceil(p.mana)} / ${p.stats.maxMana}`;
     let upkeep=document.getElementById("companionUpkeep");
@@ -236,6 +254,10 @@ const UI = (() => {
     $("xpbar").title = p.lvl >= DATA.MAX_LEVEL ? "Maximum level" : `${p.xp.toLocaleString()} / ${need.toLocaleString()} experience`;
     $("hudClass").textContent = p.cls.name; $("hudLevel").textContent = "LEVEL " + p.lvl;
     $("xpText").textContent = p.lvl >= DATA.MAX_LEVEL ? "MAX LEVEL" : Math.floor(xpPct) + "% TO NEXT LEVEL";
+    const attrs=$("attributeNotice");
+    attrs.hidden=!(p.attrPts>0);
+    attrs.textContent=p.attrPts || "";
+    attrs.title=`${p.attrPts} attribute points available`;
     const pendingPerks=SkillPerks.pending(p);
     $("talentNotice").hidden = p.skillPts <= 0 && !pendingPerks;
     $("talentNotice").textContent = p.skillPts>0 ? `${p.skillPts}${pendingPerks?" ◆":""}` : `◆ ${pendingPerks}`;
@@ -304,7 +326,8 @@ const UI = (() => {
         q.addEventListener("focus", () => { const r = q.getBoundingClientRect(); showSkillTooltip(id, r.left + r.width / 2, r.top); });
         q.addEventListener("blur", hideTooltip);
       } else {
-        q.setAttribute("aria-label", `Assign a skill to F${i + 1}`);
+        q.title = `Assign a skill to F${i + 1}`;
+        q.setAttribute("aria-label", q.title);
         const plus = document.createElement("div"); plus.className = "qadd"; plus.textContent = "+";
         q.appendChild(plus);
         bindTap(q, e => { e.stopPropagation(); openSkillPick("Q" + i); });
@@ -441,7 +464,7 @@ const UI = (() => {
   let centerT = null;
   function centerMsg(big, sub) {
     els.centerMsg.classList.remove("hidden");
-    els.centerMsg.innerHTML = `${big}<div class="sub">${sub || ""}</div>`;
+    els.centerMsg.replaceChildren(String(big),textNode("div","sub",sub || ""));
     clearTimeout(centerT);
     centerT = setTimeout(() => els.centerMsg.classList.add("hidden"), 3200);
   }
@@ -643,6 +666,8 @@ const UI = (() => {
     el.classList.toggle("waypoint-panel", kind === "shrine");
     el.classList.toggle("management-panel", ["inv","char","quest","vendor","forge","storage"].includes(kind));
     el.innerHTML = "";
+    el.setAttribute("role","region");
+    el.setAttribute("aria-label",title);
     const head = textNode("div", "ptitle", title); el.appendChild(head);
     const close = actionButton("×", () => closePanel(side), "pclose"); close.setAttribute("aria-label", "Close " + title.toLowerCase()); el.appendChild(close);
     if(typeof MobileViews!=='undefined'&&MobileViews.enabled())queueMicrotask(()=>MobileViews.mount(el));
@@ -1078,7 +1103,7 @@ const UI = (() => {
     const eq = document.createElement("div"); eq.id = "equipwrap";
     for (const [slot, L] of Object.entries(EQ_LAYOUT)) {
       const s = document.createElement("div"); s.className = "eqslot";
-      const slotLabel = {main:"Main hand",off:"Off hand",ring1:"Ring I",ring2:"Ring II"}[slot] || slot;
+      const slotLabel = slotName(slot);
       s.dataset.label = slotLabel; s.dataset.slot=slot;s.setAttribute("aria-label",slotLabel);
       s.style.left = L[0] + "px"; s.style.top = L[1] + "px";
       s.style.width = L[2] * CELL + "px"; s.style.height = L[3] * CELL + "px";
@@ -1188,10 +1213,28 @@ const UI = (() => {
     el.appendChild(goldRow);
     const toolbar = textNode("div", "pack-toolbar");
     const search = document.createElement("input"); search.type = "search"; search.placeholder = "Find an item…"; search.value = inventoryQuery; search.setAttribute("aria-label","Find items in your pack");search.id="inventorySearch";
-    const highlight = () => { for (const item of el.querySelectorAll('.invgrid .invitem')) { const match = !inventoryQuery || item.dataset.itemName.includes(inventoryQuery.toLowerCase()); item.classList.toggle("search-dim", !match); item.classList.toggle("search-match", !!inventoryQuery && match); } };
+    const result = textNode("span","pack-results");
+    result.setAttribute("role","status");
+    const highlight = () => {
+      const query = inventoryQuery.trim().toLowerCase();
+      let matches = 0;
+      for (const item of el.querySelectorAll(".invgrid .invitem")) {
+        const match = item.dataset.itemName.includes(query);
+        if (match) matches++;
+        item.classList.toggle("search-dim", !match);
+        item.classList.toggle("search-match", !!query && match);
+      }
+      result.hidden = !query;
+      result.textContent = query ? (matches === 1 ? "1 match" : matches + " matches") : "";
+    };
+    search.addEventListener("keydown",e=>{
+      if(e.key==="Escape" && search.value){
+        e.preventDefault(); e.stopPropagation(); inventoryQuery=search.value=""; highlight();
+      }
+    });
     search.addEventListener("input",()=>{inventoryQuery=search.value;highlight();});
     const tidy = actionButton("Tidy pack",()=>{ if (cursorItem) return; if(coopItems())return InventoryActions.submit({type:"tidy"}); if (!Items.tidy(p.inv)) msg("This arrangement cannot be tidied. Your items stayed in place.","#c08080"); else Sfx.play("pickup"); renderInventory(); }); tidy.id="inventoryTidy"; tidy.disabled=!!cursorItem;
-    toolbar.append(search,tidy); el.appendChild(toolbar);
+    toolbar.append(search,result,tidy); el.appendChild(toolbar);
     renderGrid(el, p.inv, "inv"); highlight();
     const touchMode=typeof MobileControls !== "undefined" && MobileControls.enabled;
     el.appendChild(textNode("div", "pack-help", touchMode
@@ -2099,6 +2142,7 @@ const UI = (() => {
   function menuBack() {
     if (menuSession?.origin === "title" || menuScreen === "pause") closeEsc();
     else {
+      Sfx.stopPreview?.();
       const action = menuBackAction;
       openEsc();
       [...els.escmenu.querySelectorAll("button")].find(b => b.dataset.menuAction === action)?.focus();
@@ -2110,14 +2154,18 @@ const UI = (() => {
     box.setAttribute("aria-labelledby", "menuHeading");
     const head = textNode("header", "menu-header"), titles = textNode("div", "menu-titles");
     const heading = textNode("h2", "", title); heading.id = "menuHeading";
-    titles.append(textNode("span", "menu-eyebrow", "EMBERGRAVE / " + (kind === "pause-menu" ? "JOURNEY PAUSED" : "YOUR EXPERIENCE")), heading, textNode("p", "menu-muted", subtitle));
+    titles.append(textNode("span", "menu-eyebrow", "EMBERGRAVE"),heading);
+    if(subtitle) titles.append(textNode("p","menu-muted",subtitle));
     const close = actionButton("×", closeEsc, "menu-close"); close.setAttribute("aria-label", "Close menu");
     head.append(titles, close); box.append(head); els.escmenu.replaceChildren(box);
     return box;
   }
   function openEsc() {
     beginMenu("pause"); menuScreen = "pause";
-    const box = menuShell("pause-menu", "A moment of respite", "Your journey will be here when you return.");
+    const hero=Game.state?.player;
+    const inParty=typeof Coop!=="undefined" && Coop.active;
+    const box = menuShell("pause-menu", inParty ? "Game menu" : "Paused",
+      inParty ? "Your party is still playing." : hero && `${hero.name} · Level ${hero.lvl} ${hero.cls.name}`);
     const actions = textNode("div", "pause-actions"); box.append(actions);
     const mk = (label, fn) => {
       const b = actionButton(label, fn, "menu-button"); b.dataset.menuAction = label; actions.append(b); return b;
@@ -2145,13 +2193,13 @@ const UI = (() => {
       });
     }
     mk("Save and Quit to Title", () => { closeEsc(); Game.saveAndQuit(); });
-    const foot = textNode("footer", "menu-footer"); foot.append(textNode("span", "menu-muted", "Esc to resume your journey")); box.append(foot);
+    const foot = textNode("footer", "menu-footer"); foot.append(textNode("span", "menu-muted", typeof MobileShell!=="undefined" && MobileShell.enabled ? "Tap Resume to return" : "Esc to return")); box.append(foot);
     actions.firstElementChild.focus();
   }
   function openSettings({ tab = "audio", origin = els.title.classList.contains("hidden") ? "pause" : "title" } = {}) {
     beginMenu(origin); menuScreen = "settings";
     menuBackAction = tab === "controls" ? "Controls" : "Settings";
-    const box = menuShell("settings-menu", "Settings & Controls", "Make yourself at home in the dark.");
+    const box = menuShell("settings-menu", "Settings & Controls");
     const tabs = textNode("div", "settings-tabs"), body = textNode("div", "settings-body");
     tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Settings categories");
     body.id = "settingsPanel"; body.setAttribute("role", "tabpanel"); body.tabIndex = 0;
@@ -2163,6 +2211,7 @@ const UI = (() => {
         button.setAttribute("aria-selected", String(active)); button.tabIndex = active ? 0 : -1;
         if (active && focus) button.focus();
       }
+      Sfx.stopPreview?.();
       body.setAttribute("aria-labelledby", "settingsTab-" + id); body.replaceChildren(); body.scrollTop = 0;
       if (id === "controls") renderControls(body, device, chooseDevice);
       else renderSettings(body, id);
@@ -2195,18 +2244,63 @@ const UI = (() => {
     const help = textNode("p", "menu-muted", description); help.id = input.id + "-help"; input.setAttribute("aria-describedby", help.id);
     copy.append(label, help); row.append(copy, input); body.append(row); return row;
   }
+  const lastVolume = {master:80,sfx:90,music:55};
+  function soundPreviews(body){
+    const tray=textNode("div","sound-previews"),status=textNode("span","menu-muted","Preview effects");
+    status.setAttribute("role","status");
+    tray.append(status);
+    let request=0;
+    const buttons=[];
+    for(const [name,id] of [["Impact","crit"],["Potion","potion"],["Rare loot","dropRare"],["Level up","levelup"]]){
+      const button=actionButton(name,async()=>{
+        const current=++request;
+        status.textContent="Loading…";
+        await Sfx.init();
+        await Sfx.loadFoley();
+        if(current!==request||!tray.isConnected||!escOpen())return;
+        if(!Sfx.vol.master || !Sfx.vol.sfx){status.textContent="Effects muted";return;}
+        status.textContent=Sfx.preview(id) ? "Preview effects" : "Sound unavailable";
+      },"menu-button");
+      button.dataset.previewSound=id;buttons.push(button);tray.append(button);
+    }
+    body.append(tray);
+    return ()=>{
+      const muted=!Sfx.vol.master || !Sfx.vol.sfx;
+      for(const b of buttons)b.disabled=muted;
+      status.textContent=muted?"Effects muted":"Preview effects";
+    };
+  }
   function renderSettings(body, tab) {
-    const headings = { audio: ["Sound & atmosphere", "Set the balance between the world, its music, and the clash of combat."], gameplay: ["Your way through the world", "Choose how your primary mouse button behaves."], display: ["Clarity in the chaos", "Decide which combat details you see."] };
+    const headings = { audio: ["Volume", "Use the speaker buttons to mute or restore a channel."], gameplay: ["Play preferences", "Adjust cinematics, casting and movement."], display: ["Combat display", "Choose which details to show during fights."] };
     body.append(textNode("h3", "", headings[tab][0]), textNode("p", "settings-intro menu-muted", headings[tab][1]));
     if (tab === "audio") {
-      for (const [key, label, help] of [["master", "Master volume", "Overall volume for all game audio."], ["sfx", "Sound Effects", "Combat, interactions, and menu sounds."], ["music", "Music", "The soundtrack of your journey."]]) {
+      let updatePreviews;
+      for (const [key, label, help] of [["master", "Master volume", "All game audio."], ["sfx", "Sound Effects", "Combat, footsteps, loot and menus."], ["music", "Music", "Title and world soundtracks."]]) {
         const input = document.createElement("input"); input.type = "range"; input.min = 0; input.max = 100; input.step = 1; input.value = Math.round(Sfx.vol[key] * 100);
         const row = settingRow(body, key, label, help, input), control = textNode("div", "setting-volume"), value = textNode("output", "setting-value");
         value.htmlFor = input.id; value.setAttribute("aria-hidden", "true");
-        const update = () => { value.textContent = input.value + "%"; input.setAttribute("aria-valuetext", value.textContent); input.style.setProperty("--level", value.textContent); };
-        input.addEventListener("input", () => { update(); Sfx.setVol(key, +input.value / 100); Game.saveOptions(); });
-        control.append(input, value); row.append(control); update();
+        const mute=actionButton("",()=>{
+          input.value=Number(input.value) ? 0 : lastVolume[key];
+          input.dispatchEvent(new Event("input",{bubbles:true}));
+        },"channel-mute");
+        mute.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg>';
+        const update = () => {
+          const level=Number(input.value);
+          if(level)lastVolume[key]=level;
+          mute.title=(level?"Mute ":"Restore ")+label.toLowerCase();
+          mute.setAttribute("aria-label",mute.title);
+          mute.classList.toggle("muted",!level);
+          value.textContent = level+"%";
+          input.setAttribute("aria-valuetext",value.textContent);
+          input.style.setProperty("--level",value.textContent);
+        };
+        input.addEventListener("input", () => {
+          Sfx.setVol(key, +input.value / 100); update(); updatePreviews(); Game.saveOptions();
+        });
+        control.append(mute,input,value);row.append(control);update();
       }
+      updatePreviews=soundPreviews(body);
+      updatePreviews();
       return;
     }
     const toggles = tab === "gameplay" ? [["cinematics","Automatic cinematics","Play new story scenes once per hero. Every scene can be skipped and replayed from Cinematics."],["directCast", "F1–F4: cast directly", "Cast toward the cursor. A press in the final 150 ms of an attack queues one skill; off retains classic skill selection."],["leftClickMove", "Left-click: move only", "Move and interact without attacking. Hold Shift and left-click to attack in place."]] : [
@@ -2285,6 +2379,7 @@ const UI = (() => {
     body.scrollTop = 0;
   }
   function closeEsc() {
+    Sfx.stopPreview?.();
     els.escmenu.classList.add("hidden");
     const session = menuSession; menuSession = null;
     if (!session) return;
@@ -2517,7 +2612,7 @@ const UI = (() => {
   return {
     openFinalChoice, playVideo, cinematicActive,
     showOpening, hideOpening, openingObjective, openingCaption, openingArrival, tickOpening, openOpeningDialog,
-    init, refreshHUD, refreshBelt, refreshBuffs, refreshGrids, renderIfOpen,
+    init, updateMapControls, refreshHUD, refreshBelt, refreshBuffs, refreshGrids, renderIfOpen,
     msg, centerMsg, questReceipt, clearQuestReceipt, togglePanel, closePanel, closeAll, anyOpen, openPanels: () => openPanels,
     refreshManagement, managementStatus,
     openVendor, openStorage, openDialog, openBoard, openShrine, openSkillPick, openForge, quickCast,

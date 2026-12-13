@@ -27,18 +27,19 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="assets/ui/app/icon-180.png?v=2">
 <link rel="preload" href="assets/fonts/exocet.otf" as="font" type="font/otf" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 <link rel="stylesheet" href="css/upgrades.css?v=1">
-<link rel="stylesheet" href="css/combat-ui.css?v=4&command=1">
-<link rel="stylesheet" href="css/title-ui.css?v=7">
-<link rel="stylesheet" href="css/management-ui.css?v=6&quests=1">
+<link rel="stylesheet" href="css/combat-ui.css?v=5&command=1">
+<link rel="stylesheet" href="css/title-ui.css?v=8">
+<link rel="stylesheet" href="css/management-ui.css?v=7&quests=1">
 <link rel="stylesheet" href="css/loot-filter.css?v=2">
-<link rel="stylesheet" href="css/opening.css?v=4">
-<link rel="stylesheet" href="css/travel-ui.css?v=2">
+<link rel="stylesheet" href="css/opening.css?v=5">
+<link rel="stylesheet" href="css/travel-ui.css?v=3">
 <link rel="stylesheet" href="css/mobile-controls.css?v=6&command=1">
-<link rel="stylesheet" href="css/settings-ui.css?v=2">
-<link rel="stylesheet" href="css/coop.css?v=3&command=1">
-<link rel="stylesheet" href="css/mobile-shell.css?v=7&quests=1&command=1">
+<link rel="stylesheet" href="css/settings-ui.css?v=3">
+<link rel="stylesheet" href="css/coop.css?v=4&command=1">
+<link rel="stylesheet" href="css/mobile-shell.css?v=9&quests=1&command=1">
+<link rel="stylesheet" href="css/camp.css?v=2">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/app/favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/ui/app/favicon-16.png?v=1">
@@ -49,32 +50,34 @@
   <canvas id="view" tabindex="-1"></canvas>
 
   <!-- Minimap -->
-  <canvas id="minimap" width="220" height="160"></canvas>
+  <canvas id="minimap" width="220" height="160" aria-label="Nearby terrain"></canvas>
+  <button id="mapToggle" type="button" aria-label="Toggle area map" aria-keyshortcuts="M" aria-pressed="false" title="Area map (M)"><kbd>M</kbd><span>Map</span></button>
   <div id="zonelabel"></div>
   <button type="button" id="questTracker" hidden><strong></strong><span></span></button>
 
   <!-- Bottom HUD -->
   <div id="hud">
-    <div class="orbwrap" id="orbHpWrap"><span class="orb-caption">VITALITY</span><canvas id="orbHp" width="132" height="132"></canvas><div class="orblabel" id="hpText"></div><span class="orb-foot">LIFE</span></div>
+    <div class="orbwrap" id="orbHpWrap"><canvas id="orbHp" width="132" height="132"></canvas><div class="orblabel" id="hpText"></div><span class="orb-foot">LIFE</span></div>
     <div id="hudmid">
       <div id="hudIdentity"><span id="hudClass"></span><span id="hudLevel"></span><span id="xpText"></span></div>
       <div id="xpbar" role="progressbar" aria-label="Experience"><div id="xpfill"></div></div>
       <div id="hudrow">
-        <div class="hud-group"><span class="hud-group-label">Draughts</span><div id="beltBar"></div></div>
+        <div class="hud-group"><span class="hud-group-label">Potions</span><div id="beltBar"></div></div>
         <div class="hud-group active-group"><span class="hud-group-label">Combat</span><div class="active-skills">
           <button type="button" class="skillbtn" id="skillL" title="Assign left mouse skill"></button>
           <button type="button" class="skillbtn" id="skillR" title="Assign right mouse skill"></button>
         </div></div>
-        <div class="hud-group"><span class="hud-group-label">Ready skills</span><div id="quickbar"></div></div>
+        <div class="hud-group"><span class="hud-group-label">Quick slots</span><div id="quickbar"></div></div>
       </div>
       <div id="hudbuttons">
-        <button class="hbtn" data-panel="char"><kbd>C</kbd>Character</button>
+        <button class="hbtn" data-panel="char"><kbd>C</kbd>Character<span id="attributeNotice" hidden></span></button>
         <button class="hbtn" data-panel="inv"><kbd>I</kbd>Inventory</button>
         <button class="hbtn" data-panel="skills"><kbd>T</kbd>Talents<span id="talentNotice" hidden></span></button>
         <button class="hbtn" data-panel="quest"><kbd>Q</kbd>Quests</button>
+        <button type="button" id="hudMenu" aria-keyshortcuts="Escape"><kbd>Esc</kbd>Menu</button>
       </div>
     </div>
-    <div class="orbwrap" id="orbMpWrap"><span class="orb-caption">SPIRIT</span><canvas id="orbMp" width="132" height="132"></canvas><div class="orblabel" id="mpText"></div><span class="orb-foot">AETHER</span></div>
+    <div class="orbwrap" id="orbMpWrap"><canvas id="orbMp" width="132" height="132"></canvas><div class="orblabel" id="mpText"></div><span class="orb-foot">AETHER</span></div>
   </div>
 
   <!-- Buff icons -->
@@ -91,9 +94,9 @@
   <div id="tooltipCmp" class="hidden"></div>
   <div id="cursorItem" class="hidden"></div>
 
-  <div id="msglog"></div>
+  <div id="msglog" role="log" aria-live="polite"></div>
   <div id="questReceipt" role="status" aria-live="polite"></div>
-  <div id="centerMsg" class="hidden"></div>
+  <div id="centerMsg" role="status" class="hidden"></div>
 
   <dialog id="deathScreen" aria-labelledby="deathTitle" aria-describedby="deathMessage">
     <div class="death-mark" aria-hidden="true">◆</div>
@@ -145,8 +148,8 @@
 <script src="js/sprite_assets.js?v=embergrave-mobile-fixes-1&company-art=1"></script>
 <script src="js/player3d.js?v=bow-draw-1&command=1&company-art=1"></script>
 <script src="js/skill_audio_catalog.js?v=embergrave-coop-10&command=1"></script>
-<script src="js/skill_audio.js?v=embergrave-coop-10"></script>
-<script src="js/audio.js?v=cinematics-3&quests=1"></script>
+<script src="js/skill_audio.js?v=foley-1"></script>
+<script src="js/audio.js?v=foley-1&quests=1"></script>
 <script src="js/prop_interactions.js?v=embergrave-coop-10&quests=1"></script>
 <script src="js/mapgen.js?v=embergrave-coop-10&quests=1&layout=4&art=passages-1&snowbanks=1"></script>
 <script src="js/navigation.js?v=embergrave-coop-10"></script>
@@ -165,16 +168,16 @@
 <script src="js/act4_enemy_animation.js?v=embergrave-coop-10"></script>
 <script src="js/entities.js?v=embergrave-coop-10&patch=mobile-inventory-1&quests=1&anim=bow-1&tempo=1&command=1&banner-aura=1"></script>
 <script src="js/skill_icons.js?v=embergrave-coop-10&command=1"></script>
-<script src="js/title_screen.js?v=embergrave-title-4"></script>
+<script src="js/title_screen.js?v=embergrave-title-7"></script>
 <script src="js/management.js?v=embergrave-coop-10"></script>
 <script src="js/character_sheet.js?v=embergrave-coop-10&patch=mobile-inventory-1&command=1"></script>
 <script src="js/inventory_actions.js?v=embergrave-coop-10"></script>
 <script src="js/mobile_workspace.js?v=embergrave-coop-10&patch=mobile-inventory-1"></script>
-<script src="js/mobile_views.js?v=embergrave-coop-10&patch=mobile-inventory-1&command=1"></script>
+<script src="js/mobile_views.js?v=embergrave-coop-10&patch=mobile-inventory-2&command=1"></script>
 <script src="js/cinematic_scenes.js?v=cinematics-3"></script>
 <script src="js/cinematic_presentation.js?v=cinematics-3"></script>
 <script src="js/cinematics.js?v=cinematics-3"></script>
-<script src="js/ui.js?v=embergrave-coop-10&patch=cinematics-3&quests=1&command=1"></script>
+<script src="js/ui.js?v=interface-1&patch=cinematics-3&quests=1&command=1"></script>
 <script src="js/upgrade_ui.js?v=cinematics-1"></script>
 <script src="js/mobile-controls.js?v=embergrave-coop-10&command=1"></script>
 <script src="js/coop_protocol.js?v=embergrave-coop-10"></script>
@@ -187,6 +190,6 @@
 <script src="js/coop_input.js?v=embergrave-coop-10&tempo=1&command=1"></script>
 <script src="js/coop_ui.js?v=embergrave-coop-10&patch=cinematics-3"></script>
 <script src="js/coop.js?v=embergrave-coop-10&patch=cinematics-3&quests=1&layout=4&art=passages-1&tempo=1&command=1&snowbanks=1"></script>
-<script src="js/game.js?v=cinematics-3&quests=1&layout=4&art=passages-1&tempo=1&command=1&company-art=1&banner-aura=1"></script>
+<script src="js/game.js?v=interface-1&quests=1&layout=4&art=passages-1&tempo=1&command=1&company-art=1&banner-aura=1"></script>
 </body>
 </html>

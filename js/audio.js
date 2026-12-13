@@ -1,12 +1,12 @@
 /* =========================================================================
    EMBERGRAVE — audio.js
-   Recorded soundtrack and UI click; regional ambience and SFX with WebAudio.
+   Recorded music, UI, skills and world effects. Web Audio for mixing and ambience.
    Sfx.init() must be called from a user gesture (title-screen click).
    ========================================================================= */
 "use strict";
 
 const Sfx = (() => {
-  let ac = null, master = null, sfxBus = null, musBus = null;
+  let ac = null, master = null, sfxBus = null, effectsMix = null, musBus = null;
   let noiseBuf = null;
   let musicTimer = null, curTheme = null, musicNodes = [];
   let titleTrack = null, fadeTimer = null;
@@ -39,7 +39,8 @@ const Sfx = (() => {
     return choices[Math.floor(Math.random() * choices.length)];
   }
   const EFFECTS = Object.freeze({
-    click: "Dark Fantasy Game Mouse Click Sound.mp3",
+    click: "foley/interface.wav",
+    world: "foley/world.wav",
     death: "Player Dies In Dark Fantasy Game. Yelling Sound.mp3",
   });
   const INTERACTIONS=Object.freeze(Object.fromEntries(['portalOpen','teleportTravel','questAccepted','questReady','questCompleted','questProgress'].map(id=>[id,'interactions/'+id+'.wav'])));
@@ -63,8 +64,8 @@ const Sfx = (() => {
     const same=[...interactionVoices].filter(v=>v.id===id);
     const oldest=same.length>=2?same[0]:interactionVoices.size>=6?interactionVoices.values().next().value:null;
     if(oldest){oldest.source.stop();oldest.source.disconnect();oldest.gain.disconnect();interactionVoices.delete(oldest);}
-    const source=ac.createBufferSource(),gain=ac.createGain();source.buffer=buffer;gain.gain.value=.85;
-    source.connect(gain);gain.connect(sfxBus);const voice={id,source,gain};interactionVoices.add(voice);
+    const source=ac.createBufferSource(),gain=ac.createGain();source.buffer=buffer;gain.gain.value=.72;
+    source.connect(gain);gain.connect(effectsMix);const voice={id,source,gain};interactionVoices.add(voice);
     source.onended=()=>{source.disconnect();gain.disconnect();interactionVoices.delete(voice);};source.start();
   }
   let deathBytes = null, deathLoading = null, deathBuffer = null, deathVoice = null, deathRequest = 0;
@@ -86,19 +87,19 @@ const Sfx = (() => {
   function playDeath() {
     const request = ++deathRequest, requestedAt = performance.now();
     const start = () => {
-      if (request !== deathRequest || performance.now()-requestedAt > 1500 || !deathBuffer || ac.state !== 'running' || !vol.master || !vol.sfx) return;
+      if (request !== deathRequest || performance.now()-requestedAt > 1500 || !deathBuffer || ac?.state !== 'running' || !vol.master || !vol.sfx) return;
       fadeDeath();
       const source = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime;
       source.buffer = deathBuffer; source.connect(gain); gain.connect(sfxBus);
-      // Keep the yell below full-scale with its own level and soft edges,
-      // without altering the supplied source file.
+      // Trim the silent lead-in and fade the shout under the return dialog.
+      const duration = Math.min(2.6, deathBuffer.duration - .26);
       gain.gain.setValueAtTime(0,t);
       gain.gain.linearRampToValueAtTime(DEATH_LEVEL,t+.025);
-      gain.gain.setValueAtTime(DEATH_LEVEL,t+Math.max(.025,deathBuffer.duration-.12));
-      gain.gain.linearRampToValueAtTime(0,t+deathBuffer.duration);
+      gain.gain.setValueAtTime(DEATH_LEVEL,t+duration-.88);
+      gain.gain.linearRampToValueAtTime(0,t+duration);
       const voice = { source, gain }; deathVoice = voice;
       source.onended = () => { source.disconnect(); gain.disconnect(); if (deathVoice === voice) deathVoice = null; };
-      source.start(t);
+      source.start(t,.26,duration);
     };
     if (deathBuffer && ac?.state === 'running') start();
     else init().then(start);
@@ -111,41 +112,74 @@ const Sfx = (() => {
     source.stop(t+.09);
   }
   function stopDeath() { ++deathRequest; fadeDeath(); }
-  let clickBytes = null, clickLoading = null, clickBuffer = null, clickRequest = 0;
-  const clickSources = new Set();
-  function fetchClick() {
-    if (!clickBytes) clickBytes = fetch(new URL('assets/sound-effects/' + EFFECTS.click, document.baseURI))
-      .then(response => { if (!response.ok) throw Error('Click sound: HTTP ' + response.status); return response.arrayBuffer(); })
-      .catch(error => { clickBytes = null; console.warn('Could not load UI click:', error); return null; });
-    return clickBytes;
+  // One small bank for the first gesture, one background download for the world.
+  // The index stores source seconds, independent of browser output sample rate.
+  function openBank(path) {
+    const url = new URL("assets/sound-effects/" + path, document.baseURI);
+    const read = async (address, method) => {
+      const response = await fetch(address);
+      if (!response.ok) throw Error(address + " HTTP " + response.status);
+      return response[method]();
+    };
+    const bank = {
+      buffer:null, clips:null, loading:null,
+      load(decoder = ac) {
+        if (!decoder) return Promise.resolve(false);
+        if (!bank.loading) bank.loading = Promise.all([
+          read(url, "arrayBuffer"), read(url.href.replace(/\.wav$/, ".json"), "json")
+        ]).then(async ([audio, index]) => {
+          bank.buffer = await decoder.decodeAudioData(audio);
+          bank.clips = index;
+          return true;
+        }).catch(error => {
+          bank.loading = null;
+          console.warn("Could not load " + path, error);
+          return false;
+        });
+        return bank.loading;
+      }
+    };
+    return bank;
   }
-  function loadClick() {
-    if (clickBuffer) return Promise.resolve(clickBuffer);
-    if (!clickLoading) clickLoading = fetchClick().then(bytes => bytes && ac.decodeAudioData(bytes.slice(0)))
-      .then(buffer => (clickBuffer = buffer))
-      .catch(error => { console.warn('Could not decode UI click:', error); return null; })
-      .finally(() => { clickLoading = null; });
-    return clickLoading;
+  const clicks = openBank(EFFECTS.click), world = openBank(EFFECTS.world), clickSources = new Set();
+  // Pre-decode this 35 KB bank without opening an audio output. Hero creation
+  // can occupy the main thread on the first gesture, especially on phones.
+  if (window.OfflineAudioContext) clicks.load(new OfflineAudioContext(1, 1, 24000));
+  let clickRequest = 0;
+  function loadFoley() {
+    return world.load();
   }
-  function startClick() {
-    if (!clickBuffer || ac.state !== 'running' || !vol.master || !vol.sfx) return;
-    // Each activation gets a fresh source. Bound long tails during rapid clicking.
+  // Sound choices must never advance the game's random stream.
+  let takeSeed = 0x52af17;
+  function variation() {
+    takeSeed ^= takeSeed << 13; takeSeed ^= takeSeed >>> 17; takeSeed ^= takeSeed << 5;
+    return (takeSeed >>> 0) / 4294967296;
+  }
+  function audible() {
+    return ac?.state === "running" && vol.master > 0 && vol.sfx > 0;
+  }
+  function startClick(tone) {
+    if (!clicks.clips || !audible()) return;
+    const [offset, duration] = (clicks.clips[tone] || clicks.clips.press)[0];
     if (clickSources.size >= 4) {
       const oldest = clickSources.values().next().value;
       oldest.stop(); oldest.disconnect(); clickSources.delete(oldest);
     }
-    const source = ac.createBufferSource(); source.buffer = clickBuffer;
+    const source = ac.createBufferSource();
+    source.buffer = clicks.buffer;
+    source.playbackRate.value = .97 + variation() * .06;
     source.connect(sfxBus); clickSources.add(source);
     source.onended = () => { source.disconnect(); clickSources.delete(source); };
-    source.start();
+    source.start(ac.currentTime, offset, duration);
   }
-  function playClick() {
+  function playClick(tone) {
     const request = ++clickRequest;
-    if (clickBuffer && ac?.state === 'running') { startClick(); return; }
+    if (!vol.master || !vol.sfx || (!window.AudioContext && !window.webkitAudioContext)) return;
+    if (!ac) setup();
+    if (clicks.clips && audible()) { startClick(tone); return; }
     const requestedAt = performance.now();
-    // Keep only the latest activation while loading/unlocking, never a delayed burst.
-    init().then(() => {
-      if (request === clickRequest && performance.now() - requestedAt < 1000) startClick();
+    unlock().then(() => {
+      if (request === clickRequest && performance.now() - requestedAt < 450) startClick(tone);
     });
   }
   function applyRecordedVolume() {
@@ -202,8 +236,16 @@ const Sfx = (() => {
     let released=false;return ()=>{if(released)return;released=true;cinematicGain=1;applyRecordedVolume();if(musBus)musBus.gain.value=vol.music;if(previous)music(previous);};
   }
 
+  function unlock() {
+    if (!ac) setup();
+    const resume = ac.state === "running" ? null : ac.resume().catch(() => {});
+    return Promise.all([resume, clicks.load()]);
+  }
   function init() {
-    if (ac) { loadSkills(); loadInteractionSounds(); return Promise.all([ac.state === "suspended" ? ac.resume().catch(() => {}) : null, loadClick(), loadDeath()]); }
+    if (!window.AudioContext && !window.webkitAudioContext) return Promise.resolve();
+    return Promise.all([unlock(),loadDeath()]);
+  }
+  function setup() {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = ac.createGain(); master.gain.value = vol.master; master.connect(ac.destination);
     sfxBus = ac.createGain(); sfxBus.gain.value = vol.sfx; sfxBus.connect(master);
@@ -213,18 +255,29 @@ const Sfx = (() => {
     const d = noiseBuf.getChannelData(0);
     let noiseSeed=0x29fd841;
     for (let i = 0; i < d.length; i++) { noiseSeed^=noiseSeed<<13;noiseSeed^=noiseSeed>>>17;noiseSeed^=noiseSeed<<5;d[i]=(noiseSeed>>>0)/2147483648-1; }
-    loadSkills(); // Background preparation must not delay the supplied UI/death recordings.
+    // Preserve quiet transients. Only round off peaks above -8 dBFS when
+    // skills, impacts and interaction tails land on the same sample.
+    effectsMix = ac.createWaveShaper();
+    const curve = new Float32Array(2049);
+    for(let i=0;i<curve.length;i++){
+      const x=i/1024-1, a=Math.abs(x);
+      curve[i]=a<=.4 ? x : Math.sign(x)*(.4+.36*Math.tanh((a-.4)/.36));
+    }
+    effectsMix.curve=curve; effectsMix.connect(sfxBus);
+    loadFoley();
     loadInteractionSounds();
-    return Promise.all([ac.state === "suspended" ? ac.resume().catch(() => {}) : null, loadClick(), loadDeath()]);
+    if(typeof SkillAudio!=="undefined") SkillAudio.init(ac,effectsMix,vol);
   }
-  function loadSkills() { return typeof SkillAudio!=='undefined'?SkillAudio.init(ac,sfxBus,vol):null; }
   function playSkill(id,phase,context) {
     if(typeof Coop!=='undefined'&&Coop.active&&context?.owner?._coopId)Coop.visual?.('skill',{skill:id,phase,ownerId:context.owner._coopId});
     return typeof SkillAudio!=='undefined'?SkillAudio.play(id,phase,context):null;
   }
   function stopSkills(owner) { if(typeof SkillAudio!=='undefined')SkillAudio.stopAll(owner); }
   function setVol(k, v) {
+    if (!Object.hasOwn(vol,k) || !Number.isFinite(v)) return;
+    v=Math.max(0, Math.min(1,v));
     vol[k] = v;
+    if (!vol.master || !vol.sfx) { ++clickRequest; stopPreview(); }
     applyRecordedVolume();
     if (!ac) return;
     if (k === "master") master.gain.value = v;
@@ -259,96 +312,65 @@ const Sfx = (() => {
     s.start(t0); s.stop(t0 + dur + 0.1);
   }
 
-  /* ---------- one-shot SFX ---------- */
-  const S = {
-    click: playClick,
-    watchBell() { const t=ac.currentTime;for(const [hz,v] of [[223,.12],[555,.045],[984,.025]])osc('sine',hz,t,1.6,v); },
-    cryptBell() { const t=ac.currentTime;osc('sine',139,t,2.2,.09);osc('sine',348,t+.06,1.7,.035); },
-    reedChorus() { const t=ac.currentTime;for(const [i,hz] of [147,174,221].entries())osc('sine',hz,t+i*.16,1.35,.028,sfxBus,hz+3); },
-    swing()      { noise(ac.currentTime, 0.16, 0.18, "bandpass", 500, 2400, 1.5); },
-    hit()        { const t = ac.currentTime; noise(t, 0.1, 0.3, "lowpass", 900, 200); osc("triangle", 160, t, 0.09, 0.25, sfxBus, 60); },
-    crit()       { const t = ac.currentTime; noise(t, 0.14, 0.4, "lowpass", 1400, 200); osc("triangle", 220, t, 0.12, 0.3, sfxBus, 50); osc("square", 90, t, 0.12, 0.18, sfxBus, 40); },
-    block()      { const t = ac.currentTime; osc("square", 320, t, 0.06, 0.2, sfxBus, 180); noise(t, 0.06, 0.18, "highpass", 2000); },
-    bow()        { const t = ac.currentTime; noise(t, 0.1, 0.14, "bandpass", 1200, 3000, 3); osc("sine", 300, t, 0.05, 0.1, sfxBus, 500); },
-    arrowHit()   { S.hit(); },
-    playerHurt() { const t = ac.currentTime; osc("sawtooth", 200, t, 0.16, 0.16, sfxBus, 90); noise(t, 0.1, 0.12, "lowpass", 600, 150); },
-    /* monster voices by family */
-    vox_bone()   { const t = ac.currentTime; noise(t, 0.22, 0.16, "bandpass", 2500, 900, 6); osc("square", 110, t, 0.1, 0.06, sfxBus, 70); },
-    vox_beast()  { const t = ac.currentTime; osc("sawtooth", 240, t, 0.28, 0.22, sfxBus, 90); noise(t, 0.2, 0.1, "bandpass", 700, 300, 2); },
-    vox_human()  { const t = ac.currentTime; osc("sawtooth", 170, t, 0.3, 0.18, sfxBus, 110); },
-    vox_brute()  { const t = ac.currentTime; osc("sawtooth", 95, t, 0.45, 0.28, sfxBus, 45); noise(t, 0.3, 0.12, "lowpass", 400, 120); },
-    vox_metal()  { const t = ac.currentTime; osc("square", 140, t, 0.2, 0.14, sfxBus, 80); noise(t, 0.12, 0.16, "highpass", 3000); },
-    vox_insect() { const t = ac.currentTime; noise(t, 0.25, 0.18, "bandpass", 3800, 2200, 8); },
-    vox_boss()   { const t = ac.currentTime; osc("sawtooth", 70, t, 0.8, 0.35, sfxBus, 35); osc("sawtooth", 72, t, 0.8, 0.3, sfxBus, 36); noise(t, 0.5, 0.14, "lowpass", 300, 90); },
-    die_bone()   { const t = ac.currentTime; for (let i = 0; i < 4; i++) noise(t + i * 0.05, 0.07, 0.18, "bandpass", 2200 - i * 350, 800, 4); },
-    die_flesh()  { const t = ac.currentTime; osc("sawtooth", 160, t, 0.4, 0.2, sfxBus, 50); noise(t, 0.3, 0.16, "lowpass", 700, 120); },
-    potion()     { const t = ac.currentTime; osc("sine", 300, t, 0.12, 0.16, sfxBus, 600); osc("sine", 450, t + 0.1, 0.12, 0.14, sfxBus, 750); },
-    drop()       { const t = ac.currentTime; noise(t, 0.08, 0.14, "lowpass", 800, 200); },
-    dropRare()   { const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => osc("sine", f, t + i * 0.09, 0.35, 0.12, sfxBus)); },
-    dropUnique() { const t = ac.currentTime; [392, 523, 659, 784, 1175].forEach((f, i) => osc("sine", f, t + i * 0.1, 0.5, 0.13, sfxBus)); osc("sine", 196, t, 0.9, 0.1, sfxBus); },
-    coin()       { const t = ac.currentTime; osc("square", 1900, t, 0.05, 0.07); osc("square", 2400, t + 0.04, 0.07, 0.06); },
-    pickup()     { osc("sine", 700, ac.currentTime, 0.06, 0.1, sfxBus, 900); },
-    portal()     { const t = ac.currentTime; osc("sine", 200, t, 0.7, 0.16, sfxBus, 600); osc("sine", 305, t, 0.7, 0.1, sfxBus, 900); noise(t, 0.7, 0.05, "bandpass", 1200, 2400, 2); },
-    shrine()     { const t = ac.currentTime; [330, 415, 494, 659].forEach((f, i) => osc("triangle", f, t + i * 0.12, 0.5, 0.1, sfxBus)); },
-    levelup()    { const t = ac.currentTime; [262, 330, 392, 523, 659].forEach((f, i) => osc("triangle", f, t + i * 0.08, 0.4, 0.14, sfxBus)); },
-    skillup()    { const t = ac.currentTime; osc("triangle", 440, t, 0.2, 0.12, sfxBus, 660); },
-    barrel()     { const t = ac.currentTime; noise(t, 0.18, 0.3, "lowpass", 1000, 200); for (let i = 0; i < 3; i++) noise(t + 0.04 * i, 0.05, 0.1, "bandpass", 1500 - i * 300, 600, 3); },
-    propStone()  { const t=ac.currentTime; noise(t,.22,.17,'lowpass',750,180); for(let i=0;i<4;i++)noise(t+i*.045,.045,.10,'bandpass',1800-i*240,500,3); },
-    propCeramic(){ const t=ac.currentTime; for(let i=0;i<5;i++){noise(t+i*.025,.045,.10,'highpass',2300+i*200);osc('sine',1700+i*390,t+i*.023,.055,.025,sfxBus,650);} },
-    propIce()    { const t=ac.currentTime; noise(t,.19,.13,'highpass',3100,5200); noise(t+.07,.2,.09,'bandpass',900,350,3);osc('sine',1450,t,.12,.035,sfxBus,620); },
-    chest()      { const t = ac.currentTime; osc("square", 180, t, 0.1, 0.12, sfxBus, 120); noise(t + 0.08, 0.1, 0.08, "bandpass", 900, 1400, 3); },
-    slam()       { const t = ac.currentTime; osc("sine", 90, t, 0.35, 0.5, sfxBus, 30); noise(t, 0.3, 0.3, "lowpass", 500, 80); },
-    roar()       { const t = ac.currentTime; osc("sawtooth", 120, t, 0.5, 0.3, sfxBus, 60); osc("sawtooth", 123, t, 0.5, 0.25, sfxBus, 62); },
-    firebolt()   { const t = ac.currentTime; noise(t, 0.25, 0.16, "bandpass", 600, 1800, 1.5); osc("sawtooth", 140, t, 0.2, 0.08, sfxBus, 240); },
-    frost()      { const t = ac.currentTime; noise(t, 0.3, 0.13, "highpass", 3200, 5200, 2); osc("sine", 900, t, 0.25, 0.07, sfxBus, 300); },
-    zap()        { const t = ac.currentTime; osc("square", 1200, t, 0.08, 0.09, sfxBus, 300); noise(t, 0.09, 0.1, "bandpass", 2800, 1200, 4); },
-    blast()      { const t = ac.currentTime; osc("sine", 110, t, 0.4, 0.4, sfxBus, 35); noise(t, 0.35, 0.28, "lowpass", 1200, 120); noise(t, 0.15, 0.12, "highpass", 2400); },
-    curse()      { const t = ac.currentTime; osc("sawtooth", 160, t, 0.5, 0.12, sfxBus, 70); osc("sine", 320, t, 0.45, 0.08, sfxBus, 110); noise(t, 0.4, 0.06, "bandpass", 500, 200, 2); },
-    forge()      { const t = ac.currentTime; osc("square", 720, t, 0.12, 0.14, sfxBus, 500); noise(t, 0.1, 0.16, "highpass", 3000); osc("sine", 180, t + 0.1, 0.25, 0.1, sfxBus, 90); },
-    fireHit()    { const t = ac.currentTime; noise(t, 0.2, 0.24, "lowpass", 1600, 300); },
-    step(town)   { noise(ac.currentTime, 0.05, town ? 0.045 : 0.06, "lowpass", 500, 150); },
-    buy()        { const t = ac.currentTime; S.coin(); osc("sine", 600, t + 0.08, 0.1, 0.08, sfxBus, 800); },
-    error()      { osc("square", 140, ac.currentTime, 0.15, 0.12, sfxBus, 100); },
-    quest()      { const t = ac.currentTime; [440, 554, 659].forEach((f, i) => osc("triangle", f, t + i * 0.13, 0.45, 0.12, sfxBus)); },
-    death: playDeath,
-  };
-  function play(name) { if(INTERACTIONS[name]){playInteraction(name);return;} if(typeof SkillAudio!=='undefined'&&SkillAudio.legacy(name))return; if (name === 'click') { playClick(); return; } if (name === 'death') { playDeath(); return; } if (!ac || ac.state !== "running") return; try { (S[name] || (() => {}))(); } catch (e) {} }
-
-  /* ---------- NPC voices: wordless per-character speech-babble ----------
-     profile: { pitch (Hz), formant (Hz), rate (syl/sec), vol }            */
-  let voiceNodes = [];
-  function voice(profile, text) {
-    if (!ac || ac.state !== "running") return;
-    /* cut off whoever was talking */
-    for (const n of voiceNodes) { try { n.stop(); } catch (e) {} }
-    voiceNodes = [];
-    profile = profile || {};
-    const base = profile.pitch || 160;
-    const rate = profile.rate || 8;
-    const syllables = U.clamp(Math.round((text || "hm").length / 6), 2, 12);
-    const t0 = ac.currentTime + 0.04;
-    const questioning = /\?\s*$/.test(text || "");
-    for (let i = 0; i < syllables; i++) {
-      const t = t0 + i / rate + Math.random() * 0.012;
-      const last = i === syllables - 1;
-      let f = base * (0.9 + Math.random() * 0.28);
-      if (last) f *= questioning ? 1.3 : 0.82;
-      const o = ac.createOscillator();
-      o.type = "sawtooth";
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * (0.88 + Math.random() * 0.3), t + 0.09);
-      const flt = ac.createBiquadFilter();
-      flt.type = "bandpass";
-      flt.frequency.value = (profile.formant || 900) * (0.75 + Math.random() * 0.55);
-      flt.Q.value = 2.2;
-      const g = ac.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.13 * (profile.vol || 1), t + 0.028);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.105);
-      o.connect(flt); flt.connect(g); g.connect(sfxBus);
-      o.start(t); o.stop(t + 0.13);
-      voiceNodes.push(o);
+  /* ---------- recorded world effects ---------- */
+  const live = new Set(), lastAt = new Map(), lastTake = new Map();
+  const gaps = {error:.28, playerHurt:.16, coin:.1, pickup:.085, drop:.1, dialogue:.25,
+    vox_boss:1.1, roar:.6, die_bone:.12, die_flesh:.12, dropRare:.35, dropUnique:.5, levelup:.5};
+  const steps = {snowwild:"snowStep", icecave:"snowStep", fields:"grassStep", marsh:"grassStep",
+    forest:"grassStep", drowned:"grassStep", desert:"sandStep", hellwild:"sandStep"};
+  let audition = null;
+  function playWorld(id, preview = false, pitch = 1) {
+    if (!audible() || !world.clips) return false;
+    if (id === "step") {
+      const map = typeof Game !== "undefined" && Game.state?.map;
+      id = map?.id === "frosthaven" ? "snowStep" : steps[map?.zone?.theme] || "stoneStep";
     }
+    const takes = world.clips[id];
+    if (!Array.isArray(takes)) return false;
+    const time = ac.currentTime, isCall = id.startsWith("vox_") && id !== "vox_boss";
+    if (!preview) {
+      // Packs can alert and die together. Keep space for the hero and rewards.
+      const key = isCall ? "pack" : id;
+      const gap = gaps[id] ?? (isCall ? .32 : .052);
+      if (time - (lastAt.get(key) ?? -Infinity) < gap) return false;
+      if (live.size >= 14 || (live.size >= 10 && !["levelup","dropUnique","dropRare","playerHurt","vox_boss"].includes(id))) return false;
+      lastAt.set(key,time);
+    } else stopPreview();
+    let take = Math.floor(variation() * takes.length);
+    if (take === lastTake.get(id)) take = (take + 1) % takes.length;
+    lastTake.set(id,take);
+    const [offset,duration] = takes[take], source = ac.createBufferSource(), gain = ac.createGain();
+    source.buffer = world.buffer;
+    source.playbackRate.value = pitch * (.962 + .076 * variation());
+    gain.gain.value = preview ? 1 : 1 / Math.sqrt(1 + .19 * live.size);
+    source.connect(gain); gain.connect(effectsMix);
+    const voice = {source,gain};
+    if (preview) audition = voice;
+    else live.add(voice);
+    source.onended = () => {
+      source.disconnect(); gain.disconnect(); live.delete(voice);
+      if (audition === voice) audition = null;
+    };
+    source.start(time,offset,duration);
+    return true;
+  }
+  function stopPreview() {
+    if (!audition) return;
+    const {source,gain} = audition, t = ac.currentTime;
+    audition = null;
+    gain.gain.setTargetAtTime(0,t,.006); source.stop(t+.035);
+  }
+  function play(name, tone) {
+    if (INTERACTIONS[name]) { playInteraction(name); return; }
+    if (typeof SkillAudio !== "undefined" && SkillAudio.legacy(name)) return;
+    if (name === "click") { playClick(tone); return; }
+    if (name === "death") { playDeath(); return; }
+    playWorld(name);
+  }
+  function voice(profile) {
+    // A soft page turn marks a new line without imitating spoken syllables.
+    const pitch = Math.min(1.18,Math.max(.81,(profile?.pitch || 160) / 160));
+    playWorld("dialogue",false,pitch);
   }
 
   /* ---------- recorded soundtrack / generative fallback ambience ---------- */
@@ -450,9 +472,9 @@ const Sfx = (() => {
     }, 2600);
   }
 
-  fetchClick(); // Fetch early; decoding and playback wait for a user gesture.
   fetchDeath();
-  return { init, play, playSkill, stopSkills, voice, music, chooseZoneMusic, stopMusic, stopDeath, setVol, cinematicMix,cinematicAudioScope,cinematicCue,cinematicEnvelope, vol, TRACKS, EFFECTS, INTERACTIONS, loadInteractionSounds,
+  return { init, play, loadFoley, preview:id=>playWorld(id,true), stopPreview, playSkill, stopSkills, voice, music, chooseZoneMusic, stopMusic, stopDeath, setVol, cinematicMix,cinematicAudioScope,cinematicCue,cinematicEnvelope, vol, TRACKS, EFFECTS, INTERACTIONS, loadInteractionSounds,
+    get foleyStats(){return {cues:Object.keys(world.clips || {}).length, voices:live.size, preview:!!audition};},
     get cinematicVoices(){return filmSources.size;},
     get interactionStats(){return {loaded:interactionBuffers.size,voices:interactionVoices.size};}, get ctx() { return ac; } };
 })();

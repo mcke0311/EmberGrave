@@ -2,8 +2,9 @@
 
 An original dark-fantasy, isometric, loot-driven action RPG in the spirit of classic
 late-90s dungeon crawlers. Names, lore, art, and UI are created for this project.
-Skill audio combines custom mixes of credited CC0 source effects with the supplied
-recorded soundtrack and UI/death sounds. See [skill audio](docs/SKILL_AUDIO.md). The game uses HTML5/Canvas + vanilla
+The [menu and world effects](assets/sound-effects/README.md) and
+[skill audio](docs/SKILL_AUDIO.md) use custom mixes of credited CC0 recordings
+alongside the supplied soundtrack and player death recording. The game uses HTML5/Canvas + vanilla
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
@@ -656,7 +657,7 @@ Death (normal): respawn in town, lose 10% gold. Death (hardcore): the character 
 | `js/data.js` | **All content as data**: classes, 12 Vanguard skills, item bases, 27 affixes, 9 uniques, 9 enemy types, 8 elite modifiers, quests, NPCs, zones |
 | `js/sprite_manifest.js` | Generated, file-compatible registry for every required sprite frame and lookup key |
 | `js/sprite_assets.js` | Strict bundle loader, frame lookup, DOM icons, layered player rig, and sprite transforms |
-| `js/audio.js` | Recorded soundtrack, UI/death playback, skill-audio routing and regional ambience |
+| `js/audio.js` | Recorded soundtrack, menu and world effects, skill mixing and regional ambience |
 | `js/mapgen.js` | Hand-laid town; seeded procedural wilderness (winding road, woods, camps) and crypt levels (rooms + corridors) |
 | `js/items.js` | Loot rolls, affix tiers, rare/unique naming, grid-inventory math, valuation, vendor stock |
 | `js/entities.js` | Player (stats, skills, buffs, leveling), monster AI (melee/ranged/casters/summoners/bosses), projectiles |
@@ -724,16 +725,21 @@ Fields retain synthesized ambience; later optional areas use the three cavern
 tracks. See `assets/music/README.md` for the full file-to-zone mapping and run
 `node tests/zone_boss_music_contract.mjs` for zone and encounter transition checks.
 
-**Dark Fantasy Game Mouse Click Sound** is the shared UI click sound, stored in
-`assets/sound-effects/`. Buttons, inventory/equipment, dialogue, waypoint choices,
-settings and supported right-click actions use it. Master and Sound Effects
-control its volume independently of Music. Disabled controls and typing are silent.
-Run `tests/startup_music.html` and `tests/ui_sound.html` for isolated playback checks.
+Open **Settings & Controls → Audio** to preview impacts, potions, rare loot
+and level-ups. Use the speaker buttons to mute and restore individual channels.
+The [sound effects guide](assets/sound-effects/README.md) describes the banks,
+source credits and build tools. Run `tests/startup_music.html` and
+`tests/ui_sound.html` for isolated playback checks. With a local server running,
+`node tests/interface_foley_browser.cjs` checks preview selection, volume,
+overlapping sounds, map controls and pack search in Chrome.
 
-Press **I** for equipment and the 10×4 pack. Search highlights matching visible item
-names without moving or hiding items. **Tidy pack** attempts a deterministic
-largest-first arrangement; an unsuccessful attempt leaves all items in place.
-Short windows use a compact equipment layout so the whole pack stays visible.
+Click the minimap or press **M** for the area map. Click the map, press **M**
+again or press **Escape** to close it.
+
+Press **I** for equipment and the 10×4 pack. Search highlights matching items
+and shows a count. Press **Escape** once to clear a search and again to close
+the pack. **Tidy pack** fits the largest items first and keeps the original
+layout if the new arrangement would leave an item out.
 
 At a vendor, select an item to inspect its properties and equipped comparison,
 then choose **Buy**. Right-clicking pack items sells them while the trading banner

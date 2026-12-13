@@ -25,13 +25,15 @@ const base=process.env.COOP_TEST_URL||'http://127.0.0.1:8741';
     const soloBefore=await b.evaluate(()=>localStorage.getItem('embergrave_save_sentinel'));
     await press('MULTIPLAYER');
     await b.locator('#choose-vanguard').waitFor({timeout:30000});
-    ok(await b.locator('.class-choice').count()===5,'multiplayer uses all five shared class cards');
+    ok(await b.locator('.class-choice:visible').count()===5,'multiplayer uses all five camp heroes');
+    ok(await b.locator('#nameInput').isVisible(),'co-op hero name available at camp');
     ok(await b.locator('#hcBox').count()===0,'co-op creation omits unsupported Hardcore');
     for(const id of ['vanguard','emberwitch','gravebinder','wildkeeper','veilranger']){
-      await b.locator('#choose-'+id).click();await b.waitForFunction(id=>document.querySelector('#campCanvas')?.dataset.renderedClass===id,id,{timeout:30000});
+      await b.locator('#choose-'+id).click();await b.locator('.camp-inspect').click();await b.waitForFunction(id=>document.querySelector('#campCanvas')?.dataset.renderedClass===id,id,{timeout:30000});
       ok(await b.locator('#choose-'+id).getAttribute('aria-selected')==='true',id+' selection and live preview agree');
+      await b.locator('.camp-inspect').click();
     }
-    await b.getByRole('button',{name:'Next',exact:true}).click();
+    ok(await b.locator('#choose-veilranger').isVisible(),'lineup stays available when naming hero');
     ok(await b.locator('#nameInput').getAttribute('maxlength')==='24','co-op retains the 24-character name limit');
     for(const name of ['', '   ']){
       await b.locator('#nameInput').fill(name);

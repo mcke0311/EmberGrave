@@ -24,7 +24,11 @@
 .wp-travel:disabled,.wp-tab:disabled { opacity:.45; cursor:default; }
 .wp-status { min-height:16px; color:#e3bf83; font:12px/1.5 var(--font-game); margin:16px 0 0; }
 .waypoint-panel button:focus-visible { outline:2px solid #eed294; outline-offset:2px; }
-#companionUpkeep { position:absolute; width:100%; left:0; bottom:14px; text-align:center; font:10px/1.2 var(--font-game); color:#d0dbf8; text-shadow:0 1px 3px #000,0 0 4px #000; pointer-events:none; }
+#companionUpkeep {
+  position:absolute; right:0; bottom:154px; width:max-content; max-width:calc(100vw - 24px);
+  padding:4px 8px; border:1px solid #788eb17a; border-radius:4px; text-align:center;
+  font:600 12px/1.35 var(--font-game); color:#dce8ff; background:#0a1423eb;
+}
 .weapon-blocked canvas { filter:grayscale(1); opacity:.4; }
 .weapon-blocked::after { content:'×'; position:absolute; right:3px; top:0; color:#eaaa87; font:18px var(--font-game); pointer-events:none; }
 @media(max-width:700px) { #panelCenter.waypoint-panel { padding:18px; max-height:calc(100vh - 100px); overflow:auto; }.wp-body { grid-template-columns:1fr; gap:12px; }.wp-destinations { max-height:25vh; }.wp-detail { border-left:0; border-top:1px solid #8697a530; padding:12px 0 0; }.wp-sigil { display:none; }.wp-detail h2 { font-size:22px; }.wp-description { margin:10px 0 15px; }.wp-tab { padding:9px 5px; min-width:65px; } }

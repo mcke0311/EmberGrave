@@ -1,11 +1,11 @@
 # Skill audio
 
-Embergrave's five classes use recorded material textures: steel and shields;
-combustion, ice and electrical cracks; bone and decay; bow tension and mechanical
-traps; animals, roots and earth. The 78 mono PCM WAV cuts total about 4.7 MB.
-Each skill has an explicit recipe in `js/skill_audio_catalog.js`, including basic
-attacks, all 89 active skills, and all 18 passives. Related skills share textures
-and use distinct material accents, weight and constant playback-rate settings.
+Embergrave's five classes use recorded steel, shields, fire, ice, bone, bow
+tension, mechanical traps, animals and other material sounds. The 78 mono PCM
+WAV cuts total about 4.7 MB. `js/skill_audio_catalog.js` assigns a recipe to
+each of the 114 talents, including 21 passives, plus basic attacks and Field
+Orders. Related skills share textures and use distinct accents, weight and
+playback rates.
 
 Dragnet uses mechanical trap textures with a cloth accent. Exploit Weakness is a silent passive.
 
@@ -31,18 +31,19 @@ to `Sfx.play` are translated only within this scope, preventing the former UI
 clicks, chimes and simple synthesizers from also playing. Non-skill UI, music,
 player hurt/death, loot and interaction sounds retain their existing paths.
 
-The audio bank loads in the background after the first user gesture. Each cut is
-fetched and decoded once. A missing cut is logged and skipped; missed events are
-never replayed after loading or resuming. Skill loading does not delay the supplied
-UI-click or player-death recordings. Sound Effects and Master control playback;
-Music controls only music.
+The game fetches and decodes each skill cut once after the first user gesture.
+Missing cuts are logged and skipped. The game discards events missed during
+loading or suspension. The [menu and world effects](../assets/sound-effects/README.md)
+load independently. Master and Sound Effects control skill playback.
 
-The skill bus uses a gentle compressor and a 0.7 output trim, bounded stereo placement, 24 admitted
-voices, four instances of one cue, and six simultaneous sustained effects.
-Each voice can contain a material and a quieter accent. Area contacts within
-70 ms coalesce per emitter and skill; takes avoid immediate repetition and use
-only ±1.5% random playback variation. The independent xorshift generator does not
-consume gameplay randomness. Completed nodes disconnect and release ownership.
+The skill bus uses a gentle compressor, 0.7 output gain and bounded stereo
+placement. It allows 24 voices, four instances of one cue and six simultaneous
+sustained effects. Steel and critical impacts can add a low thud underneath
+the main material. As the number of simultaneous voices rises, each new sound
+plays more quietly. Area contacts within 70 ms coalesce per emitter and skill.
+Takes avoid immediate repetition and vary playback speed by up to 3%. An
+independent xorshift generator keeps the gameplay random stream intact.
+Completed nodes disconnect and release ownership.
 
 Channels, held bow draws and persistent fire/ground/cyclone fields sustain only
 while their live emitter exists. Expiry, interruption, pause, death, respec,
@@ -75,8 +76,9 @@ audit executes every active skill in the actual arena and audits silent passives
 `node --preserve-symlinks --preserve-symlinks-main tests/skill_audio_contract.mjs`
 checks files/provenance, all assignments and phases, caching, failures, rejected
 casts, delayed markers, nested ownership, randomness, voice bounds and lifetimes.
-`tests/skill_audio_gameplay_contract.mjs` runs the existing 963-scenario frozen
-gameplay baseline with the audio module present, including VFX-disabled cases.
+Run `node tests/skill_audio_gameplay_contract.mjs --current-gameplay` to test
+current skill rules with audio present, including VFX-disabled cases. The
+default mode compares against the historical combat baseline.
 
 Retain the skill/perk, VFX, animation timing, projectile origin, Wildshape,
 player-death, UI-click, and soundtrack checks. Do not regenerate gameplay

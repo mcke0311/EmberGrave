@@ -15,8 +15,8 @@ const source=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8').re
  `    __test:{freshState,heldUpdate,setup(s,c){resetTouch();state=s;canvas=c;running=true;camPos={x:-500,y:0};groundHold=null;heldTarget=null;mouse={x:0,y:0,l:false,r:false,shift:false,alt:false};}},\n    init, newGame, loadGame,`);
 vm.runInContext(source,scope);
 const {Game:G,Player,Monster,U,DATA,TerrainNavigation:N,TerrainSurface:S}=vm.runInContext('({Game,Player,Monster,U,DATA,TerrainNavigation,TerrainSurface})',scope),api=G.__test;
-function fresh(){
- blocked=false;now=0;const p=new Player('Touch contract','vanguard'),s=api.freshState(p,12345),w=40,n=w*w;
+function fresh(cls='vanguard'){
+ blocked=false;now=0;const p=new Player('Touch contract',cls),s=api.freshState(p,12345),w=40,n=w*w;
  s.map={id:'fields',zone:DATA.ZONES.fields,w,h:w,blocked:new Uint8Array(n),walls:new Uint8Array(n),floor:new Uint8Array(n),elev:new Uint8Array(n),hazard:new Uint8Array(n),props:[],exits:[],spawns:{},explored:new Uint8Array(n)};
  s.time=0;p.x=p.y=20.5;p.command=p.path=p.action=null;api.setup(s,canvas);return s;
 }
@@ -69,7 +69,9 @@ s.map.blocked.fill(0);s.monsters=[near];blocked=true;G.touchSkill('L',true);ok(h
 p.skillCd.basic=s.time+5;G.touchSkill('L',true);ok(hits.length===0,'cooldown allowed an attack');p.skillCd.basic=0;
 G.touchSkill('L',false);
 // A held buff/summon only activates once, even if it has no action animation.
-const buff=Object.values(DATA.SKILLS).find(sk=>sk.type==='buff');p.skills[buff.id]=1;p.skillR=buff.id;p.mana=1e6;
+const buff=Object.values(DATA.SKILLS).find(sk=>sk.type==='buff');
+s=fresh(buff.cls);p=s.player;p.performSkill=id=>{hits.push({id});return true;};
+p.skills[buff.id]=1;p.skillR=buff.id;p.mana=1e6;
 G.touchSkill('R',true);const count=hits.length;for(let i=0;i<20;i++){s.time+=.3;api.heldUpdate();}
 ok(count===1&&hits.length===count,'single-use skill repeated while held');
 G.touchSkill('R',false);G.touchSkill('R',true);ok(hits.length===count+1,'new press could not reactivate single-use skill');G.resetTouch();
@@ -80,7 +82,7 @@ ok(released===1&&!p.drawing,'cancel fired a charged shot');
 s=fresh();p=s.player;G.touchTap(U.isoX(25.5,20.5)+500,U.isoY(25.5,20.5));
 ok(p.command?.type==='move'&&p.path?.length,'world tap did not create a path');frame(s,30);ok(p.x>20.5,'world tap path did not execute');
 // Direct slots resolve their ID on press, never rebinding the mouse skills.
-s=fresh();p=s.player;const casts=[];p.performSkill=(id)=>{casts.push(id);return true;};p.releaseDraw=()=>{casts.push('release');p.drawing=null;};
+s=fresh(buff.cls);p=s.player;const casts=[];p.performSkill=(id)=>{casts.push(id);return true;};p.releaseDraw=()=>{casts.push('release');p.drawing=null;};
 p.quickSlots=[buff.id,buff.id,buff.id,buff.id];p.skills[buff.id]=1;p.mana=1e6;
 const originalL=p.skillL,originalR=p.skillR;
 for(let i=0;i<4;i++){

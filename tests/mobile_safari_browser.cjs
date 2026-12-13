@@ -9,11 +9,12 @@ const {assert,fs,out,settle,setup}=require('./mobile_fix_helpers.cjs');
   for(const [width,height] of [[568,240],[568,320],[667,375],[740,360],[844,390]]){
    await page.setViewportSize({width,height});await settle(page);
    for(const id of ['vanguard','emberwitch','gravebinder','wildkeeper','veilranger']){
-    await page.locator('#choose-'+id).tap();
+    await page.locator('#choose-'+id).tap();await page.locator('.camp-inspect').tap();
     for(const gear of ['Class regalia','Starting gear']){
      await page.getByRole('button',{name:gear,exact:true}).tap();await page.getByRole('button',{name:'Rotate hero right',exact:true}).tap();await settle(page);
      ok(await page.evaluate(()=>{const c=document.querySelector('#campCanvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let count=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const a=d[(y*c.width+x)*4+3];if(a>20){count++;if(x===0||y===0||x===c.width-1||y===c.height-1)return false;}}return count>100&&c.getBoundingClientRect().bottom<=document.querySelector('.hero-controls').getBoundingClientRect().top;}),`${width}/${id}/${gear}: preview fits`);
     }
+    await page.locator('.camp-inspect').tap();
    }
   }
   await page.screenshot({path:out+'/webkit-hero.png'});

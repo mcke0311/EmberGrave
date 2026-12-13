@@ -11,7 +11,19 @@
   unicode-range: U+0020, U+0030-0039, U+0041-005A, U+0061-007A;
 }
 
-:root { --font-game: "Exocet", Georgia, serif; }
+/* Use the engraved face for titles and keep numbers and instructions legible. */
+:root {
+  --font-display: "Exocet", Georgia, serif;
+  --font-story: Georgia, "Times New Roman", serif;
+  --font-game: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --parchment: #f4e8d2;
+  --gilt: #e8bd79;
+  --slate: #aebdc9;
+  --rule: #aebec42e;
+  --surface: radial-gradient(ellipse at 15% 0%, #38515f36, transparent 58%), linear-gradient(150deg, #141e27, #0b1118 80%);
+  --rim: inset 0 1px #ffdf9a30, inset 0 0 0 4px #05090d7a, 0 16px 48px #0009;
+  --gold-button: linear-gradient(110deg,#f8d89a,#e9b766 55%,#cb8d44);
+}
 html, button, input, select, textarea, optgroup, option, kbd, pre, code {
   font-family: var(--font-game);
 }

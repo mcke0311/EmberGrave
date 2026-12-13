@@ -61,9 +61,31 @@ try{
  win.toggleTitleMotion();await until(()=>backgroundSignature()!==reducedBackground,'background resumes when reduced motion is disabled');
  const font=win.getComputedStyle(doc.querySelector('#title h1'));ok(font.backgroundClip==='text'||font.webkitBackgroundClip==='text','logo gradient not clipped to text');
  for(const size of [...sizes,'3840,2160']){resize(size);await delay(100);fits(doc.querySelector('.title-brand'),'splash '+size);fits(find('SINGLE PLAYER'),'splash action '+size);ok(screen().scrollWidth<=screen().clientWidth+1,'splash overflow '+size);const cv=backdrop(),host=rect(doc.querySelector('.title-backdrop')),surface=rect(cv);ok(cv.width<=1920&&cv.height<=1080,'background exceeds resolution cap '+size);ok(Math.abs(surface.width-host.width)<1&&Math.abs(surface.height-host.height)<1,'background no longer covers painting '+size);}
- resize('1280,720');find('SINGLE PLAYER').click();await until(()=>doc.getElementById('campCanvas')?.dataset.renderedClass==='vanguard','first 3D render');
+ resize('1280,720');find('SINGLE PLAYER').click();
+ const camp=doc.querySelector('.class-roster'),start=doc.querySelector('.camp-confirm'),inspect=doc.querySelector('.camp-inspect');
+ ok(screen().dataset.screen==='new'&&!doc.getElementById('campCanvas'),'camp should open before allocating the 3D preview');
+ ok(win.getComputedStyle(camp).backgroundImage.includes('campfire.webp'),'missing camp artwork');
+ for(const size of sizes){
+  resize(size);await delay(80);
+  for(const id of classes){
+   const choice=doc.getElementById('choose-'+id);choice.click();
+   const r=rect(choice);
+   fits(choice,'camp hero '+size);
+   for(const node of [start,inspect,doc.getElementById('nameInput'),doc.getElementById('hcBox'),...doc.querySelectorAll('.camp-cycle')]){
+    const box=rect(node);
+    ok(box.width>0&&box.bottom<=win.innerHeight&&node.contains(doc.elementFromPoint(box.left+box.width/2,box.top+box.height/2)),'camp control obstructed '+(node.id||node.className)+' '+size);
+   }
+   ok(doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===choice,'camp hero is obscured '+id+' '+size);
+   ok(doc.querySelector('.camp-name').textContent===win.eval('DATA').CLASSES[id].name,'camp introduction '+id);
+   ok(rect(doc.getElementById('campIntro')).bottom<=r.top&&r.bottom<=rect(start).top,'camp controls cover heroes '+size);
+  }
+ }
+ resize('1280,720');doc.querySelector('[aria-label="Next class"]').click();
+ ok(doc.activeElement.id==='choose-vanguard','cycle button did not wrap');
+ doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ ok(doc.activeElement.id==='nameInput'&&!doc.getElementById('campCanvas'),'Enter goes straight to naming');
  const nameInput=doc.getElementById('nameInput'),heroForm=doc.querySelector('.hero-form');
- ok(nameInput.required&&nameInput.maxLength===14&&nameInput.placeholder==='Enter character name','solo name field constraints');
+ ok(nameInput.required&&nameInput.maxLength===14&&nameInput.placeholder==='Hero name','solo name field constraints');
  for(const name of ['', '   ', '\u00a0\u2003']){
   nameInput.value=name;heroForm.requestSubmit();await delay(40);
   ok(!game.state?.player&&store.size===0&&screen().dataset.screen==='new','blank name created a solo hero');
@@ -72,19 +94,44 @@ try{
  nameInput.value='  Eira  ';nameInput.dispatchEvent(new win.Event('input',{bubbles:true}));
  ok(doc.getElementById('heroNameError').hidden&&!nameInput.hasAttribute('aria-invalid'),'correcting the name did not clear validation');
  ok(backdrop()===initialBackdrop&&doc.querySelectorAll('canvas.title-atmosphere').length===1,'new-hero screen restarted or duplicated background');
+ inspect.click();
+ await until(()=>doc.getElementById('campCanvas')?.dataset.renderedClass==='vanguard','first 3D render');
  const signatures=new Set();
- for(const id of classes){doc.getElementById('choose-'+id).click();await until(()=>doc.getElementById('campCanvas').dataset.renderedClass===id,id+' rendered');ok(doc.querySelector('[role="tab"][aria-selected="true"]').dataset.class===id,'class tab state '+id);ok(doc.querySelectorAll('.discipline').length===3,'three skill disciplines '+id);signatures.add(paintSignature());}
+ for(const id of classes){
+  if(id!==classes[0])doc.querySelector('[aria-label="Next class"]').click();
+  await until(()=>doc.getElementById('campCanvas').dataset.renderedClass===id,id+' rendered');
+  ok(doc.querySelector('[role="tab"][aria-selected="true"]').dataset.class===id,'class tab state '+id);
+  ok(doc.querySelectorAll('.discipline').length===3,'three skill disciplines '+id);
+  signatures.add(paintSignature());
+ }
  ok(signatures.size===5,'classes must have distinct 3D appearances');
+ inspect.click();
  const tab=doc.getElementById('choose-veilranger');tab.dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));ok(doc.activeElement.id==='choose-vanguard','keyboard selection did not wrap');
  doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{key:'End',bubbles:true}));ok(doc.activeElement.id==='choose-veilranger','End did not select last class');
  doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Home',bubbles:true}));ok(doc.activeElement.id==='choose-vanguard','Home did not select first class');
  doc.getElementById('hcBox').checked=true;doc.getElementById('choose-emberwitch').click();ok(nameInput.value==='  Eira  '&&doc.getElementById('hcBox').checked,'class change reset hero choices');
+ inspect.click();doc.querySelector('.title-back').click();
+ ok(!camp.inert&&doc.activeElement.id==='choose-emberwitch','Back restores the selected camp hero');
+ inspect.click();await until(()=>doc.getElementById('campCanvas').dataset.renderedClass==='emberwitch','return to live preview');
+ ok(nameInput.value==='  Eira  '&&doc.getElementById('hcBox').checked,'camp lost hero choices');
  win.toggleTitleMotion();await delay(150);const still=paintSignature();await delay(150);ok(paintSignature()===still,'reduced motion did not freeze idle animation');
  find('Starting gear').click();await delay(120);ok(paintSignature()!==still,'starting gear did not change 3D loadout');const front=paintSignature();doc.querySelector('[aria-label="Rotate hero right"]').click();await delay(100);ok(paintSignature()!==front,'rotation did not update 3D model in reduced motion');
  find('Class regalia').click();
- for(const size of sizes){resize(size);await delay(130);for(const id of classes){doc.getElementById('choose-'+id).click();await delay(100);fits(doc.getElementById('campInfo'),id+' info '+size);fits(doc.getElementById('campCanvas'),id+' model '+size);fits(doc.querySelector('.class-roster'),id+' roster '+size);fits(doc.querySelector('.hero-form'),id+' form '+size);for(const choice of doc.querySelectorAll('.class-choice'))ok(choice.scrollWidth<=choice.clientWidth+1,'class name overflows '+choice.textContent+' at '+size);ok(rect(doc.getElementById('campInfo')).bottom<=rect(doc.querySelector('.class-roster')).top+1,id+' story overlaps roster '+size);ok(screen().scrollWidth<=screen().clientWidth+1,id+' horizontal overflow '+size);paintSignature();}}
+ for(const size of sizes){
+  resize(size);await delay(130);
+  for(let i=0;i<classes.length;i++){
+   doc.querySelector('[aria-label="Next class"]').click();await delay(100);
+   const id=screen().dataset.class,cv=doc.getElementById('campCanvas');
+   fits(doc.getElementById('campInfo'),id+' info '+size);fits(cv,id+' model '+size);fits(heroForm,id+' form '+size);
+   ok(cv.dataset.renderedClass===id,'inspect shows the right class '+size);
+   ok(rect(cv).bottom<=rect(doc.querySelector('.hero-controls')).top+1,'model and controls overlap '+size);
+   ok(rect(doc.querySelector('.hero-controls')).bottom<=rect(heroForm).top+1,'preview covers form '+size);
+   ok(screen().scrollWidth<=screen().clientWidth+1,'camp overflow '+size);paintSignature();
+  }
+ }
+ inspect.click();
  resize('1280,720');doc.getElementById('choose-emberwitch').click();const oldCanvas=doc.getElementById('campCanvas');
- doc.querySelector('.hero-form').requestSubmit();await until(()=>game.state?.player&&screen().classList.contains('hidden'),'new hero entered game');
+ start.click();await until(()=>game.state?.player&&screen().classList.contains('hidden'),'new hero entered game');
  ok(game.state.player.name==='Eira'&&game.state.player.classId==='emberwitch'&&game.state.player.hardcore,'hero form values not passed to game');
  ok(game.state.player._playerVisual.kind==='player3d','new hero is not 3D');
  const kit=win.eval('DATA').PLAYER_STARTER_LOADOUTS.emberwitch;ok(game.state.player.equip.main.baseId===kit.main&&game.state.player.equip.chest.baseId===kit.chest,'showcase regalia leaked into starter equipment');

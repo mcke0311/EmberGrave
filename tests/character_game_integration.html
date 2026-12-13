@@ -42,6 +42,7 @@ try{
   ok(win.Player3D.only3D,'ordinary game URL did not require 3D');
   ok(!win.document.getElementById('playerRendererNote')&&!win.document.getElementById('player3dControls'),'retired renderer controls remain');
   [...win.document.querySelectorAll('#titleMenu button')].find(b=>b.textContent==='SINGLE PLAYER').click();
+  win.document.querySelector('.camp-inspect').click();
   await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
   ok(!!win.document.querySelector('#titleMenu canvas')&&!win.document.getElementById('appFatal'),'live 3D class selection failed');
   for(const preference of ['sprites',undefined]){

@@ -27,8 +27,7 @@ const SkillAudio = (() => {
   function init(context, destination, volumes){
     if(ready)return ready;
     ac=context;volume=volumes;
-    // A separate compressor protects overlapping skill tails without changing
-    // the user's recordings, music, or UI-click level.
+    // Tame overlapping skill tails before they reach the world mix.
     bus=ac.createDynamicsCompressor();
     bus.threshold.value=-15;bus.knee.value=12;bus.ratio.value=5;
     bus.attack.value=.004;bus.release.value=.12;
@@ -92,7 +91,10 @@ const SkillAudio = (() => {
       const oldest=retiring.values().next().value||[...voices].find(v=>v.phase==='sustain')||voices.values().next().value;
       stopVoice(oldest,0);
     }
-    const level=({activate:.13,release:.55,impact:.56,end:.14,sustain:.085})[phase]
+    // Emphasize contact over the wind-up. Lower the level of repeated tails
+    // without changing the timing or number of gameplay events.
+    const crowd=1/Math.sqrt(1+.08*voices.size+.14*siblings.length);
+    const level=({activate:.105,release:.48,impact:.59,end:.13,sustain:.066})[phase]*crowd
       *recipe.weight*(context.crit?1.15:1)*(context.trigger?.35:1)*(context.level??1)
       *(Number.isFinite(context.charge)?.65+.35*clamp(context.charge,0,1):1);
     const voice={id:++serial,skill:id,cue,phase,owner:context.owner,emitter:phase==='sustain'?emitter:null,nodes:[],at:t};
@@ -122,11 +124,15 @@ const SkillAudio = (() => {
       };
       source.start(start);if(phase!=='sustain')source.stop(start+duration+.01);
     };
-    const rate=recipe.rate*(.985+random()*.03);
+    const rate=recipe.rate*(.97+random()*.06)*(phase==='impact'?.94:1);
     add(buffer,level,rate);
     if(recipe.accent&&(phase==='release'||phase==='impact')){
       const accent=buffers.get(recipe.accent+'_'+take);
       if(accent&&recipe.accent!==texture)add(accent,level*.28,rate*.97,.014);
+    }
+    if(phase==='impact' && (context.crit || recipe.family==='steel')){
+      const body=buffers.get('blood_'+take);
+      if(body && texture!=='blood' && recipe.accent!=='blood')add(body,level*(context.crit?.52:.32),rate*.91,.008);
     }
     if(recipe.family==='storm'&&phase==='impact'&&recipe.weight>1){
       const thunder=buffers.get('thunder_'+take);if(thunder&&recipe.accent!=='thunder')add(thunder,level*.24,.93,.025);

@@ -46,9 +46,9 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     await click(page.locator('#skillPick .pickopt').first());await settle();ok(await page.locator('#skillPick').isHidden(),'assignment closes picker');
     ok(await page.evaluate(()=>document.activeElement.dataset.loadout==='Q3'),'assignment restores loadout focus');
     await click(page.locator('#discipline-0'));await click(page.locator('.talent-node').first());await settle();
-    ok(await page.locator('#skillDetail').isVisible()&&await page.locator('.talent-board').isHidden(),'skill detail is an exclusive view');
+    ok(await page.locator('#skillDetail').isVisible()&&await page.locator('.talent-board:visible').count()===0,'skill detail is an exclusive view');
     await page.screenshot({path:out+'/skill-detail-'+width+'x'+height+'.png'});await page.locator('#workspaceBack').tap();
-    ok(await page.locator('.talent-board').isVisible(),'skill Back restores discipline');
+    ok(await page.locator('.talent-board:visible').count()===2,'skill Back restores discipline');
     await page.locator('#workspacePrimaryTabs [data-section=quest]').tap();await click(page.locator('.qrow').first());await settle();
     ok(await page.locator('.qdetail').isVisible()&&await page.locator('.qlist').isHidden(),'quest detail is an exclusive view');await page.locator('#workspaceBack').tap();
     await page.locator('#workspacePrimaryTabs [data-section=more]').tap();await settle();await page.screenshot({path:out+'/more-'+width+'x'+height+'.png'});
@@ -56,7 +56,7 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     await page.locator('#workspaceClose').tap();ok(await page.locator('#escmenu').isHidden(),'Close settings returns to game');
   }
   // Direct casts must not alter mouse assignments, including four trusted fingers in sequence.
-  await page.evaluate(()=>{const p=Game.state.player;window.__casts=[];window.__bindings=[p.skillL,p.skillR];const id=Object.values(DATA.SKILLS).find(s=>s.type==='buff').id;p.skills[id]=1;p.quickSlots=[id,id,id,id];p.mana=1e6;p.performSkill=id=>{window.__casts.push(id);return true;};p.action=null;});
+  await page.evaluate(()=>{const p=Game.state.player;window.__casts=[];window.__bindings=[p.skillL,p.skillR];const id=Object.values(DATA.SKILLS).find(s=>s.cls===p.classId&&s.type==='shout').id;p.skills[id]=1;p.quickSlots=[id,id,id,id];p.mana=1e6;p.performSkill=id=>{window.__casts.push(id);return true;};p.action=null;});
   for(let i=0;i<4;i++)await page.locator('#mobileQuick'+i).tap();
   ok(await page.evaluate(()=>__casts.length===4&&Game.state.player.skillL===__bindings[0]&&Game.state.player.skillR===__bindings[1]),'four trusted direct casts preserve mouse bindings');
   await page.locator('[data-action=pack]').tap();await click(page.locator('#panelRight [data-mobile-tab=pack]'));

@@ -1,27 +1,42 @@
 # Sound effects
 
-`Dark Fantasy Game Mouse Click Sound.mp3` is the default UI activation sound.
-The supplied file is preserved without renaming or transcoding.
+Open **Settings & Controls → Audio** to preview an impact, potion, rare drop or
+level-up. The speaker buttons mute and restore each channel. Each preview uses
+the current Sound Effects and Master levels and replaces the previous preview.
 
-`js/audio.js` centralizes its definition in `Sfx.EFFECTS`, fetches it once and
-decodes a reusable Web Audio buffer. Each activation plays a fresh one-shot
-through the Sound Effects and Master volume controls. Music volume has no effect
-on it. Rapid input has at most four simultaneous tails; loading or resuming audio
-never queues a burst of old clicks.
+## Menus and world
 
-`UI.init()` delegates feedback for buttons, inventory/equipment, dialogue,
-waypoints, settings changes and supported right-click actions. Keyboard button
-activation uses the same click event. Disabled controls and typing stay silent.
+The game preloads four short button sounds from `foley/interface.wav`. An
+offline decoder prepares the first click without opening a sound output.
+Only a user gesture starts playback. Each button uses one cue for a press,
+tab switch, confirmation or dismissal. Keyboard activation uses the same
+feedback. Typing and disabled controls stay silent.
+
+The first gesture also starts loading `foley/world.wav`. Its 51 cues include
+100 individual takes for movement, combat, monsters, dialogue, items and
+rewards. Both banks use mono 24 kHz PCM and a matching JSON index of offsets
+and durations in seconds. The game drops events that occur before decoding
+finishes. Menu sounds have a four-voice limit. World sounds share 14 voices,
+with the last four reserved for important cues such as damage and rare drops.
+A soft limiter rounds off loud peaks where skills and world sounds overlap.
+
+The same [credited CC0 recordings](skills/CREDITS.md) supply both banks and
+the skill sounds. Run `python tools/fetch_skill_audio.py` followed by
+`python tools/build_foley.py` with NumPy and SoundFile installed to reproduce
+the banks. The builder checks the archive hashes in `skills/sources.json`.
+The original mouse-click MP3 stays in this folder for reference.
+
+## Player death
 
 `Player Dies In Dark Fantasy Game. Yelling Sound.mp3` is the player death sound.
-The original file is preserved. `Sfx.EFFECTS.death` preloads and decodes it once;
-each player death plays a one-shot through Sound Effects and Master volume.
+The game preloads the original file and decodes it once.
+Each player death plays a one-shot through Sound Effects and Master volume.
 Music volume does not affect it. Repeated death notifications for an already
 dead hero do not replay it, and a later death replaces an unfinished voice tail.
-The death voice has its own 0.4 gain (about −8 dB), a 25 ms entrance fade, and a
-120 ms natural ending fade. Respawning or leaving the game fades it out over
-80 ms, so the 6.7-second recording cannot continue over the returned hero.
-Fatal hits skip the synthetic hurt buzz. Companions still collapse when their
+Playback skips 260 ms of lead-in and lasts 2.6 seconds. A 25 ms entrance
+and an 880 ms fade keep the voice below the return dialog. Its peak gain is
+0.4 (about −8 dB). Respawning or leaving fades out the remaining voice over
+80 ms. Fatal hits skip the usual hurt sound. Companions still collapse when their
 owner dies, but their simultaneous bone/flesh sounds are suppressed in that case.
 Ordinary nonfatal hits and independent companion deaths retain their feedback.
 Enemies cannot acquire a dead player as a target. This prevents their alert
@@ -33,7 +48,7 @@ screen waits for **Back to Town**; there is no automatic respawn timer. Town mus
 starts after that button's map transition succeeds. Music remains stopped while
 waiting or retrying a failed town load.
 
-Skill combat now uses the recorded layers under `skills/`, with 108 explicit
-assignments (107 skills plus basic attacks), bounded playback and live effect
-lifetimes. See `skills/CREDITS.md` for CC0 source attribution and
-`../../docs/SKILL_AUDIO.md` for the runtime and isolated audition studio.
+## Skills
+
+The [skill audio guide](../../docs/SKILL_AUDIO.md) covers the 116 assignments
+for talents, basic attacks and Field Orders, along with the audition studio.

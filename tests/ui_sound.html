@@ -9,8 +9,8 @@ const injection=`<base href="${new URL('../index.html',location.href)}"><script>
 const saved=parent.soundTestStore;Object.defineProperty(window,'localStorage',{value:{get length(){return saved.size},key:i=>[...saved.keys()][i]??null,getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(String(k),String(v)),removeItem:k=>saved.delete(k),clear:()=>saved.clear()}});
 window.audioProbe={decoded:[],starts:[],connections:new WeakMap(),errors:[]};
 window.addEventListener('unhandledrejection',e=>audioProbe.errors.push(String(e.reason)));
-const nativeDecode=AudioContext.prototype.decodeAudioData;
-AudioContext.prototype.decodeAudioData=function(...args){return nativeDecode.apply(this,args).then(buffer=>{audioProbe.decoded.push(buffer);return buffer;});};
+const nativeDecode=BaseAudioContext.prototype.decodeAudioData;
+BaseAudioContext.prototype.decodeAudioData=function(...args){return nativeDecode.apply(this,args).then(buffer=>{audioProbe.decoded.push(buffer);return buffer;});};
 const nativeConnect=AudioNode.prototype.connect;
 AudioNode.prototype.connect=function(destination,...args){audioProbe.connections.set(this,destination);return nativeConnect.call(this,destination,...args);};
 const nativeStart=AudioBufferSourceNode.prototype.start;
@@ -20,11 +20,12 @@ frame.srcdoc=source.replace('<head>','<head>'+injection);document.getElementById
 const win=frame.contentWindow,doc=win.document,out=document.getElementById('result'),run=document.getElementById('run');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn,label){for(let i=0;i<400;i++){if(fn())return;await delay(50)}throw Error('Timed out: '+label)}
 let checks=0;function ok(pass,label){checks++;if(!pass)throw Error(label)}
-await until(()=>doc.querySelector('#titleMenu button'),'title startup');run.disabled=false;out.textContent='Ready. The first menu activation must load and play the supplied sound exactly once.';
+await until(()=>doc.querySelector('#titleMenu button'),'title startup');run.disabled=false;out.textContent='Ready. The first menu activation must load and play the interface cue exactly once.';
 run.onclick=async()=>{
  run.disabled=true;out.textContent='Checking first click, menus, inventory, settings, audio routing and rapid input…';
  const sfx=win.eval('Sfx'),ui=win.eval('UI'),game=win.eval('Game'),items=win.eval('Items'),data=win.eval('DATA'),probe=win.audioProbe;
- const count=()=>probe.starts.length;
+ let buffer;
+ const count=()=>probe.starts.filter(node=>!buffer||node.buffer===buffer).length;
  function once(node,label,type='click'){
   ok(!!node,label+': missing control');const before=count();
   if(type==='click')node.click();else node.dispatchEvent(new win.Event(type,{bubbles:true,cancelable:true}));
@@ -35,15 +36,16 @@ run.onclick=async()=>{
   sfx.setVol('master',.15);sfx.setVol('sfx',.25);sfx.setVol('music',0);
   [...doc.querySelectorAll('#titleMenu button')].find(b=>b.textContent==='SINGLE PLAYER').click();
   await until(()=>count()===1&&sfx.ctx.state==='running','first activation playback');
-  await Promise.all([win.eval('SkillAudio.ready'),sfx.loadInteractionSounds()]);
-  const expectedDecodes=2+win.eval('SkillAudio.snapshot().expected')+Object.keys(sfx.INTERACTIONS).length;
-  ok(probe.decoded.length===expectedDecodes,'click, death, interaction and skill textures must each decode once');
-  const buffer=probe.starts[0].buffer;ok(buffer.duration>0&&buffer.length>1000,'MP3 failed to decode');
+  await Promise.all([win.eval('SkillAudio.ready'),sfx.loadInteractionSounds(),sfx.loadFoley()]);
+  const expectedDecodes=3+win.eval('SkillAudio.snapshot().expected')+Object.keys(sfx.INTERACTIONS).length;
+  ok(probe.decoded.length===expectedDecodes,'UI, world, death, interaction and skill textures must each decode once');
+  buffer=probe.starts[0].buffer;ok(buffer.duration>0&&buffer.length>1000,'UI bank failed to decode');
   const samples=buffer.getChannelData(0);let peak=0;for(let i=0;i<samples.length;i++)peak=Math.max(peak,Math.abs(samples[i]));ok(peak>.001,'decoded sound is silent');
   const soundBus=probe.connections.get(probe.starts[0]),master=probe.connections.get(soundBus);
   ok(Math.abs(soundBus.gain.value-.25)<.00001&&Math.abs(master.gain.value-.15)<.00001,'click bypasses SFX/master volume');
   ok(probe.connections.get(master)===sfx.ctx.destination,'click is not routed to audio output');
-  once(doc.querySelector('.class-tab')||doc.querySelector('[role=tab]'),'class selection');
+  once(doc.querySelector('#title .class-choice'),'class selection');
+  once(doc.querySelector('.camp-inspect'),'inspect class');
   once(doc.querySelector('#hcBox'),'hardcore checkbox');
   once(doc.querySelector('#nameInput'),'name focus');let before=count();doc.querySelector('#nameInput').dispatchEvent(new win.Event('input',{bubbles:true}));ok(count()===before,'typing produced a click');
   await game.newGame('Sound Test','vanguard',false);await (await import('/tests/completed_hero_fixture.mjs')).loadCompletedHero(game);ui.closeAll();game.state.monsters=[];game.debugFlags.god=true;sfx.stopMusic();
@@ -71,9 +73,9 @@ run.onclick=async()=>{
   before=count();for(let i=0;i<12;i++)sfx.play('click');ok(count()===before+12,'rapid clicks did not retrigger');ok(new Set(probe.starts.slice(-12)).size===12,'rapid clicks reused a playing source');
   await sfx.ctx.suspend();before=count();for(let i=0;i<5;i++)sfx.play('click');await until(()=>sfx.ctx.state==='running'&&count()>before,'autoplay/context resume');await delay(80);ok(count()===before+1,'resume queued a burst of stale clicks');
   ok(probe.decoded.length===expectedDecodes,'repeated activations redecoded audio');ok(probe.errors.length===0,'unhandled audio error: '+probe.errors.join());
-  const loaded=win.performance.getEntriesByType('resource').filter(r=>decodeURI(r.name).endsWith('/assets/sound-effects/Dark Fantasy Game Mouse Click Sound.mp3'));
-  ok(loaded.length===1,'click MP3 fetched repeatedly or from wrong path');
-  out.textContent=`PASS — ${checks} checks. Supplied MP3 decoded (${buffer.duration.toFixed(2)}s), first activation, one click per action, title/class selection, inventory, quests, shop selling, settings, disabled controls, typing, volume/mute, rapid retrigger and context recovery. Saves isolated.`;
+  const loaded=win.performance.getEntriesByType('resource').filter(r=>decodeURI(r.name).endsWith('/assets/sound-effects/foley/interface.wav'));
+  ok(loaded.length===1,'interface bank fetched repeatedly or from wrong path');
+  out.textContent=`PASS — ${checks} checks. Recorded interface bank decoded (${buffer.duration.toFixed(2)}s), first activation, one click per action, title/class selection, inventory, quests, shop selling, settings, disabled controls, typing, volume/mute, rapid retrigger and context recovery. Saves isolated.`;
   sfx.setVol('master',0);
  }catch(error){sfx.setVol('master',0);out.textContent='FAIL: '+error.stack;}
 };

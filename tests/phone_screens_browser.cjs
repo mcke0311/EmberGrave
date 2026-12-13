@@ -52,8 +52,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   await page.screenshot({path:output+'/title.png'});
   await page.getByRole('button',{name:'SINGLE PLAYER',exact:true}).click();await pause(300);
   await page.screenshot({path:output+'/hero.png'});
-  await page.getByRole('button',{name:'Next',exact:true}).click();await pause(100);
-  assert.equal(await page.locator('#title').getAttribute('data-hero-step'),'identity');
+  await pause(100);
+  assert.ok(await page.locator('#nameInput').isVisible()&&await page.locator('#choose-vanguard').isVisible(),'form and lineup share the camp');
   const savesBefore=await page.evaluate(()=>localStorage.length);
   for(const name of ['', '   ']){
    await page.locator('#nameInput').fill(name);await page.getByRole('button',{name:'ENTER THE MARCHES',exact:true}).click();
@@ -74,13 +74,13 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   await page.setViewportSize({width:320,height:568});await page.waitForFunction(()=>MobileShell.blocked);
   assert.equal(await page.locator('#nameInput').inputValue(),'Phone QA');
   await page.setViewportSize({width:568,height:320});await page.waitForFunction(()=>!MobileShell.blocked);
-  assert.equal(await page.locator('#title').getAttribute('data-hero-step'),'identity');
-  await page.getByRole('button',{name:'← BACK',exact:true}).click();
-  await page.locator('#choose-emberwitch').click();await page.getByRole('button',{name:'Next',exact:true}).click();
+  assert.ok(await page.locator('#nameInput').isVisible()&&await page.locator('#choose-vanguard').isVisible(),'form and lineup share the camp');
+
+  await page.locator('#choose-emberwitch').click();
   assert.equal(await page.locator('#nameInput').inputValue(),'Phone QA','hero step lost the name');
   assert.ok(await page.locator('#hcBox').isChecked(),'hero steps lost Hardcore');
   await page.screenshot({path:output+'/identity.png'});
-  await page.getByRole('button',{name:'← BACK',exact:true}).click();await page.locator('#choose-vanguard').click();await page.getByRole('button',{name:'Next',exact:true}).click();
+  await page.locator('#choose-vanguard').click();
   await page.locator('#nameInput').fill('  Phone QA  ');await page.locator('#nameInput').press('Enter');
   await page.waitForFunction(()=>Game.state?.player&&document.getElementById('title').classList.contains('hidden'),null,{timeout:120000});
   assert.deepEqual(await page.evaluate(()=>({name:Game.state.player.name,classId:Game.state.player.classId,hardcore:Game.state.player.hardcore})),{name:'Phone QA',classId:'vanguard',hardcore:true},'Enter did not create the selected hero with a trimmed name');

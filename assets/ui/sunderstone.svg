@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 92" fill="none">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffe2a1"/><stop offset=".5" stop-color="#ac753a"/><stop offset="1" stop-color="#ecc789"/>
+    </linearGradient>
+    <linearGradient id="ray">
+      <stop stop-color="#99622f" stop-opacity="0"/><stop offset=".7" stop-color="#cf9757"/><stop offset="1" stop-color="#ffe5af"/>
+    </linearGradient>
+    <linearGradient id="gem" x1=".1" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff1bd"/><stop offset=".32" stop-color="#ffb34c"/><stop offset=".63" stop-color="#b64c16"/><stop offset="1" stop-color="#531e09"/>
+    </linearGradient>
+    <radialGradient id="fire"><stop stop-color="#ffb239" stop-opacity=".53"/><stop offset="1" stop-color="#f5730e" stop-opacity="0"/></radialGradient>
+    <g id="wing">
+      <path stroke="url(#ray)" d="M0 46h125l15-6m-15 6 15 6"/>
+      <path stroke="#ca9956" d="m98 46 5-3 5 3-5 3zM154 19a37 37 0 0 0 0 54M142 46l12-12m-12 12 12 12m2-46 5 8m-16 1 6 6m-6 44 6-6"/>
+      <path fill="#f9d694" d="m83 46 3-2 3 2-3 2zM133 46l10-3 7 3-7 3z"/>
+    </g>
+  </defs>
+  <circle cx="180" cy="46" r="46" fill="url(#fire)"/>
+  <circle cx="180" cy="46" r="31" stroke="url(#brass)" stroke-width="1.5"/>
+  <circle cx="180" cy="46" r="27" stroke="#f8d7a7" stroke-width="2" stroke-dasharray=".5 4"/>
+  <use href="#wing"/><use href="#wing" transform="translate(360) scale(-1 1)"/>
+  <path d="m180 3 22 43-22 43-22-43z" fill="#271409" stroke="#e2b273"/>
+  <path d="m180 11-16 35 14 31-1-21 5-12-5-8zM184 21l13 25-15 33 2-24 4-12-6-10z" fill="url(#gem)"/>
+  <path d="m180 11-8 31-8 4 14 31-1-21-5-14 5-6zM184 21l6 24 7 1-15 33 2-24 6-10-8-12z" fill="#561e0e" opacity=".64"/>
+  <path d="m180 11-3 25 5 8-5 12 1 21 2-20 5-13-6-10z" fill="#fff9d4"/>
+</svg>

@@ -1,7 +1,15 @@
-/* Cinematic front end. Characters remain live 3D; this module never writes saves. */
+/* Cinematic front end. Painted class lineup and live 3D previews. Never writes saves. */
 'use strict';
 window.TitleScreen=(()=>{
   const ORDER=['vanguard','emberwitch','gravebinder','wildkeeper','veilranger'];
+  // Face positions in campfire.webp, from left to right, and the short camp introductions.
+  const CAMP={
+    vanguard:[18.5, 'A veteran of the border legions, he breaks enemy lines with steel and rallies his soldiers with warcries.'],
+    emberwitch:[34, 'An exiled sorceress, she calls down fire, frost and lightning to lay waste to her foes.'],
+    gravebinder:[50.4, 'He curses the living and raises the fallen to fight at his side.'],
+    wildkeeper:[66.6, 'He summons beasts and storms, then takes the shape of a predator to join the hunt.'],
+    veilranger:[82.3, 'A huntress of the border fens, she strikes from the shadows with arrows and snares.']
+  };
   const THEMES={
     vanguard:{color:'#d9b571',rgb:'217,181,113',title:'The last line of steel',role:'Melee · Defense · Warcries',quote:'Let the darkness break against you.',trees:['Master the blade','Rally and overwhelm','Break the enemy line'],crest:'M18 9 32 4 46 9v19c0 12-14 23-14 23S18 40 18 28Z M32 13v29 M25 23h14 M29 16l3-4 3 4'},
     emberwitch:{color:'#f2a578',rgb:'242,165,120',title:'Mistress of the elements',role:'Spells · Area damage · Control',quote:'Even a dying world can burn.',trees:['Wield living fire','Command killing frost','Unleash the storm'],crest:'M33 5c8 14-7 17 3 25 4-3 6-7 5-12 18 19 11 35-9 37C9 51 10 35 23 21c-2 12 4 14 6 12-8-12 2-19 4-28Z M32 38c-12 11-4 17 1 17 8-4 8-10-1-17Z'},
@@ -112,7 +120,7 @@ window.TitleScreen=(()=>{
       }
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
     }
-    function active(){return !disposed&&!document.hidden&&!root().classList.contains('hidden')&&canvas.isConnected;}
+    function active(){return !disposed&&!document.hidden&&root().dataset.screen!=='new'&&!root().classList.contains('hidden')&&canvas.isConnected;}
     function draw(now){
       raf=0;if(!active()){last=0;return;}
       if(dirty||!last||now-last>=1000/30){
@@ -156,10 +164,9 @@ window.TitleScreen=(()=>{
   function theme(id){const t=THEMES[id]||THEMES.vanguard;root().style.setProperty('--class-color',t.color);root().style.setProperty('--class-rgb',t.rgb);root().dataset.class=id;}
   function reset(screen){
     cleanup();cleanup=()=>{};
-    delete root().dataset.heroStep;
     const r=root(),m=document.getElementById('titleMenu');r._back=null;r.dataset.screen=screen;r.scrollTop=0;
     for(const sibling of r.parentElement.children)if(sibling!==r&&!obscured.has(sibling)){obscured.set(sibling,sibling.inert);sibling.inert=true;}
-    r.onkeydown=e=>{if(e.key==='Escape'&&r.dataset.screen!=='main'&&m.getAttribute('aria-busy')!=='true'){e.preventDefault();e.stopPropagation();(r._back||(()=>main({focus:true})))();}};
+    r.onkeydown=e=>{if(e.key==='Escape'&&(r.dataset.screen!=='main'||r._back)&&m.getAttribute('aria-busy')!=='true'){e.preventDefault();e.stopPropagation();(r._back||(()=>main({focus:true})))();}};
     r.setAttribute('aria-label',screen==='main'?'Embergrave main menu':screen==='new'?'Create a hero':'Choose a saved hero');
     document.getElementById('titleInner').classList.remove('wide');m.replaceChildren();theme('vanguard');
     if(!background)background=animateBackground();else background.refresh();
@@ -173,11 +180,44 @@ window.TitleScreen=(()=>{
     try{await fn();}catch(error){status.textContent=error.message||'The hero could not be loaded. Please try again.';status.setAttribute('role','alert');}
     finally{m.removeAttribute('aria-busy');buttons.filter(b=>b.isConnected).forEach(b=>b.disabled=false);if(status.textContent==='Opening the Marches…')status.remove();}
   }
+  const menuArt={
+    CONTINUE:'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m2 0 6 4-6 4z',
+    'SINGLE PLAYER':'M4 14V9a8 8 0 0 1 16 0v5l-2 1v5l-4 2v-9l4-2V9L12 11 6 9v2l4 2v9l-4-2v-5zM12 2v5',
+    MULTIPLAYER:'M8 20v-2a4 4 0 0 1 8 0v2H8zm4-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 5a3 3 0 1 0 0 6m0 2a4 4 0 0 0-4 4v1h3M18 5a3 3 0 1 1 0 6m0 2a4 4 0 0 1 4 4v1h-3',
+    'CHOOSE HERO':'M4 5l8-3 8 3v6q0 6-8 11-8-5-8-11zM12 7l3 4-3 5-3-5z',
+    'SETTINGS & CONTROLS':'M2 7h4m4 0h12M2 17h12m4 0h4M8 4l3 3-3 3-3-3zM16 14l3 3-3 3-3-3z',
+    'ITEMS & AFFIXES':'M2 4q6-1 10 2 4-3 10-2v15q-6-1-10 2-4-3-10-2zM12 6v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1',
+    'SUPPORT THE GAME':'M12 21 3.7 12C-2 5 7 0 12 7c5-7 14-2 8.3 5Z',
+    MORE:'M3 12l2-2 2 2-2 2zM10 12l2-2 2 2-2 2zM17 12l2-2 2 2-2 2z'
+  };
+  function decorateActions(actions){
+    for(const node of actions.children){
+      const label=node.textContent,path=menuArt[label];
+      if(!path)continue;
+      const icon=el('span','menu-icon');
+      icon.setAttribute('aria-hidden','true');
+      icon.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5"><path d="${path}"/></svg>`;
+      node.prepend(icon);
+      if(label==='ITEMS & AFFIXES'||node.target==='_blank')node.classList.add('external');
+    }
+    actions.addEventListener('keydown',e=>{
+      if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+      const entries=[...actions.children].filter(n=>!n.hidden&&!n.disabled);
+      if(!entries.length)return;
+      e.preventDefault();
+      const index=entries.indexOf(document.activeElement);
+      const next=e.key==='Home'?0:e.key==='End'?entries.length-1:index+(e.key==='ArrowDown'?1:-1);
+      entries[(next+entries.length)%entries.length].focus();
+    });
+  }
   function main({focus=false}={}){
     const m=reset('main'),saves=Game.listSaves();
     const actions=el('nav','splash-actions');actions.setAttribute('aria-label','Start your journey');
     if(saves.length){
       const latest=saves[0],b=button('CONTINUE','title-action primary',()=>enter(m,()=>Game.loadGame(latest.slot)));
+      b.dataset.hero=`${latest.name} · Level ${latest.lvl} ${DATA.CLASSES[latest.classId]?.name||latest.classId}${latest.hardcore?' · Hardcore':''}`;
+      b.title=b.dataset.hero;
+      b.setAttribute('aria-description',b.dataset.hero);
       actions.append(b);
     }
     actions.append(button('SINGLE PLAYER','title-action '+(!saves.length?'primary':'secondary'),newHero));
@@ -194,6 +234,7 @@ window.TitleScreen=(()=>{
       const secondary=[...actions.children].filter(n=>!['CONTINUE','SINGLE PLAYER','MULTIPLAYER'].some(label=>n.getAttribute('aria-label')===label));
       let morePage=0;
       function showMore(){
+        root()._back=()=>back.click();
         actions.dataset.page='more';
         for(const node of [...actions.children])node.hidden=true;
         const available=secondary.filter(n=>!(n.hasAttribute('data-phone-fullscreen')&&!document.fullscreenEnabled)&&!(n.hasAttribute('data-phone-install')&&MobileShell.standalone()));
@@ -202,11 +243,12 @@ window.TitleScreen=(()=>{
       }
       const more=button('MORE','title-action quiet',()=>{morePage=0;showMore();});
       const moreNext=button('Next options','title-action quiet',()=>{morePage=morePage?0:1;showMore();});
-      const back=button('BACK','title-action quiet',()=>{actions.dataset.page='main';for(const node of [...actions.children])node.hidden=false;secondary.forEach(node=>node.hidden=true);back.hidden=true;moreNext.hidden=true;});
+      const back=button('BACK','title-action quiet',()=>{root()._back=null;actions.dataset.page='main';for(const node of [...actions.children])node.hidden=false;secondary.forEach(node=>node.hidden=true);back.hidden=true;moreNext.hidden=true;});
       MobileShell.controls(actions);
       for(const node of [...actions.children])if(node.hasAttribute('data-phone-fullscreen')||node.hasAttribute('data-phone-install')){node.classList.add('title-action','quiet');secondary.push(node);}
       secondary.forEach(node=>node.hidden=true);back.hidden=true;moreNext.hidden=true;actions.append(more,back,moreNext);
     }
+    decorateActions(actions);
     m.append(actions);
     if(focus)actions.querySelector('button').focus({preventScroll:true});
   }
@@ -221,7 +263,7 @@ window.TitleScreen=(()=>{
     for(const [label,symbol,delta] of [['Rotate hero left','↶',-.45],['Rotate hero right','↷',.45]]){const b=button(symbol,'',()=>{angle+=delta;wake();});b.setAttribute('aria-label',label);rotations.append(b);}
     const caption=el('span','hero-preview-note','A vision of your class in full armor');
     controls.append(gear,rotations);area.append(halo,cv,controls,caption);container.append(area);
-    function setGear(value){regalia=value;regaliaBtn.setAttribute('aria-pressed',String(value));starterBtn.setAttribute('aria-pressed',String(!value));caption.textContent=value?'A vision of your class in full armor':savedEquipment?'Your hero’s last saved equipment':'The equipment your new hero starts with';dirty=true;if(cv.dataset.renderedClass)wake();}
+    function setGear(value){regalia=value;regaliaBtn.setAttribute('aria-pressed',String(value));starterBtn.setAttribute('aria-pressed',String(!value));caption.textContent=(value?'Full armor preview':savedEquipment?'Last saved equipment':'Starting equipment')+'  ·  Drag to rotate';dirty=true;if(cv.dataset.renderedClass)wake();}
     setGear(regalia);
     const showcase=Player3D.createShowcase(),ctx=cv.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)');
     let raf=0,last=0,start=performance.now(),width=0,height=0,disposed=false,failed=false;
@@ -232,17 +274,28 @@ window.TitleScreen=(()=>{
       if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;delete cv.dataset.renderedClass;}
       ctx.setTransform(ratio,0,0,ratio,0,0);wake();
     }
+    // Drag within the preview to inspect equipment from any angle.
+    let drag=null;
+    cv.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX};
+    });
+    cv.addEventListener('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      angle+=(e.clientX-drag.x)*.018;drag.x=e.clientX;wake();
+    });
+    cv.addEventListener('lostpointercapture',()=>drag=null);
     const observer=new ResizeObserver(size);observer.observe(cv);
     function draw(now){
       raf=0;if(disposed||failed||root().classList.contains('hidden')||!cv.isConnected)return;
-      if(document.hidden)return;
+      if(document.hidden||!width||!height)return;
       if((dirty||!motion.matches)&&now-last>=32&&width&&height){
         last=now;const id=getSelected();cv.setAttribute('aria-label',DATA.CLASSES[id].name+' live 3D model, '+(regalia?'class regalia':savedEquipment?'equipped gear':'starting gear'));
-        const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
-        ctx.clearRect(0,0,width,height);ctx.save();if(!phone)ctx.translate(width*.5,Math.min(height*.86,height-70));
+        const fitCanvas=!savedEquipment||(typeof MobileShell!=='undefined'&&MobileShell.enabled);
+        ctx.clearRect(0,0,width,height);ctx.save();if(!fitCanvas)ctx.translate(width*.5,Math.min(height*.86,height-70));
         const scale=Math.min(width/132,height/114);
-        if(!phone){ctx.save();ctx.scale(1,.18);const shadow=ctx.createRadialGradient(0,0,0,0,0,33*scale);shadow.addColorStop(0,'rgba(0,0,0,.48)');shadow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=shadow;ctx.fillRect(-33*scale,-33*scale,66*scale,66*scale);ctx.restore();}
-        try{showcase.draw(ctx,id,{t:motion.matches?0:(now-start)/1000,ang:angle,scale,regalia,bounds:phone?{x:4,y:4,width:Math.max(0,width-8),height:Math.max(0,height-8)}:null,equipment:!regalia&&savedEquipment?savedEquipment():null});cv.dataset.renderedClass=id;}
+        if(!fitCanvas){ctx.save();ctx.scale(1,.18);const shadow=ctx.createRadialGradient(0,0,0,0,0,33*scale);shadow.addColorStop(0,'rgba(0,0,0,.48)');shadow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=shadow;ctx.fillRect(-33*scale,-33*scale,66*scale,66*scale);ctx.restore();}
+        try{showcase.draw(ctx,id,{t:motion.matches?0:(now-start)/1000,ang:angle,scale,regalia,bounds:fitCanvas?{x:4,y:4,width:Math.max(0,width-8),height:Math.max(0,height-8)}:null,equipment:!regalia&&savedEquipment?savedEquipment():null});cv.dataset.renderedClass=id;}
         catch(error){failed=true;const msg=el('p','preview-error',error.message);msg.setAttribute('role','alert');area.append(msg);}
         ctx.restore();dirty=false;
       }
@@ -254,36 +307,83 @@ window.TitleScreen=(()=>{
   }
   function backButton(back=()=>main({focus:true})){return button('← BACK','title-back',back);}
   function newHero(options={}){
-    const m=reset('new'),preferred=new URLSearchParams(location.search).get('class');let selected=ORDER.includes(preferred)?preferred:'vanguard',phoneHeroActions=null;
-    root()._back=options.back||null;
-    const top=el('div','selection-top');top.append(backButton(options.back),el('span','title-kicker',options.coop?'CHOOSE YOUR CO-OP HERO':'CHOOSE WHO ANSWERS THE CALL'),el('span','selection-count','FIVE CALLINGS. ONE FATE.'));m.append(top);
-    const scene=el('section','selection-scene'),info=el('div','class-story');info.id='campInfo';info.setAttribute('role','tabpanel');info.tabIndex=0;
-    scene.append(info);m.append(scene);
-    const preview=stage(scene,()=>selected);
+    const m=reset('new'),preferred=new URLSearchParams(location.search).get('class');
+    let selected=ORDER.includes(preferred)?preferred:'vanguard',preview=null;
+    const inspect=button('Inspect','camp-inspect',toggleInspection);
+    inspect.setAttribute('aria-expanded','false');inspect.setAttribute('aria-controls','campInspection');
+    root()._back=()=>{
+      if(!scene.hidden)toggleInspection();
+      else if(options.back)options.back();
+      else main({focus:true});
+    };
+    m.append(backButton(root()._back),inspect);
+    const introduction=el('div','camp-intro'),heading=el('h3','camp-name'),summary=el('p','camp-summary');
+    const controls=el('div','camp-actions');
+    controls.append(cycleButton('Previous class',-1),heading,cycleButton('Next class',1));
+    introduction.id='campIntro';introduction.setAttribute('aria-live','polite');
+    introduction.append(el('div','camp-heading',options.coop?'Select Co-op Class':'Select Hero Class'),controls,summary);m.append(introduction);
+    const scene=el('section','camp-inspection'),info=el('div','camp-details');
+    scene.id='campInspection';scene.hidden=true;scene.setAttribute('aria-label','Hero details');
+    info.id='campInfo';scene.append(info);
     const roster=el('div','class-roster');roster.setAttribute('role','tablist');roster.setAttribute('aria-label','Hero class');
+    const fire=el('div','camp-fire');fire.setAttribute('aria-hidden','true');
+    for(let i=0;i<16;i++){
+      const spark=el('i');spark.style.left=(20+(i*37)%62)+'%';
+      spark.style.animationDelay=-i*.57+'s';spark.style.animationDuration=(1.7+(i%5)*.44)+'s';
+      fire.append(spark);
+    }
+    roster.append(fire);
     const tabs=new Map();
     ORDER.forEach((id,index)=>{
-      const b=button('','class-choice',()=>select(id));b.id='choose-'+id;b.dataset.class=id;b.setAttribute('role','tab');b.setAttribute('aria-label',DATA.CLASSES[id].name);b.setAttribute('aria-controls','campInfo');b.style.setProperty('--choice-color',THEMES[id].color);
-      b.append(el('span','class-number',['I','II','III','IV','V'][index]),crest(id));
-      const text=el('span','class-choice-text');text.append(el('strong','',DATA.CLASSES[id].name),el('small','',THEMES[id].role.split(' · ')[0]));b.append(text);tabs.set(id,b);roster.append(b);
-      b.addEventListener('keydown',e=>{let next=index;if(['ArrowRight','ArrowDown'].includes(e.key))next=(index+1)%ORDER.length;else if(['ArrowLeft','ArrowUp'].includes(e.key))next=(index+ORDER.length-1)%ORDER.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=ORDER.length-1;else return;e.preventDefault();select(ORDER[next]);tabs.get(ORDER[next]).focus({preventScroll:true});});
+      const b=button('','class-choice',()=>select(id));b.id='choose-'+id;b.dataset.class=id;b.setAttribute('role','tab');b.setAttribute('aria-label',DATA.CLASSES[id].name);b.setAttribute('aria-controls','campIntro');
+      b.style.setProperty('--hero-x',CAMP[id][0]);
+      tabs.set(id,b);roster.append(b);
+      b.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){e.preventDefault();if(!e.repeat)input.focus();return;}
+        if(['ArrowRight','ArrowDown'].includes(e.key))focusClass(index+1);
+        else if(['ArrowLeft','ArrowUp'].includes(e.key))focusClass(index-1);
+        else if(e.key==='Home')focusClass(0);
+        else if(e.key==='End')focusClass(ORDER.length-1);
+        else return;
+        e.preventDefault();
+      });
     });
-    m.append(roster);
+    m.append(roster,scene);
+    function cycleButton(label,delta){
+      const b=button('','camp-cycle',()=>focusClass(ORDER.indexOf(selected)+delta));
+      b.setAttribute('aria-label',label);return b;
+    }
+    function focusClass(index){
+      const id=ORDER[(index+ORDER.length)%ORDER.length];select(id);
+      if(scene.hidden)tabs.get(id).focus({preventScroll:true});
+    }
+    function toggleInspection(){
+      scene.hidden=!scene.hidden;roster.inert=!scene.hidden;
+      inspect.setAttribute('aria-expanded',String(!scene.hidden));
+      inspect.textContent=scene.hidden?'Inspect':'Close';
+      inspect.setAttribute('aria-label',inspect.textContent);
+      if(scene.hidden){tabs.get(selected).focus({preventScroll:true});return;}
+      if(!preview)preview=stage(scene,()=>selected);
+      select(selected);
+    }
     function select(id){
-      selected=id;theme(id);const t=THEMES[id],cls=DATA.CLASSES[id];
-      tabs.forEach((b,key)=>{b.setAttribute('aria-selected',String(key===id));b.tabIndex=key===id?0:-1;});info.setAttribute('aria-labelledby','choose-'+id);info.replaceChildren();
-      info.append(el('span','title-kicker',t.title),el('h3','class-name',cls.name),el('p','class-quote',t.quote),el('p','class-description',cls.desc));
+      selected=id;theme(id);
+      const t=THEMES[id],cls=DATA.CLASSES[id];
+      tabs.forEach((b,key)=>{
+        b.setAttribute('aria-selected',String(key===id));b.tabIndex=key===id?0:-1;
+      });
+      heading.textContent=cls.name;summary.textContent=CAMP[id][1];
+      if(scene.hidden)return;
+      info.replaceChildren(el('span','title-kicker',t.title),el('p','class-role',t.role),el('p','class-quote',t.quote),el('p','class-description',cls.desc));
       const disciplines=el('div','class-disciplines');disciplines.setAttribute('aria-label','Skill disciplines');
       cls.trees.forEach((name,i)=>{const d=el('div','discipline');d.append(el('span','discipline-index',['I','II','III'][i]),el('strong','',name),el('span','',t.trees[i]));disciplines.append(d);});info.append(disciplines);
       preview.refresh();
-      if(phoneHeroActions)info.append(phoneHeroActions);
     }
     const form=el('form','hero-form');form.id='campRow';
-    const nameLabel=el('label','hero-name','NAME YOUR LEGEND'),input=el('input');input.id='nameInput';input.name='heroName';input.maxLength=options.coop?24:14;input.placeholder='Enter character name';input.required=true;input.pattern='.*\\S.*';input.autocomplete='off';input.spellcheck=false;
+    const nameLabel=el('label','hero-name','HERO NAME'),input=el('input');input.id='nameInput';input.name='heroName';input.maxLength=options.coop?24:14;input.placeholder='Hero name';input.required=true;input.pattern='.*\\S.*';input.autocomplete='off';input.spellcheck=false;
     const nameError=el('span','hero-name-error','Enter a character name.');nameError.id='heroNameError';nameError.hidden=true;nameError.setAttribute('role','alert');input.setAttribute('aria-describedby',nameError.id);nameLabel.append(input,nameError);
     function showNameError(){
       nameError.hidden=false;input.setAttribute('aria-invalid','true');
-      if(root().dataset.heroStep)root().dataset.heroStep='identity';
       input.focus();
       nameError.scrollIntoView({block:'nearest'});
     }
@@ -291,34 +391,21 @@ window.TitleScreen=(()=>{
     input.addEventListener('input',()=>{if(input.value.trim()){nameError.hidden=true;input.removeAttribute('aria-invalid');}});
     const hardcore=el('label','hardcore-option'),check=el('input');check.type='checkbox';check.id='hcBox';check.name='hardcore';check.setAttribute('aria-describedby','hardcoreHelp');
     const hcText=el('span');hcText.append(el('strong','','Hardcore'),el('small','','One life. No second chances.'));hcText.lastChild.id='hardcoreHelp';hardcore.append(check,hcText);
-    const go=el('button','title-action primary',options.coop?'CREATE CO-OP HERO':'ENTER THE MARCHES');go.type='submit';go.setAttribute('aria-label',go.textContent);
+    const go=el('button','camp-confirm',options.coop?'Create Co-op Hero':'Enter the Marches');go.type='submit';go.setAttribute('aria-label',go.textContent.toUpperCase());
     form.append(nameLabel);if(!options.coop)form.append(hardcore);form.append(go);
     form.addEventListener('submit',e=>{
       e.preventDefault();const name=input.value.trim();if(!name){showNameError();return;}
       nameError.hidden=true;input.removeAttribute('aria-invalid');Sfx.init();
       enter(m,()=>options.create?options.create(name,selected):Game.newGame(name,selected,check.checked));
     });m.append(form);
-    select(selected);cleanup=()=>preview.dispose();focusHeading(tabs.get(selected));
-    if(typeof MobileShell!=='undefined'&&MobileShell.enabled){
-      root().dataset.heroStep='class';
-      const actions=el('div','phone-hero-next');
-      phoneHeroActions=actions;
-      const next=button('Next', '',()=>{root().dataset.heroStep='identity';input.focus({preventScroll:true});});
-      const details=button('Details','',()=>MobileShell.showHelp(`${DATA.CLASSES[selected].desc} Disciplines: ${DATA.CLASSES[selected].trees.join(', ')}.`,DATA.CLASSES[selected].name));
-      actions.append(details,next);info.append(actions);
-      for(const tab of tabs.values())tab.addEventListener('click',()=>info.append(actions));
-      root()._back=()=>{if(root().dataset.heroStep==='identity'){root().dataset.heroStep='class';tabs.get(selected).focus({preventScroll:true});}else (options.back||(()=>main({focus:true})))();};
-      top.firstChild.addEventListener('click',e=>{if(root().dataset.heroStep==='identity'){e.preventDefault();e.stopImmediatePropagation();root().dataset.heroStep='class';tabs.get(selected).focus({preventScroll:true});}},true);
-    }
-    // Keep the selected tab in the keyboard sequence after focusHeading.
-    tabs.get(selected).tabIndex=0;
+    cleanup=()=>preview?.dispose();focusClass(ORDER.indexOf(selected));
   }
   function savedHeroes(options={}){
     const m=reset('saves'),saves=options.saves||Game.listSaves();if(!saves.length){main({focus:true});return;}
     root()._back=options.back||null;
     let selected=saves.find(s=>s.slot===options.selectedId)||saves[0];
     const top=el('div','selection-top');top.append(backButton(options.back),el('span','title-kicker',options.coop?'YOUR CO-OP HEROES':'THE UNFINISHED CHRONICLES'),button('NEW HERO','title-back',options.newHero||newHero));m.append(top);
-    const scene=el('section','selection-scene saved-scene'),story=el('div','saved-story');story.append(el('span','title-kicker','YOUR LEGENDS'),el('h3','saved-heading','Answer the call again.'));
+    const scene=el('section','selection-scene saved-scene'),story=el('div','saved-story');story.append(el('span','title-kicker','SAVED HEROES'),el('h3','saved-heading','Choose a hero'));
     const list=el('div','saved-roster');list.setAttribute('role','group');list.setAttribute('aria-label','Saved heroes');story.append(list);scene.append(story);m.append(scene);
     const preview=stage(scene,()=>DATA.CLASSES[selected.classId]?selected.classId:'vanguard',()=>selected.equipment);
     const footer=el('div','saved-footer'),details=el('div','saved-details'),resume=button(options.coop?'HOST OR JOIN':'CONTINUE','title-action primary',()=>enter(m,()=>options.onSelect?options.onSelect(selected):Game.loadGame(selected.slot)));footer.append(details,resume);m.append(footer);
