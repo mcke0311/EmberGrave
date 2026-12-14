@@ -1,5 +1,8 @@
 # Act V: painted boundaries and connected passages
 
+> This page records the painted boundaries from an earlier version. See the
+> [current Act V guide](CINDERS_DESCENT.md) for the playable campaign and tests.
+
 The Breach, Cinderfields, Cinder Bastion and Throne of Cinders now use a dedicated
 painted environment system. Natural ash slopes and basalt outcrops replace the
 old raised boundary slab outdoors. The Breach keeps short defenses beside its

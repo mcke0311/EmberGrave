@@ -1,5 +1,8 @@
 # Act V authored enemy animations
 
+> This page records the first animation catalog from an earlier version. See the
+> [current Act V guide](CINDERS_DESCENT.md) for the playable campaign and tests.
+
 The presentation module covers the 50 Act V combat profiles plus risen,
 tomb_husk, drowned_dead, and frost_risen summons. Bone Dragon, Infernal Warlord,
 and Flesh Engine are included despite the catalog's legacy `boss: 'mini'` flag.

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {fixture} from './boss_fixture.mjs';
 const before=fixture({sourceDirectory:'tmp/cinders_enemies/before/js',dataSeed:518}),f=fixture({dataSeed:518});
 let checks=0;const ok=(value,message)=>{assert.ok(value,message);checks++;};
 const equal=(a,b,message)=>{assert.deepEqual(JSON.parse(JSON.stringify(a??null)),JSON.parse(JSON.stringify(b??null)),message);checks++;};
-const campaignIds=[...new Set(['ash_wastes','cinder_bastion','throne'].flatMap(z=>f.DATA.ZONES[z].spawns))].sort();
-ok(campaignIds.every(id=>f.DATA.ACT5_COMBAT_PROFILES[id]),'Every resident Act 5 enemy has an explicit profile');
+const profiles=vm.runInContext('CindersCombat.profiles',f.ctx);
+const campaignIds=[...new Set(f.DATA.CINDERS.route.flatMap(z=>f.DATA.ZONES[z].spawns||[]))].sort();
+ok(campaignIds.length===9&&campaignIds.every(id=>profiles[id]?.move),'Every resident Act 5 enemy has an explicit profile');
+for(const boss of ['kiln_tyrant','tithe_keeper','mask_weaver'])ok(profiles[boss]?.move,'Missing '+boss);
 // Audit the entire combat catalog, including creatures reserved for the editor.
 const ids=Object.keys(f.DATA.ACT5_COMBAT_PROFILES).sort();equal(ids.length,50);
 const audit=ids.map(id=>{
@@ -16,6 +19,10 @@ const audit=ids.map(id=>{
 });
 function scene(id,fx=f){
  const {s,p}=fx.fresh('vethriss',518);s.map.surfaceVersion=0;s.map.blocked.fill(0);s.map.elev.fill(0);s.map.hazards=[];s.map.bossArena=null;s.map.zone={...s.map.zone,infight:true};
+ if(s.map.w<96){
+  s.map.w=s.map.h=128;s.map.blocked=new Uint8Array(128*128);s.map.elev=new Uint8Array(128*128);
+  s.map.walls=new Uint8Array(128*128);s.map.hazard=new Uint8Array(128*128);
+ }
  p.x=66.5;p.y=60.5;p.stats.dodge=0;p.stats.block=0;p.stats.thorns=0;p.hp=1e7;p.tryBlock=()=>false;
  const m=new fx.Monster(id,60.5,60.5);m.aggro=true;s.monsters=[m];s.minions=[];s.projectiles=[];s.fx=[];
  m.slamCd=m.chargeCd=m.leapCd=m.whirlCd=m.volleyCd=m.summonCd=m.healCd=m.teleCd=m.throwCd=100;
@@ -116,5 +123,6 @@ for(const [id,kind,distance]of [['void_gargoyle','leap',5],['r84_warlord','whirl
  const {s,p,m}=scene('r71_wraith');m.teleCd=0;s.map={...s.map};const at=[m.x,m.y];m.update(.5,p,s.map);equal([m.x,m.y],at,'Removed enemy cannot teleport into replacement map');m.die(p);equal(s.fx.length,0,'Off-map death cannot create effects');
 }
 const result={status:'PASS',checks,enemies:audit,baselineBugs:{rivalHeal:{before:50,after:10},chargePetHits:{before:0,after:1}}};
-fs.mkdirSync('tests/qa/cinders_enemies',{recursive:true});fs.writeFileSync('tests/qa/cinders_enemies/combat_contract.json',JSON.stringify(result,null,2)+'\n');console.log('PASS',checks,'Act 5 enemy checks');
+if(process.argv.includes('--record')){fs.mkdirSync('tests/qa/cinders_enemies',{recursive:true});fs.writeFileSync('tests/qa/cinders_enemies/combat_contract.json',JSON.stringify(result,null,2)+'\n');}
+console.log('PASS',checks,'Act 5 enemy checks');
 

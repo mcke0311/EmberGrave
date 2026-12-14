@@ -123,7 +123,9 @@ const Cinematics = (() => {
       ex.walkPh=v.moving?s.time*5:undefined;
       if(actor===s.world.player){ex.interaction={};delete ex.act1Animation;}
       if(ex.act1Animation)ex.act1Animation={...ex.act1Animation,clock:s.time,walkPhase:v.moving?s.time*5:null};
-      return {...raw,state,t:['idle','walk'].includes(state)?s.time:clamp((s.time-(v.poseFrom||0))/Math.max(.01,(v.poseTo||2)-(v.poseFrom||0))),ang:v.visAng??raw.ang,ex};
+      const t=['idle','walk'].includes(state)?s.time:clamp((s.time-(v.poseFrom||0))/Math.max(.01,(v.poseTo||2)-(v.poseFrom||0)));
+      if(s.rivals?.includes(v))ex.act5Animation=Act5EnemyAnimation.cinematic(v.defId,state,t);
+      return {...raw,state,t,ang:v.visAng??raw.ang,ex};
     };
     s.views.set(actor,v);return v;
   }
@@ -169,7 +171,7 @@ const Cinematics = (() => {
     if(d.visual==='give')s.warden=npc(s,'resident_frosthaven_0',s.focus.x+2,s.focus.y-1,'Seraneth');
     if(d.visual==='breach'){
       s.rivals=[];
-      for(const [i,id]of ['ash_fiend','cinder_hound'].entries()){
+      for(const [i,id]of ['ironhorn','ash_jackal'].entries()){
         const pos=nearest(m,s.vista.x+2+i*2,s.vista.y+1),a=Game.cinematicActor(id,pos,w);s.extras.push(a);s.rivals.push(view(s,a));
       }
       for(const [i,a]of s.rivals.entries())a.visAng=Math.atan2(s.rivals[1-i].y-a.y,s.rivals[1-i].x-a.x);

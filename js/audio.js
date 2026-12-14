@@ -318,12 +318,38 @@ const Sfx = (() => {
     vox_boss:1.1, roar:.6, die_bone:.12, die_flesh:.12, dropRare:.35, dropUnique:.5, levelup:.5};
   const steps = {snowwild:"snowStep", icecave:"snowStep", fields:"grassStep", marsh:"grassStep",
     forest:"grassStep", drowned:"grassStep", desert:"sandStep", hellwild:"sandStep"};
+  // The same three calls precede the rulers' moves and Vethriss's reprise.
+  // Schedule recorded takes on the audio clock. No timers or extra banks.
+  // Each layer is [clip, delay in seconds, playback rate, relative level].
+  const cinderCalls={
+    kilnCall:   [['forge',0,.78,.82],['slam',.16,.85,.58],['forge',.34,1.24,.42]],
+    tollCall:   [['cryptBell',0,1.24,.87],['curse',.18,.73,.62]],
+    mirrorCall: [['propIce',0,.84,.85],['propIce',.14,1.28,.58],['shrine',.24,1.35,.44]],
+    slagCall:   [['vox_insect',0,.86,.73],['firebolt',.17,.74,.72]],
+    danceCall:  [['swing',0,.83,.72],['swing',.19,1.36,.62]],
+    guardCall:  [['block',0,.76,.88],['vox_metal',.16,.76,.68]],
+    soulFreed:  [['shrine',0,1.48,.44],['reedChorus',.05,1.28,.44]]
+  };
   let audition = null;
-  function playWorld(id, preview = false, pitch = 1) {
+  function playWorld(id, preview = false, pitch = 1, layer = null) {
     if (!audible() || !world.clips) return false;
     if (id === "step") {
       const map = typeof Game !== "undefined" && Game.state?.map;
       id = map?.id === "frosthaven" ? "snowStep" : steps[map?.zone?.theme] || "stoneStep";
+    }
+    const call=Object.hasOwn(cinderCalls,id)&&cinderCalls[id];
+    if(!preview&&call){
+      // Coalesce the whole call, not the individual taps. The opening tap
+      // has priority if a crowd leaves just one normal voice available.
+      const at=ac.currentTime;
+      if(at-(lastAt.get(id)??-Infinity)<.32)return false;
+      lastAt.set(id,at);
+      let played=false;
+      for(const [clip,delay,rate,level] of call){
+        if(!playWorld(clip,false,rate,{at:at+delay,level}))break;
+        played=true;
+      }
+      return played;
     }
     const takes = world.clips[id];
     if (!Array.isArray(takes)) return false;
@@ -332,9 +358,9 @@ const Sfx = (() => {
       // Packs can alert and die together. Keep space for the hero and rewards.
       const key = isCall ? "pack" : id;
       const gap = gaps[id] ?? (isCall ? .32 : .052);
-      if (time - (lastAt.get(key) ?? -Infinity) < gap) return false;
+      if (!layer && time - (lastAt.get(key) ?? -Infinity) < gap) return false;
       if (live.size >= 14 || (live.size >= 10 && !["levelup","dropUnique","dropRare","playerHurt","vox_boss"].includes(id))) return false;
-      lastAt.set(key,time);
+      if(!layer)lastAt.set(key,time);
     } else stopPreview();
     let take = Math.floor(variation() * takes.length);
     if (take === lastTake.get(id)) take = (take + 1) % takes.length;
@@ -342,7 +368,7 @@ const Sfx = (() => {
     const [offset,duration] = takes[take], source = ac.createBufferSource(), gain = ac.createGain();
     source.buffer = world.buffer;
     source.playbackRate.value = pitch * (.962 + .076 * variation());
-    gain.gain.value = preview ? 1 : 1 / Math.sqrt(1 + .19 * live.size);
+    gain.gain.value = preview ? 1 : (layer?.level??1) / Math.sqrt(1 + .19 * live.size);
     source.connect(gain); gain.connect(effectsMix);
     const voice = {source,gain};
     if (preview) audition = voice;
@@ -351,7 +377,7 @@ const Sfx = (() => {
       source.disconnect(); gain.disconnect(); live.delete(voice);
       if (audition === voice) audition = null;
     };
-    source.start(time,offset,duration);
+    source.start(layer?.at??time,offset,duration);
     return true;
   }
   function stopPreview() {

@@ -93,10 +93,15 @@ for(const zone of ['weeping_marsh','drowned_crypt','ritual_site','hollow_reeds',
   ok(render(m,cam).surfaceViewBuilds===boundaryView.surfaceViewBuilds+1,zone+' stale replaced boundary assembly');
  }
 }
-for(const zone of ['ash_wastes','cinder_bastion','throne']){
+for(const zone of DATA.CINDERS.battlefields){
+ c.width=1920;c.height=1080;
  const m=MapGen.generate(zone,12345),cam={x:0,y:1000},cold=render(m,cam);
  ok(render(m,cam).surfaceViewBuilds===cold.surfaceViewBuilds,zone+' rebuilt warm Act V slopes');
  m.act5Environment={...m.act5Environment};
  ok(render(m,cam).surfaceViewBuilds===cold.surfaceViewBuilds+1,zone+' retained stale painted boundary ground');
+ c.width=568;c.height=320;
+ const phone={...cam,zoom:320/540},wide=render(m,phone);
+ ok(wide.surfaceViewPixels>=(568/phone.zoom)*(320/phone.zoom),zone+' clipped the phone view');
+ ok(render(m,phone).surfaceViewBuilds===wide.surfaceViewBuilds,zone+' rebuilt a stationary phone view');
 }
 console.log(`PASS ${checks} projected terrain cache checks: raised and legacy floors, movement, resizing, grid/geometry changes, map identity, and released backing stores.`);

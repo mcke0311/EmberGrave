@@ -79,7 +79,7 @@ const LootData = (() => {
     const out=[];
     for(const z of Object.values(DATA.ZONES)) {
       if(['town','camp'].includes(z.kind)||z.opening)continue;
-      const pool=[...new Set([...(z.spawns||[]),z.boss].filter(Boolean))];
+      const pool=[...new Set([...(z.spawns||[]),z.ruler,z.boss].filter(Boolean))];
       for(const id of pool) {
         if(!DATA.ENEMIES[id])continue;
         const d=DATA.resolveEnemy(id,z.id),level=DATA.monsterLevel(d,z,difficulty);

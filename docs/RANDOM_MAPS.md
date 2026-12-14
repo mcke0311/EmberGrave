@@ -1,6 +1,6 @@
 # Session map layouts
 
-All 30 adventure areas generate new geography when a solo hero is created or
+All 32 adventure areas generate new geography when a solo hero is created or
 loaded, or a new co-op party is hosted. Map instances, ordinary enemies,
 containers, exploration, and temporary terrain persist during that session,
 including portal returns, cathedral memories, Shifting Tombs revisits, boss
@@ -132,7 +132,7 @@ host's cached world instead of applying this new-session recovery.
 
 ## Validation
 
-Run `npm run test:maps` for 100 seeds in each of the 30 areas and the session/save
+Run `npm run test:maps` for 100 seeds in each of the 32 areas and the session/save
 contracts. Structural signatures use walkable terrain, elevation, voids, and
 ramps; route signatures use room connections or walking channels. Seed fields,
 floor textures, and decoration do not count as structural variation. Samples
@@ -141,7 +141,7 @@ landmark movement. Reports are written under `tmp/random_maps`.
 
 Serve the workspace with `python serve.py`, then run `npm run test:maps:browser`.
 The isolated review at `tests/random_maps_review.html` uses temporary heroes and
-memory-only storage. It captures all 30 areas at 1920×1080 and touch-enabled
+memory-only storage. It captures all 32 areas at 1920×1080 and touch-enabled
 844×390, plus two additional seeds from every act and the Ashen Marches. The
 browser suite also compares movement and combat frame costs with the pre-change
 generator using the same renderer and assets.

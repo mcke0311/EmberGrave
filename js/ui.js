@@ -468,9 +468,12 @@ const UI = (() => {
     clearTimeout(centerT);
     centerT = setTimeout(() => els.centerMsg.classList.add("hidden"), 3200);
   }
+  function dismissCenter() {
+    clearTimeout(centerT); els.centerMsg.classList.add("hidden");
+  }
   function showDeath(lost, homeName, retryOpening=false) {
     closeAll(); closeEsc();
-    clearTimeout(centerT); els.centerMsg.classList.add("hidden");
+    dismissCenter();
     els.deathMessage.textContent = (lost > 0 ? `${lost} gold lost. ` : "") + (retryOpening?"Resume the last watch from your checkpoint when you are ready.":`Return to ${homeName} when you are ready.`);
     els.backToTown.textContent=retryOpening?"Retry checkpoint":"Back to Town";
     els.backToTown.dataset.opening=String(retryOpening);
@@ -2613,7 +2616,7 @@ const UI = (() => {
     openFinalChoice, playVideo, cinematicActive,
     showOpening, hideOpening, openingObjective, openingCaption, openingArrival, tickOpening, openOpeningDialog,
     init, updateMapControls, refreshHUD, refreshBelt, refreshBuffs, refreshGrids, renderIfOpen,
-    msg, centerMsg, questReceipt, clearQuestReceipt, togglePanel, closePanel, closeAll, anyOpen, openPanels: () => openPanels,
+    msg, centerMsg, dismissCenter, questReceipt, clearQuestReceipt, togglePanel, closePanel, closeAll, anyOpen, openPanels: () => openPanels,
     refreshManagement, managementStatus,
     openVendor, openStorage, openDialog, openBoard, openShrine, openSkillPick, openForge, quickCast,
     showItemTooltip, showSkillTooltip, hideTooltip,

@@ -1,5 +1,8 @@
 # Act V enemy combat profiles
 
+> This page records the original bestiary from an earlier version. See the
+> [current Act V guide](CINDERS_DESCENT.md) for the playable campaign and tests.
+
 The 50 shared enemy IDs used in Cinderfields, Cinder Bastion and Throne of Cinders have explicit roles in `DATA.ACT5_COMBAT_PROFILES`. The table runs after roster generation and before authored art and editor overrides. Null entries remove incompatible generated abilities. Existing fitting kits remain intact. The table does not change HP, damage rolls, armor, XP, speed, pack sizes, faction, family or artwork.
 
 Sword and axe silhouettes use elemental weapon attacks. Unarmed hulks use punches and warned slams; spectral bodies use contact attacks, pulses or short blinks; wand bearers fire the matching element. Cinder Hounds bite with fire. Bone Dragons can shoot at nine tiles and prefer six-tile spacing. Vethriss remains under the existing three-form boss controller.

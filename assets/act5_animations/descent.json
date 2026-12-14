@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "tool": "built-in image_gen",
+  "enemies": [
+    {
+      "id": "ironhorn",
+      "source": "assets/act5_animations/painted/ironhorn.png",
+      "sourceHash": "945f343444ce4977f4c0f05af1578c50ae0640a14c63b8df9a02a7bf8dd9fd2e",
+      "sequences": [
+        "basic",
+        "ram",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "width": 166
+    },
+    {
+      "id": "brand_scribe",
+      "source": "assets/act5_animations/painted/brand_scribe.png",
+      "sourceHash": "11690841bf02f14bc3c3ace6470534a2b774ab20e4baa626709840813099db34",
+      "sequences": [
+        "basic",
+        "brand",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 161
+    },
+    {
+      "id": "ash_jackal",
+      "source": "assets/act5_animations/painted/ash_jackal.png",
+      "sourceHash": "596c18e35bdc35cb0c7eecc4433a5fb2fbe5c7caa5b69b49d26cb622e1d3c2b7",
+      "sequences": [
+        "basic",
+        "pounce",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "width": 163
+    },
+    {
+      "id": "gorewing",
+      "source": "assets/act5_animations/painted/gorewing.png",
+      "sourceHash": "03af9a5925de8b7c64c5dce9adefdc2d9cf2d5e3c6f49a8a70151313c5f387fa",
+      "sequences": [
+        "basic",
+        "scald",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 152
+    },
+    {
+      "id": "marrow_eel",
+      "source": "assets/act5_animations/painted/marrow_eel.png",
+      "sourceHash": "e046d0efb1ff24ab742739f178de95f998ad362d401781cead4cff5f465b5e02",
+      "sequences": [
+        "basic",
+        "teeth",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 155
+    },
+    {
+      "id": "pallbearer",
+      "source": "assets/act5_animations/painted/pallbearer.png",
+      "sourceHash": "331ee6279129065e5f6f9085bcb6e78515bc6754f107271f17ab35f388fad8b4",
+      "sequences": [
+        "basic",
+        "procession",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 165
+    },
+    {
+      "id": "kiln_beetle",
+      "source": "assets/act5_animations/painted/kiln_beetle.png",
+      "sourceHash": "5f14f4812ac02b3ae13a4fb130061f78a1cb1239f73a232bb1ee3a86d9b15036",
+      "sequences": [
+        "basic",
+        "boil",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "width": 142
+    },
+    {
+      "id": "gilt_dancer",
+      "source": "assets/act5_animations/painted/gilt_dancer.png",
+      "sourceHash": "1e61e581a95cd210e699f3f3d31bb63d66f9b14557f02299739dc707f4a535e2",
+      "sequences": [
+        "basic",
+        "encore",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 170
+    },
+    {
+      "id": "crown_warden",
+      "source": "assets/act5_animations/painted/crown_warden.png",
+      "sourceHash": "a4eb3134b406bf1f2108e32987bdeac621f4b818508c16c340302a614c85b35a",
+      "sequences": [
+        "basic",
+        "edict",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 175
+    },
+    {
+      "id": "kiln_tyrant",
+      "source": "assets/act5_animations/painted/kiln_tyrant.png",
+      "sourceHash": "4a92f8811a2b6bce59ccf935ec13939dd0329a9f89c8bf53145d0d3a12bbf6bf",
+      "sequences": [
+        "basic",
+        "eruption",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 156
+    },
+    {
+      "id": "tithe_keeper",
+      "source": "assets/act5_animations/painted/tithe_keeper.png",
+      "sourceHash": "68152778e1387acd6f8c234c65701dc55cfca591c6418a43d45632c97879ab9f",
+      "sequences": [
+        "basic",
+        "tithe",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 186
+    },
+    {
+      "id": "mask_weaver",
+      "source": "assets/act5_animations/painted/mask_weaver.png",
+      "sourceHash": "ea2e52962a80be3e1a1e0bc94b4aedd589cb937ced9d522be5719a059558652d",
+      "sequences": [
+        "basic",
+        "mirrors",
+        "death",
+        "idle",
+        "walk"
+      ],
+      "height": 184
+    }
+  ]
+}

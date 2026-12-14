@@ -99,7 +99,8 @@ for(const id of ['veilranger_0_1','veilranger_0_2','veilranger_0_4']){
 }
 {
  const {p,s}=fresh();const cathedral=D.ZONES.cathedral1;
- await G.enterMap(cathedral.id,'default');const instance=s.map,seed=s.sessionSeed;G.castPortal();await G.usePortal();await G.usePortal();
+ s.quests.q15={state:'done'}; // The campaign seals the cathedral until the palace turn-in.
+ ok(await G.enterMap(cathedral.id,'default'),'cathedral road open');const instance=s.map,seed=s.sessionSeed;G.castPortal();await G.usePortal();await G.usePortal();
  ok(s.map===instance&&s.sessionSeed===seed,'cathedral portal preserves layout');
  await G.enterMap('frosthaven','default');await G.enterMap(cathedral.id,'default');ok(s.map===instance,'ordinary cathedral entry preserves its session map');
  await G.enterMap('frosthaven','default');await G.usePortal();ok(s.map===instance,'portal retains the same cathedral instance after another visit');

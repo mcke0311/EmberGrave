@@ -181,8 +181,8 @@ const CinematicScenes=(()=>{
   s(0,'The defenses','hero',2.2,42),s(4,'Across the ash field','battle',1.25,0,{stage:'outlook',transition:'fade'}),
   s(8,'Rival broods','battle',1.8,0,{stage:'outlook',frame:[.5,.48]}),s(14,'The onward road','gateway',1.65,12,{transition:'fade'})
  ],[a('hero',0,14,'watch'),a('hero',14,18,'walk',{path:['heroStart','heroMark']})],[
-  l(4,8.8,'','Hell is built from kingdoms that lost their wars.'),l(9.2,13.5,'','Rival broods fight beneath the Breach.'),
-  l(14,17.9,'','Beyond them, the shards could bridge the worlds forever.')
+  l(4,8.8,'','Hell is built from kingdoms that lost their wars.'),l(9.2,13.5,'','The Legion and the Brood are tearing each other apart.'),
+  l(14,17.9,'','Take their engine. Break the walls of the Bastion.')
  ],[c(0,'wind'),c(5,'fire'),c(10.58,'distantBattle'),c(12.98,'distantBattle')],{arrival:'hellgate',music:'breach',stages:[{id:'main',at:0,zone:'hellgate'},{id:'outlook',at:4,zone:'ash_wastes'}]});
  add('vethriss','The Wounded Warden',5,'arena_vethriss',20,'boss',[
   s(0,'A familiar face','woundedFace',4.4),s(5,'The plea','woundedHands',3.6),

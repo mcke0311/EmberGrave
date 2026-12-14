@@ -10,7 +10,14 @@ const {MapGen:M,TerrainSurface:S,TerrainNavigation:N}=vm.runInContext('({MapGen,
 const seeds=[0,1,123,12345,4294967295,...Array.from({length:25},(_,i)=>Math.imul(i+37,2654435761)>>>0)];
 let checks=0;const ok=(v,msg)=>{checks++;assert.ok(v,msg);},reports=[];
 const hash=m=>crypto.createHash('sha256').update(JSON.stringify({floor:[...m.floor],walls:[...m.walls],blocked:[...m.blocked],elev:[...m.elev],hazard:[...m.hazard],props:m.props,spawns:m.spawns,exits:m.exits,composition:m.composition,enemies:m.monsterSpawns})).digest('hex');
-for(const [zone,budget] of [['ash_wastes',96],['cinder_bastion',120],['throne',36]]){
+const encounters={
+ ash_wastes:[50,14,null,'entry crossing kennels siege crossroads monument forecourt bastion'],
+ cinder_bastion:[44,13,'kiln_tyrant','entry muster furnace drain treasury battlement command slag'],
+ teeth_river:[45,13,'tithe_keeper','entry shore pyre counting teeth toll wharf landing'],
+ mask_court:[47,13,'mask_weaver','entry dance fear mercy audience vault robing stage'],
+ throne:[47,12,null,'entry kings maw pyre guard penitents causeway boss']
+};
+for(const [zone,[budget,packs,leader,rooms]] of Object.entries(encounters)){
  const hashes=new Set(),rows=[];
  for(const seed of seeds){
   const m=M.generate(zone,seed),f=m.composition,sp=m.spawns.default,label=zone+'/'+seed;
@@ -22,15 +29,25 @@ for(const [zone,budget] of [['ash_wastes',96],['cinder_bastion',120],['throne',3
     seen[j]=1;queue.push(j);
    }
   }
-  ok(m.w===(zone==='ash_wastes'?164:128)&&m.w===m.h,label+' dimensions');
-  const order={ash_wastes:['entry','siege','crossing','crossroads','monument','forecourt','bastion'],cinder_bastion:['entry','muster','furnace','battlement','command','treasury'],throne:['entry','kings','guard','causeway','boss']}[zone];
+  ok(m.w===148&&m.w===m.h,label+' dimensions');
+  const order=rooms.split(' ');
+  ok(f.encounters.length===packs,label+' encounter count');
+  ok(f.encounters.every(g=>g.spawns.length>=2&&g.spawns.length<=4),label+' pack size');
+  ok(m.monsterSpawns.filter(s=>s.boss).map(s=>s.id).join()===(leader||''),label+' wrong leader');
+  for(const sp of m.monsterSpawns)ok(sp.boss||sp.packId&&m.zone.spawns.includes(sp.id),label+' stray enemy '+sp.id);
+  const guard={ash_wastes:['ram_guard',3],teeth_river:['book_guard',3],throne:['veil_guard',4]}[zone];
+  if(guard)ok(m.monsterSpawns.filter(p=>p.guardGroup===guard[0]).length===guard[1],label+' wrong watch');
+  for(const p of m.props.filter(p=>p.storyId)){
+   const n=f.landmarks.find(q=>q.id===p.landmarkId);
+   ok(n&&n.x===p.x&&n.y===p.y,label+' displaced objective '+p.storyId);
+  }
   ok(JSON.stringify(f.landmarks.map(n=>n.id))===JSON.stringify(order),label+' landmark order changed');
   for(const p of Object.values(m.spawns)){
    ok(S.supported(m,p.x,p.y,1),label+' arrival has no walking pocket');
    ok(m.monsterSpawns.every(n=>Math.hypot(n.x-p.x,n.y-p.y)>=3.5),label+' arrival has an immediate enemy');
    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)ok(!m.hazard[(p.x+dx|0)+(p.y+dy|0)*m.w],label+' arrival hazard');
   }
-  const count=m.monsterSpawns.filter(p=>!p.boss).length;ok(count>=budget&&count<=budget+4,label+' encounter budget');
+  const count=m.monsterSpawns.filter(p=>!p.boss).length;ok(count>=budget&&count<=budget+(zone==='teeth_river'?1:0),label+' encounter budget');
   const targets=[...Object.values(m.spawns),...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2})),...m.props.filter(p=>p.interact||p.lootable),...f.landmarks,...f.anchors.events,...m.monsterSpawns];
   if(m.bossArena)targets.push(m.bossArena.approach);
   for(const p of targets)ok(seen[(p.x|0)+(p.y|0)*m.w]&&S.supported(m,p.x,p.y,.36),label+' unreachable '+JSON.stringify(p));

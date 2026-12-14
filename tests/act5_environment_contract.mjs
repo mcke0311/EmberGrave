@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 const seeds=[0,1,123,12345,4294967295,...Array.from({length:25},(_,i)=>Math.imul(i+37,2654435761)>>>0)];
-const zones=['hellgate','ash_wastes','cinder_bastion','throne'];
+const zones=['hellgate','ash_wastes','cinder_bastion','teeth_river','mask_court','throne'];
 function fixture(prefix='../',omit=false){
  const ctx=vm.createContext({console,Math,performance,Uint8Array,Uint32Array,Int32Array,Uint8ClampedArray,document:{createElement:()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})})}});
  for(const n of ['utils','data','data_overrides','boss_encounters','sprite_manifest','mapgen','navigation']){
@@ -13,17 +13,24 @@ function fixture(prefix='../',omit=false){
  }
  return vm.runInContext('({M:MapGen,S:TerrainSurface,N:TerrainNavigation,D:DATA})',ctx);
 }
-const now=fixture(),before=fixture('../tmp/act5_environment/before/');
+const now=fixture();
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 let checks=0,endpoints=0;const ok=(v,msg)=>{checks++;assert.ok(v,msg);};
 for(const zone of zones)for(const seed of seeds){
- const m=now.M.generate(zone,seed),b=before.M.generate(zone,seed),label=zone+'/'+seed;
- ok(hash(m.act5Environment)===hash(now.M.generate(zone,seed).act5Environment),label+' nondeterministic modules');
+ const m=now.M.generate(zone,seed),b=now.M.generate(zone,seed),label=zone+'/'+seed;
+ ok(hash(m.act5Environment)===hash(b.act5Environment),label+' nondeterministic modules');
  ok(hash(m.composition.routes)===hash(b.composition.routes),label+' routes changed');
  ok(hash(m.monsterSpawns)===hash(b.monsterSpawns),label+' seeded enemy roster or placement changed');
  ok(hash(m.composition.encounters)===hash(b.composition.encounters),label+' encounter budget changed');
- ok(hash(m.exits.map(e=>[e.target,e.spawnKey]))===hash(b.exits.map(e=>[e.target,e.spawnKey])),label+' travel graph changed');
- if(zone==='hellgate')for(const key of ['npcs','settlement','shrine'])ok(hash(m[key])===hash(b[key]),label+' changed camp services '+key);
+ const route=[...zones,'arena_vethriss'],i=route.indexOf(zone);
+ assert.deepEqual(Array.from(m.exits,e=>e.target).sort(),[route[i-1],route[i+1]].filter(Boolean).sort(),label+' wrong neighbors');
+ if(zone==='hellgate'){
+  for(const npc of ['vael','sutler_smith','sutler_quarter'])ok(m.npcs.some(n=>n.id===npc),label+' missing '+npc);
+  ok(m.props.some(p=>p.interact==='shrine')&&m.settlement,label+' missing Breach services');
+ }
+ for(const p of m.campaignVisual.scenery)ok(now.D.SPRITE_MANIFEST.maps.props[p.type],label+' unregistered scenery '+p.type);
+ for(const p of m.props.filter(p=>p.artZone==='cinders'||p.storyId))
+  ok(now.D.SPRITE_MANIFEST.maps.props[p.artZone?'cinders_'+p.type:p.type],label+' unregistered prop '+p.type);
  for(const t of m.thresholds){
   endpoints++;ok(m.exits.some(e=>e.thresholdId===t.id),label+' orphan opening');
   for(const p of [t.opening,t.approach,t.arrival]){
@@ -37,11 +44,12 @@ for(const zone of zones)for(const seed of seeds){
  }
  for(const s of m.act5Environment.segments){
   ok(s.length>0&&s.length<=(s.kit==='biome'?4:6),label+' invalid module span');
-  if(zone==='ash_wastes')ok(s.kit==='biome'||s.role==='threshold',label+' outdoor wall used away from a destination gateway');
+  if(m.outdoor&&zone!=='hellgate')ok(s.kit==='biome'||s.role==='threshold',label+' outdoor wall used away from a destination gateway');
   ok(now.D.SPRITE_MANIFEST.maps.props['a5env_'+s.kit+'_east'],label+' missing boundary art');
  }
  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.walls[x+y*m.w]){
-  const expected=zone==='ash_wastes'&&y>=65||zone==='cinder_bastion'&&y>=58?2:0;
+  const band={ash_wastes:50,cinder_bastion:98,teeth_river:50}[zone];
+  const expected=band&&y>=band?2:0;
   ok(m.elev[x+y*m.w]===expected,label+' artificial boundary slab');
  }
 }
@@ -49,4 +57,4 @@ const isolated=fixture('../',true);
 for(const zone of ['frosthaven','north_wild','mines','marshcamp','weeping_marsh','drowned_crypt','khalcamp','desert_wastes','cathedral1'])
  ok(hash(now.M.generate(zone,12345))===hash(isolated.M.generate(zone,12345)),'Act V changes leak into '+zone);
 const report={status:'PASS',checks,seeds:seeds.length,zones,endpoints};
-fs.writeFileSync('tests/qa/act5_environment/contract.json',JSON.stringify(report,null,2)+'\n');console.log(report);
+if(process.argv.includes('--record'))fs.writeFileSync('tests/qa/act5_environment/contract.json',JSON.stringify(report,null,2)+'\n');console.log(report);

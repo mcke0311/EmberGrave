@@ -18,10 +18,12 @@ fs.mkdirSync(out,{recursive:true});
   await p.goto(base+'/index.html');await p.waitForSelector('#titleMenu button',{timeout:120000});
   await p.evaluate(async()=>{Sfx.setVol('master',0);await Game.newGame('Campaign Cinematic QA','vanguard',false);await (await import('/tests/completed_hero_fixture.mjs')).loadCompletedHero(Game);UI.closeAll();Game.debugFlags.god=true;});return p;
  }
- async function visit(zone){await page.evaluate(async zone=>{Cinematics.cancel('QA travel');if(Game.state.map.bossArena)Game.state.map.bossArena.sealed=false;Game.options.cinematics=false;await Game.enterMap(zone);Game.state.monsters=[];Game.state.fx=[];Game.state.projectiles=[];Game.options.cinematics=true;UI.closeAll();},zone);}
+ async function visit(zone){await page.evaluate(async zone=>{Cinematics.cancel('QA travel');if(Game.state.map.bossArena)Game.state.map.bossArena.sealed=false;Game.options.cinematics=false;if(!await Game.enterMap(zone))throw Error('Fixture could not enter '+zone);Game.state.monsters=[];Game.state.fx=[];Game.state.projectiles=[];Game.options.cinematics=true;UI.closeAll();},zone);}
  async function scene(id){await page.waitForFunction(id=>Cinematics.state?.id===id&&Cinematics.state.ready,id,{timeout:60000});ok(await page.evaluate(()=>!Cinematics.state.fallback),id+' uses live artwork');}
  async function skip(){await page.getByRole('button',{name:'Skip scene',exact:true}).click();}
  async function reachLastCore(){
+  // Skip the road objectives here. The gameplay contract exercises the full route.
+  await page.evaluate(()=>{const s=Game.state;for(const o of DATA.QUESTS.find(q=>q.id==='q18').objectives)DATA.CAMPAIGN.record(s,o);});
   await visit('arena_vethriss');await page.evaluate(()=>{
    const s=Game.state,arena=s.map.bossArena,boss=Game.cinematicActor('vethriss',{x:arena.cx,y:arena.cy},s);
    s.quests.q18={state:'active'};boss.dead=true;s.monsters.push(boss);
@@ -42,12 +44,22 @@ fs.mkdirSync(out,{recursive:true});
   await skip();await page.evaluate(()=>Game.completeQuest('q9'));assert.deepEqual(await page.evaluate(()=>({gold:Game.state.player.gold,xp:Game.state.player.xp,points:Game.state.player.skillPts,inv:JSON.stringify(Game.state.player.inv)})),reward);checks++;
   // Killing a boss cannot substitute for separately collecting its story object.
   for(const [zone,object,id,boss,prerequisite] of [['arena_mire_mother','mire_shard','mire_shard','mire_mother','q11'],['arena_azram','fortress_map','fortress_map','azram','q14']]){
+   await page.evaluate(id=>{
+     const s=Game.state;
+     s.quests[id]={state:'done'};
+     const guard=id==='q11'?'procession':'audience';
+     for(const key of DATA.ROADS.ids(guard))DATA.CAMPAIGN.markSite(s,'guard_'+key);
+   },prerequisite);
    await visit(zone);await page.evaluate(({object,boss})=>{const s=Game.state;s.quests={};delete s.flags['dead_'+boss+'@0'];Game.__cineQA.interactStory(s.map.props.find(p=>p.storyId===object));},{object,boss});
    ok(await page.evaluate(id=>!Cinematics.state&&!Game.state.characterFlags.cinematics.unlocked[id],id),'live boss guards '+object);
    await page.evaluate(({object,boss,prerequisite})=>{const s=Game.state;s.flags['dead_'+boss+'@0']=true;s.quests[prerequisite]={state:'done'};Game.__cineQA.interactStory(s.map.props.find(p=>p.storyId===object));},{object,boss,prerequisite});await scene(id);
    ok(await page.evaluate(object=>DATA.CAMPAIGN.found(Game.state,Game.state.map.id,object),object),object+' collected before playback');
    await skip();const journal=await page.evaluate(()=>JSON.stringify(Game.state.flags.campaign));await page.evaluate(object=>Game.__cineQA.interactStory(Game.state.map.props.find(p=>p.storyId===object)),object);ok(await page.evaluate(()=>JSON.stringify(Game.state.flags.campaign))===journal,'recollection does not duplicate '+object);
   }
+  await page.evaluate(()=>{
+    Game.state.quests.q13={state:'done'};
+    for(const key of DATA.ROADS.ids('prison'))DATA.CAMPAIGN.markSite(Game.state,'guard_'+key);
+  });
   await visit('sand_tombs');await page.evaluate(()=>{const s=Game.state;s.quests.q14={state:'active'};Game.__cineQA.interactStory(s.npcs.find(n=>n.storyId==='imprisoned_scholar'));});await scene('ilyan');
   ok(await page.evaluate(()=>!Game.state.npcs.some(n=>n.storyId==='imprisoned_scholar')&&DATA.CAMPAIGN.found(Game.state,'sand_tombs','imprisoned_scholar')),'Ilyan rescue committed and staged from removed NPC');await skip();
   // Wards must reject both premature arenas and introductions.

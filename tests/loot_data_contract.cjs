@@ -44,6 +44,14 @@ for(const row of L.rows)for(const [i,c] of L.difficultyChances(row,5,'boss',100)
   ok(c.p===L.chance(row,c.level,'boss',100),'difficulty probability matches source level');
 }
 const comparison=L.compareLocations(grave,100);
+for(const difficulty of [0,1,2]){
+  const rows=L.locations(grave,difficulty,100,true);
+  for(const [zone,id] of [['cinder_bastion','kiln_tyrant'],['teeth_river','tithe_keeper'],['mask_court','mask_weaver']]){
+    const hits=rows.filter(row=>row.name===D.ENEMIES[id].name);
+    ok(hits.length===1&&hits[0].key===zone+'/'+id+'/boss','missing or duplicate ruler '+id);
+    ok(hits[0].level===D.monsterLevel(D.resolveEnemy(id,zone),D.ZONES[zone],difficulty),'wrong ruler level '+id);
+  }
+}
 ok(comparison.some(l=>l.chances.some(c=>c.p===0)&&l.chances.some(c=>c.p>0)),'comparison retains exclusions across difficulties');
 for(const l of comparison){
   ok(l.chances.length===3,'all difficulties for same source');

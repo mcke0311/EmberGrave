@@ -6,10 +6,11 @@ const BossVFX=(()=>{
   const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const LIMITS=Object.freeze({events:24,particles:96});
   const recipes=Object.freeze({
+    vespers:'gold',revoke:'gold',shed:'verdigris',dominion:'fire',tribute:'verdigris',masque:'shadow',
     cleave:'steel',charge:'fire',sunbeam:'gold',flood:'poison',fissure:'fire',bile:'poison',grasp:'poison',chains:'gold',portals:'gold',gold:'fire',
     wings:'light',toll:'light',aftertone:'light',choir:'light',descent:'light',cross:'light',souls:'shadow',beam:'shadow',light:'light',lunge:'shadow',decoys:'shadow',echoes:'shadow',
   });
-  const colors={steel:['#fff0c9','#bf9670'],fire:['#ffe8a6','#ec803d'],poison:['#e8efb8','#91b657'],
+  const colors={verdigris:['#dbfff1','#75d8c7'],steel:['#fff0c9','#bf9670'],fire:['#ffe8a6','#ec803d'],poison:['#e8efb8','#91b657'],
     gold:['#fff0c3','#d7ad64'],light:['#fff6e8','#c5b9ef'],shadow:['#e5d6ff','#9981c2']};
   let enabled=true;
   const particleGroups=new WeakMap();
@@ -49,7 +50,7 @@ const BossVFX=(()=>{
     if(a.march)return;
     if(!['beam','lunge'].includes(a.id))push(e,{kind:a.id,x:e.mon.x,y:e.mon.y,shapes:a.shapes.map(s=>({...s})),bright,col,dur:.5,angle:origin.angle||0});
     if(!['beam','lunge','decoys','aftertone'].includes(a.id)){
-      const spots=['bile','descent','portals','toll'].includes(a.id)?a.shapes:[e.mon];
+      const spots=['bile','descent','portals','toll','dominion'].includes(a.id)?a.shapes:[e.mon];
       for(const s of spots)burst(e,s.x,s.y,col,a.id==='portals'?8:12);
     }
     if(a.id==='decoys')for(const m of e.owned)if(!m.dead&&m.encounterKind==='decoy')m.bossVisualBirth=visual(e).time;
@@ -131,7 +132,7 @@ const BossVFX=(()=>{
       if(!hideRadius){area(ctx,s,cam,f.bright,.2*k);ctx.strokeStyle=f.col;ctx.lineWidth=2;ctx.globalAlpha=.75*k;path(ctx,s,cam);ctx.stroke();}
       if(reduced())continue;
       ctx.save();path(ctx,s,cam);ctx.clip();ctx.strokeStyle=f.bright;ctx.globalAlpha=.85*k;
-      if(['fissure','chains','light','cross','echoes'].includes(f.kind)&&s.kind==='line'){
+      if(['fissure','chains','light','cross','echoes','vespers','revoke','masque'].includes(f.kind)&&s.kind==='line'){
         const c=Math.cos(s.angle),n=Math.sin(s.angle);
         if(f.kind==='chains'){
           // All links appear at impact; a short tightening motion follows.

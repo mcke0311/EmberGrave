@@ -10,7 +10,7 @@ const dest=process.env.WORLD_QA_DIR||'tmp/world-reference';fs.mkdirSync(dest,{re
   try{
     await context.addInitScript(()=>localStorage.setItem('world_reference_save_sentinel','leave unchanged'));
     await page.goto((process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741')+'/world.html');await ready();
-    ok(await page.locator('[data-zone]').count()===36,'36 levels');
+    ok(await page.locator('[data-zone]').count()===44,'44 levels');
     ok((await page.locator('#detail').innerText()).includes('Travel shrine'),'default travel shrine');
     ok(await page.locator('#detail canvas').getAttribute('data-asset')==='world.prop.frosthaven_shrine','authored town shrine');
     await page.locator('.copy').click();ok((await page.evaluate(()=>navigator.clipboard.readText())).includes('js/mapgen.js'),'copied editing references');
@@ -30,7 +30,7 @@ const dest=process.env.WORLD_QA_DIR||'tmp/world-reference';fs.mkdirSync(dest,{re
     const bookmarked=page.url();await page.reload();await ready();ok(page.url()===bookmarked,'URL restored');ok((await page.locator('#detail').innerText()).includes('Wolf Den'),'selection restored');
     await page.locator('#seed').fill('42');await page.locator('#difficulty').selectOption('2');await page.locator('#scenario button').click();await ready();
     ok((await page.locator('#scenarioNote').innerText()).includes('Torment'),'difficulty applied');ok(new URL(page.url()).searchParams.get('seed')==='42','seed applied');
-    for(const id of ['north_wild','weeping_marsh','desert_wastes','cathedral1','ash_wastes']){await zone(id);await page.locator('#gallery .object-card').first().click();await page.waitForFunction(()=>document.querySelector('#detail canvas').dataset.loaded==='true');await page.screenshot({path:dest+'/'+id+'.png'});}
+    for(const id of ['north_wild','weeping_marsh','desert_wastes','cathedral1','ash_wastes','teeth_river','mask_court','arena_vethriss']){await zone(id);await page.locator('#gallery .object-card').first().click();await page.waitForFunction(()=>document.querySelector('#detail canvas').dataset.loaded==='true');await page.screenshot({path:dest+'/'+id+'.png'});}
     const ids=await page.locator('[data-zone]').evaluateAll(es=>es.map(e=>e.dataset.zone));for(const id of ids)await zone(id);
     ok(await page.locator('#diagnostics').isHidden(),'no missing references');
     await zone('frosthaven');
@@ -48,6 +48,6 @@ const dest=process.env.WORLD_QA_DIR||'tmp/world-reference';fs.mkdirSync(dest,{re
     const artPath=await page.locator('#detail canvas').getAttribute('data-asset');const artSrc=await page.evaluate(id=>DATA.SPRITE_MANIFEST.entries[id].src,artPath);
     await page.route('**/'+artSrc+'*',r=>r.abort());await page.reload();await ready();await page.waitForFunction(()=>!!document.querySelector('#detail canvas').dataset.error);ok((await page.locator('#detail canvas').getAttribute('title')).includes('Cannot load'),'missing-art feedback');
     ok(errors.length===0,'browser exceptions: '+errors.join('\n'));
-    console.log('PASS '+checks+' browser checks; 36 level switches; screenshots in '+dest);
+    console.log('PASS '+checks+' browser checks; 44 level switches; screenshots in '+dest);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

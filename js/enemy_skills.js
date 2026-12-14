@@ -364,6 +364,7 @@ const EnemySkills=(()=>{
   function draw(ctx,cam){
     if(typeof CombatReadability==='undefined')return;
     for(const m of Game.state.monsters){
+      if(m.enemySkills?.draw){m.enemySkills.draw(ctx,cam);continue;}
       const a=m.enemySkills?.active||m.cathedralCast,s=m.enemySkills?.warning()||m.cathedralCast?.shape;
       if(m.dead||!s)continue;
       if(['heal','chorus','rally'].includes(a.id)){

@@ -3128,7 +3128,8 @@ class Monster extends Entity {
       this.def.atkRate=.4;
     }
     this.encounter = typeof BossEncounters !== "undefined" ? BossEncounters.create(this) : null;
-    this.enemySkills = typeof EnemySkills !== 'undefined' ? EnemySkills.create(this,opts) : null;
+    this.enemySkills = (typeof CindersCombat!=='undefined'&&CindersCombat.create(this)) ||
+      (typeof EnemySkills!=='undefined'?EnemySkills.create(this,opts):null);
     this.imperialCombat=def.act3Combat?new ImperialCombat(this):null;
     this.act2Combat=act2Profile?new Act2EnemyCombat(this):null;
     if(typeof Act2EnemyAnimation!=='undefined')Act2EnemyAnimation.attach(this);
@@ -3263,6 +3264,7 @@ class Monster extends Entity {
       if (Math.random() < 0.4) this.startAction("hit", 0.18);
     }
     const actual = Math.max(0, Math.min(hpBefore, hpBefore - this.hp));
+    if (actual>0)this.enemySkills?.onStruck?.(source);
     if (this.hp <= 0) this.die(source, { ...detail, damage: actual });
     if (typeof UniquePowers !== "undefined" && (source instanceof Player)) UniquePowers.hit(source,this,actual,detail,hpBefore);
     return actual;

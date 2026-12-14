@@ -12,7 +12,11 @@ let checks=0;
 const ok=(condition,label)=>{assert.ok(condition,label);checks++;};
 const equal=(a,b,label)=>{assert.equal(JSON.stringify(a),JSON.stringify(b),label);checks++;};
 function scene(fx,id){
-  const {s,p}=fx.fresh('vethriss',518);s.map.surfaceVersion=0;s.map.blocked.fill(0);s.map.elev.fill(0);s.map.hazards=[];s.map.bossArena=null;
+  const {s,p}=fx.fresh('vethriss',518);
+  // The finale is now a dedicated arena. The regular animation catalog is
+  // exercised on the Cinderfields side of the gate, on a flat test floor.
+  s.map.id='ash_wastes';s.map.zone=fx.DATA.ZONES.ash_wastes;
+  s.map.surfaceVersion=0;s.map.blocked.fill(0);s.map.elev.fill(0);s.map.hazards=[];s.map.bossArena=null;
   s.monsters=[];const m=new fx.Monster(id,p.x-1.3,p.y);s.monsters=[m];m.aggro=true;m.maxHp=m.hp=100000;
   p.stats.dodge=0;p.stats.block=0;p.tryBlock=()=>false;
   return {s,p,m};
@@ -80,7 +84,8 @@ for(const id of Object.keys(catalog.roster))for(const kind of catalog.roster[id]
     ok(v.released,id+' real '+kind+' release');
   }
 }
-// Assert the production renderer suppresses warnings without deleting shapes.
+// The current readability pass keeps explicit strike warnings visible.
+ // Legacy meteor rings still give way to the authored falling projectile.
 const renderFixture=fixture({dataSeed:518,gameExports:['drawFx','setContext:c=>{ctx=c;}']});
 let strokes=0;
 const context=new Proxy({save(){},restore(){},stroke(){strokes++;},fill(){strokes++;}}, {get:(o,k)=>o[k]||(()=>{})});
@@ -90,9 +95,9 @@ for(const id of ['ash_fiend','bone_dragon','flesh_engine']){
  for(const type of ['enemywarning','slamwarning','meteorfall']){
   const shape={kind:'circle',x:m.x,y:m.y,radius:3};
   const warning={type,owner:m,x:m.x,y:m.y,ttl:.6,maxTtl:.6,radius:3,col:'#fff',shape};m.slamWarning=warning;
-  strokes=0;renderFixture.Game.__bossTest.drawFx(warning,{x:0,y:0});equal(strokes,0,id+' '+type+' invisible');equal(shape.radius,3,id+' collision shape retained');
+  strokes=0;renderFixture.Game.__bossTest.drawFx(warning,{x:0,y:0});equal(strokes>0,type!=='meteorfall',id+' '+type+' warning');equal(shape.radius,3,id+' collision shape retained');
  }
- strokes=0;renderFixture.Game.__bossTest.drawFx({type:'enemywarning',projectile:{lob:{owner:m}},x:m.x,y:m.y,ttl:.6,shape:{kind:'circle',x:m.x,y:m.y,radius:2}},{x:0,y:0});equal(strokes,0,id+' thrown landing invisible');
+ strokes=0;renderFixture.Game.__bossTest.drawFx({type:'enemywarning',projectile:{lob:{owner:m}},x:m.x,y:m.y,ttl:.6,shape:{kind:'circle',x:m.x,y:m.y,radius:2}},{x:0,y:0});ok(strokes>0,id+' thrown landing warning');
 }
 const {m:boss}=renderFixture.fresh('vethriss',518);strokes=0;
 renderFixture.Game.__bossTest.drawFx({type:'enemywarning',owner:boss,x:boss.x,y:boss.y,ttl:.6,shape:{kind:'circle',x:boss.x,y:boss.y,radius:2}},{x:0,y:0});ok(strokes>0,'Boss warning still rendered');

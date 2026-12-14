@@ -1405,6 +1405,44 @@ DATA.ENEMIES = {
     sounds:"boss", title:"A Warlord Who Surrendered His Soul" },
 
   /* ---- ACT V: The Throne of Cinders (hell, lvl 20–25) ---- */
+  // The three hosts. Each of their leaders occupies one authored post, never
+  // a random encounter slot. The older bestiary remains available in the editor.
+  ironhorn:{id:"ironhorn",name:"Ironhorn",family:"hellspawn",faction:"ash_legion",lvl:21,hp:205,dmg:[14,22],armor:20,def:40,xp:260,
+    speed:2.45,atkRate:.78,range:1.25,sight:12,big:1.35,sprite:"hound",sounds:"beast",role:"charger",
+    flavor:"A missed charge leaves the ram on its knees."},
+  brand_scribe:{id:"brand_scribe",name:"Brand Scribe",family:"hellspawn",faction:"ash_legion",lvl:22,hp:143,dmg:[11,18],armor:8,def:55,xp:250,
+    speed:2.6,atkRate:.63,range:10,sight:13,keepDist:7,projectile:{speed:8,kind:"firebolt",elem:"fire"},sprite:"robed",sounds:"metal",role:"caster",
+    flavor:"Its brands close like a book. Step through the first line as it burns out."},
+  ash_jackal:{id:"ash_jackal",name:"Scoria Jackal",family:"hellspawn",faction:"cinder_brood",lvl:21,hp:118,dmg:[9,15],armor:8,def:62,xp:180,
+    speed:4.2,atkRate:1.18,range:.95,sight:12,sprite:"hound",sounds:"beast",role:"flanker",meleeElem:"fire",
+    flavor:"It circles the pack’s prey and springs at the last place it saw you."},
+  gorewing:{id:"gorewing",name:"Gorewing",family:"hellspawn",faction:"cinder_brood",lvl:22,hp:192,dmg:[13,20],armor:12,def:50,xp:245,
+    speed:2.85,atkRate:.83,range:1.3,sight:12,big:1.15,sprite:"gargoyle",sounds:"beast",role:"hunter",
+    flavor:"Its burning breath sweeps from wing to wing."},
+  marrow_eel:{id:"marrow_eel",name:"Marrow Eel",family:"undead",faction:"ashen_dead",lvl:23,hp:195,dmg:[13,21],armor:15,def:54,xp:290,
+    speed:2.75,atkRate:.95,range:1.45,sight:12,big:1.2,sprite:"serpent",sounds:"bone",role:"burrower",
+    flavor:"Three sets of teeth run under the ash in a straight line."},
+  pallbearer:{id:"pallbearer",name:"Pallbearer",family:"undead",faction:"ashen_dead",lvl:23,hp:148,dmg:[10,17],armor:12,def:55,xp:285,
+    speed:2.3,atkRate:.6,range:9,sight:12,keepDist:6,projectile:{speed:7,kind:"soulbolt",elem:"shadow"},sprite:"wraith",sounds:"bone",role:"support",
+    flavor:"Break its procession before the dead carry each other back to health."},
+  kiln_beetle:{id:"kiln_beetle",name:"Kiln Beetle",family:"hellspawn",faction:"cinder_brood",lvl:22,hp:178,dmg:[12,20],armor:21,def:48,xp:250,
+    speed:2.3,atkRate:.77,range:1.35,sight:12,big:1.15,sprite:"spider",sounds:"insect",role:"artillery",meleeElem:"fire",
+    flavor:"Its hot shell spits molten slag. Lead its brood into the blast."},
+  gilt_dancer:{id:"gilt_dancer",name:"Gilt Dancer",family:"hellspawn",faction:"ash_legion",lvl:24,hp:167,dmg:[14,21],armor:10,def:60,xp:330,
+    speed:3.85,atkRate:.94,range:1.25,sight:12,sprite:"demon",sounds:"metal",role:"duelist",
+    flavor:"She dances through you and wheels to cut her way back. Step to the side."},
+  crown_warden:{id:"crown_warden",name:"Crown Warden",family:"undead",faction:"ash_legion",lvl:25,hp:235,dmg:[16,23],armor:21,def:57,xp:380,
+    speed:2.25,atkRate:.75,range:1.45,sight:13,big:1.23,sprite:"knight",sounds:"metal",role:"defender",
+    flavor:"It gives its protection to the Legion. Step inside the ring and strike the Warden to break it."},
+  kiln_tyrant:{id:"kiln_tyrant",name:"Kharos, the Kiln Tyrant",family:"hellspawn",faction:"ash_legion",lvl:22,hp:3100,dmg:[27,42],armor:30,def:58,xp:2650,
+    speed:2.25,atkRate:.72,range:1.7,sight:14,big:1.95,sprite:"brute",boss:"mini",sounds:"boss",role:"siege",title:"Heart of the Bastion",
+    aggroLines:["Feed the grate. Leave the names on the floor."]},
+  tithe_keeper:{id:"tithe_keeper",name:"Ossian, the Tithe Keeper",family:"undead",faction:"ashen_dead",lvl:23,hp:3150,dmg:[24,37],armor:20,def:64,xp:3000,
+    speed:2.8,atkRate:.68,range:10,sight:14,keepDist:7,projectile:{speed:8,kind:"soulbolt",elem:"shadow"},big:1.65,sprite:"wraith",boss:"mini",sounds:"boss",role:"collector",title:"Ferryman of the Damned",
+    aggroLines:["One breath to cross. All the rest to come back."]},
+  mask_weaver:{id:"mask_weaver",name:"Irix, Mother of Masks",family:"hellspawn",faction:"ashen_dead",lvl:24,hp:3500,dmg:[26,40],armor:22,def:68,xp:3650,
+    speed:3.05,atkRate:.82,range:1.6,sight:15,big:1.7,sprite:"demon",boss:"mini",sounds:"boss",role:"trickster",title:"Keeper of the Stolen Faces",
+    aggroLines:["You’ve brought me the one face I lack."]},
   ash_fiend: { id:"ash_fiend", faction:"ash_legion", name:"Ash Fiend", family:"hellspawn", lvl:21, hp:84, dmg:[18,30], armor:10, def:50, xp:200,
     speed:2.4, atkRate:1.0, range:1.0, sight:10, sprite:"brute",
     pal:{ skin:"#5a2a22", trim:"#8a3020", eye:"#ff6030" }, sounds:"brute" },
@@ -1924,12 +1962,19 @@ DATA.QUESTS = [
 
   /* ===== ACT V — The Throne of Cinders ===== */
   { id:"q18", name:"The Veiled Lord", giver:"vael",
-    brief:"Cross the Cinderfields to the throne. Malthoron gathered the fragments for the Lord of Lies. Vethriss wants a core it can control, and a bridge into our kingdoms that will never close. Reach the throne before the fragments become one.",
+    brief:"Vethriss used Malthoron to gather the shards. He’ll forge them into a bridge to the Waking World, then sit on both thrones wearing faces we trust. Hell is at war with itself. Seize the siege engine in the Cinderfields and turn it on the Bastion. Follow the molten trail across the River of Teeth to the Court of Masks. That’s where he learned to wear Seraneth’s face.",
     type:"killBoss", target:"vethriss", zone:"throne",
+    objectives:[
+      {kind:"interact",zone:"ash_wastes",target:"siege_crank",label:"Turn the siege engine on the Bastion"},
+      {kind:"kill",zone:"cinder_bastion",target:"kiln_tyrant",label:"Slay Kharos in the casting hall"},
+      {kind:"interact",zone:"teeth_river",target:"ferry_chain",label:"Lower the chain at the far landing"},
+      {kind:"kill",zone:"mask_court",target:"mask_weaver",label:"Defeat Irix in the robing room"},
+      {kind:"interact",zone:"throne",target:"last_veil",label:"Tear the veil on the causeway"}
+    ],
     done:"It is over. The shards are one core now — the Cinder-Core — and what becomes of it is yours to decide alone. Destroy it and gamble that nothing worse is holding the next lock. Seal it away and pray no patient hand ever digs it up. Or set it in Seraneth's keeping, and trust that what came back from the light is still her. The whole of the Waking World will turn on what you choose.",
-    reward:{ gold:3000, item:{ rarity:"unique", ilvl:22 }, skillPts:2, finale:true } },
+    reward:{ gold:3000, item:{ rarity:"unique", ilvl:25 }, skillPts:2, finale:true } },
 
-  /* ===== OPTIONAL SIDE QUESTS (Acts I–IV) — never block the main chain ===== */
+  /* ===== OPTIONAL SIDE QUESTS — never block the main chain ===== */
   { id:"opt_north_1", name:"The Shardpeak Vigil", giver:"bryn", optional:true, pre:"q7",
     brief:"Take an ember from the last pilgrim shelter up to the frozen summit waystone. The windward ascent is a guarded shortcut. The sheltered path winds behind the ridge. Carry the fire whichever way you choose.",
     type:"kills", target:15, zone:"shardpeak_shrine",
@@ -1978,6 +2023,30 @@ DATA.QUESTS = [
     ],
     done:"‘Relieved at dawn.’ Edran closes the garrison book. ‘Two words. That was all the order said. The courier died on the bridge.’",
     reward:{ gold:950, item:{ rarity:"rare", ilvl:20 }, glyph:true } },
+  {id:"opt_cinders_1",name:"Cold Iron",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"cinder_bastion",
+    brief:"Two bellows drive the walking kiln. One feeds the furnace gallery, the other draws air from the battlement. Drown them in slag. Each one you silence takes a blast out of the Tyrant’s eruption.",
+    objectives:[
+      {kind:"interact",zone:"cinder_bastion",target:"forge_intake",label:"Flood the furnace intake"},
+      {kind:"interact",zone:"cinder_bastion",target:"forge_exhaust",label:"Choke the battlement flue"}
+    ],
+    done:"The last bellows sighs. For the first time since I came down here, I can hear the wind from home.",
+    reward:{gold:1200,item:{rarity:"rare",ilvl:23},glyph:true}},
+  {id:"opt_cinders_2",name:"The Price of Passage",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"teeth_river",
+    brief:"My watch paid Ossian to take them home. Their names are still in his ledger. Steal it from the counting house and kill the ferryman. Either deed buys you passage. Do both and my watch can cross with you.",
+    objectives:[
+      {kind:"interact",zone:"teeth_river",target:"tithe_book",label:"Steal the ledger in the counting house"},
+      {kind:"kill",zone:"teeth_river",target:"tithe_keeper",label:"Kill Ossian on the toll island"}
+    ],
+    done:"The Watchman reads each name. From the other side of the Breach, boots strike the road in pairs.",
+    reward:{gold:1450,item:{rarity:"unique",ilvl:24}}},
+  {id:"opt_cinders_3",name:"A Face of Her Own",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"mask_court",
+    brief:"Irix keeps two mirrors. One remembers your first fear. The other remembers who put a hand on your shoulder. She’ll strike through both. Shatter them in the galleries and give Seraneth back her face.",
+    objectives:[
+      {kind:"interact",zone:"mask_court",target:"fear_glass",label:"Shatter the mirror of fear"},
+      {kind:"interact",zone:"mask_court",target:"mercy_glass",label:"Shatter the mirror of mercy"}
+    ],
+    done:"For a moment, I saw her. She was laughing with her mouth full of bread. That’s the face I remember.",
+    reward:{gold:1650,item:{rarity:"rare",ilvl:25},skillPts:1}},
 ];
 
 // Old accepted bounties retain their original counters. New contracts use the named sites.
@@ -2009,7 +2078,7 @@ DATA.QUEST_ACTS = [
   { rn:"II",  name:"The Weeping Marsh",          quests:["q10","q11","q12","opt_marsh_1","opt_marsh_2"] },
   { rn:"III", name:"The City Beneath the Sand",  quests:["q13","q14","q15","opt_desert_1","opt_desert_2"] },
   { rn:"IV",  name:"The Shattered Cathedral",    quests:["q16","q17","opt_cathedral_1","opt_cathedral_2"] },
-  { rn:"V",   name:"The Throne of Cinders",      quests:["q18"] },
+  { rn:"V",   name:"The Throne of Cinders",      quests:["q18","opt_cinders_1","opt_cinders_2","opt_cinders_3"] },
   { rn:"✦",   name:"The Ashen Marches",          quests:["q1","q2","q3","q4","q5","q6"], optional:true },
 ];
 
@@ -2177,6 +2246,9 @@ DATA.NPCS = {
     voice:{ pitch: 116, formant: 740, rate: 6 },
     greet:["No one comes back through the Breach. You will be the first, or the last.","The demons here fight each other as often as us. Small mercies.","Whatever's on the throne — it was never Malthoron giving the orders."],
     talk:[
+      { q:"How did the Watch survive here?", a:"Each pack holds a soul. Finish the pack to free it and recover life and aether. Strike an exposed foe for another breath. We left draughts by the siege engine and at every gate the rulers hold." },
+      { q:"Why are there three idols here?", a:"My watch took one from each of the three rulers. Look close. You can see how each will fight. When a ruler falls, we light the broken idol to guide our dead home." },
+      { q:"How do I cross Hell?", a:"Take the engine from the horned rams. The Bastion falls to its own iron. Beyond it, you can steal passage from the ferryman or kill him. In the court, break the mirrors if you want to fight just one Irix." },
       { q:"Where are we?", a:"Past the edge of the Waking World, where Hell built a kingdom from its own ruins. The shards were dragged here to forge one thing out of many — a core something means to carry home. We stand on the wrong side of that door." },
       { q:"Who's really behind this?", a:"Not the Hollow King — he only ever gathered. Whatever sits the throne let Malthoron pile the shards in one place, then took them. It wears faces. Down here the thing wearing a friend's face is never the friend. It will sound like someone you trust. It will not be." },
     ] },
@@ -2305,11 +2377,15 @@ DATA.ZONES = {
   /* ===== ACT V — The Throne of Cinders ===== */
   hellgate: { id:"hellgate", musicTrack:"breach", name:"The Breach", kind:"camp", theme:"hellwild", dark:0.50, lvl:20, music:"town" },
   ash_wastes: { id:"ash_wastes", fixedMusic:true, musicTrack:"cinders", name:"The Cinderfields", kind:"wild", theme:"hellwild", dark:0.58, lvl:21, music:"wild",
-            spawns:["ash_fiend","cinder_hound","impaler","pit_brute"], infight:true },
-  cinder_bastion: { id:"cinder_bastion", musicTrack:"cinders", name:"The Cinder Bastion", kind:"dungeon", theme:"bastion", dark:0.76, lvl:22, music:"dungeon",
-            spawns:["ash_fiend","impaler","pit_brute","wretch_lord"], infight:true },
+            spawns:["ironhorn","brand_scribe","ash_jackal","gorewing"], infight:true },
+  cinder_bastion: { id:"cinder_bastion", ruler:"kiln_tyrant", musicTrack:"cinders", name:"The Cinder Bastion", kind:"dungeon", theme:"bastion", dark:0.76, lvl:22, music:"dungeon",
+            spawns:["ironhorn","brand_scribe","ash_jackal","gorewing","marrow_eel","kiln_beetle"], infight:true },
+  teeth_river:{id:"teeth_river",ruler:"tithe_keeper",name:"The River of Teeth",artZone:"ash_wastes",musicTrack:"cinders",kind:"wild",theme:"hellwild",dark:.56,lvl:23,music:"wild",
+            spawns:["ash_jackal","gorewing","marrow_eel","pallbearer","kiln_beetle"],infight:true},
+  mask_court:{id:"mask_court",ruler:"mask_weaver",name:"The Court of Masks",artZone:"throne",musicTrack:"cinders",kind:"dungeon",theme:"throne",dark:.64,lvl:24,music:"dungeon",
+            spawns:["ironhorn","brand_scribe","marrow_eel","pallbearer","gorewing","gilt_dancer"]},
   throne: { id:"throne", musicTrack:"cinders", name:"The Throne of Cinders", kind:"dungeon", theme:"throne", dark:0.74, lvl:25, music:"dungeon",
-            spawns:["wretch_lord","pit_brute","impaler","cinder_hound"], boss:"vethriss" },
+            spawns:["ironhorn","brand_scribe","ash_jackal","gorewing","marrow_eel","pallbearer","kiln_beetle","gilt_dancer","crown_warden"], boss:"vethriss" },
 };
 
 /* =====================  ACTS (saga progression)  =====================
@@ -2325,7 +2401,7 @@ DATA.ACTS = [
   { id:4, rn:"IV", name:"The Shattered Cathedral", camp:"cathedral1", boss:"malthoron", next:"hellgate",   intro:["THE SHATTERED CATHEDRAL","The Drifting Cathedral — Act IV"],
     zones:["cathedral1","cathedral_cinderwatch","cathedral2","cathedral_bastion"] },
   { id:5, rn:"V",  name:"The Throne of Cinders", camp:"hellgate",  boss:"vethriss",     next:null,         intro:["THE THRONE OF CINDERS","The Burning Hells — Act V"],
-    zones:["hellgate","ash_wastes","cinder_bastion","throne"] },
+    zones:["hellgate","ash_wastes","cinder_bastion","teeth_river","mask_court","throne"] },
 ];
 /* the Ashen Marches (Cinderwatch) is an optional lower region reached by waystone */
 DATA.OPTIONAL_ACT = { rn:"✦", name:"The Ashen Marches (optional)", zones:["town","fields","crypt1","crypt2","chapel","forest","monastery1","monastery2"] };
@@ -4099,6 +4175,10 @@ DATA.MONSTER_FAMILIES = {
   ashen_dead:{name:'Ashen Dead',routine:'guard',habitat:'monument|kings|crypt',members:['bone_dragon','void_wraith','r47_skeleton','r56_wraith','r66_wraith','r75_wraith'],site:'barrow'},
 };
 DATA.MONSTER_FAMILY_BY_ID = {};
+for(const [id,def] of Object.entries(DATA.ENEMIES)){
+  if(def.faction&&DATA.MONSTER_FAMILIES[def.faction]&&!DATA.MONSTER_FAMILIES[def.faction].members.includes(id))
+    DATA.MONSTER_FAMILIES[def.faction].members.push(id);
+}
 for(const [family,def] of Object.entries(DATA.MONSTER_FAMILIES))for(const id of def.members)DATA.MONSTER_FAMILY_BY_ID[id]=family;
 // Signature wildlife lives in specific habitats. No level-based cross-act spill.
 for(const [zone,ids] of Object.entries({
@@ -4106,9 +4186,6 @@ for(const [zone,ids] of Object.entries({
   shattered_temple:['shard_sentinel','rimebound_guardian'],
   shardpeak_shrine:['shard_thrall','frost_wyrm'],deepfreeze_cavern:['frost_wyrm'],
   crypt1:['grave_wraith'],crypt2:['grave_wraith'],forest:['gnarl_treant'],
-  ash_wastes:['infernal_warlord','r50_knight','r59_robed','r53_imp','r47_skeleton','void_wraith'],
-  cinder_bastion:['infernal_warlord','r55_knight','r64_robed','flesh_engine','cinder_hound','r53_imp'],
-  throne:['r55_knight','r64_robed','r84_warlord','bone_dragon','r47_skeleton','r66_wraith','r75_wraith'],
 }))DATA.ZONES[zone].spawns=[...new Set([...DATA.ZONES[zone].spawns,...ids])];
 DATA.monsterFamily = id => DATA.MONSTER_FAMILY_BY_ID[id] || null;
 // Mine Shardbound encounter slots are crystal deposits, never ambient/event foes.
@@ -4122,9 +4199,11 @@ DATA.FAMILY_TERRITORIES = {
   shard_flats:{basin:'sandcoil',causeway:'duneclan',quarry:'shardforged',lowroad:'bound_souls',overlook:'shardforged'},
   khal_palace:{avenue:'gilded_host',audience:'gilded_host',west:'bound_souls',east:'shardforged',approach:'gilded_host'},
   cathedral2:{ritual_0:'hollow_order',ritual_1:'lost_memory',ritual_2:'hollow_order',bastion:'hollow_order'},
-  ash_wastes:{siege:'ash_legion',crossing:'cinder_brood',crossroads:'cinder_brood',monument:'ashen_dead',forecourt:'ash_legion',bastion:'ash_legion'},
-  cinder_bastion:{muster:'ash_legion',furnace:'cinder_brood',battlement:'ash_legion',command:'ash_legion',treasury:'cinder_brood'},
-  throne:{kings:'ashen_dead',guard:'cinder_brood',causeway:'ash_legion'},
+  ash_wastes:{siege:'ash_legion',crossing:'cinder_brood',crossroads:'cinder_brood',monument:'ash_legion',forecourt:'ash_legion',bastion:'ash_legion',kennels:'cinder_brood'},
+  cinder_bastion:{muster:'ash_legion',furnace:'cinder_brood',battlement:'ash_legion',command:'ash_legion',treasury:'cinder_brood',drain:'ashen_dead',slag:'cinder_brood'},
+  teeth_river:{shore:'ashen_dead',wharf:'cinder_brood',toll:'ashen_dead',counting:'ashen_dead',teeth:'cinder_brood',landing:'ashen_dead',pyre:'cinder_brood'},
+  mask_court:{fear:'cinder_brood',mercy:'ashen_dead',dance:'ash_legion',robing:'ashen_dead',audience:'ash_legion',vault:'ashen_dead',stage:'ash_legion'},
+  throne:{kings:'ashen_dead',guard:'cinder_brood',causeway:'ash_legion',pyre:'ash_legion',penitents:'ashen_dead',maw:'cinder_brood'},
 };
 DATA.familyPools = function(zoneId) {
   const pools={};
@@ -4187,6 +4266,32 @@ DATA.STORY_TOPICS = {
   resident_marshcamp_6: [{ id:"fear", q:"Why are people walking into the water?", a:"My husband walked into the deep water without a cry. I should have been afraid. I felt nothing. None of us did. The Choir carried their shard beneath the abandoned monastery, and the buried spirits woke. Please find our fear before we follow him." }],
 };
 DATA.STORY_OBJECTS = {
+  ash_wastes:[
+    {id:'siege_crank',room:'siege',guard:'ram_guard',type:'siege_wheel',label:'Turn the siege engine',title:'The Bastion gate falls',
+      hint:'Follow the Legion road to the Cinder Bastion.',text:'The engine kicks. On the far ridge a gate folds inward, red as a fresh brand.',sound:'slam'}
+  ],
+  cinder_bastion:[
+    {id:'forge_intake',room:'furnace',type:'kiln_bellows',label:'Flood the furnace intake',title:'The intake drowns',
+      hint:'Kharos loses the outer blast of his eruption.',text:'Molten iron fills the first bellows. Something howls inside the casting hall.',sound:'slam'},
+    {id:'forge_exhaust',room:'battlement',type:'kiln_bellows',label:'Choke the flue',title:'The flue goes cold',
+      hint:'The eruption no longer bursts under your feet.',text:'You kick the last brace loose. The flue folds in on itself.',sound:'slam'}
+  ],
+  teeth_river:[
+    {id:'tithe_book',room:'counting',guard:'book_guard',type:'soul_ledger',label:'Steal the tithe ledger',title:'Passage for the dead',
+      hint:'Ossian can no longer drain life. Lower the chain at the far landing.',text:'Ossian has been charging the same twenty souls every night for a hundred years.'},
+    {id:'ferry_chain',room:'landing',type:'chain_winch',label:'Lower the ferry chain',title:'The crossing opens',
+      hint:'Pass through the arch into the Court of Masks.',text:'A line of pale figures crosses the glowing river. One turns to salute.',sound:'portal'}
+  ],
+  mask_court:[
+    {id:'fear_glass',room:'fear',type:'veil_mirror',label:'Break the mirror of fear',title:'Fear falls silent',
+      hint:'Irix loses her left reflection.',text:'Your childhood terror breaks into a thousand bright pieces.',sound:'propIce'},
+    {id:'mercy_glass',room:'mercy',type:'veil_mirror',label:'Break the mirror of mercy',title:'Mercy goes free',
+      hint:'Irix loses her right reflection.',text:'A hand presses against the glass from the other side. The shards fall toward you.',sound:'propIce'}
+  ],
+  throne:[
+    {id:'last_veil',room:'causeway',guard:'veil_guard',type:'veil_dais',label:'Tear the last veil',title:'A familiar voice',
+      hint:'Enter the Last Veil. Watch where the real serpent lands.',text:'“I am wounded.” Seraneth’s voice comes from the throne. You heard the same words in the glass.',sound:'portal'}
+  ],
   ritual_site: [{ id:"mire_shard", type:"embershard", label:"Recover the Mire Mother’s shard", requireKill:"mire_mother", text:"You pull the Embershard from the Mire Mother’s chest. The Choir’s plans wrapped around its setting describe a gateway beneath the buried city of Khal-Zahir." }],
   underground_market: [0,1,2].map(i => ({ id:"market_relay_"+i, type:"embershard", label:"Disable shard relay "+(i+1), guards:["gilt_construct","gilt_construct"], text:"The relay cracks. Sunderstone energy drains from the ancient market machines." })),
   sand_tombs: [{ id:"imprisoned_scholar", npc:"edran", art:"resident_khalcamp_0", label:"Scholar Ilyan — break the bindings", text:"Ilyan staggers free. ‘Tell Edran: the palace symbols are the Render’s forgotten experiments. Azram has fused himself to a fragment. The city’s impossible passages lead to his throne.’" }],
@@ -4275,9 +4380,9 @@ DATA.CAMPAIGN = (() => {
       const st = state.quests[q.id];
       if (st?.state !== "active") continue;
       if(q.id==='q13'&&DATA.ROADS.objective(state,q.id))continue;
-      const complete = st.journey && DATA.QUEST_JOURNEYS[q.id]
+      const complete = q.id==='q18'&&bossDead(state,'vethriss') || (st.journey && DATA.QUEST_JOURNEYS[q.id]
         ? site(state,DATA.QUEST_JOURNEYS[q.id].finish)
-        : q.objectives && objectives(q).every(o => count(state,o) >= (o.count || 1));
+        : q.objectives && objectives(q).every(o => count(state,o) >= (o.count || 1)));
       if (complete) { st.state = "reward"; ready.push(q); }
     }
     return ready;
@@ -4301,10 +4406,110 @@ DATA.CAMPAIGN = (() => {
   return { objectives, count, sync, record, found, bossDead, remaining, site, markSite };
 })();
 
+// One route and one ledger drive all forward arches, shrine travel, pins and
+// journal rows. The alternate ferry price never grants the optional reward.
+DATA.CINDERS = (() => {
+  const route=DATA.ACTS.find(a=>a.id===5).zones;
+  const battlefields=route.filter(id=>DATA.ZONES[id].spawns?.length);
+  const goals=DATA.QUESTS.find(q=>q.id==='q18').objectives;
+  const passage=s=>DATA.CAMPAIGN.found(s,'teeth_river','tithe_book')||DATA.CAMPAIGN.bossDead(s,'tithe_keeper');
+  function rulerStatus(s,id){
+    if(id==='mask_weaver'){
+      const n=['fear_glass','mercy_glass'].filter(k=>!DATA.CAMPAIGN.found(s,'mask_court',k)).length;
+      return n===0?'Mirrors broken':n===1?'1 mirror intact':'2 mirrors intact';
+    }
+    if(id==='kiln_tyrant'){
+      const n=['forge_intake','forge_exhaust'].filter(k=>!DATA.CAMPAIGN.found(s,'cinder_bastion',k)).length;
+      return n===0?'Bellows silent':n===1?'1 bellows active':'2 bellows active';
+    }
+    if(id==='tithe_keeper')return DATA.CAMPAIGN.found(s,'teeth_river','tithe_book')?'Ledger stolen':'Life drain active';
+    return '';
+  }
+  function rows(s,objectives=goals) {
+    return objectives.map(o=>{
+      const done=!!DATA.CAMPAIGN.count(s,o),group=DATA.STORY_OBJECTS[o.zone]?.find(p=>p.id===o.target)?.guard;
+      const row={label:o.label,zone:o.zone,done,target:o.kind+':'+o.target};
+      if(done)return row;
+      const status=o.kind==='kill'&&s.map?.id===o.zone&&rulerStatus(s,o.target);
+      if(status)row.label+=' · '+status;
+      if(group&&!DATA.ROADS.cleared(s,group)){
+        const [,,total,,label]=DATA.ROADS.groups[group];
+        const n=DATA.ROADS.ids(group).filter(key=>DATA.ROADS.slain(s,key)).length;
+        return {...row,label:label+' · '+n+'/'+total,target:'guards:'+group};
+      }
+      if(o.target==='ferry_chain'&&!passage(s)){
+        return {...row,label:'Steal the ledger or kill Ossian on the toll island',target:'ferry:passage'};
+      }
+      return row;
+    });
+  }
+  function lock(s,zone){
+    const index=route.indexOf(zone);
+    if(index<2||DATA.CAMPAIGN.bossDead(s,'vethriss')||['done','reward'].includes(s.quests.q18?.state))return null;
+    const gate=rows(s).slice(0,index-1).find(o=>!o.done);
+    return gate?gate.label+' · '+DATA.ZONES[gate.zone].name:null;
+  }
+  const whispers={
+    ash_wastes:{
+      crossing:'Let the Legion and the Brood clash. Finishing a pack frees a soul and restores life and aether.',
+      kennels:'The jackals scatter after a bite. Follow one and the others have your back.',
+      siege:'Dodge the charge. Strike an exposed Ironhorn to recover life and aether.',
+      monument:'Half the names on these stakes were hammered over older names.'
+    },
+    cinder_bastion:{
+      muster:'Two bellows feed the casting hall. One draws air from the high flue.',
+      furnace:'The beetles cannot control where the slag lands. Draw the brood into the burning circle.',
+      battlement:'A brace holds the last flue open.',
+      treasury:'Each coin bears the face of the soldier it bought.'
+    },
+    teeth_river:{
+      shore:'Strike a Pallbearer while it sings to stop its healing.',
+      teeth:'The ledger lies in the counting house. Ossian keeps the other key in his chest.',
+      wharf:'The chains here answer to a stolen name or a dead ferryman.',
+      pyre:'Someone has left pairs of boots in a neat row by the fire.'
+    },
+    mask_court:{
+      dance:'The dancers strike twice. Stay off the gold line, then slip behind the dancer as she turns.',
+      audience:'The Galleries of Fear and Mercy each hold a mirror. Break one to take a beam away from Irix.',
+      robing:'Irix strikes through every mirror still standing. The two galleries are still within reach.',
+      mercy:'In the glass, a woman breaks a loaf of bread in two.',
+      fear:'Something wearing your face knocks from inside the mirror.',
+      vault:'On the last hook hangs a mask with the face of the Watchman.'
+    },
+    throne:{
+      kings:'The lords of Hell kneel here, even in death. Their Wardens hold the next hall.',
+      pyre:'Step inside the Warden’s ring. Strike it before it can bring down its shield.',
+      guard:'A Crown Warden protects its companions. Step inside the ring and strike it to break the bond.',
+      penitents:'The voices of the ferryman’s dead rise through the flagstones.',
+      causeway:'Three crowns are worked into the veil. A kiln, a chain, a face.'
+    }
+  };
+  const vigils={
+    kiln_tyrant:{cue:'kilnCall',art:'vigil_horns',name:'The furnace helm',color:'#ffa144',
+      warning:'The blast starts at his feet. Step away, then run back inside the ring.',
+      fallen:'The helm has split. The soldiers at the gate are warming their hands.'},
+    tithe_keeper:{cue:'tollCall',art:'vigil_lantern',name:'The chain lantern',color:'#6ff5ec',
+      warning:'The ferryman feeds on the soul tithe. Steal his ledger to cut him off.',
+      fallen:'A voice in the lantern calls the roll. This time the dead answer.'},
+    mask_weaver:{cue:'mirrorCall',art:'vigil_face',name:'The weeping face',color:'#e69cff',
+      warning:'She strikes through two mirrors. Break either and one reflection dies with it.',
+      fallen:'In a slip of gold beneath the flame, you see your own face again.'}
+  };
+  function whisper(s,room){
+    if(s.map.id==='mask_court'&&room==='robing'&&['fear_glass','mercy_glass'].every(k=>DATA.CAMPAIGN.found(s,'mask_court',k)))
+      return 'Irix stands alone. For the first time in a thousand years she casts a shadow.';
+    return whispers[s.map.id]?.[room];
+  }
+  return {route,battlefields,rulerStatus,passage,rows,lock,whispers,whisper,vigils};
+})();
+
 // Story fights belong to landmarks. Keys survive different terrain, spawn order
 // and elite rolls. Relay pairs retain their original map generator identities.
 DATA.ROADS = (() => {
   const groups = {
+    ram_guard:['ash_wastes','siege',3,'Siege Guard','Break the guard at the siege engine'],
+    book_guard:['teeth_river','counting',3,'Debt Collector','Defeat the three debt collectors'],
+    veil_guard:['throne','causeway',4,'Veil Guard','Break the guard on the causeway'],
     bell:['weeping_marsh','bell',3,'Bell Cantor','Silence the cantors at the leaning bell'],
     procession:['ritual_site','threshold',3,'Procession Keeper','Break the procession at the last dry threshold'],
     prison:['sand_tombs','prison',2,'Prison Warden','Defeat the wardens holding Ilyan'],
@@ -4360,6 +4565,7 @@ DATA.ROADS = (() => {
     // A return arch must remain usable even on a legacy save that reached
     // this area out of order. Active arena seals are owned by the boss.
     if(s.map?.zone?.arena&&s.map.zone.parentZone===zone)return null;
+    if(DATA.CINDERS.route.includes(zone))return DATA.CINDERS.lock(s,zone);
     if(zone==='khalcamp'&&(s.map?.id==='desert_wastes'||s.home===zone))return null;
     const quest=(id,giver)=>done(s,id)?null:'Complete '+DATA.QUESTS.find(q=>q.id===id).name+' for '+giver+'.';
     const fight=id=>objective(s,id)?.next||null;
@@ -4461,11 +4667,19 @@ DATA.questGuide = function(state,q) {
   if(q.type==="beacons")return st?.trioSpawned?step("Defeat the Oathsworn at the fallen beacon · "+(st.trioKilled||[]).length+"/3","trio"):
     step("Shatter the beacons in the Fallen North · "+(st?.beacons||0)+"/3","beacon");
   if(q.type==="ritual")return st?.siteDestroyed?step("Defeat Vorthel in the flooded nave.","boss:choirmaster"):step("Shatter the ritual heart in the flooded nave.","boss:drowned_ritual");
-  if(q.id==="q18"){
+  if(q.id==="q18"||q.id?.startsWith('opt_cinders_')){
     const foe=state.monsters?.find(m=>m.defId==="vethriss"&&m.encounter?.active&&!m.dead);
     const form=foe?.encounter.phase;
-    const steps=["Face the wounded figure at the throne.","Strike the serpent as it emerges from its lunge.","Face the shadow as it calls back the dead."];
-    return step(steps[form]||"Reach the throne and confront the Veiled Lord.","boss:vethriss");
+    const steps=["Face the wounded figure at the throne.","Strike the serpent as it emerges from its lunge.","Evade the three rulers to expose the shadow."];
+    const rows=DATA.CINDERS.rows(state,q.objectives);
+    if(q.id==='q18')rows.push({label:steps[form]||'Confront the Veiled Lord',zone:'arena_vethriss',target:'boss:vethriss',done:DATA.CAMPAIGN.bossDead(state,'vethriss')});
+    const next=q.id==='q18'&&foe?rows.at(-1):rows.find(o=>!o.done);
+    if(!next)return step(q.optional?'Return to the Last Watchman in the Breach.':'Choose the fate of the Cinder-Core.',q.optional?'giver:vael':'core',rows,q.optional?'hellgate':'arena_vethriss');
+    if(q.optional&&DATA.CINDERS.lock(state,q.zone)){
+      const main=DATA.questGuide(state,DATA.QUESTS.find(p=>p.id==='q18'));
+      return step(main.next,main.target,rows,main.zone);
+    }
+    return step(next.label+(foe?'':' · '+DATA.ZONES[next.zone].name),next.target,rows,next.zone);
   }
   if(q.objectives){
     const goals=DATA.CAMPAIGN.objectives(q), rows=[];

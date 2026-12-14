@@ -313,9 +313,20 @@ const MapGen = (() => {
     c.width = m.w; c.height = m.h;
     const ctx = c.getContext("2d");
     const img = ctx.createImageData(m.w, m.h);
+    const cinders=DATA.CINDERS.whispers[m.id];
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
       const i = idx(m, x, y) * 4;
       if (m.void?.[x+y*m.w]) { img.data.set([13,12,23,255],i); }
+      else if(cinders){
+        const tile=x+y*m.w,river=m.id==='teeth_river',court=m.id==='mask_court';
+        const edge=m.walls[tile]&&((x&&!m.walls[tile-1])||(x+1<m.w&&!m.walls[tile+1])||
+          (y&&!m.walls[tile-m.w])||(y+1<m.h&&!m.walls[tile+m.w]));
+        const color=edge?(river?[178,74,30]:court?[146,104,157]:[153,103,62]):
+          m.walls[tile]?(river?[48,15,12]:[20,13,19]):m.blocked[tile]?[31,23,26]:
+          m.hazard[tile]?[222,84,31]:m.floor[tile]>=4?[121,93,68]:
+          court?[79,56,86]:m.elev[tile]?[91,70,54]:[75,60,49];
+        img.data.set([...color,255],i);
+      }
       else if (m.walls[idx(m, x, y)]) { img.data[i] = 120; img.data[i + 1] = 110; img.data[i + 2] = 96; img.data[i + 3] = 255; }
       else if (m.act2) {
         const tile=x+y*m.w,color=m.act2.water[tile]?[20,43,48]:m.blocked[tile]?[98,103,94]:m.floor[tile]>=4?[105,101,79]:[57,65,55];
@@ -895,7 +906,18 @@ const MapGen = (() => {
     for(const [key,type,label] of [['storage','strongbox','Strongbox'],['forge','forge','Forge Altar'],['caravan','cart','Caravan'],['board','board','Notice Board']]) {
       if(c[key])addProp(m,type,...c[key],{interact:key,label});
     }
-    addProp(m,'firebowl',...c.fire,{light:true});addLight(m,...c.fire,6,'#ffab60');
+    if(zoneId==='hellgate'){
+      // The Vigil stands along the back of the arrival court, off the main road.
+      const [cx,cy]=c.fire;
+      for(const [i,[boss,v]] of Object.entries(DATA.CINDERS.vigils).entries()){
+        const shift=2*(i-1),x=cx+.5+shift,y=cy-.5-shift;
+        addProp(m,v.art,x,y,{vigil:boss,label:v.name,lore:v.warning,interact:'hunt_lore',visualDone:v.art+'_lit'});
+        addLight(m,x,y,3.5,v.color);
+        m.lights.at(-1).vigil=boss;
+      }
+    }else{
+      addProp(m,'firebowl',...c.fire,{light:true});addLight(m,...c.fire,6,'#ffab60');
+    }
     addLight(m,...c.forge,4,'#ff8545');addLight(m,...c.shrine,4,'#8fd8ff',false);
     addProp(m,'well',...c.well);
     if(c.shard){addProp(m,'embershard',...c.shard);addLight(m,...c.shard,3.5,'#ff7050',false);}
@@ -2576,46 +2598,115 @@ const MapGen = (() => {
     bakeMinimap(m);
     return m;
   }
-  /* Act V: reserve the journey before dressing the battlefield. */
+  // Act V. Each court has a purpose and an authored set of small packs. A
+  // capital is an elite, spaces separate packs and | separates possible rolls.
+  const hellHost={r:'ironhorn',s:'brand_scribe',j:'ash_jackal',w:'gorewing',e:'marrow_eel',p:'pallbearer',b:'kiln_beetle',d:'gilt_dancer',c:'crown_warden'};
   const CINDERS = {
-    ash_wastes:{size:164,outdoor:true,dark:.46,budget:96,band:65,
-      nodes:[['entry','The Breach arrival',22,27,12,11,null],['siege','The broken siege line',48,35,15,12,'siege_engine'],
-        ['crossing','The river of ash',70,52,13,12,'siege_tower'],['crossroads','The battlefield crossroads',91,79,15,13,'fallen_statue'],
-        ['monument','The impaled court',117,104,15,14,'impaled_monument'],['forecourt','The Crown Gate',137,135,16,14,null],
-        ['bastion','The Bastion gatehouse',124,48,14,13,null]],
-      edges:[['entry','siege'],['siege','crossing'],['crossing','crossroads'],['crossroads','monument'],['monument','forecourt'],['crossroads','bastion']],
-      gates:[['entry','breach_gate','hellgate','from_wild','from_camp','The Breach'],
-        ['forecourt','throne_gate','throne','from_wild','from_throne','The Throne of Cinders'],
-        ['bastion','bastion_gate','cinder_bastion','from_wild','from_bastion','The Cinder Bastion']]},
-    cinder_bastion:{size:128,dark:.53,budget:120,band:58,
-      nodes:[['entry','The broken gatehouse',23,29,12,11,null],['muster','The mustering court',54,25,15,12,'siege_tower'],
-        ['furnace','The furnace gallery',91,33,15,12,'furnace_forge'],['battlement','The broken battlement',100,73,13,13,'siege_engine'],
-        ['command','The fallen command court',78,100,16,13,'fallen_statue'],['treasury','The guarded treasury',40,86,13,13,'impaled_monument']],
-      edges:[['entry','muster'],['muster','furnace'],['furnace','battlement'],['battlement','command'],['command','treasury'],['treasury','entry']],
-      gates:[['entry','bastion_return','ash_wastes','from_bastion','from_wild','The Cinderfields']]},
-    throne:{size:128,dark:.52,budget:36,
-      nodes:[['entry','The Crown vestibule',22,23,12,11,null],['kings','The fallen kings gallery',47,40,14,12,'fallen_statue'],
-        ['guard','The divided guard court',79,53,16,13,'impaled_monument'],['causeway','The ceremonial causeway',89,80,11,10,null],
-        ['boss','The last throne',94,106,15,15,null]],
-      edges:[['entry','kings'],['kings','guard'],['guard','causeway'],['causeway','boss']],
-      gates:[['entry','throne_return','ash_wastes','from_throne','from_wild','The Cinderfields']]}
+    ash_wastes:{outdoor:true,band:50,shape:'field',reward:'monument',exit:'bastion',
+      rooms:[
+        ['entry','The breachhead',0,0],
+        ['crossing','The broken siege line',1,0,'siege_tower','jjj rrs|rr jjwj'],
+        ['kennels','Scoria kennels',2,0,'pyre','wjwj Jjj|Jwjj jww'],
+        ['siege','The captured engine',1,1,'siege_engine','Rrs srrs'],
+        ['crossroads','No man’s land',2,1,'pyre','rrss wjjw'],
+        ['monument','Court of the Impaled',0,1,'impaled_monument','Srrs rrss'],
+        ['forecourt','The burning approach',1,2,'siege_tower','wwjj Rrrs'],
+        ['bastion','The fallen gate',2,2,null,'rss rrr']],
+      roads:['entry crossing siege forecourt bastion','crossing kennels crossroads forecourt','monument siege crossroads'],
+      cuts:['kennels siege','crossing monument','monument forecourt']},
+    cinder_bastion:{band:98,shape:'fort',reward:'treasury',exit:'slag',rulerRoom:'command',
+      rooms:[
+        ['entry','The broken gatehouse',0,0],
+        ['muster','The mustering court',1,0,'siege_tower','rrss rsr|rsrr srr'],
+        ['furnace','The furnace gallery',2,0,'stacks','Bjjw wjj'],
+        ['drain','The bone sluice',0,1,'ribs','eee ee'],
+        ['treasury','The guarded treasury',1,1,'fallen_statue','bwjw Wjjw'],
+        ['battlement','The high flue',2,1,'stacks','Srrs rrsr'],
+        ['command','The casting hall',1,2,'stacks','rsr'],
+        ['slag','The slag spillway',2,2,null,'bjj wwj']],
+      roads:['entry muster furnace battlement','muster treasury command slag','treasury drain','treasury battlement'],
+      cuts:['muster drain','furnace treasury','drain command','battlement command']},
+    teeth_river:{outdoor:true,band:50,shape:'isle',reward:'pyre',exit:'landing',rulerRoom:'toll',
+      rooms:[
+        ['entry','The slag delta',0,0],
+        ['shore','The screaming bank',1,0,'ribs','eep wjjw|wjjj eppe'],
+        ['pyre','The funeral pyres',2,0,'pyre','Wjbw wjwj'],
+        ['counting','The counting house',0,1,'skull','Epe pee'],
+        ['teeth','The jawbone ford',1,1,'ribs','eep wjjw'],
+        ['toll','The toll island',2,1,'skull','eee'],
+        ['wharf','The drowned wharf',1,2,'ribs','jjbw Epep'],
+        ['landing','The far landing',2,2,null,'eep epe']],
+      roads:['entry shore teeth wharf landing','shore pyre toll','counting teeth toll','counting wharf'],
+      cuts:['shore counting','toll wharf','pyre teeth']},
+    mask_court:{shape:'gallery',reward:'vault',exit:'stage',rulerRoom:'robing',
+      rooms:[
+        ['entry','The empty audience',0,0],
+        ['dance','The dancers’ hall',1,0,'idol','dsrs rsdr|rrds sdsr'],
+        ['fear','Gallery of Fear',2,0,'idol','Www www'],
+        ['mercy','Gallery of Mercy',0,1,'idol','Pee epep'],
+        ['audience','The unseeing court',1,1,'spire','ppee Drss'],
+        ['vault','The stolen faces',2,1,'idol','Epep eppe'],
+        ['robing','The robing room',1,2,'idol','epe'],
+        ['stage','The black stage',2,2,null,'drss drs']],
+      roads:['entry dance fear vault','dance audience robing stage','mercy audience vault'],
+      cuts:['dance mercy','mercy robing','fear audience','vault robing']},
+    throne:{shape:'nave',reward:'kings',
+      rooms:[
+        ['entry','The Crown vestibule',0,0],
+        ['kings','The gallery of fallen kings',1,0,'fallen_statue','eppe Eeee'],
+        ['maw','The devouring choir',2,0,'impaled_monument','Wjbw jwjj'],
+        ['pyre','The red cloister',0,1,'pyre','Scrr drs'],
+        ['guard','The divided guard',1,1,'spire','wjwj Scrs'],
+        ['penitents','The last procession',0,2,'spire','Peee eppe'],
+        ['causeway','The ceremonial causeway',2,1,'spire','Cdsr epep'],
+        ['boss','The last throne',2,2]],
+      roads:['entry kings guard causeway boss','kings maw causeway','guard pyre penitents'],
+      cuts:['kings pyre','guard penitents','maw guard']}
   };
+  function cinderPlan(zoneId,seed){
+    const spec=CINDERS[zoneId],r=U.rng(seed^U.hash('cinder courts:'+zoneId));
+    const reflect=r()<.5,edges=[],nodes=[];
+    for(const [id,label,col,row,art,packs] of spec.rooms){
+      const end=id==='boss'||id===spec.exit;
+      const x=26+(reflect?2-col:col)*48+U.riR(r,-5,5),y=26+row*48+U.riR(r,-3,3);
+      const rx=end?16:U.riR(r,13,16),ry=end?15:U.riR(r,11,14);
+      // Long aisles in the palace, paired octagons in the mask galleries.
+      nodes.push([id,label,x,y,spec.shape==='nave'&&!end?12:rx,
+        spec.shape==='nave'&&!end?17:spec.shape==='gallery'?rx:ry,art,packs]);
+    }
+    const road=(str,optional)=>{
+      const ids=str.split(' ');
+      for(let i=1;i<ids.length;i++)edges.push([ids[i-1],ids[i],optional]);
+    };
+    for(const line of spec.roads)road(line,false);
+    const cuts=spec.cuts.slice();
+    for(let n=U.riR(r,1,cuts.length-1);n;n--)road(cuts.splice(U.riR(r,0,cuts.length-1),1)[0],true);
+    const route=DATA.CINDERS.route,i=route.indexOf(zoneId),prev=route[i-1],next=route[i+1];
+    const gates=[['entry','return',prev,i===1?'from_wild':'from_next',i===1?'from_camp':'from_wild',DATA.ZONES[prev].name]];
+    if(spec.exit)gates.push([spec.exit,'descent',next,'from_wild','from_next',DATA.ZONES[next].name]);
+    return {...spec,planned:true,size:148,nodes,edges,gates};
+  }
   function genCinders(zoneId,seed) {
-    const c=planComposition(zoneId,seed,CINDERS[zoneId]),m=blank(zoneId,c.size,c.size),r=U.rng(seed^U.hash(zoneId)^0xc1ade5);
-    m.zone={...m.zone,dark:c.dark};m.outdoor=!!c.outdoor;m.surfaceVersion=1;m.ramps=[];m.buildings=[];
+    const c=cinderPlan(zoneId,seed),m=blank(zoneId,c.size,c.size),r=U.rng(seed^U.hash(zoneId)^0xc1ade5);
+    m.outdoor=!!c.outdoor;m.surfaceVersion=1;m.ramps=[];m.buildings=[];
     m.walls.fill(1);m.blocked.fill(1);scatterFloor(m,U.rng(seed^13));
     const f=m.composition={revision:1,identity:'fallen-demon-kingdoms',seed,terrainWalls:true,
       landmarks:[],routes:[],reserved:[],decals:[],encounters:[],anchors:{events:[]},scenery:[],arenaReserved:false,band:c.band||0};
     const nodes={},inside=(x,y)=>x>=1&&y>=1&&x<m.w-1&&y<m.h-1;
     const open=(x,y,path=false)=>{if(!inside(x,y))return;setWall(m,x,y,0);if(path)m.floor[idx(m,x,y)]=4;};
     const baseAt=(x,y)=>c.band&&y>=c.band?2:0;
-    for(const [id,label,x,y,rx,ry,art] of c.nodes){
-      const n={id,label,x:x+(c.planned||id==='entry'||id==='boss'?0:U.riR(r,-2,2))+.5,
-        y:y+(c.planned||id==='entry'||id==='boss'?0:U.riR(r,-2,2))+.5,rx,ry,art,entrances:[]};
+    for(const [id,label,x,y,rx,ry,art,packs] of c.nodes){
+      const n={id,label,x:x+.5,y:y+.5,rx,ry,art,packs,entrances:[]};
       n.combatSpace={x0:n.x-4,y0:n.y-4,x1:n.x+4,y1:n.y+4};nodes[id]=n;f.landmarks.push(n);
       for(let yy=n.y-ry-1|0;yy<=n.y+ry+1;yy++)for(let xx=n.x-rx-1|0;xx<=n.x+rx+1;xx++){
         const dx=(xx+.5-n.x)/rx,dy=(yy+.5-n.y)/ry;
-        if((c.outdoor?dx*dx+dy*dy:Math.max(Math.abs(dx),Math.abs(dy)))<=1+(c.outdoor?.05*Math.sin(xx*.5+yy*.3):0))open(xx,yy);
+        const ax=Math.abs(dx),ay=Math.abs(dy);
+        const insideCourt=c.shape==='field'?dx*dx+dy*dy<=1+.07*Math.sin(xx*.5+yy*.3):
+          c.shape==='isle'?dx*dx+dy*dy<=.94+.12*Math.sin(xx*.45-yy*.24)+.07*Math.cos(yy*.55+xx*.19):
+          c.shape==='gallery'?Math.max(ax,ay)<=1&&ax+ay<1.48:
+          c.shape==='nave'&&id!=='boss'?Math.max(ax,ay)<=1&&(ax<=.76||ay<.37):
+          Math.max(ax,ay)<=1;
+        if(insideCourt)open(xx,yy);
       }
     }
     for(const [from,to,optional] of c.edges){
@@ -2624,12 +2715,13 @@ const MapGen = (() => {
       // A corner needs a full five-lane landing beyond the ramp's side faces.
       if(!horizontal&&c.band&&Math.abs(bend-c.band)<8)bend=c.band+(bend<c.band?-8:8)+.5;
       const points=horizontal?[a,{x:bend,y:a.y},{x:bend,y:b.y},b]:[a,{x:a.x,y:bend},{x:b.x,y:bend},b];
-      f.routes.push({from,to,width:7,optional:c.planned?!!optional:to==='bastion'||from==='treasury',points:points.map(p=>({x:p.x,y:p.y}))});
+      f.routes.push({from,to,width:7,optional:!!optional,points:points.map(p=>({x:p.x,y:p.y}))});
       for(let k=1;k<points.length;k++){
         const p=points[k-1],q=points[k],steps=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
         for(let t=0;t<=steps;t++){
           const x=Math.round(U.lerp(p.x,q.x,t/(steps||1))-.5),y=Math.round(U.lerp(p.y,q.y,t/(steps||1))-.5);
-          for(let oy=-4;oy<=4;oy++)for(let ox=-4;ox<=4;ox++)if(ox*ox+oy*oy<=20)open(x+ox,y+oy,ox*ox+oy*oy<=6.25);
+          const radius=c.shape==='isle'?12:c.shape==='field'?22:20;
+          for(let oy=-4;oy<=4;oy++)for(let ox=-4;ox<=4;ox++)if(ox*ox+oy*oy<=radius)open(x+ox,y+oy,ox*ox+oy*oy<=6.25);
         }
       }
       for(const [n,ps,target] of [[a,points,to],[b,points.slice().reverse(),from]]){
@@ -2661,29 +2753,12 @@ const MapGen = (() => {
     const reserve=(x,y,radius,kind)=>f.reserved.push({x0:x-radius,y0:y-radius,x1:x+radius,y1:y+radius,kind});
     const protectedPoint=(x,y,pad=0)=>f.reserved.some(a=>x>=a.x0-pad&&x<a.x1+pad&&y>=a.y0-pad&&y<a.y1+pad)||
       m.ramps.some(a=>Math.abs(x-a.x)<5+pad&&y>a.y-2-pad&&y<a.y+6+pad);
-    // Separate jamb footprints keep the visible opening and travel trigger clear.
-    for(const [id,art,target,spawnKey,returnKey,label] of c.gates){
-      const n=nodes[id];
-      const offset=[[-7,-7],[7,-7],[-7,7],[7,7]].find(([dx,dy])=>[-1,1].every(side=>{
-        const px=n.x+dx+side*3,py=n.y+dy-side*3;
-        for(let yy=py-1.5;yy<py+.5;yy++)for(let xx=px-1.5;xx<px+.5;xx++)
-          if(!inside(xx,yy)||routeDistance(xx+.5,yy+.5)<3.5)return false;
-        return true;
-      }));
-      if(!offset)throw Error('No safe cinder doorway: '+zoneId+'/'+id);
-      const x=n.x+offset[0],y=n.y+offset[1];
-      for(let yy=y-5|0;yy<=y+5;yy++)for(let xx=x-5|0;xx<=x+5;xx++){open(xx,yy);m.elev[idx(m,xx,yy)]=baseAt(x,y);}
-      const pr=addProp(m,art,x,y,{artZone:'cinders',blocks:false,building:true,landmarkId:id,label,gate:true});pr.footprints=[];
-      for(const side of [-1,1]){
-        const px=x+side*3,py=y-side*3,fp={x0:px-1.5,y0:py-1.5,x1:px+.5,y1:py+.5};
-        for(let yy=fp.y0;yy<fp.y1;yy++)for(let xx=fp.x0;xx<fp.x1;xx++)block(m,xx,yy);
-        pr.footprints.push(fp);m.buildings.push({type:art,x:px,y:py,footprint:fp,gate:true});
-      }
-      m.exits.push({x0:x-1.2,y0:y-1.2,x1:x+1.2,y1:y+1.2,target,spawnKey,label});
-      m.spawns[returnKey]={x:x+3,y:y+3};n.exit={x,y,target};
-      reserve(x,y,6,'gate');reserve(x+3,y+3,3,'arrival');addLight(m,x+1,y+1,6,'#ff9c50');
+    // Reserve the northern apron now. The painted arch is seated once,
+    // against the completed perimeter by cinderPassages.
+    for(const [id] of c.gates){
+      const n=nodes[id];reserve(n.x,n.y-n.ry,7,'apron');
     }
-    const entry=nodes.entry;m.spawns.default={...(m.spawns.from_camp||m.spawns.from_wild)};
+    const entry=nodes.entry;m.spawns.default={x:entry.x,y:entry.y};
     m.spawns.portal={x:entry.x+1,y:entry.y+2};reserve(m.spawns.portal.x,m.spawns.portal.y,3,'arrival');
     const shrine={x:entry.x+4,y:entry.y+3};
     addProp(m,'shrine',shrine.x,shrine.y,{blocks:false,interact:'shrine',label:'Travel Shrine'});
@@ -2703,11 +2778,12 @@ const MapGen = (() => {
       const {x,y}=pos,fp={x0:Math.floor(x-span/2),y0:Math.floor(y-span/2),x1:Math.floor(x-span/2)+span,y1:Math.floor(y-span/2)+span};
       for(let yy=fp.y0;yy<fp.y1;yy++)for(let xx=fp.x0;xx<fp.x1;xx++){open(xx,yy);block(m,xx,yy);m.elev[idx(m,xx,yy)]=baseAt(x,y);}
       const pr=addProp(m,art,x,y,{artZone:'cinders',blocks:true,building:true,footprint:fp,landmarkId:n.id});
-      m.buildings.push(pr);f.reserved.push({...fp,kind:'architecture'});n.art=art;n.artPosition={x,y};addLight(m,x+1,y+2,6,'#ff9c50');
+      m.buildings.push(pr);f.reserved.push({...fp,kind:'architecture'});n.art=art;n.artPosition={x,y};
+      addLight(m,x+1,y+2,7,art==='idol'?'#b578ff':art==='spire'?'#f35936':'#ff9c50');
     }
     for(const n of f.landmarks)architecture(n);
     for(const n of f.landmarks){
-      const secondary={siege:'siege_tower',crossing:'siege_engine',muster:'siege_tower',furnace:'furnace_forge',command:'fallen_statue',kings:'fallen_statue',guard:'fallen_statue'}[n.id];
+      const secondary={siege:'siege_tower',crossing:'siege_engine',muster:'siege_tower',furnace:'furnace_forge',command:'furnace_forge',kings:'spire',guard:'fallen_statue',toll:'ribs',robing:'idol',causeway:'spire'}[n.id];
       if(secondary)architecture({...n},secondary,null,true);
     }
     if(nodes.boss)architecture(nodes.boss,'throne_backdrop',{x:nodes.boss.x+7,y:nodes.boss.y-14});
@@ -2719,16 +2795,16 @@ const MapGen = (() => {
     }
     for(const n of f.landmarks){
       n.elevation=baseAt(n.x,n.y);
-      if(n.id!=='boss')f.decals.push({type:'cinders_'+(c.outdoor?'ash_drifts':'ceremonial_paving'),x:n.x,y:n.y,scale:c.outdoor?2:1.4,alpha:c.outdoor?.8:.85});
+      if(n.id!=='boss')f.decals.push({type:'cinders_'+(c.outdoor?'ash_drifts':'ceremonial_paving'),x:n.x,y:n.y,scale:c.outdoor?1.25:1.35,alpha:c.outdoor?.44:.55});
       if(n.id!=='boss')for(let k=0;k<3;k++)f.decals.push({type:'cinders_chain_rubble',x:n.x+U.riR(r,-9,9),y:n.y+U.riR(r,-8,8),scale:.8,alpha:.72});
       // Lava is beside the fighting floor, never across the mandatory lanes.
-      if(n.id!=='entry'&&n.id!=='boss'&&(c.outdoor||n.id==='furnace')){
+      if(n.id!=='entry'&&n.id!=='boss'&&(c.outdoor||n.id==='furnace'||n.id==='pyre'||n.id==='slag'||n.id==='command')){
         for(const side of [-1,1])for(let yy=n.y-9|0;yy<=n.y+9;yy++)for(let xx=n.x-12|0;xx<=n.x+12;xx++){
           const d=Math.hypot((xx+.5-n.x-side*9)/2,(yy+.5-n.y)/6);
           if(d<1&&!m.blocked[idx(m,xx,yy)]&&!protectedPoint(xx+.5,yy+.5,1)&&routeDistance(xx+.5,yy+.5)>5)setHaz(m,xx,yy,DATA.HAZARD_BY_ID.lava);
         }
       }
-      addLight(m,n.x,n.y,c.outdoor?8:7,c.outdoor?'#b6a994':'#ba9b83',false);
+      addLight(m,n.x,n.y,9,zoneId==='mask_court'?'#ca95ed':zoneId==='teeth_river'?'#92dcca':c.outdoor?'#b6a994':'#ba9b83',false);
     }
     for(const n of f.landmarks)if(n.id!=='entry'&&n.id!=='boss')for(let k=0;k<5;k++){
       const x=n.x+U.riR(r,-10,10),y=n.y+U.riR(r,-8,8),i=idx(m,x|0,y|0);
@@ -2739,40 +2815,66 @@ const MapGen = (() => {
     const safe=(x,y)=>inside(x,y)&&TerrainSurface.supported(m,x,y,.5)&&!m.hazard[idx(m,x|0,y|0)]&&!protectedPoint(x,y,1);
     const combat=f.landmarks.filter(n=>n.id!=='entry'&&n.id!=='boss');
     for(const n of combat){
+      if(n.id===c.rulerRoom||DATA.STORY_OBJECTS[zoneId]?.some(o=>o.room===n.id))continue;
       const candidate=[{x:n.x+4,y:n.y+2},{x:n.x-4,y:n.y+3},{x:n.x+2,y:n.y-4}].find(p=>safe(p.x,p.y));
       if(candidate)f.anchors.events.push({id:n.id,...candidate});
     }
-    const reward=nodes.treasury||nodes.forecourt||nodes.causeway;
+    const reward=nodes[c.reward];
     const rewardPos=[{x:reward.x+3,y:reward.y+3},{x:reward.x-3,y:reward.y+3}].find(p=>safe(p.x,p.y));
     if(!rewardPos)throw Error('No cinder reward floor');
     addProp(m,'chest',rewardPos.x,rewardPos.y,{blocks:false,lootable:true,rich:true,landmarkId:reward.id});
-    let total=0,groupIndex=0;
-    while(total<c.budget){
-      const n=combat[groupIndex%combat.length],role=groupIndex%3===1?'ranged':'melee';
-      const members=DATA.familyMembers(zoneId,n,r),id=members[0],def=DATA.ENEMIES[id];
-      const count=def.pack?U.riR(r,...def.pack):U.riR(r,2,4),elite=n.id==='treasury'&&groupIndex<combat.length||r()<.12;
-      const candidates=[];for(let y=n.y-7;y<=n.y+7;y++)for(let x=n.x-8;x<=n.x+8;x++)
-        if(safe(x,y)&&!m.monsterSpawns.some(p=>Math.hypot(x-p.x,y-p.y)<.9)&&
-          !m.props.some(p=>(p.interact||p.lootable)&&Math.hypot(x-p.x,y-p.y)<2))candidates.push({x,y});
-      const ax=n.x+(groupIndex%2?4:-4),ay=n.y+(role==='ranged'?-3:3);
-      candidates.sort((a,b)=>U.dist2(a.x,a.y,ax,ay)-U.dist2(b.x,b.y,ax,ay));
-      if(candidates.length<count)throw Error('Cinder encounter space exhausted: '+zoneId+'/'+n.id);
-      const group={landmarkId:n.id,role,elite,spawns:[]};
-      for(let k=0;k<count;k++){
-        const member=members[k%members.length],radius=.34*(DATA.ENEMIES[member].big||1)*(elite&&k===0?1.18:1);
-        const p=candidates.find(p=>TerrainSurface.supported(m,p.x,p.y,radius)&&!m.monsterSpawns.some(o=>U.dist(p.x,p.y,o.x,o.y)<radius+.34*(DATA.ENEMIES[o.id].big||1)*(o.elite?1.18:1)+.15));
-        if(!p)throw Error('Cinder family has no supported seat: '+zoneId+'/'+n.id);
-        const sp={id:member,...p,elite:elite&&k===0,minion:elite&&k>0,landmarkId:n.id};m.monsterSpawns.push(sp);group.spawns.push(sp);total++;
+    // Ground the quest artifacts at their actual battle sites. All roads,
+    // walls and large silhouettes have already claimed their footprints.
+    f.anchors.story={};
+    for(const obj of DATA.STORY_OBJECTS[zoneId]||[]){
+      const n=nodes[obj.room],p={x:n.x,y:n.y};
+      if(!safe(p.x,p.y))throw Error('Invalid Cinders objective '+obj.id);
+      f.anchors.story[obj.id]=p;reserve(p.x,p.y,1.6,'story');
+    }
+    for(const n of combat){
+      const candidates=[];
+      for(let y=n.y-8;y<=n.y+8;y++)for(let x=n.x-9;x<=n.x+9;x++){
+        if(!safe(x,y)||m.props.some(p=>(p.interact||p.lootable)&&Math.hypot(x-p.x,y-p.y)<2))continue;
+        candidates.push({x,y});
       }
-      f.encounters.push(group);groupIndex++;
+      function post(id,x,y,opts={}){
+        const d=DATA.ENEMIES[id],radius=.34*(d.big||1)*(opts.elite?1.18:1);
+        const score=p=>U.dist2(x,y,p.x,p.y);
+        candidates.sort((a,b)=>score(a)-score(b));
+        const p=candidates.find(p=>TerrainSurface.supported(m,p.x,p.y,radius)&&
+          !m.monsterSpawns.some(o=>U.dist2(p.x,p.y,o.x,o.y)<(radius+.34*(DATA.ENEMIES[o.id].big||1)*(o.elite?1.18:1)+.45)**2));
+        if(!p)throw Error('No Cinders post: '+zoneId+'/'+n.id);
+        const sp={id,...p,landmarkId:n.id,...opts};
+        m.monsterSpawns.push(sp);return sp;
+      }
+      const boss=c.rulerRoom===n.id;
+      if(boss)post(m.zone.ruler,n.x,n.y,{boss:true});
+      const packs=U.pickR(r,n.packs.split('|')).split(' ');
+      // Form shallow files facing the road. Keep opposing packs close at
+      // contested crossings, with archers on the outside of each file.
+      const flank=r()<.5?1:-1;
+      for(const [i,pack] of packs.entries()){
+        const sign=flank*(i?-1:1),elite=pack[0]!==pack[0].toLowerCase();
+        const group={landmarkId:n.id,elite,spawns:[]};
+        for(const [j,code] of [...pack].entries()){
+          const id=hellHost[code.toLowerCase()],ranged=!!DATA.ENEMIES[id].projectile;
+          // Keep sentries near the crank and the relief file back by the walls.
+          // Rival groups meet in the center. They may fight each other first.
+          const rival=m.zone.infight&&DATA.ENEMIES[hellHost[packs[0][0].toLowerCase()]].faction!==DATA.ENEMIES[id].faction;
+          const reserve=!!(boss||i&&!rival);
+          const x=n.x+sign*((reserve?7:3.5)+(ranged?1.5:0));
+          const y=n.y+(j-(pack.length-1)/2)*2.15+(reserve?3.8:sign*1.5);
+          group.spawns.push(post(id,x,y,{elite:elite&&j===0,minion:elite&&j>0,reserve}));
+        }
+        group.family=DATA.monsterFamily(group.spawns[0].id);
+        f.encounters.push(group);
+      }
     }
     bakeMinimap(m);TerrainSurface.rebuild(m);m.hasElev=m.elev.some(v=>v>0);
     return m;
   }
-  // Apply local passage changes after all seeded dressing and encounters.
-  // Visual reservations must not perturb the shared legacy random stream.
   function cinderPassages(m,seed){
-    const zoneId=m.id,c=CINDERS[zoneId],f=m.composition,nodes=Object.fromEntries(f.landmarks.map(n=>[n.id,n]));
+    const zoneId=m.id,c=cinderPlan(zoneId,seed),f=m.composition,nodes=Object.fromEntries(f.landmarks.map(n=>[n.id,n]));
     const inside=(x,y)=>x>=1&&y>=1&&x<m.w-1&&y<m.h-1;
     const baseAt=(x,y)=>f.band&&y>=f.band?2:0;
     const open=(x,y,path=false)=>{if(!inside(x,y))return;setWall(m,x,y,0);m.hazard[idx(m,x,y)]=0;if(path)m.floor[idx(m,x,y)]=4;};
@@ -2781,10 +2883,8 @@ const MapGen = (() => {
       return Math.hypot(x-a.x-dx*t,y-a.y-dy*t);
     })));
     const reserve=(x,y,radius,kind)=>f.reserved.push({x0:x-radius,y0:y-radius,x1:x+radius,y1:y+radius,kind});
-    const oldGates=m.props.filter(p=>p.gate);
-    f.reserved=f.reserved.filter(a=>!['gate','arrival'].includes(a.kind)||!oldGates.some(p=>Math.hypot((a.x0+a.x1)/2-p.x,(a.y0+a.y1)/2-p.y)<5));
-    for(const p of oldGates)for(const a of p.footprints||[])for(let y=a.y0;y<a.y1;y++)for(let x=a.x0;x<a.x1;x++)m.blocked[idx(m,x,y)]=m.walls[idx(m,x,y)];
-    m.props=m.props.filter(p=>!p.gate);m.buildings=m.buildings.filter(p=>!p.gate);m.exits=[];m.thresholds=[];
+    f.reserved=f.reserved.filter(a=>a.kind!=='apron');
+    m.thresholds=[];
     const protectedPoint=(x,y,pad=0)=>f.reserved.some(a=>x>=a.x0-pad&&x<a.x1+pad&&y>=a.y0-pad&&y<a.y1+pad)||
       m.ramps.some(a=>Math.abs(x-a.x)<5+pad&&y>a.y-2-pad&&y<a.y+6+pad);
     // Seat complete painted gateways in the actual perimeter. Keep a clear
@@ -2803,7 +2903,7 @@ const MapGen = (() => {
         if(safe)seat={x,y};
       }
       if(!seat)throw Error('No safe cinder doorway: '+zoneId+'/'+id+'/'+seed);
-      const {x,y}=seat,z=baseAt(n.x,n.y),kit=target==='hellgate'?'defense':target==='throne'||zoneId==='throne'?'throne':'bastion';
+      const {x,y}=seat,z=baseAt(n.x,n.y),kit=target==='hellgate'?'defense':DATA.ZONES[target].theme==='throne'||m.zone.theme==='throne'?'throne':'bastion';
       const thresholdId='act5_'+zoneId+'_'+id,approach={x,y:y+2.2},arrival={x,y:y+4.5};
       // The route into the court tapers to the three-tile doorway. Ground
       // continues behind it, so the opening never looks like a pasted scene.
@@ -3241,6 +3341,14 @@ const MapGen = (() => {
     m.campaignVisual={revision:1,act:c.act,outdoor:false,ambient:'#171d29',scenery:[],atmosphere:[],
       ground:[{x:cx,y:cy,type:visual(4),scale:2.2,alpha:.72,flip:false},
         ...c.devices.map(d=>({x:cx+d.x,y:cy+d.y,type:visual(4),scale:.4,alpha:.5,flip:false}))]};
+    if(c.bossId==='vethriss'){
+      const v=m.campaignVisual;
+      v.ground=[{type:'cinders_seal',x:cx,y:cy,scale:1,alpha:1,flatRadius:13.85}];
+      for(const [x,y,type] of [[-15,-9,'stacks'],[-9,-15,'spire'],[9,-15,'idol'],[-15,9,'skull']]){
+        v.scenery.push({x:cx+x,y:cy+y,type:'cinders_'+type,scale:1.1,flip:x>0});
+        v.atmosphere.push({x:cx+x*.85,y:cy+y*.85,phase:x*.74+y});
+      }
+    }
     if(c.bossId==='mire_mother'){
       a.platforms=[{x:cx-6,y:cy+3},{x:cx+6,y:cy+3},{x:cx,y:cy-6}];
       m.campaignVisual.ground=a.platforms.map(p=>({...p,type:visual(4),scale:1,alpha:.85,flip:false}));
@@ -3512,7 +3620,7 @@ const MapGen = (() => {
     for (const [i,obj] of objects.entries()) {
       const boss = obj.requireKill && m.monsterSpawns.find(sp=>sp.id===obj.requireKill);
       const frac=(i+1)/(objects.length+1), target={x:start.x+(m.w-2-start.x)*frac,y:start.y+(m.h-2-start.y)*frac};
-      const authored=m.arenaStory?.[obj.id] || m.cathedral?.anchors[obj.id] || (m.act3||m.act2)?.anchors.story[obj.id];
+      const authored=m.arenaStory?.[obj.id] || m.cathedral?.anchors[obj.id] || (m.act3||m.act2||m.composition)?.anchors.story?.[obj.id];
       const point = authored || candidates.filter(p=>chosen.every(c=>U.dist(c.x,c.y,p.x,p.y)>3)&&
         (obj.requireKill||!m.bossArena||!BossEncounters.insideArena(m.bossArena,p.x,p.y)))
         .sort((a,b)=>U.dist2(a.x,a.y,(boss||target).x,(boss||target).y)-U.dist2(b.x,b.y,(boss||target).x,(boss||target).y))[0];
@@ -3524,6 +3632,12 @@ const MapGen = (() => {
         if(m.act3&&zoneId==='underground_market')Object.assign(prop,{artZone:'act3',visualType:'relay_active'});
         if(obj.questArt!=null)prop.questArt=obj.questArt;
         else if(obj.visual)Object.assign(prop,{visual:obj.visual,visualDone:obj.visualDone,displayScale:obj.displayScale});
+        else if(obj.room&&CINDERS[zoneId]){
+          prop.landmarkId=obj.room;
+          prop.visualDone=obj.type+'_spent';
+          addLight(m,prop.x,prop.y,4,zoneId==='mask_court'?'#e375ff':zoneId==='teeth_river'?'#75fdda':'#ffc170');
+          m.lights.at(-1).relic=obj.id;
+        }
         else if(obj.id==='hell_portal')Object.assign(prop,{visual:'cathedral_hell_portal',building:true});
         else if(m.cathedral)Object.assign(prop,obj.type==='shrine'
           ? {visual:'cathedral_seal',visualDone:'cathedral_seal_broken'}
@@ -4184,9 +4298,9 @@ const MapGen = (() => {
   /* Act V painted boundaries are independent of the collision grid's old
      artificial height. Actual terraces and the campaign route graph remain. */
   function act5Environment(m,seed){
-    if(!['hellgate','ash_wastes','cinder_bastion','throne'].includes(m.id))return m;
+    if(m.id!=='hellgate'&&!CINDERS[m.id])return m;
     if(m.id!=='hellgate')cinderPassages(m,seed);
-    const camp=m.id==='hellgate',outdoor=camp||m.outdoor,kit=outdoor?'biome':m.id==='throne'?'throne':'bastion';
+    const camp=m.id==='hellgate',outdoor=camp||m.outdoor,kit=outdoor?'biome':m.zone.theme==='throne'?'throne':'bastion';
     const env=m.act5Environment={revision:1,kit,outdoor,segments:[],corners:[],dressing:[],ground:[]};
     const inside=(x,y)=>x>=0&&y>=0&&x<m.w&&y<m.h;
     const base=y=>!camp&&m.composition.band&&y>=m.composition.band?2:0;
@@ -4419,9 +4533,17 @@ const MapGen = (() => {
     if(act===1&&m.id==='mines')colors[0]='#362d25';
     if(act===3&&!outdoor){colors[0]=m.id==='underground_market'?'#352d27':'#182a35';colors[1]=m.id==='underground_market'?'#e6b673':m.id==='khal_palace'?'#d6c8a0':'#8eb6ca';}
     if(m.id==='cathedral_cinderwatch'){colors[0]='#342a30';colors[1]='#e4ae79';}
+    if(m.id==='teeth_river'){colors[0]='#35232a';colors[1]='#65eddb';}
+    if(m.id==='mask_court'){colors[0]='#311c37';colors[1]='#f497e2';}
+    if(m.id==='cinder_bastion'){colors[0]='#421918';colors[1]='#ffa442';}
     if(m.id==='cathedral_bastion'){colors[0]='#202a36';colors[1]='#b1c2da';}
     const v=m.campaignVisual={revision:1,act,outdoor,ground:[],scenery:[],atmosphere:[],ambient:colors[0]};
     owner.refresh=v;
+    const infernal={
+      hellgate:['pyre'],ash_wastes:['pyre','pyre','ribs'],cinder_bastion:['stacks','pyre'],
+      teeth_river:['ribs','skull','ribs'],mask_court:['idol','spire'],throne:['spire','pyre']
+    }[m.id];
+    if(infernal)v.moteColor=colors[1];
     const cap=act===1?(outdoor?.26:.43):act===2?(outdoor?.27:.35):act===3?(outdoor?.20:.32):act===4?.36:outdoor?.32:.39;
     m.zone={...m.zone,dark:Math.min(m.zone.dark,cap)};
     const inside=(x,y)=>x>=0&&y>=0&&x<m.w&&y<m.h;
@@ -4459,6 +4581,12 @@ const MapGen = (() => {
       const p={x:x+.5,y:y+.5,type:asset(n),scale:.65+r()*.30,flip:r()<.5};
       if(m.id==='mines')p.type='a1env_mine_inner';
       if(act===4)p.scale*=.8;
+      if(infernal&&v.scenery.length%4!==3){
+        const type=U.pickR(r,infernal);
+        if(!v.scenery.some(o=>o.type==='cinders_'+type&&Math.hypot(o.x-p.x,o.y-p.y)<22)&&
+           !m.props.some(o=>o.artZone==='cinders'&&o.type===type&&Math.hypot(o.x-p.x,o.y-p.y)<22))
+          p.type='cinders_'+type;
+      }
       v.scenery.push(p);occupied.push(p);
     }
     const places=m.frontier?.landmarks||m.act2?.landmarks||m.act3?.landmarks||m.cathedral?.rooms||m.composition?.landmarks||m.settlement?.courts?.map(c=>({x:c.reduce((s,p)=>s+p.x,0)/c.length,y:c.reduce((s,p)=>s+p.y,0)/c.length}))||[];
@@ -4482,7 +4610,7 @@ const MapGen = (() => {
     }
     // These acts already have dense boundary assemblies. Keep the extra upright
     // layer sparse at 4K; existing tree variants and all floor accents remain.
-    v.scenery.length=Math.min(v.scenery.length,act===2?8:act===5?10:38);
+    v.scenery.length=Math.min(v.scenery.length,act===2?8:act===5?24:38);
     for(const p of v.scenery.slice(0,8)){
       if(act===1&&outdoor||act===3&&outdoor)continue;
       addLight(m,p.x,p.y,act===4?5.5:4,colors[1],act!==4);
@@ -4690,6 +4818,8 @@ const MapGen = (() => {
     khal_palace: {stores:'east west', offerings:'avenue audience east'},
     ash_wastes: {stores:'siege crossing crossroads', offerings:'monument crossroads'},
     cinder_bastion: {stores:'muster furnace battlement treasury', offerings:'command treasury'},
+    teeth_river: {stores:'wharf counting shore',offerings:'pyre teeth'},
+    mask_court: {stores:'vault audience',offerings:'mercy fear robing'},
     throne: {stores:'guard causeway', offerings:'kings guard'}
   };
 

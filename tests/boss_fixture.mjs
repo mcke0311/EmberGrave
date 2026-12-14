@@ -3,13 +3,13 @@ import vm from 'node:vm';
 import path from 'node:path';
 import {ensureSnapshot} from './boss_animation_baseline.cjs';
 
-export function fixture({bossSource,sourceDirectory,reducedMotion=false,gameExports=[],dataSeed}={}) {
+export function fixture({bossSource,sourceDirectory,reducedMotion=false,gameExports=[],dataSeed,headless=false}={}) {
   if(sourceDirectory&&path.resolve(sourceDirectory)===path.resolve('tmp/boss_animation/before/js'))ensureSnapshot();
   const read=name=>fs.readFileSync(sourceDirectory?path.join(sourceDirectory,name+'.js'):new URL('../js/'+name+'.js',import.meta.url),'utf8');
   const motionMedia={matches:reducedMotion};
   const store=new Map(),messages=[];
   const element=()=>({style:{},classList:{add(){},remove(){}},appendChild(){},remove(){},getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});
-  const ctx=vm.createContext({console,Math:Object.create(Math),Date,performance,Uint8Array,Uint16Array,Uint32Array,Float32Array,Uint8ClampedArray,Set,Map,JSON,setTimeout,clearTimeout,
+  const ctx=vm.createContext({console,COOP_WORKER:headless,Math:Object.create(Math),Date,performance,Uint8Array,Uint16Array,Uint32Array,Float32Array,Uint8ClampedArray,Set,Map,JSON,setTimeout,clearTimeout,
     window:{addEventListener(){},matchMedia:()=>motionMedia},document:{createElement:element,getElementById:element,body:element()},
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
     Sfx:new Proxy({vol:{}},{get:(t,k)=>t[k]||(()=>{})}),Player3D:{assets:{}},
@@ -24,6 +24,7 @@ export function fixture({bossSource,sourceDirectory,reducedMotion=false,gameExpo
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'act4_enemy_animation.js')))files.splice(files.indexOf('entities'),0,'act4_enemy_animation');
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'boss_vfx.js')))files.splice(3,0,'boss_vfx');
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'enemy_skills.js')))files.splice(files.indexOf('entities'),0,'enemy_skills');
+  if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'cinders_combat.js')))files.splice(files.indexOf('entities'),0,'cinders_combat');
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'act5_enemy_animation.js')))files.splice(files.indexOf('entities'),0,'act5_enemy_animation');
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'act1_enemy_animation.js')))files.splice(files.indexOf('entities'),0,'act1_enemy_animation');
   if(!sourceDirectory||fs.existsSync(path.join(sourceDirectory,'act1_animation_catalog.js')))files.splice(files.indexOf('sprite_manifest')+1,0,'act1_animation_catalog');

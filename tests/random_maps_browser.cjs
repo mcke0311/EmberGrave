@@ -6,7 +6,8 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741',output='tmp/rand
  page.on('pageerror',e=>errors.push(e.stack));
  try{
   await page.goto(base+'/tests/random_maps_review.html',{waitUntil:'load',timeout:120000});await page.waitForFunction(()=>window.__reviewReady||window.__reviewError,null,{timeout:120000});assert.equal(await page.evaluate(()=>window.__reviewError),undefined);
-  const zones=await page.evaluate(()=>[...document.querySelector('#zone').options].map(o=>o.value));assert.equal(zones.length,30);
+  const zones=await page.evaluate(()=>[...document.querySelector('#zone').options].map(o=>o.value));assert.equal(zones.length,32);
+  for(const id of ['teeth_river','mask_court'])assert.ok(zones.includes(id),'Missing area '+id);
   const widths=process.argv.includes('--phone-only')?[844]:[1920,844];
   let phone=page;
   if(!process.argv.includes('--profiles-only')){

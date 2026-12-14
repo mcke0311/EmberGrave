@@ -1,5 +1,8 @@
 # Act V: Fallen Demon Kingdoms
 
+> This page records the original route from an earlier version. See the
+> [current Act V guide](CINDERS_DESCENT.md) for the playable campaign and tests.
+
 Act V uses authored combat courts with seeded connecting routes, room offsets,
 enemy packs and environmental dressing. The Cinderfields are a battlefield of
 ash, ruined siege equipment and broken imperial monuments. The Bastion has a

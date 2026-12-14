@@ -42,6 +42,10 @@ const check=(condition,message)=>{assert.ok(condition,message);checks++;};
     const shot=d.shots[i],t=Math.min((d.shots[i+1]?.at||d.duration)-.2,shot.at+1.1);await seek(t);
     const before=await snapshot(),pixels=await page.locator('#view').evaluate(c=>c.toDataURL());
     check(before.stage===(shot.stage||'main'),d.id+' correct stage '+shot.id);check(before.camera.shot===shot.id,d.id+' camera cut '+shot.id);
+    if(d.id==='breach'&&before.stage==='outlook'){
+      const assets=before.extras.map(e=>e.pose.ex.act5Animation?.asset);
+      check(assets.length===8&&assets.every(id=>id?.startsWith('actor.act5.'))&&new Set(assets).size===4,'Both armies use the Cinderfields roster');
+    }
     check(Number.isFinite(before.camera.zoom)&&before.camera.zoom>0,d.id+' camera projection');
     await seek(d.duration-.1);await seek(t);assert.deepEqual(await snapshot(),before,d.id+' absolute pose sampling '+shot.id);checks++;
     const repeatPixels=await page.locator('#view').evaluate(c=>c.toDataURL());

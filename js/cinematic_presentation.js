@@ -289,9 +289,10 @@ const CinematicPresentation=(()=>{
         const site=m.composition?.landmarks?.find(l=>l.id==='siege')||g.named.vista,battle=safe(m,site.x-3,site.y+3);g.named.battle={...battle,lift:35};g.rivals=[];
         if(id==='outlook'){
           hero.cinematicAlpha=0;g.named.vista=pt(site,45);
-          for(let i=0;i<8;i++){
+          const ranks=['ironhorn','brand_scribe','ironhorn','brand_scribe','gorewing','ash_jackal','gorewing','ash_jackal'];
+          for(let i=0;i<ranks.length;i++){
             const lane=(i%4-1.5)*1.08,side=i<4?-1:1;
-            const pos=safe(m,battle.x+lane+side*2.2,battle.y+lane-side*2.2),v=actor(s,Game.cinematicActor(i<4?'ash_fiend':'cinder_hound',pos,world));
+            const pos=safe(m,battle.x+lane+side*2.2,battle.y+lane-side*2.2),v=actor(s,Game.cinematicActor(ranks[i],pos,world));
             g.extras.push(v);g.rivals.push(v);
           }
           g.named.battle=composedBounds(g.rivals.map(v=>pt(v,30)));
@@ -409,8 +410,9 @@ const CinematicPresentation=(()=>{
       const phase=(Math.max(0,elapsed-1.4)+lane*.13)%2.4/2.4,advance=smooth(elapsed/1.4);
       const k=advance*(.36+.10*smooth(phase/.38)*(1-smooth((phase-.62)/.38)));
       v.x=lerp(v.base.x,enemy.x,k);v.y=lerp(v.base.y,enemy.y,k);v.visAng=facing(enemy.x-v.x,enemy.y-v.y);
-      const state=elapsed<0?'idle':elapsed<1.4?'walk':i>=4&&phase>.47&&phase<.62?'hit':phase<.62?'attack':'idle';
-      v.pose=()=>({state,t:state==='walk'?elapsed*5:clamp(phase/.62),ang:v.visAng,ex:{}});
+      const state=s.reduced||elapsed<0?'idle':elapsed<1.4?'walk':phase<.72?'attack':'idle';
+      const clock=state==='attack'?clamp(phase/.72):s.reduced?0:t+lane*.23;
+      v.pose=()=>({state,t:clock,ang:v.visAng,ex:{act5Animation:Act5EnemyAnimation.cinematic(v.defId,state,clock)}});
     }
     if(g.id==='home')g.named.homeVista={x:(h.x+g.focus.x)/2,y:(h.y+g.focus.y)/2,lift:55};
     const hand=Player3D.cinematicAnchors?.(h,h.pose(),1.1)?.hand;

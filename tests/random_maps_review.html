@@ -29,8 +29,12 @@ async function load(zone,seed,width=1920,mode='current'){
  if(mode==='before'&&!baselineGenerate){const response=await fetch(new URL('tmp/random_maps/before/js/mapgen.js',root));if(!response.ok)throw Error('Missing pre-change mapgen snapshot');frame.contentWindow.eval((await response.text()).replace('const MapGen =','window.__baselineMapGen ='));baselineGenerate=frame.contentWindow.__baselineMapGen.generate;}
  api.MapGen.generate=mode==='before'?baselineGenerate:originalGenerate;
  const height=width===844?390:1080,scale=Math.min(1,innerWidth/width);frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${scale})`;el('host').style.height=height*scale+'px';api.MobileShell.refresh();frame.contentWindow.dispatchEvent(new Event('resize'));
- const s=api.Game.state;s.sessionSeed=seed>>>0;s.seed=seed>>>0;s.mapsCache={};s.monstersByMap={};s.groundByMap={};s.map=null;s.portal=null;s.arenaParents={};s.flags.fn_temple_open=true;
- frame.contentWindow.Math.random=api.U.rng(seed^7331);await api.Game.enterMap(zone,'default');s.map.explored.fill(1);api.UI.closeAll();view('arrival');overview();
+ const s=api.Game.state;
+ // The gallery jumps directly to any battlefield, including those behind story gates.
+ s.quests=Object.fromEntries(api.DATA.QUESTS.map(q=>[q.id,{state:'done'}]));
+ s.sessionSeed=seed>>>0;s.seed=seed>>>0;s.mapsCache={};s.monstersByMap={};s.groundByMap={};s.map=null;s.portal=null;s.arenaParents={};s.flags.fn_temple_open=true;
+ frame.contentWindow.Math.random=api.U.rng(seed^7331);if(!await api.Game.enterMap(zone,'default'))throw Error('Could not enter '+zone);
+ s.map.explored.fill(1);api.UI.closeAll();view('arrival');overview();
  el('status').textContent=`${s.map.zone.name} · session ${seed} · area ${s.map.layoutSeed??api.U.areaSeed(seed,zone)} · ${s.monsters.length} enemies · ${s.map.layoutAttempts||1} generation attempts`;
  return {zone,seed,width,mode,layoutSeed:s.map.layoutSeed,layoutVersion:s.map.layoutVersion,attempts:s.map.layoutAttempts,enemies:s.monsters.length,ramps:s.map.ramps?.length||0};
 }

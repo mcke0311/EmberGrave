@@ -646,21 +646,22 @@ field_orders gold shout`;
     c.restore();
   }
   const visible=(p,cam,w,h,margin=120)=>{const [x,y]=project(p,cam);return x>-margin&&y>-margin&&x<w+margin&&y<h+margin;};
+  const onCanvas=(c,cam,p,margin)=>visible(p,cam,c.canvas.width/(cam.zoom||1),c.canvas.height/(cam.zoom||1),margin);
   function drawGround(c,state,cam,surfaceId=0){
     if(!enabled||state.player?.dead)return;
     for(const mi of state.minions){
       if(mi.kindId==='standard_bearer' || mi.dead || (mi.surfaceId??0)!==surfaceId || !mi.auraRadius || !grantsAura(mi))continue;
       const radius=DATA.summonAuraRadius(mi,state.time);
-      const r=get(mi.sourceSkill); if(!r || !visible(mi,cam,c.canvas.width,c.canvas.height,radius*64))continue;
+      const r=get(mi.sourceSkill); if(!r || !onCanvas(c,cam,mi,radius*64))continue;
       const [x,y]=project(at(mi),cam);
       c.save();LevelTerrain.clipBehind(c,state.map,cam,mi.x,mi.y,mi.surfaceId);
       rune(c,r,x,y,radius*32*Math.SQRT2,now,.3);c.restore();
     }
-    for(const e of events)if((e.surfaceId??0)===surfaceId&&groundEvent(e)&&visible(e,cam,c.canvas.width,c.canvas.height,e.radius*64+150)){c.save();LevelTerrain.clipBehind(c,state.map,cam,e.x,e.y,e.surfaceId);drawEvent(c,e,cam);c.restore();}
+    for(const e of events)if((e.surfaceId??0)===surfaceId&&groundEvent(e)&&onCanvas(c,cam,e,e.radius*64+150)){c.save();LevelTerrain.clipBehind(c,state.map,cam,e.x,e.y,e.surfaceId);drawEvent(c,e,cam);c.restore();}
     for(const f of state.fx){
       if((f.surfaceId??0)!==surfaceId)continue;
       const p={x:f.x??f.x0,y:f.y??f.y0,surfaceId:f.surfaceId};
-      if(!fieldRecipe(f)||f.type==='slamwarning'||!visible(p,cam,c.canvas.width,c.canvas.height,(f.len||f.radius||2)*64+150))continue;
+      if(!fieldRecipe(f)||f.type==='slamwarning'||!onCanvas(c,cam,p,(f.len||f.radius||2)*64+150))continue;
       c.save();LevelTerrain.clipBehind(c,state.map,cam,p.x,p.y,p.surfaceId);
       if(f.type==='fissure')drawEvent(c,{...p,z:terrain(p.x,p.y,p.surfaceId),kind:'fissure',recipe:fieldRecipe(f),tx:f.x0+Math.cos(f.ang)*f.len,ty:f.y0+Math.sin(f.ang)*f.len,t:f.maxTtl-f.ttl,dur:f.maxTtl,radius:f.visualWidth||1.5,seed:f.seed},cam);
       else drawField(c,f,cam,true);c.restore();
@@ -688,7 +689,7 @@ field_orders gold shout`;
   }
   function drawLights(c,state,cam){
     if(!enabled)return;
-    let count=0;for(const e of events){if(!['impact','flash','wave'].includes(e.kind)||++count>16||!visible(e,cam,c.canvas.width,c.canvas.height))continue;
+    let count=0;for(const e of events){if(!['impact','flash','wave'].includes(e.kind)||++count>16||!onCanvas(c,cam,e))continue;
       c.save();LevelTerrain.clipBehind(c,state.map,cam,e.x,e.y,e.surfaceId);const [x,y]=project(e,cam);glow(c,e.recipe,x,y,Math.min(120,35+e.radius*20),30+e.radius*8,.14*(1-e.t/e.dur));c.restore();}
   }
   function diagnostics(){return {enabled,recipes:Object.keys(recipes).length-1,particles:particles.length,events:events.length,ghosts:ghosts.length,peakParticles,peakEvents,dropped,limits:LIMITS};}

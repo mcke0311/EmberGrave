@@ -10,6 +10,10 @@ const WorldReference = (() => {
     provenance=new Map();
     for(const d of Object.values(art.descriptors||{}))provenance.set(d.assetId,{path:d.path,source:d.provenance?.source,size:d.size,report:d.provenance?.parameters?.importReport,command:'python tools/build_sprite_assets.py'});
     for(const [id,s] of Object.entries(props.sources||{}))provenance.set(id,{path:s.source,source:s.source,report:metadataPaths.props,command:'python tools/import_prop_interactions.py'});
+    for(const [id,d] of Object.entries(DATA.SPRITE_MANIFEST.entries)){
+      if(d.source?.startsWith('assets/act5_animations/painted/'))
+        provenance.set(id,{path:d.source,source:d.source,size:d.size,report:'assets/act5_animations/import.json',command:'python tools/import_act5_animations.py'});
+    }
     const landmarks='assets/sprites_src/gameplay_art_authored/quest_journeys/landmarks.png';
     provenance.set('world.props.quest_landmarks',{path:landmarks,source:landmarks,command:'python tools/import_quest_landmarks.py'});
   }
@@ -55,6 +59,7 @@ const WorldReference = (() => {
     return 'decorations';
   }
   function behavior(p,m){
+    if(p.vigil)return p.lore+' The vigil lights after defeating '+DATA.ENEMIES[p.vigil].name+'.';
     if(p.journeySite||p.journeyClue||p.aftermath)return p.label;
     if(p.behavior==='crystal')return 'Break once: 10% chance of one level-scaled socketable jewel, otherwise empty. Leaves crystal fragments.';
     if(p.behavior==='wolf_den')return 'Boundary wolf den (1.75× size). Spawns an Icefang Wolf every 6 seconds while a living player is within 12 connected tiles; maximum 4 living den-spawned wolves. Break it to stop spawning.';
@@ -77,6 +82,7 @@ const WorldReference = (() => {
     const placement=[ref('js/mapgen.js',owner?.includes(' / ')?owner.split(' / ').slice(1).join(' / '):owner&&owner!=='LevelTerrain.build'?owner:generator(m),'Placement and quantity for '+m.id)];
     if(owner&&/Environment|Boundaries|Architecture|LevelTerrain/.test(owner))placement.push(ref('js/level_terrain.js',owner.split(' / ')[0],'Environment assembly and artwork selection'));
     const actions=[];
+    if(p.vigil)actions.push(ref('js/data.js','DATA.CINDERS.vigils','Effigy inscriptions'),ref('js/game.js','syncStoryObjects','Vigil lights and artwork'));
     if(p.dressingSite)placement.push(ref('js/mapgen.js','dressingSites / arrangeMapProps','Placed at '+p.dressingSite));
     if(p.journeySite||p.journeyClue||p.aftermath){
       placement.push(ref('js/mapgen.js','placeQuestLandmarks','Reachable quest landmarks and clues'));
@@ -164,7 +170,8 @@ const WorldReference = (() => {
       materials.push({id:'material:'+id,type:key,name:label,category:'materials',assetId:id,index:0,coverage,states:Array.from({length:frames},(_,index)=>({label:frames===1?'Material':'Frame '+index,id,index})),references:references({type:key},map,id,'LevelTerrain.build'),behavior:'Continuous terrain material; coverage is measured in tiles, not placed prop instances.'});};
     const ground=LevelTerrain.groundMaterialKey(map);
     if(DATA.SPRITE_MANIFEST.maps.props[ground])material(ground,'Base ground',countTiles(i=>!map.void?.[i]));
-    for(const code of new Set(map.hazard))if(code&&DATA.HAZARDS[code])material('level_hazard_'+DATA.HAZARDS[code].id,title(DATA.HAZARDS[code].id)+' hazard',countTiles(i=>!map.walls[i]&&map.hazard[i]===code));
+    if(map.id==='teeth_river')material('cinders_magma','River and lava pools',countTiles(i=>!!map.walls[i]||map.hazard[i]===DATA.HAZARD_BY_ID.lava));
+    for(const code of new Set(map.hazard))if(code&&DATA.HAZARDS[code])material(LevelTerrain.hazardMaterialKey(map,DATA.HAZARDS[code]),title(DATA.HAZARDS[code].id)+' hazard',countTiles(i=>!map.walls[i]&&map.hazard[i]===code));
     if(map.act2)material(map.act2Visual?'a2visual_water':'act2_black_water','Marsh water',countTiles(i=>!!map.act2.water[i]));
     if(map.act1Environment&&map.outdoor)material('frosthaven_street','Road paving',countTiles(i=>map.floor[i]>=4&&!map.walls[i]));
     if(map.act3?.environment){material('a3visual_sandstone','Route paving');if(!map.outdoor)material('a3visual_slate','Slate paving');}

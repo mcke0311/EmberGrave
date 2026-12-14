@@ -72,7 +72,7 @@ def install(entries, maps):
                 raise ValueError('Act 4 art changed; rerun importer: '+spec[key])
     entries.update(report['entries'])
 
-def pack(spec):
+def pack(spec, act=4):
     from build_sprite_assets import actor_hit_shape
     source = ROOT / spec['source']
     image = Image.open(source)
@@ -118,14 +118,15 @@ def pack(spec):
         shapes.append(actor_hit_shape(cell))
         atlas.paste(cell, ((i%6)*cell_w, (i//6)*cell_h))
 
-    output = REPORT.parent / 'packed' / (spec['id']+'.webp')
+    output = ROOT / f'assets/act{act}_animations/packed' / (spec['id']+'.webp')
     output.parent.mkdir(parents=True, exist_ok=True)
     atlas.save(output, 'WEBP', lossless=True, method=4)
     report = dict(**spec, output=output.relative_to(ROOT).as_posix(), outputHash=digest(output),
                   frames=len(bodies), scale=scale)
     entry = dict(kind='atlas', src=report['output'], revision=report['outputHash'][:12],
                  cell=[cell_w,cell_h], cols=6, rows=rows, anchor=anchor, anchors=[anchor]*len(bodies),
-                 bundle='actors:act4', act4Art=True, isolateFrameSampling=True, hitShapes=shapes)
+                 bundle=f'actors:act{act}', isolateFrameSampling=True, hitShapes=shapes)
+    entry[f'act{act}Art'] = True
     return entry, report
 
 def main():

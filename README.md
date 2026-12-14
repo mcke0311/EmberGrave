@@ -12,7 +12,7 @@ See [Adventure upgrades](docs/ADVENTURE_UPGRADES.md) for optional desktop direct
 casting, sealed event caches, tactical elites, precision reforging, and the
 Sunderstone Echoes endgame unlocked at Frosthaven's waystone after the saga.
 
-All 30 wilderness and dungeon areas get new geography each solo or hosted
+All 32 wilderness and dungeon areas get new geography each solo or hosted
 session. Revisits, portals, and reconnects preserve the active world. Progress
 and earned rewards survive the reroll. Hosts can enter an optional world seed.
 See [random map layouts](docs/RANDOM_MAPS.md) for generation and save behavior.
@@ -35,7 +35,7 @@ drop locations and percentage chances with adjustable level, difficulty and Magi
 Find. The read-only view includes affix tiers and CSV export; see the
 [loot data guide](docs/LOOT_DATA_VIEW.md) for probability definitions and validation.
 
-Browse **[Level Objects](world.html)** for all 36 levels: prop artwork, shrines,
+Browse **[Level Objects](world.html)** to inspect all 44 levels. Explore the prop artwork, shrines,
 dens and nests, containers, story objects, architecture and scenery. Choose a
 seed, click the placement map or gallery, and copy the object's code and art
 references before requesting a change. See the [dashboard guide](docs/WORLD_REFERENCE.md).
@@ -69,7 +69,7 @@ each with its own biome, camp hub, NPCs, quests and boss:
 2. **The Weeping Marsh** — drowned crypts, the Silent Choir's ritual → *the Mire Mother*
 3. **The City Beneath the Sand** — buried Khal-Zahir, shifting tombs → *Azram the Gilded* (with Archivist Edran Vael)
 4. **The Shattered Cathedral** — a drifting fortress that **reassembles itself from memory each session** → *the Empty Archangel*, then *Malthoron, the Hollow King*
-5. **The Throne of Cinders** — Hell, where demons **fight each other** as well as you → *Vethriss, the Veiled Lord* (three-phase final fight)
+5. **The Throne of Cinders** — seize a siege engine, fight through the Bastion, cross the River of Teeth and unmask the court → *Vethriss, the Veiled Lord*
 
 > **The Ashen Marches** (Cinderwatch — the original starting region) is now an
 > optional lower-level area, reachable from the start via its travel-shrine waystone,
@@ -155,11 +155,12 @@ city defenses, clearer dungeon floors and colored local lighting. Inspect the
 [matched before/after gallery](tests/qa/act1_polish/gallery.html) and the
 [implementation and validation notes](docs/ACT1_VISUAL_POLISH.md).
 
-Act V now uses painted basalt/ash boundaries outdoors, continuous fortress and
-ceremonial walls indoors, and six connected level passages. The Breach retains
-short gate defenses within a natural perimeter. See the
-[Act V environment guide](docs/ACT5_ENVIRONMENT.md) for the playable before/after
-review, source artwork, and validation commands.
+In **Act V** the Legion and the Brood fight over a siege engine. Turn it on
+the Bastion, then steal the ferryman’s ledger or fight him for passage.
+The Last Watchman offers three side quests. Silencing the bellows, stealing the
+ledger and breaking the mirrors each change attacks you’ll face at the throne.
+See the [Act V guide](docs/CINDERS_DESCENT.md) for the route, enemy tells,
+and how the Breach changes as you progress.
 
 Outside Frosthaven, terraces connect through visible, three-tile-wide ramps.
 Ground height, walking connections, pointer picking and foreground occlusion
@@ -721,7 +722,8 @@ main menu and character selection. **Snowy Mountain Vigil** plays in Frosthaven.
 Empty Town** for its town and **Ash Dune Cathedral** in The Weeping Marsh. Act III
 uses **Dusk in the Demonic Jungle** for its town and **Sombras del Infierno** in
 The Shifting Wastes. Act V uses **Tour de Pierre Vieille** in The Breach and
-**Ancient Tower** in The Cinderfields.
+**Ancient Tower** in the Cinderfields. The Bastion, River of Teeth, Court of
+Masks and Throne include the same regional track in their exploration pool.
 
 Beyond towns and their first outdoor areas, each zone entry randomly selects
 **Caverns of Shadow**, **Cavern's Heart**, **Cave Echoes**, or that zone's regional

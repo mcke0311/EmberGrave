@@ -141,7 +141,7 @@ const TacticalElites=(()=>{
   function draw(ctx,s,cam){
     const seen=new Set();ctx.save();ctx.lineWidth=2;
     const project=o=>[U.isoX(o.x,o.y)-cam.x,U.isoY(o.x,o.y)-cam.y-TerrainSurface.heightAt(s.map,o.x,o.y,o.surfaceId)*TerrainSurface.LIFT];
-    const visible=o=>{const [x,y]=project(o);return x>-250&&y>-150&&x<ctx.canvas.width+250&&y<ctx.canvas.height+150;};
+    const visible=o=>{const [x,y]=project(o);return x>-250&&y>-150&&x<ctx.canvas.width/(cam.zoom||1)+250&&y<ctx.canvas.height/(cam.zoom||1)+150;};
     for(const m of s.monsters){
       if(!m.soulPair||m.dead||seen.has(m.soulPair))continue;seen.add(m.soulPair);
       const n=s.monsters.find(n=>n!==m&&!n.dead&&n.soulPair===m.soulPair);if(!n||!TerrainLayers.same(m,n))continue;

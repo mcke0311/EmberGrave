@@ -87,7 +87,7 @@ const LevelTerrain = (() => {
   function material(id,index=0,trail=false,raw=false){
     const key=id+':'+index+':'+trail;if(materials.has(key))return materials.get(key);
     if(raw){
-      const f=SpriteAssets.getFrame(id,0),size=id?.endsWith('.a3visual_sand')?768:id?.includes('a3visual_')?384:id?.includes('a2visual_')?768:id?.includes('a4v2_floor_')?384:320,overlap=size===768?128:64,period=size-overlap;
+      const f=SpriteAssets.getFrame(id,0),size=id?.endsWith('.a3visual_sand')||id?.endsWith('.cinders_magma')?768:id?.includes('a3visual_')?384:id?.includes('a2visual_')?768:id?.includes('a4v2_floor_')?384:320,overlap=size===768?128:64,period=size-overlap;
       const tile=canvas(size),t=tile.getContext('2d');
       t.translate(size/2,size/2);t.rotate(index*Math.PI/2);
       t.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-size/2,-size/2,size,size);t.resetTransform();
@@ -135,6 +135,7 @@ const LevelTerrain = (() => {
     // where their translucent edges meet inside a path or hazard pool.
     const soft=canvas(SIDE),p=soft.getContext('2d');p.filter='blur('+blur+'px)';p.drawImage(c,0,0);return soft;
   }
+  const hazardMaterialKey=(m,def)=>m.act5Environment&&def.id==='lava'?'cinders_magma':'level_hazard_'+def.id;
   const groundMaterialKey=m=>m.act3?.environment?ImperialEnvironment.materialKey(m):m.act2Visual&&(m.outdoor||m.id==='spawn_pools')?'a2visual_moss':m.act1Environment&&m.outdoor?'a1polish_snow':m.cathedral?m.cathedral.materials[m.cathedral.baseMaterial]:m.act3?.ground?'act3_ground_'+m.act3.ground:'level_ground_'+(m.zone.artZone||m.id);
   const landingCache=new WeakMap();
   function landingPaint(m,l){
@@ -263,6 +264,12 @@ const LevelTerrain = (() => {
       p.globalCompositeOperation='destination-in';p.drawImage(cellsMask(m,cx,cy,i=>!!m.walls[i],10),0,0);
       g.save();g.globalAlpha=.90;g.drawImage(cap,0,0);g.restore();
     }
+    if(m.id==='teeth_river'){
+      // Keep the entire walkable bank dry. The river and the off-map
+      // continuation share texture coordinates, including under the bridges.
+      const bank=cellsMask(m,cx,cy,i=>!!m.walls[i],9,true);
+      masked(g,material(SpriteAssets.maps.props.cinders_magma,0,false,true),bank,ox,oy,1);
+    }
     if(m.act5Environment&&!m.act5Environment.outdoor){
       const shade=canvas(SIDE),p=shade.getContext('2d');
       p.fillStyle='rgba(9,8,10,.66)';p.fillRect(0,0,SIDE,SIDE);
@@ -287,7 +294,7 @@ const LevelTerrain = (() => {
     }
     const hazards=new Set();
     for(let y=Math.max(0,cy*CHUNK-PAD);y<Math.min(m.h,(cy+1)*CHUNK+PAD);y++)for(let x=Math.max(0,cx*CHUNK-PAD);x<Math.min(m.w,(cx+1)*CHUNK+PAD);x++)if(m.hazard?.[x+y*m.w])hazards.add(m.hazard[x+y*m.w]);
-    for(const code of hazards){const def=DATA.HAZARDS[code],id=def&&SpriteAssets.maps.props['level_hazard_'+def.id];if(!id)continue;
+    for(const code of hazards){const def=DATA.HAZARDS[code],id=def&&SpriteAssets.maps.props[hazardMaterialKey(m,def)];if(!id)continue;
       masked(g,material(id,0,false,true),cellsMask(m,cx,cy,i=>!m.walls[i]&&m.hazard[i]===code,6),ox,oy,.92);
     }
     if(m.cathedral?.environment)CathedralEnvironment.decorateFloor(g,m,ox,oy,SIDE,TILE);
@@ -360,7 +367,7 @@ const LevelTerrain = (() => {
     ctx.drawImage(b.image,b.x-cam.x,b.y-cam.y);
   }
   function paintEnvironmentBackdrop(ctx,m,cam,W,H){
-    const id=SpriteAssets.maps.props[m.act3?.environment?(m.act3.environment.outdoor?'a3visual_sand':'a3visual_slate'):m.act2Visual?'a2visual_water':m.settlement?m.id+'_soil':'level_ground_'+(m.zone.artZone||m.id)];
+    const id=SpriteAssets.maps.props[m.id==='teeth_river'?'cinders_magma':m.act3?.environment?(m.act3.environment.outdoor?'a3visual_sand':'a3visual_slate'):m.act2Visual?'a2visual_water':m.settlement?m.id+'_soil':'level_ground_'+(m.zone.artZone||m.id)];
     const texture=material(id,0,false,true),x=cam.x/2+cam.y,y=cam.y-cam.x/2;
     ctx.save();ctx.transform(1,.5,-1,.5,-cam.x,-cam.y);
     ctx.fillStyle=ctx.createPattern(texture,'repeat');
@@ -660,14 +667,14 @@ const LevelTerrain = (() => {
       if(points.length<3)continue;
       // Intersect complements individually: overlapping faces must stay hidden,
       // whereas one combined even-odd path would expose their intersections.
-      ctx.beginPath();ctx.rect(0,0,ctx.canvas.width,ctx.canvas.height);
+      ctx.beginPath();ctx.rect(0,0,ctx.canvas.width/(cam.zoom||1),ctx.canvas.height/(cam.zoom||1));
       ctx.moveTo(points[0].sx-cam.x,points[0].sy-cam.y);
       for(let i=1;i<points.length;i++)ctx.lineTo(points[i].sx-cam.x,points[i].sy-cam.y);
       ctx.closePath();ctx.clip('evenodd');
     }
   }
   const imperialMaterial=key=>material(SpriteAssets.maps.props[key],0,false,true);
-  return Object.freeze({beginFrame,drawTile,drawSurfaceTile,drawEnvironmentBackdrop,drawSurface,drawFloor,drawLandings,drawRoadTails,clipBehind,endFrame,getDiagnostics,imperialMaterial,groundMaterialKey,resetView:releaseSurfaceView});
+  return Object.freeze({beginFrame,drawTile,drawSurfaceTile,drawEnvironmentBackdrop,drawSurface,drawFloor,drawLandings,drawRoadTails,clipBehind,endFrame,getDiagnostics,imperialMaterial,groundMaterialKey,hazardMaterialKey,resetView:releaseSurfaceView});
 })();
 
 /* Complete painted Act I sections follow collision contours. */
@@ -1842,7 +1849,7 @@ function EnvironmentReferenceRecords(draws){
 /* Additional campaign dressing shares the terrain cache and actor depth list.
    Only immutable presentation records are retained; no collision or save state. */
 const CampaignEnvironment=(()=>{
-  const assemblies=new WeakMap();
+  const assemblies=new WeakMap(),floorFrames=new Map();
   function assembly(m,reference){
     const v=m.campaignVisual;
     if(!reference&&assemblies.has(v))return assemblies.get(v);
@@ -1861,6 +1868,27 @@ const CampaignEnvironment=(()=>{
       const i=x+y*m.w;if(!m.blocked[i]&&!m.void?.[i]&&!m.hazard[i])mask.rect(x*tile-ox,y*tile-oy,tile,tile);
     }
     g.clip(mask);
+    if(m.id==='mask_court'){
+      // Inlaid violet glass and concentric gilt rings at the galleries.
+      g.fillStyle='rgba(61,27,98,.26)';g.fillRect(0,0,size,size);
+      for(const n of m.composition.landmarks){
+        const x=n.x*tile-ox,y=n.y*tile-oy,r=tile*8.5;
+        if(x+r<0||x-r>size||y+r<0||y-r>size)continue;
+        g.save();g.translate(x,y);
+        const glass=g.createRadialGradient(0,0,0,0,0,r);
+        glass.addColorStop(0,'rgba(55,22,93,.18)');glass.addColorStop(.83,'rgba(115,55,155,.25)');glass.addColorStop(1,'rgba(89,33,132,0)');
+        g.fillStyle=glass;g.fillRect(-r,-r,r*2,r*2);
+        g.strokeStyle='rgba(240,195,107,.29)';
+        for(const [ratio,width] of [[.87,1],[.9,4],[1,1]]){
+          g.lineWidth=width;g.beginPath();g.arc(0,0,r*ratio,0,Math.PI*2);g.stroke();
+        }
+        for(let i=0;i<24;i++){
+          g.rotate(Math.PI/12);g.beginPath();g.moveTo(0,r*.8);g.lineTo(-6,r*.94);
+          g.lineTo(0,r);g.lineTo(6,r*.94);g.closePath();g.stroke();
+        }
+        g.restore();
+      }
+    }
     const arena=m.bossArena;
     if(arena?.dedicated){
       const at=p=>[p.x*tile-ox,p.y*tile-oy];
@@ -1874,8 +1902,21 @@ const CampaignEnvironment=(()=>{
       }
     }
     for(const d of v.ground){
-      const x=d.x*tile-ox,y=d.y*tile-oy;if(x<-400||x>size+400||y<-400||y>size+400)continue;
-      const f=SpriteAssets.getFrame(SpriteAssets.maps.props[d.type],0);
+      const x=d.x*tile-ox,y=d.y*tile-oy,reach=d.flatRadius?d.flatRadius*tile:400;
+      if(x< -reach||x>size+reach||y< -reach||y>size+reach)continue;
+      // A single inlay can span many chunks. Reuse its atlas frame across
+      // the whole floor and across newly seeded visits to the same zone.
+      const id=SpriteAssets.maps.props[d.type];
+      if(!floorFrames.has(id))floorFrames.set(id,SpriteAssets.getFrame(id,0));
+      const f=floorFrames.get(id);
+      if(d.flatRadius){
+        // Orthographic stone inlay. Rotate into the isometric camera's axis
+        // before the common terrain projection, keeping the mask upright.
+        g.save();g.translate(x,y);g.rotate(-Math.PI/4);
+        g.beginPath();g.arc(0,0,reach,0,Math.PI*2);g.clip();
+        g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-reach,-reach,reach*2,reach*2);
+        g.restore();continue;
+      }
       g.save();g.translate(x,y);g.transform(.5,-.5,1,1,0,0);g.scale(d.flip?-d.scale:d.scale,d.scale);g.globalAlpha=d.alpha;
       g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-f.anchorX,-f.anchorY,f.sw,f.sh);g.restore();
     }

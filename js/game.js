@@ -1135,6 +1135,11 @@ const Game = (() => {
     const giver=id=>[...state.npcs.filter(n=>n.id===id),...map.props.filter(p=>id==='board'&&p.interact==='board')];
     let targets=[];
     if(kind==='landmark')targets=((map.act2||map.act3)?.landmarks||map.cathedral?.rooms||[]).filter(n=>n.id===id&&guide.zone===map.id);
+    else if(kind==='ferry'){
+      const guard=!DATA.ROADS.cleared(state,'book_guard');
+      targets=state.monsters.filter(m=>!m.dead&&(m.defId==='tithe_keeper'||guard&&m.guardGroup==='book_guard'));
+      if(!guard)targets.push(...map.props.filter(p=>p.storyId==='tithe_book'));
+    }
     else if(kind==='guards')targets=state.monsters.filter(m=>!m.dead&&m.guardGroup===id);
     else if(kind==='giver')targets=giver(id);
     else if(kind==='site')targets=map.props.filter(p=>p.journeySite===id);
@@ -1157,13 +1162,36 @@ const Game = (() => {
         else if(map.id==='cathedral1'&&wing==='cathedral2')dest='cathedral2';
         else if(map.id==='khalcamp')targets=map.props.filter(p=>p.interact==='shrine');
       }
+      const road=DATA.CINDERS.route,from=road.indexOf(map.id),to=road.indexOf(dest);
+      if(from>=0&&to>=0&&from!==to)dest=road[from+Math.sign(to-from)];
       if(!targets.length)targets=map.exits.filter(e=>e.target===dest).map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}));
     }
     if(map.zone.memoryParent&&guide.zone!==map.id){
       const shortcut=map.props.find(p=>p.interact==='memory_return');
       if(shortcut&&U.dist(state.player.x,state.player.y,shortcut.x,shortcut.y)<U.dist(state.player.x,state.player.y,map.spawns.default.x,map.spawns.default.y))targets=[shortcut];
     }
-    return targets.filter(p=>map.explored[(p.x|0)+(p.y|0)*map.w]);
+    const seen=p=>map.explored[(p.x|0)+(p.y|0)*map.w];
+    const pins=targets.filter(seen);
+    if(!pins.length&&targets.length&&DATA.CINDERS.whispers[map.id]){
+      // A pinned goal can point to the next discovered road at a fork.
+      // Keep unseen room centers, guard positions and exits under the fog.
+      const rooms=map.composition.landmarks;
+      const nearest=p=>rooms.reduce((a,b)=>U.dist2(a.x,a.y,p.x,p.y)<U.dist2(b.x,b.y,p.x,p.y)?a:b);
+      const here=nearest(state.player);
+      if(!seen(here)||U.dist(here.x,here.y,state.player.x,state.player.y)>here.rx+2)return [];
+      const queue=[...new Set(targets.map(nearest))],visited=new Set(queue);
+      if(visited.has(here))return [];
+      for(let i=0;i<queue.length;i++){
+        const n=queue[i];
+        const step=here.entrances.find(e=>e.to===n.id);
+        if(step)return seen(step)?[step]:[];
+        for(const e of n.entrances){
+          const next=rooms.find(o=>o.id===e.to);
+          if(next&&!visited.has(next)){visited.add(next);queue.push(next);}
+        }
+      }
+    }
+    return pins;
   }
   function pinDiamond(c,x,y){
     c.save();c.translate(x,y);c.beginPath();c.moveTo(0,-5);c.lineTo(4.5,0);c.lineTo(0,5);c.lineTo(-4.5,0);c.closePath();
@@ -1182,6 +1210,7 @@ const Game = (() => {
     msg("Quest accepted: " + q.name, "#d8c79a");
     Sfx.play("questAccepted");
     syncConditionalNpcs();
+    if(qid==='q18')syncOptionalQuests();
     campaignEvent();
     syncJourneyWorld();
     if (q.type === "ritual") setupRitualQuest(state.map);
@@ -1299,10 +1328,11 @@ const Game = (() => {
     syncJourneyWorld();return true;
   }
   function assignStoryPost(mon,sp){
+    if(sp.reserve&&!sp.guardGroup)mon.reservePost=true;
     if(sp.guardGroup){
       mon.guardGroup=sp.guardGroup;mon.storyGuardId=sp.storyGuardId;
       const title=DATA.ROADS.groups[sp.guardGroup][3];
-      if(title)mon.name=title;
+      if(title)mon.name=DATA.CINDERS.battlefields.includes(state.map.id)?title+' · '+mon.def.name:title;
     }
     if(sp.cathedralEncounter){
       mon.cathedralEncounter=sp.cathedralEncounter;
@@ -1313,6 +1343,13 @@ const Game = (() => {
     const zone = state.map.id;
     state.npcs = state.npcs.filter(n=>!n.storyId || !DATA.CAMPAIGN.found(state,zone,n.storyId));
     for (const prop of state.map.props) {
+      if(prop.vigil){
+        const v=DATA.CINDERS.vigils[prop.vigil];
+        prop.completed=DATA.CAMPAIGN.bossDead(state,prop.vigil);
+        prop.lore=prop.completed?v.fallen:v.warning;
+        const light=state.map.lights.find(l=>l.vigil===prop.vigil);
+        if(light)light.color=prop.completed?'#ffb44b':v.color;
+      }
       if(prop.aftermath){
         prop.completed=DATA.CAMPAIGN.bossDead(state,prop.aftermath);
         if(prop.completed){
@@ -1330,6 +1367,15 @@ const Game = (() => {
       const obj = DATA.STORY_OBJECTS[zone].find(o=>o.id===prop.storyId);
       prop.interact = !obj.travel && DATA.CAMPAIGN.found(state,zone,obj.id) ? null : "story";
       prop.completed = !obj.travel && DATA.CAMPAIGN.found(state,zone,obj.id);
+      if(obj.room&&state.map.act5Environment){
+        // Leave the empty lectern, shattered glass and ruined machinery on
+        // their plinths. The color and reach of the glow follow the save.
+        const light=state.map.lights.find(l=>l.relic===obj.id);
+        if(light){
+          light.r=prop.completed?1.25:4;
+          light.flicker=!prop.completed;
+        }
+      }
       if(prop.completed&&obj.id.endsWith('_oath')){
         prop.interact='memory_return';prop.label='Shortcut to the return gate';
       }
@@ -1360,7 +1406,10 @@ const Game = (() => {
       const group=DATA.ROADS.chapter(state,obj.id.split('_')[0]);
       if(group){msg(DATA.ROADS.groups[group][4]+' first.','#d8b880');return false;}
     }
-    const guard=obj.id.startsWith('quieting_seal_')?obj.id:obj.id==='imprisoned_scholar'?'prison':obj.id.startsWith('market_relay_')?obj.id:null;
+    if(obj.id==='ferry_chain'&&!DATA.CINDERS.passage(state)){
+      msg('Steal the ledger from the counting house or kill Ossian on the toll island.','#d8b880');return false;
+    }
+    const guard=obj.guard||(obj.id.startsWith('quieting_seal_')?obj.id:obj.id==='imprisoned_scholar'?'prison':obj.id.startsWith('market_relay_')?obj.id:null);
     if (guard?!DATA.ROADS.cleared(state,guard):obj.guards && state.monsters.some(m=>!m.dead && obj.guards.includes(m.defId) && U.dist(m.x,m.y,prop.x,prop.y)<5)) {
       msg("The guardians still hold this place. Defeat them first.","#d8b880"); return false;
     }
@@ -1383,6 +1432,11 @@ const Game = (() => {
       relief?'Standard-Bearers can no longer rally the Bastion.':obj.hint,obj.sound||'questProgress');
     else {centerMsg(obj.label,"Recovered in your quest journal");Sfx.play("questProgress");}
     PropInteractions.effect(prop,state,'quest');
+    if(obj.room&&state.map.act5Environment){
+      const color=zone==='mask_court'?'#e896ff':zone==='teeth_river'?'#93ffe2':'#ffb148';
+      addNova(prop.x,prop.y,obj.id==='siege_crank'?5:2.45,color,{breakProps:false});
+      watchSupplies(player);
+    }
     prop.completed=true;syncStoryObjects(); saveGame();
     const cinematic=({mire_shard:'mire_shard',imprisoned_scholar:'ilyan',fortress_map:'fortress_map'})[obj.id];
     if(cinematic)campaignScene(cinematic,{subject:prop});
@@ -1756,6 +1810,7 @@ const Game = (() => {
     if(mon.bossOwner)return; // Encounter-owned adds are never a reward or quest farm.
     if(mon.openingId && state.flags.opening?.defeated.includes(mon.openingId))return;
     for(const hero of (typeof Coop!=="undefined"&&Coop.active ? state.players.filter(p=>p.connected!==false) : [p])) hero.gainXp(Math.max(0,Math.floor(mon.def.xp * (1 + Math.max(0, (hero.lvl - mon.lvl)) * -0.08))));
+    mon.enemySkills?.releaseSoul?.(p);
     /* carrion feast: drink life from nearby deaths */
     if (p.stats.lifeOnDeath > 0 && U.dist(p.x, p.y, mon.x, mon.y) < 9) {
       p.healLife(p.stats.lifeOnDeath);
@@ -1780,6 +1835,7 @@ const Game = (() => {
       Sfx.play("dropUnique");
     }
     if (mon.isBoss) {
+      if(DATA.CINDERS.vigils[mon.defId]&&!DATA.CAMPAIGN.bossDead(state,mon.defId))watchSupplies(p);
       state.flags["dead_" + mon.defId + "@" + state.difficulty] = true;
       if (state.map.cathedral||state.map.zone.arena||['brood_mother','chained_sovereign'].includes(mon.defId)) syncStoryObjects();
       const bossMsgs = {
@@ -1792,6 +1848,9 @@ const Game = (() => {
         azram: ["AZRAM IS UNCROWNED", "Khal-Zahir goes dark again"],
         empty_archangel: ["THE EMPTY ARCHANGEL FALLS", "the borrowed voice is silent"],
         malthoron: ["MALTHORON IS UNMADE", "there was nothing beneath the armor after all"],
+        kiln_tyrant: ["THE KILN GOES DARK", "The slag sluice leads to the River of Teeth"],
+        tithe_keeper: ["THE FERRYMAN FALLS", "Lower the chain on the far landing"],
+        mask_weaver: ["THE MASKS CRACK", "The road to the throne lies open"],
         vethriss: ["VETHRISS, UNVEILED, IS SLAIN", "the lie ends here"],
       };
       const bm = bossMsgs[mon.defId];
@@ -2202,6 +2261,35 @@ const Game = (() => {
   function dropAtFeet(item, p = state.player) {
     state.ground.push({ surfaceId:p.surfaceId??0, x: p.x + U.rf(-0.4, 0.4), y: p.y + U.rf(-0.4, 0.4), item, toss: 0.3 });
   }
+  // Restock the belt on a first-time victory. Leave occupied slots intact.
+  function watchSupplies(p){
+    if(p.dead)return;
+    const received=[];
+    for(const [id,name] of [['hp2','healing'],['mp2','aether']]){
+      // Complete matching stacks before using the last free slot.
+      const order=[0,1,2,3].sort((a,b)=>Number(!p.belt[a])-Number(!p.belt[b]));
+      const count=fillBelt(p,id,2,order);
+      if(count)received.push(count+' '+name);
+    }
+    if(!received.length)return;
+    UI.refreshBelt();
+    msg('The Watch replenishes your belt · '+received.join(' · '),'#a1e5cd');
+  }
+  function fillBelt(p,id,count,order=[0,1,2,3]){
+    let left=count;
+    for(const i of order){
+      if(!left)break;
+      const slot=p.belt[i];
+      if(slot&&slot.id!==id)continue;
+      const take=Math.min(Math.max(0,5-(slot?.count||0)),left);
+      if(take){
+        if(slot)slot.count+=take;
+        else p.belt[i]={id,count:take};
+        left-=take;
+      }
+    }
+    return count-left;
+  }
   function pickupGround(gi, p = state.player) {
     if(typeof Coop!=="undefined"&&Coop.active&&!Coop.committing){Coop.enqueuePickup(gi,p);return;}
     if(!TerrainLayers.same(p,gi))return;
@@ -2218,11 +2306,7 @@ const Game = (() => {
     const it = gi.item;
     /* potions try belt first */
     if (it.kind === "consumable" && it.belt) {
-      for (let s = 0; s < 4 && it.count > 0; s++) {
-        const slot = p.belt[s];
-        if (slot && slot.id === it.baseId && slot.count < 5) { const take = Math.min(5 - slot.count, it.count); slot.count += take; it.count -= take; }
-        else if (!slot) { const take = Math.min(5, it.count); p.belt[s] = { id: it.baseId, count: take }; it.count -= take; }
-      }
+      it.count-=fillBelt(p,it.baseId,it.count);
       if (it.count <= 0) {
         state.ground.splice(i, 1);
         Sfx.play("pickup"); UI.refreshBelt();
@@ -2466,14 +2550,11 @@ const Game = (() => {
      ===================================================================== */
   function setMapOverlay(visible) {
     mapOverlay = visible;
+    if(visible)mmRebuildT=0;
     if (!headless) UI.updateMapControls(visible);
   }
   function bindInput() {
-    const updateMouse = e => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = (e.clientX - rect.left) * canvas.width / rect.width;
-      mouse.y = (e.clientY - rect.top) * canvas.height / rect.height;
-    };
+    const updateMouse = e => pointMouse(e.clientX,e.clientY);
     canvas.addEventListener("contextmenu", e => e.preventDefault());
     canvas.addEventListener("mousedown", e => {
       if (e.sourceCapabilities?.firesTouchEvents) return;
@@ -2553,6 +2634,20 @@ const Game = (() => {
 
     return typeof CoopMotion!=="undefined"&&typeof Coop!=="undefined"&&Coop.active&&Coop.host&&!Coop.workerHost ? CoopMotion.sample(actor,Coop.renderAlpha) : actor;
   }
+  // A fixed field of view per map keeps even the widest crossing attacks
+  // visible in landscape. Cursor coordinates stay in unscaled world pixels.
+  function playZoom(){
+    if(typeof MobileShell==='undefined'||!MobileShell.enabled||!state?.map||!canvas||
+      !(DATA.CINDERS.battlefields.includes(state.map.id)||state.map.id==='arena_vethriss')||
+      typeof Cinematics!=='undefined'&&Cinematics.playing||snapshotFrame)return 1;
+    const depth=state.map.id==='arena_vethriss'?704:540;
+    return U.clamp(canvas.height/depth,.45,1);
+  }
+  function pointMouse(clientX,clientY){
+    const rect=canvas.getBoundingClientRect(),zoom=playZoom();
+    mouse.x=(clientX-rect.left)*canvas.width/(rect.width*zoom);
+    mouse.y=(clientY-rect.top)*canvas.height/(rect.height*zoom);
+  }
   function updateCamera(dt) {
     if (!state) return;
     const film=snapshotFrame||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.());
@@ -2562,8 +2657,26 @@ const Game = (() => {
       shakeOx=shakeOy=0;return;
     }
     const p = (typeof Cinematics!=='undefined'&&Cinematics.cameraTarget()) || renderPosition(opening.cameraTarget() || state.player);
-    const tx = U.isoX(p.x, p.y) - canvas.width / 2;
-    const ty = U.isoY(p.x, p.y) - canvas.height / 2 - 20 - (p.openingLift||0) - surfaceLift(p.x,p.y,p.surfaceId);
+    const zoom=playZoom(),w=canvas.width/zoom,h=canvas.height/zoom;
+    let tx = U.isoX(p.x, p.y) - w / 2;
+    let ty = U.isoY(p.x, p.y) - h / 2 - 20 - (p.openingLift||0) - surfaceLift(p.x,p.y,p.surfaceId);
+    // On a landscape phone the throne can be above the screen even in melee.
+    // Bias the normal camera toward the fight while keeping the hero off the belt.
+    const b=state.bossBar;
+    if(b&&!reducedMotion?.matches&&DATA.CINDERS.route.includes(state.map.id)){
+      const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+      const dy=U.isoY(b.x,b.y)-surfaceLift(b.x,b.y,b.surfaceId)-ty-h/2;
+      const unveiled=b.defId==='vethriss'&&b.encounter?.phase===2;
+      if(phone){
+        const dx=U.isoX(b.x,b.y)-tx-w/2;
+        tx+=Math.sign(dx)*U.clamp((Math.abs(dx)-w*.21)*.58,0,w*.14);
+        const bias=unveiled?Math.min((dy-106)*.55,dy+h/2-308-62/zoom):(dy-106)*.55;
+        ty+=U.clamp(bias,-U.clamp(h/2-20-74/zoom,0,h*.24),h*.14);
+      }else if(unveiled){
+        // The last form rises higher than the throne. Leave room for the HUD.
+        ty+=U.clamp(dy+h/2-442,-U.clamp(h/2-215,0,h*.2),0);
+      }
+    }
     if (!camPos) camPos = { x: tx, y: ty };
     const k = 1 - Math.exp(-dt * 8);            // gentle ease toward the player
     camPos.x += (tx - camPos.x) * k;
@@ -2574,7 +2687,7 @@ const Game = (() => {
   }
   function camera() {
     if (!camPos) updateCamera(0.016);
-    return { x: camPos.x + shakeOx, y: camPos.y + shakeOy,zoom:snapshotFrame?.zoom||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.()?.zoom)||1 };
+    return { x: camPos.x + shakeOx, y: camPos.y + shakeOy,zoom:snapshotFrame?.zoom||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.()?.zoom)||playZoom() };
   }
   function screenToWorld(sx, sy) {
     const cam = camera();
@@ -2710,7 +2823,7 @@ const Game = (() => {
           : sk.type === 'spellnova' ? Math.max(1.2,sk.radius(Math.max(1,p.effRank(id))) - .3) : 8.5);
         if (distance > reach || distance >= nearest) continue;
         const sx=U.isoX(mon.x,mon.y)-cam.x, sy=U.isoY(mon.x,mon.y)-cam.y-elevLift(mon.x,mon.y,mon.surfaceId);
-        if (sx < 0 || sy < 0 || sx > canvas.width || sy > canvas.height || !U.los(walk,p.x,p.y,mon.x,mon.y)) continue;
+        if (sx < 0 || sy < 0 || sx*cam.zoom > canvas.width || sy*cam.zoom > canvas.height || !U.los(walk,p.x,p.y,mon.x,mon.y)) continue;
         target=mon; nearest=distance;
       }
       if (sk.type === 'melee' && !target) return;
@@ -2764,9 +2877,7 @@ const Game = (() => {
     if (!touchReady()) return;
     if (mapOverlay) { setMapOverlay(false); return; }
     resetTouch(); cancelGroundHold();
-    const rect = canvas.getBoundingClientRect();
-    mouse.x = (clientX-rect.left)*canvas.width/rect.width;
-    mouse.y = (clientY-rect.top)*canvas.height/rect.height;
+    pointMouse(clientX,clientY);
     mouse.l = mouse.r = mouse.shift = false; heldTarget = null;
     handleClick(false);
     if (state.player.command?.type === 'attack') state.player.command.hold = false;
@@ -3009,7 +3120,7 @@ const Game = (() => {
         if (mouse.x>=b.x && mouse.x<=b.x+b.w && mouse.y>=b.y && mouse.y<=b.y+b.h) { hoverProp=pr;return; }
         continue;
       }
-      if(PropInteractions.themed(pr)||pr.behavior||(state.map.cathedral&&pr.storyId)){
+      if(PropInteractions.themed(pr)||pr.behavior||pr.vigil||((state.map.cathedral||state.map.act5Environment)&&pr.storyId)){
         const frame=propSpriteFrame(pr),sx=U.isoX(pr.x,pr.y)-cam.x,sy=U.isoY(pr.x,pr.y)-cam.y-elevLift(pr.x,pr.y,pr.surfaceId);
         const b=PropInteractions.bounds(frame,sx,sy,propFlip(pr),propScale(pr));
         if(!hidden(pr.x,pr.y)&&mouse.x>=b.x-5&&mouse.x<=b.x+b.w+5&&mouse.y>=b.y-5&&mouse.y<=b.y+b.h+5){hoverProp=pr;return;}
@@ -3165,8 +3276,13 @@ const Game = (() => {
     // including minibosses and fights involving multiple bosses.
     let bossSeen = null;
     if (!state.player.dead) for (const mon of state.monsters) {
-      if (mon.isBoss && mon.aggro && !mon.dead) bossSeen = mon;
+      if(!mon.isBoss||!mon.aggro||mon.dead)continue;
+      // A field ruler may still be fighting another pack after we withdraw.
+      // Give the quest tracker and music back when we leave the fight.
+      if(DATA.CINDERS.battlefields.includes(state.map.id)&&U.dist2(mon.x,mon.y,state.player.x,state.player.y)>18*18)continue;
+      bossSeen=mon;
     }
+    if(bossSeen&&bossSeen!==state.bossBar&&DATA.CINDERS.route.includes(state.map.id))UI.dismissCenter?.();
     state.bossBar = bossSeen;
     if (state.player.dead) return; // Death music stays stopped until revival.
     const theme = bossSeen ? 'boss' : state.zoneMusic;
@@ -3177,6 +3293,19 @@ const Game = (() => {
   }
 
   function updateRoadVisit(p) {
+    const map=state.map,clues=DATA.CINDERS.whispers[map.id];
+    if(clues&&!p.dead){
+      const visited=map.cinderVisits??=new Set();
+      for(const n of map.composition.landmarks){
+        if(n.id==='entry'||visited.has(n.id)||Math.hypot((p.x-n.x)/n.rx,(p.y-n.y)/n.ry)>1)continue;
+        visited.add(n.id);
+        if(!state.bossBar)centerZone(n.label);
+        const line=DATA.CINDERS.whisper(state,n.id);
+        if(line&&!state.flags.ending)msg(n.label+' · '+line,'#e9c281');
+        break;
+      }
+      return;
+    }
     if(state.map.id==='cathedral1'&&!p.dead){
       if(!DATA.ROADS.objective(state,'q16'))return;
       for(const n of state.map.cathedral.rooms){
@@ -3787,13 +3916,13 @@ const Game = (() => {
      obscure them. Presentation comes from gi.filt (LootFilter). Also rebuilds labelRects. */
   function drawLootLabels(cam) {
     labelRects = [];
-    const W = ctx.canvas.width, H = ctx.canvas.height, M = 80 + SpriteAssets.WALL_VIEW_H;   // self-contained viewport test
+    const W = ctx.canvas.width/cam.zoom, H = ctx.canvas.height/cam.zoom, M = 80 + SpriteAssets.WALL_VIEW_H;   // self-contained viewport test
     const vis = (sx, sy) => sx > -M && sx < W + M && sy > -M && sy < H + M;
     const reveal = mouse.alt || LootFilter.revealing;            // hold to reveal hidden (faded)
     const plate = (gi, f, sx, sy, tossZ, faded, hover) => {
       if(!TerrainLayers.same(gi,state.player))return;
       const text = gi.gold ? `${gi.gold} gold` : ((gi.item.identified ? gi.item.name : gi.item.baseName) + (gi.item.count > 1 ? ` (${gi.item.count})` : ""));
-      const sz = Math.max(10, Math.round(12 * (f.size || 1)));
+      const sz = Math.round(Math.max(10, 12 * (f.size || 1))/cam.zoom);
       ctx.font = `600 ${sz}px system-ui`;
       const tw = ctx.measureText(text).width + 10, bh = sz + 4;
       const lx = sx - tw / 2, ly = sy - 30 - (tossZ || 0) - (sz - 12);
@@ -4029,6 +4158,7 @@ const Game = (() => {
     draws.sort((a, b) => (a.floorOrder||0)-(b.floorOrder||0)||a.d-b.d);
     if(m.act5Environment)CindersBoundaries.merge(draws,m,cam,p);
 
+    let cover=null,heroFeet=null;
     const beneathGallery=m.layers&&!p.surfaceId&&m.act3.architecture.bridges.some(b=>p.x>=b.lo&&p.x<b.hi&&p.y>b.y0-2&&p.y<b.y1+2);
     for (const d of draws) {
       const cinematicAlpha=typeof Cinematics!=='undefined'?Cinematics.architectureAlpha(d):1;
@@ -4231,7 +4361,13 @@ const Game = (() => {
           if(p.cinematicAlpha===0)break;
           const point=renderPosition(p);
           if(!p.cinematicView&&typeof Coop!=="undefined"&&Coop.active)nameplate(p.name+(p.dead?" — fallen":""),d.sx,d.sy-88,p===state.player?"#e4ce91":"#97cbd4");
-          drawLiveActor(playerModelOpts(p), p.pose(), d.sx, d.sy - (point.jumpZ || 0) - elevLift(point.x,point.y,point.surfaceId), p.flashT > 0, p.cinematicAlpha??1, null, point, bannerAllies?.has(d.hero||state.player));
+          const y=d.sy-(point.jumpZ||0)-elevLift(point.x,point.y,point.surfaceId);
+          if(p===state.player&&!p.dead&&!p.cinematicView&&(m.act5Environment||m.id==='arena_vethriss')&&
+              typeof Act5EnemyAnimation!=='undefined'&&!(typeof Cinematics!=='undefined'&&Cinematics.playing)){
+            heroFeet={x:d.sx,y};
+            cover=Act5EnemyAnimation.foreground(draws,d,d.sx,y);
+          }
+          drawLiveActor(playerModelOpts(p), p.pose(), d.sx, y, p.flashT > 0, p.cinematicAlpha??1, null, point, bannerAllies?.has(d.hero||state.player),p===state.player?cover:null);
             if(m.id==='shardpeak_shrine'&&DATA.CAMPAIGN.site(state,'shelter_ember')&&!DATA.CAMPAIGN.site(state,'summit_lit')){
               const y=d.sy-elevLift(point.x,point.y,point.surfaceId)-(point.jumpZ||0)-28;
               ctx.save();ctx.shadowColor='#ff8429';ctx.shadowBlur=9;ctx.fillStyle='#ffd487';ctx.beginPath();ctx.ellipse(d.sx+8,y,2.5,4,0,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -4369,6 +4505,7 @@ const Game = (() => {
       if(cinematicAlpha<1)ctx.restore();
     }
 
+    if(cover)Act5EnemyAnimation.drawCover(ctx,cover);
     /* ---- particles (world space, after entities) ---- */
     for (const pa of particles) {
       const sx = U.isoX(pa.x, pa.y) - cam.x, sy = U.isoY(pa.x, pa.y) - cam.y - surfaceLift(pa.x,pa.y,pa.surfaceId) - pa.z;
@@ -4421,7 +4558,7 @@ const Game = (() => {
     ctx.textAlign = "center";
     for (const f of floats) {
       const sx = U.isoX(f.x, f.y) - cam.x, sy = U.isoY(f.x, f.y) - cam.y - surfaceLift(f.x,f.y,f.surfaceId) - 46 - f.t * 30;
-      ctx.font = f.big ? "bold 19px system-ui" : "600 14px system-ui";
+      ctx.font = f.big ? 'bold '+Math.round(19/zoom)+'px system-ui' : '600 '+Math.round(14/zoom)+'px system-ui';
       ctx.globalAlpha = U.clamp(1.4 - f.t, 0, 1);
       ctx.fillStyle = "#000";
       ctx.fillText(f.text, sx + 1, sy + 1);
@@ -4506,6 +4643,10 @@ const Game = (() => {
         ? { label: state.shrines.includes(state.map.id)?"Attuned · Click to travel":"Click to attune this waypoint", color: "#8fb8d0" }
         : (pr.ev ? { label: eventDesc(pr.ev), color: "#c8b890" } : null);
       const labelY=PropInteractions.themed(pr)?PropInteractions.bounds(propSpriteFrame(pr),sx,sy,propFlip(pr),propScale(pr)).y-9:sy-74;
+      // Keep the beacon lit but clear the lettering from an attacking
+      // creature's silhouette. Pointing at the object still reveals its name.
+      if(!hl&&m.act5Environment&&draws.some(d=>d.mon?.aggro&&!d.mon.dead&&
+        d.geometry.right>sx-95&&d.geometry.left<sx+95&&d.geometry.top<labelY+12&&d.geometry.bottom>labelY-12))continue;
       nameplate(isShrine ? "✦ Waypoint" : "✦ " + (pr.label || "Event"), sx, labelY,
         hl ? "#ffffff" : (isShrine ? "#9fd8ff" : (pr.ev && pr.ev.color) || "#ffd070"),
         undefined, hl ? desc : null);
@@ -4587,6 +4728,7 @@ const Game = (() => {
     for (const d of draws) {
       if (d.kind !== "mon" || d.mon.dead || d.mon === hoverMon || !(d.mon.healthBarUntil > state.time)) continue;
       const g = d.geometry, mon = d.mon, x = (g.left + g.right) / 2, bottom = g.top - 8;
+      if(mon===state.bossBar&&bottom<140&&(m.act5Environment||m.id==='arena_vethriss'))continue;
       if (mon.beacon) {
         nameplate(mon.name || "Corrupted Beacon", x, bottom, "#bfeaff", mon.hp / mon.maxHp, null, null, true);
         continue;
@@ -4599,18 +4741,26 @@ const Game = (() => {
     }
 
     /* ---- hovered monster nameplate + hp ---- */
-    if (hoverMon && !hoverMon.dead) {
+    if (hoverMon && !hoverMon.dead && !(hoverMon===state.bossBar&&DATA.CINDERS.route.includes(m.id))) {
       const g = monsterGeometry(hoverMon, cam), sx = (g.left + g.right) / 2;
       const col = hoverMon.elite ? "#c0a0ff" : hoverMon.isBoss ? "#ff9050" : "#d0c0a0";
       const resSub = options.monResist ? monResistLine(hoverMon) : null;
-      nameplate(hoverMon.name + "  ·  Lv " + hoverMon.lvl, sx, g.top - 8, col, hoverMon.hp / hoverMon.maxHp, typeInfoFor(hoverMon), resSub, true);
+      const nearHero=heroFeet&&Math.abs(heroFeet.x-sx)<135/zoom&&g.top<heroFeet.y+50/zoom;
+      const plateY=nearHero?Math.min(g.top-8,heroFeet.y-88):g.top-8;
+      nameplate(hoverMon.name + "  ·  Lv " + hoverMon.lvl, sx, plateY, col, hoverMon.hp / hoverMon.maxHp, typeInfoFor(hoverMon), resSub, true);
     }
     /* ---- boss bar ---- */
-    if (state.bossBar) {
+    if(zoom!==1)ctx.scale(1/zoom,1/zoom);
+    if (state.bossBar&&(m.act5Environment||m.id==='arena_vethriss')&&typeof MobileShell!=='undefined'&&MobileShell.enabled) {
+      drawCindersPhoneBar(state.bossBar,canvas.width);
+    } else if (state.bossBar) {
       const b = state.bossBar;
       const bw = Math.min(520, W * 0.5);
       const bossCenter=opening.onRoad()&&W<1150?(W-250)/2:W/2;
       const bx = bossCenter - bw / 2, by = b.encounter ? 74 : 46;
+      if(m.act5Environment||m.id==='arena_vethriss'){
+        ctx.fillStyle='rgba(9,5,8,.76)';ctx.fillRect(bx-5,by-23,bw+10,b.encounter?79:54);
+      }
       ctx.fillStyle = "rgba(5,4,3,.8)"; ctx.fillRect(bx - 2, by - 2, bw + 4, 18);
       ctx.fillStyle = "#3a1010"; ctx.fillRect(bx, by, bw, 14);
       ctx.fillStyle = "#a02020"; ctx.fillRect(bx, by, bw * U.clamp(b.hp / b.maxHp, 0, 1), 14);
@@ -4622,20 +4772,29 @@ const Game = (() => {
       ctx.font = "600 14px system-ui"; ctx.textAlign = "center";
       ctx.fillStyle = "#e8d8a8";
       const disguised=b.defId==="vethriss"&&b.encounter?.phase===0;
-      ctx.fillText(b.name + (!disguised&&b.def.title ? " — " + b.def.title : ""), bossCenter, by - 8);
+      ctx.fillText(b.name + (!disguised&&b.def.title ? " — " + b.def.title : ""), bossCenter, by - 8, Math.max(180,bw));
       const bt = DATA.ENEMY_TYPES[b.type] || DATA.ENEMY_TYPES.humanoid;
       ctx.font = "600 11px system-ui"; ctx.fillStyle = bt.color;
-      ctx.fillText(bt.name.toUpperCase(), bossCenter, by + 25);
+      const backing=DATA.CINDERS.rulerStatus(state,b.defId);
+      ctx.fillText((backing?bt.name+' · '+backing:bt.name).toUpperCase(), bossCenter, by + 25);
       if(b.encounter){
-        ctx.fillStyle=b.encounter.config.color;ctx.font="14px Georgia, serif";
+        ctx.fillStyle=b.encounter.attack?.color||b.encounter.config.color;ctx.font="14px Georgia, serif";
         const e=b.encounter;
         const phase=e.config.phases[e.phase],status=typeof e.statusText==='function'?e.statusText():e.statusLabel||phase;
         ctx.fillText(e.mechanic?status:status.startsWith(phase)?status:phase+" · "+status,bossCenter,by+43,Math.min(W-40,bw+180));
         if(e.stage==="windup"||e.stage==="recovery") {
           const progress=e.stage==="windup"?1-e.timer/e.attack.windup:e.timer/e.recoveryDuration;
           ctx.fillStyle="rgba(5,4,3,.85)";ctx.fillRect(bx,by+49,bw,4);
-          ctx.fillStyle=e.stage==="recovery"?"#b9dfae":e.config.color;ctx.fillRect(bx,by+49,bw*U.clamp(progress,0,1),4);
+          ctx.fillStyle=e.stage==="recovery"?"#b9dfae":e.attack?.color||e.config.color;ctx.fillRect(bx,by+49,bw*U.clamp(progress,0,1),4);
         }
+      }
+      if(!b.encounter&&b.enemySkills?.statusText?.()){
+        const a=b.enemySkills.active,label=b.enemySkills.statusText();
+        const t=U.clamp(a.remaining/a.duration,0,1);
+        ctx.fillStyle='rgba(10,5,6,.76)';ctx.fillRect(bx,by+31,bw,26);
+        ctx.fillStyle=a.exposed?'#ffdf82':a.color;ctx.font='600 14px system-ui';
+        ctx.fillText(label+' · '+a.remaining.toFixed(1)+'s',bossCenter,by+48,bw-8);
+        ctx.fillRect(bx,by+54,bw*(a.exposed?t:1-t),3);
       }
       ctx.textAlign = "left";
     }
@@ -4647,6 +4806,37 @@ const Game = (() => {
       LevelTerrain.endFrame();
       ctx.restore();
     }
+  }
+
+  // During fights the phone's tracker hides. Reuse its space above the hero.
+  function drawCindersPhoneBar(b,W){
+    const e=b.encounter,a=b.enemySkills?.active;
+    const width=Math.min(420,W<540?W-108:W-404),x=(W-width)/2,y=W<540?78:25;
+    const action=e?.statusText()||b.enemySkills?.statusText?.();
+    const tint=e?.attack?.color||e?.config.color||(a?.exposed?'#ffdf82':a?.color);
+    const progress=e?(e.stage==='windup'?1-e.timer/e.attack.windup:e.stage==='recovery'?e.timer/e.recoveryDuration:0)
+      :!action?0:a?.exposed?a.remaining/a.duration:a?1-a.remaining/a.duration:0;
+    let title=b.name,hint=e?action:action?action+' · '+a.remaining.toFixed(1)+'s':DATA.CINDERS.rulerStatus(state,b.defId);
+    if(width<276&&hint){
+      // Keep the dodge instruction legible in the gap between the orbs and map.
+      const time=hint.match(/ · [\d.]+s$/)?.[0]||'';
+      title=b.name.split(',')[0]+time;
+      hint=hint.replace(/ · [\d.]+s$/,'').replace(/ · \d+\/\d+$/,'').split(' · ').at(-1);
+    }
+    ctx.save();ctx.textAlign='center';ctx.font='600 13px system-ui';
+    ctx.fillStyle='rgba(9,5,8,.84)';ctx.fillRect(x-5,y-20,width+10,hint?52:33);
+    ctx.fillStyle='#f3dfb7';ctx.fillText(title,W/2,y-5,width);
+    ctx.fillStyle='#4d1515';ctx.fillRect(x,y,width,7);
+    ctx.fillStyle='#cd3d32';ctx.fillRect(x,y,width*U.clamp(b.hp/b.maxHp,0,1),7);
+    if(e)for(const phase of b.def.phases||[]){
+      ctx.fillStyle='#efcf92';ctx.fillRect(x+width*phase.at-1,y,2,7);
+    }
+    if(hint){
+      ctx.fillStyle=tint||'#e8c997';
+      ctx.fillText(hint,W/2,y+23,width);
+      ctx.fillRect(x,y+28,width*U.clamp(progress,0,1),3);
+    }
+    ctx.restore();
   }
 
   function playerModelOpts(p) {
@@ -4682,7 +4872,7 @@ const Game = (() => {
     if (opts.threePlayer) Player3D.draw(target, opts.threePlayer, pose);
     else {if(opts.playerVisual)throw new Error('Player drawing requires the 3D renderer.');SpriteAssets.drawActor(target, opts, pose);}
   }
-  function drawLiveActor(opts, pose, sx, sy, flash, alpha, tint, ground, bannerAura=false) {
+  function drawLiveActor(opts, pose, sx, sy, flash, alpha, tint, ground, bannerAura=false, cover=null) {
     ctx.save();
     if(ground&&!ground.cinematicView)LevelTerrain.clipBehind(ctx,state.map,camera(),ground.x,ground.y,ground.surfaceId);
     const bodyScale = ACTOR_BODY_SCALE;
@@ -4702,11 +4892,15 @@ const Game = (() => {
        SpriteAssets draw calls save/restore their own state, so this is isolated. */
     const animation=pose.ex?.act1Animation||pose.ex?.act5Animation||pose.ex?.act4Animation||pose.ex?.act3Animation||pose.ex?.act2Animation;
     const animated=animation&&DATA.SPRITE_MANIFEST.entries[animation.asset];
-    if (opts.bossArt || animated || (!flash && !tint)) {
+    if (opts.bossArt || animated || (!flash && !tint && !cover)) {
       ctx.save();
       if (alpha < 1) ctx.globalAlpha = alpha;
       ctx.translate(sx, sy);
       ctx.scale(bodyScale, bodyScale);
+      if(ground===state.player&&!ground.dead&&!ground.cinematicView&&DATA.CINDERS.route.includes(state.map.id)){
+        // A cool rim separates the hero from warm ash, even inside a warning.
+        ctx.shadowColor='#b6ecffc4';ctx.shadowBlur=4;
+      }
       // Prewarmed atlas-sized hit flashes preserve tall bosses beyond the
       // ordinary 320px actor scratch and avoid a per-hit compositing pass.
       drawActorVisual(ctx, (opts.bossArt||animated)&&flash?{...opts,bossFlash:true}:animated&&tint?{...opts,act2Tint:tint}:opts, pose);
@@ -4729,6 +4923,11 @@ const Game = (() => {
       actorCtx.globalCompositeOperation = "source-over";
     }
     if (alpha < 1) ctx.globalAlpha = alpha;
+    if(cover){
+      // Reuse the current 3D pose. No second character render or pixel readback.
+      Act5EnemyAnimation.reveal(cover,actorCv,ACTOR_CENTER,ACTOR_ANCHOR);
+      ctx.shadowColor='#b6ecffc4';ctx.shadowBlur=4;
+    }
     ctx.drawImage(actorCv, sx - ACTOR_CENTER, sy - ACTOR_ANCHOR);
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -4806,6 +5005,8 @@ const Game = (() => {
 
   function nameplate(text, sx, sy, color, hpFrac, typeInfo, subLine, above = false) {
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)return;
+    const zoom=playZoom();
+    if(zoom!==1){ctx.save();ctx.scale(1/zoom,1/zoom);sx*=zoom;sy*=zoom;}
     ctx.textAlign = "center";
     ctx.font = "13px system-ui";
     let tw = ctx.measureText(text).width;
@@ -4849,6 +5050,7 @@ const Game = (() => {
       ctx.fillText(typeInfo.label, sx, yy + 9);
     }
     ctx.textAlign = "left";
+    if(zoom!==1)ctx.restore();
   }
   function typeInfoFor(mon) {
     const t = DATA.ENEMY_TYPES[mon.type] || DATA.ENEMY_TYPES.humanoid;
@@ -4988,7 +5190,8 @@ const Game = (() => {
     PropInteractions.drawEffects(ctx,pr,state,d.sx,d.sy,propFrame,pr===hoverProp);
     ctx.restore();
     const drawH = d.sy-PropInteractions.bounds(propFrame,d.sx,d.sy,mirror,propOptions.scale).y;
-    if((pr.journeySite||state.map.cathedral&&pr.storyId)&&pr.interact&&pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<6&&!state.bossBar)
+    if((pr.journeySite||(state.map.cathedral||state.map.act5Environment)&&pr.storyId)&&pr.interact&&pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<6&&!state.bossBar&&
+      !(state.map.act5Environment&&state.monsters.some(o=>o.aggro&&!o.dead&&U.dist2(p.x,p.y,o.x,o.y)<64)))
       nameplate(pr.label,d.sx,d.sy-drawH-3,'#edd397');
     if(pr.journeyClue&&!state.bossBar&&Math.hypot(pr.x-p.x,pr.y-p.y)<(pr.journeyClue==='ascent'?6:3)){
       const ending={cloth:'keepsake',water:'shrine_herald',ascent:'summit_lit'}[pr.journeyClue];
@@ -5059,7 +5262,8 @@ const Game = (() => {
   function renderLighting(cam) {
     if (!lightMask) buildLightMasks();
     const m = state.map;
-    const W = canvas.width, H = canvas.height;
+    const zoom=playZoom(),W=canvas.width/zoom,H=canvas.height/zoom;
+    lightCtx.setTransform(zoom,0,0,zoom,0,0);
     lightCtx.clearRect(0, 0, W, H);
     lightCtx.fillStyle = m.campaignVisual ? m.campaignVisual.ambient+Math.round(m.zone.dark*255).toString(16).padStart(2,'0') : m.act3?.environment ? `rgba(8,17,24,${m.zone.dark})` : `rgba(0,0,0,${m.zone.dark})`;
     lightCtx.fillRect(0, 0, W, H);
@@ -5081,7 +5285,7 @@ const Game = (() => {
     for (const ps of portalPositions()) punch(ps.x, ps.y, 4, 0.9, true,10,ps.surfaceId);
     lightCtx.globalCompositeOperation = "source-over";
     /* warm glow pass over fires */
-    ctx.drawImage(lightCv, 0, 0);
+    ctx.drawImage(lightCv,0,0,W,H);
     ctx.save();
     ctx.globalCompositeOperation = "overlay";
     for (const l of m.lights) {
@@ -5196,6 +5400,16 @@ const Game = (() => {
     if (m.shrine) dot(m.shrine.x, m.shrine.y, "#8fd8ff", 6);
     for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) dot(mon.x, mon.y, !TerrainLayers.same(p,mon)?'#564747':mon.isBoss ? "#ff5030" : "#c03030", 3);
     for (const n of state.npcs) dot(n.x, n.y, "#50c050", 5);
+    if(DATA.CINDERS.whispers[m.id]&&sc>=2.5){
+      ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='center';
+      ctx.lineWidth=3;ctx.strokeStyle='#0f0807';ctx.fillStyle='#edc999';
+      for(const n of m.composition.landmarks){
+        if(n.exit||n.id==='boss'||!m.explored[(n.x|0)+(n.y|0)*m.w])continue;
+        const x=ox+n.x*sc,y=oy+(n.y-7)*sc;
+        ctx.strokeText(n.label,x,y,sc*36);ctx.fillText(n.label,x,y,sc*36);
+      }
+      ctx.restore();
+    }
     dot(p.x, p.y, "#ffffff", 6);
     for(const t of pinTargets())pinDiamond(ctx,ox+t.x*sc,oy+t.y*sc);
     ctx.strokeStyle="#fff4c1";ctx.beginPath();ctx.arc(ox+p.x*sc,oy+p.y*sc,8,0,Math.PI*2);ctx.stroke();

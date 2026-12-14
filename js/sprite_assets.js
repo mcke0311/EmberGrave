@@ -121,12 +121,13 @@ const SpriteAssets = (() => {
   }
 
   function selectedEntries(bundleId) {
+    const cinders=bundleId.startsWith('zone:')&&DATA.CINDERS?.route.includes(bundleId.slice(5));
     const out = [];
     for (const [id, def] of Object.entries(manifest.entries)) {
       // The game no longer decodes legacy player atlases, even for previews or
       // Wildkeeper shapes. Standalone archived art tools can still inspect them.
       if (window.Player3D?.only3D && (id.startsWith('player.') || id.startsWith('actor.form.'))) continue;
-      if (def.bundle === bundleId ||
+      if (def.bundle === bundleId || (cinders && def.bundle === 'world:act5') ||
           (bundleId.startsWith("zone:") && (def.bundle === "world" || def.bundle === "actors")) ||
           (bundleId === "all")) out.push([id, def]);
     }

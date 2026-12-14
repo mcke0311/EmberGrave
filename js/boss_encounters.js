@@ -10,7 +10,7 @@ const BossEncounters = (() => {
     azram: { zone:"khal_palace", cap:4, color:"#ffd979", phases:["The Gilded Throne","Portals to the Past","Molten Crown"], rotations:[["chains","cleave"],["portals","chains","chains"],["portals","gold","chains"]] },
     empty_archangel: { zone:"cathedral1", cap:0, color:"#e6d6ff", phases:["The Borrowed Voice","Broken Wings"], rotations:[["wings","descent"],["wings","descent"]] },
     malthoron: { zone:"cathedral2", cap:2, recovery:6, color:"#c6a5ff", phases:["The Hollow Plate","Souls Unbound","The King Unmade"], rotations:[["cleave","chains"],["souls","cleave"],["beam","souls"]] },
-    vethriss: { zone:"throne", cap:3, color:"#95ffe0", phases:["Seraneth, Wounded","The Serpent's Lie","The Shadow Remembers"], rotations:[["light","cleave"],["lunge","decoys","lunge"],["memory"]] },
+    vethriss: { zone:"throne", cap:3, color:"#95ffe0", phases:["Seraneth, Wounded","The Serpent's Lie","The Shadow Remembers"], rotations:[["vespers","cleave","light"],["coil","decoys","lunge"],["dominion","memory"]] },
   };
   // The source enemy catalog is also used by editors and legacy test fixtures.
   // Resolve the actual zone IDs from its authoritative boss mapping.
@@ -427,6 +427,17 @@ const BossEncounters = (() => {
         steps=[{id:'procession'},{id:'beam'},{id:'procession',reverse:true}];recovery=4;
       }else if(id==='phalanx'){
         steps=[{id:'phalanx'},{id:'cleave'}];recovery=4;
+      }else if(id==='vespers'){
+        const angle=Math.atan2(player.y-m.y,player.x-m.x);
+        steps=[{id:'vespers',angle},{id:'revoke',angle}];recovery=2.5;
+      }else if(id==='coil'){
+        steps=[{id:'lunge'},{id:'shed'}];recovery=2.8;
+      }else if(id==='dominion'){
+        // Three rulers bound to one seal. Dodge out of the casting, return
+        // through the eye, then slip between the lines. Keep the seal fixed.
+        const mark={x:player.x,y:player.y},angle=Math.atan2(player.y-m.y,player.x-m.x);
+        steps=['dominion','tribute','masque'].map(id=>({id,mark,angle}));
+        recovery=4;
       }else if(id==="memory") {
         steps=[
           [{id:"fissure",remembered:"korvath"},{id:"bile",remembered:"mire_mother"}],
@@ -547,6 +558,45 @@ const BossEncounters = (() => {
         case "beam":
           a.label="The Hollow Choir";a.sweepDirection=this.beamCount++%2===0?1:-1;a.startAngle=angle-.45*a.sweepDirection;
           a.shapes=[line(a.startAngle,1.35,10)];a.duration=3;a.windup=1.2;a.mult=.32;a.elem="shadow";a.recovery=m.defId==='malthoron'?4.5:2;break;
+        case 'vespers':
+        case 'revoke': {
+          const closing=id==='revoke';
+          a.label=closing?'Mercy revoked · leave the aisle':'False sanctuary · enter the aisle';
+          a.mult=closing?.85:.65;a.windup=closing?1.05:1.35;a.elem='light';a.color='#ffe8a4';
+          for(const shift of closing?[0]:[-2.8,2.8]){
+            const ray=line(angle,closing?3.2:2.5,14);
+            ray.x-=Math.sin(angle)*shift;ray.y+=Math.cos(angle)*shift;
+            a.shapes.push(ray);
+          }
+          break;
+        }
+        case 'shed':
+          a.label='Shed the skin · step close or retreat';
+          a.shapes=[{kind:'ring',x:m.x,y:m.y,inner:2.3,radius:5.5}];
+          a.mult=.8;a.windup=1.15;a.elem='shadow';a.color='#9dffc6';break;
+        case 'dominion': {
+          const mark=sequence.steps[sequence.index].mark;
+          const cold=['forge_intake','forge_exhaust'].filter(k=>DATA.CAMPAIGN.found(this.world,'cinder_bastion',k)).length;
+          a.label='Kharos · leave the kiln';a.elem='fire';a.color='#ffb148';
+          a.mult=.88;a.windup=1.45;a.shapes=[{kind:'circle',...mark,radius:2.7-.35*cold}];break;
+        }
+        case 'tribute': {
+          const mark=sequence.steps[sequence.index].mark;
+          const stolen=DATA.CAMPAIGN.found(this.world,'teeth_river','tithe_book');
+          a.label='Ossian · return to the eye';a.elem='shadow';a.color='#71fbe5';
+          a.mult=.82;a.windup=1.35;a.shapes=[{kind:'ring',...mark,inner:stolen?3:2,radius:7}];break;
+        }
+        case 'masque': {
+          const mark=sequence.steps[sequence.index].mark;
+          a.label='Irix · between the mirrors';a.elem='shadow';a.color='#f994fc';
+          a.mult=1;a.windup=1.5;
+          for(const [turn,mirror] of [[0,null],[-1,'fear_glass'],[1,'mercy_glass']]){
+            if(mirror&&DATA.CAMPAIGN.found(this.world,'mask_court',mirror))continue;
+            const dir=angle+turn*Math.PI/3;
+            a.shapes.push({...line(dir,1.65,16),x:mark.x-8*Math.cos(dir),y:mark.y-8*Math.sin(dir)});
+          }
+          break;
+        }
         case "light":a.label="Borrowed Light";a.shapes=[line(angle,1.1,9)];a.elem="light";a.mult=.55;break;
         case "lunge":a.label="Serpent's Fang";a.shapes=[line(angle,1.6,Math.min(8,Math.hypot(player.x-m.x,player.y-m.y)+1.5))];a.mult=1.1;a.duration=.45;break;
         case "decoys":a.label="Three Beautiful Lies";a.shapes=[];a.mult=0;a.recovery=1.5;break;
@@ -585,7 +635,9 @@ const BossEncounters = (() => {
       this.attack=a;this.stage="windup";this.timer=a.windup;this.pose="windup";this.label=a.label;
       if(typeof EnemySkills!=='undefined')EnemySkills.reserveBossWarning(this);
       if(typeof BossVFX!=='undefined')BossVFX.begin(this);
-      m.path=null;m.moving=false;m.face(m.x+Math.cos(angle),m.y+Math.sin(angle));this.setArt();Sfx.play("shrine");
+      m.path=null;m.moving=false;m.face(m.x+Math.cos(angle),m.y+Math.sin(angle));this.setArt();
+      const court=id==='dominion'?'kiln_tyrant':id==='tribute'?'tithe_keeper':id==='masque'?'mask_weaver':null;
+      Sfx.play(court?DATA.CINDERS.vigils[court].cue:'shrine');
     }
     recover(seconds,label="Opening") {
       if(this.attack?.exposesHeart){
@@ -702,6 +754,13 @@ const BossEncounters = (() => {
       if(this.timer>0)return;
       if(this.stage==="windup"){this.execute();return;}
       if(this.stage==="execute") {
+        if(this.sequence?.steps[0].id==='dominion'){
+          if(this.attack.hit.has(player))this.sequence.broken=true;
+          if(this.attack.id==='masque'&&!this.sequence.broken){
+            this.heartExposedUntil=this.world.time+4;this.recordCounter('unveiled');
+            this.recover(4,'Veil torn · +25% damage');Sfx.play('shrine');return;
+          }
+        }
         if(this.sequence&&++this.sequence.index<this.sequence.steps.length){this.startStep(player);return;}
         if(this.attack.march&&m.defId==='malthoron'&&this.phase===2&&this.attack.stepCount===3){
           this.heartExposedUntil=this.world.time+4;this.recordCounter('restoredSword');
@@ -782,7 +841,18 @@ const BossEncounters = (() => {
     if(a?.dedicated){
       const e=world.monsters.find(m=>m.encounter&&!m.dead)?.encounter;
       ctx.save();
-      if(a.sealed){trace(ctx,{kind:'line',x:a.cx-3.5,y:a.y1+.6,angle:0,length:7,width:.5},cam);ctx.fillStyle='#dba574';ctx.globalAlpha=.65;ctx.fill();}
+      if(a.sealed&&a.bossId==='vethriss'){
+        // The chain seals the same seven tiles as the combat gate.
+        ctx.save();ctx.translate(U.isoX(a.cx,a.y1+.6)-cam.x,U.isoY(a.cx,a.y1+.6)-cam.y);
+        ctx.rotate(Math.atan2(16,32));
+        for(let i=-10;i<=10;i++){
+          const y=5-i*i*.13;
+          ctx.beginPath();ctx.ellipse(i*11.9,y,8.6,i%2?2.4:5.2,0,0,TAU);
+          ctx.globalAlpha=.95;ctx.strokeStyle='#231514';ctx.lineWidth=5;ctx.stroke();
+          ctx.strokeStyle=i%2?'#bf743b':'#ffbc61';ctx.lineWidth=2;ctx.stroke();
+        }
+        ctx.restore();
+      }else if(a.sealed){trace(ctx,{kind:'line',x:a.cx-3.5,y:a.y1+.6,angle:0,length:7,width:.5},cam);ctx.fillStyle='#dba574';ctx.globalAlpha=.65;ctx.fill();}
       for(const d of a.devices){
         if(d.arenaRole==='scenery')continue;
         const bright=d.required?'#fff1b0':DATA.BOSS_ARENAS[a.bossId].color;
@@ -795,7 +865,7 @@ const BossEncounters = (() => {
         }
         if(d.required||e?.active&&d.arenaRole==='chargeTarget'){
           const rawX=U.isoX(d.x,d.y)-cam.x,rawY=U.isoY(d.x,d.y)-cam.y-100;
-          const sx=U.clamp(rawX,100,ctx.canvas.width-100),sy=U.clamp(rawY,150,ctx.canvas.height-175);
+          const sx=U.clamp(rawX,100,ctx.canvas.width/(cam.zoom||1)-100),sy=U.clamp(rawY,150,ctx.canvas.height/(cam.zoom||1)-175);
           const arrow=rawX<sx-10?'← ':rawX>sx+10?'→ ':rawY<sy-10?'↑ ':rawY>sy+10?'↓ ':'';
           const label=d.required?arrow+'TURN · '+d.label+' · '+(d.orientation===2?'aligned':((d.orientation||0)+1)+'/3'):arrow+d.label+(d.cooldown>0?' · '+Math.ceil(d.cooldown)+'s':' · bait charge');
           ctx.font='14px Georgia, serif';ctx.textAlign='center';const width=Math.min(240,ctx.measureText(label).width+18);
@@ -847,15 +917,15 @@ const BossEncounters = (() => {
       }
       if(attack?.pressure&&e.stage==='windup'){
         const point=attack.shapes[attack.shapes.length-1];
-        const x=U.clamp(U.isoX(point.x,point.y)-cam.x,100,ctx.canvas.width-100),y=U.clamp(U.isoY(point.x,point.y)-cam.y-20,150,ctx.canvas.height-175);
+        const x=U.clamp(U.isoX(point.x,point.y)-cam.x,100,ctx.canvas.width/(cam.zoom||1)-100),y=U.clamp(U.isoY(point.x,point.y)-cam.y-20,150,ctx.canvas.height/(cam.zoom||1)-175);
         ctx.globalAlpha=1;ctx.font='14px Georgia, serif';ctx.textAlign='center';ctx.fillStyle='#fff6dc';
         ctx.fillText((attack.control==='pull'?'CHAIN PULL':attack.control==='slow'?'GRASP':'INTERCEPT')+' · MOVE',x,y);
       }
       if(attack&&(e.stage==="windup"||e.stage==="execute"))for(const shape of attack.shapes) {
         const advance=attack.march&&e.stage==='execute'?Math.min(1,attack.age/attack.duration):0;
         const s=advance?laneSegment(shape,Math.max(0,shape.length*advance-.35)):shape;
-        ctx.fillStyle=e.config.color;ctx.lineWidth=e.stage==="windup"?2.5:4;
-        if(typeof CombatReadability!=='undefined')CombatReadability.warning(ctx,()=>trace(ctx,s,cam),s,cam,e.stage==='windup'?1-e.timer/attack.windup:1,Game.state.map.zone,e.config.color);
+        ctx.fillStyle=attack.color||e.config.color;ctx.lineWidth=e.stage==="windup"?2.5:4;
+        if(typeof CombatReadability!=='undefined')CombatReadability.warning(ctx,()=>trace(ctx,s,cam),s,cam,e.stage==='windup'?1-e.timer/attack.windup:1,Game.state.map.zone,attack.color||e.config.color);
         else{trace(ctx,s,cam);ctx.globalAlpha=e.stage==="windup"?.14+.18*(1-e.timer/attack.windup):(typeof BossVFX!=='undefined'&&BossVFX.enabled?.18:.52);ctx.fill();ctx.globalAlpha=.95;ctx.stroke();}
         if(attack.march){
           const dx=Math.cos(s.angle),dy=Math.sin(s.angle),vx=U.isoX(dx,dy),vy=U.isoY(dx,dy);
