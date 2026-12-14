@@ -1,9 +1,16 @@
 # Sites deployment
 
-The local Cathedral of the Fallen build requires `embergrave-coop-13` on
+The local Lost Atlas build requires `embergrave-coop-14` on
 the browser, worker and relay. Check the release with
 `node tools/verify_coop_release.cjs`. The publication records below describe
 earlier releases.
+
+Ship the updated HTML, JS, CSS and sprite manifest with the new static assets.
+Include all MP3s in `assets/voices/` and all PNGs in
+`assets/world/landmarks/` and `assets/cinematics/visions/`. Keep filenames
+and relative paths intact. The client loads voices and illustrations on demand.
+Run `npm run test:saga` before packaging, then check voice
+playback and the first painted scene on the staged build.
 
 Current website (updated 2026-10-03): https://embergravegame.com
 The original address https://embergravegame.mcke0311.chatgpt.site also remains live.

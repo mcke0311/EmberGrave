@@ -14,7 +14,7 @@ const {reveal}=require('./phone_page_helpers.cjs');
   });
   let checks=0;const ok=(v,m)=>{checks++;assert.ok(v,m);};
   try {
-    await page.goto('http://127.0.0.1:8741/index.html',{waitUntil:'load',timeout:120000});
+    await page.goto((process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741')+'/index.html',{waitUntil:'load',timeout:120000});
     await page.waitForFunction(()=>document.querySelector('#titleMenu button'),null,{timeout:120000});
     ok(await page.evaluate(()=>MobileControls.enabled),'touch hardware was not detected');
     ok(await page.locator('#mobileControls').isHidden(),'controls overlay the title');
@@ -114,7 +114,7 @@ const {reveal}=require('./phone_page_helpers.cjs');
     ok(await page.evaluate(t=>Game.state.time===t,time),'solo game advanced behind portrait gate');
     await page.setViewportSize({width:568,height:320});await page.waitForFunction(()=>!MobileShell.blocked);await bounds('small landscape returned');
     const desktop=await browser.newContext({viewport:{width:1280,height:800}}),desk=await desktop.newPage();
-    await desk.goto('http://127.0.0.1:8741/index.html',{waitUntil:'load',timeout:120000});
+    await desk.goto((process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741')+'/index.html',{waitUntil:'load',timeout:120000});
     await desk.waitForFunction(()=>document.querySelector('#titleMenu button'),null,{timeout:120000});
     ok(await desk.evaluate(()=>!MobileControls.enabled&&!document.body.classList.contains('touch-controls')),'desktop layout changed');
     await desktop.close();ok(!errors.length,`browser errors: ${errors.join('; ')}`);

@@ -14,8 +14,9 @@ runes. Friendly ground effects are quieter, especially with multiple players.
   Drawn Shot automatically releases at full draw. Empty slots still open the picker.
 - **Cursed and ambush events** preview their defender count and guaranteed rare
   reward before activation. The prop becomes a sealed cache. Kill every defender,
-  then interact again to collect. If your pack is full, the cache keeps the entire
-  reward. Active defenders and unclaimed treasure survive saving and loading.
+  then open the cache to scatter its contents. Uncollected drops and active
+  defenders survive saving and loading. A full pack never stops a chest from
+  opening. Ground labels separate when drops pile up.
 - **Wardbearer** plants a breakable banner. Allies in that pack within five tiles
   take 35% less damage while the bearer and banner survive. **Soulbound** pairs
   take 35% less damage while within four tiles of each other. Separate the pair
@@ -35,9 +36,15 @@ lock. Once committed, only the chosen slot can be rerolled. The tooltip records 
 ## Sunderstone Echoes
 
 Complete the saga to unlock **Sunderstone Echoes** at Frosthaven's waystone.
-Choose a desired equipment category and then one of two described curses before
-each of three encounters: Korvath, the Mire Mother, and Malthoron. Curses persist
-and stack through that expedition. Enemy life and damage scale with the hero's
+Choose a desired equipment category and one of two routes.
+
+- **Classic** takes you through Korvath, the Mire Mother and Malthoron.
+  Select a curse before each encounter.
+- **Crossroads** offers two boss and curse pairings at every fork. The roster
+  adds Azram and the Empty Archangel. Neither a curse nor a boss repeats
+  during a single expedition. Finishing all three battles earns a bonus jewel.
+
+Curses persist through the expedition. Enemy life and damage scale with the hero's
 entry level (the highest party level in co-op) while warning timings stay unchanged.
 
 After each victory, claim the pending reward or choose another curse and continue.
@@ -48,12 +55,16 @@ kept separately. Defeat or forfeiting removes the unclaimed expedition bonus.
 An unfinished battle restarts from its entrance after loading; completed
 encounters, curses, and pending rewards persist.
 
-Co-op remains an Act I campaign with these three optional Echo arenas. A host
-who has completed a solo saga unlocks them for the party. The host chooses curses
-and when to claim; each participant gets their own expedition reward. Guests can
-collect stored rewards at the waystone after the party claims. Commands, rewards,
-save rollback, and travel are validated by the host worker. New clients and the
-relay must use the matching `embergrave-coop-5` build.
+After a solo claim, collect the reward on the ground in Frosthaven. The
+waystone records the best run, full clears and bosses defeated.
+
+In co-op, the host chooses when to press on or claim. Each participant gets
+a private award. A full pack keeps that hero's award at the waystone until
+there is room. The host worker validates claims, travel and saving. Deploy
+the client and relay together using `embergrave-coop-14`.
+
+See [The Lost Atlas](THE_LOST_ATLAS.md) for the separate solo exploration
+mode, its persistent field book and the return of Halla’s wagon.
 
 ## Verification
 
@@ -74,7 +85,5 @@ both skippable scenes, and reduced motion. Captures are written to `tmp/upgrades
 The co-op browser test uses four clients and a local relay to exercise all three
 arenas and each participant's claim, with desktop and touch-phone combat captures.
 
-The historical `act2_indicators_contract.mjs` fixture assumes `ritual_site` still
-contains a boss arena; it fails before combat on unmodified HEAD as well. Current
-arenas are separate maps. Current warning coverage is in the new browser checks;
-run the existing VFX comparison with `--current-gameplay` for today's skill rules.
+The Act II indicator contract uses the current campaign rules with the archived
+animation reference. Use the VFX comparison's `--current-gameplay` flag for today's skill rules.

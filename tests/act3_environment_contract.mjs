@@ -7,26 +7,36 @@ const seeds=process.argv.includes('--smoke')?[12345]:[0,1,123,12345,4294967295,.
 // The manifest global's name is deliberately read from its actual declaration.
 const fixtureSource=fs.readFileSync(new URL('../js/sprite_manifest.js',import.meta.url),'utf8');
 function world(prefix,withoutEnvironment=false){
- const ctx=vm.createContext({console,Math,performance,Uint8Array,Int32Array,Uint8ClampedArray,document:{createElement:()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})})}});
+ const ctx=vm.createContext({console,structuredClone,Math,performance,Uint8Array,Int32Array,Uint8ClampedArray,document:{createElement:()=>({getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})})}});
  for(const n of ['utils','data','data_overrides','boss_encounters','mapgen','navigation']){
   let source=fs.readFileSync(new URL(prefix+'js/'+n+'.js',import.meta.url),'utf8');
-  if(withoutEnvironment&&n==='mapgen')source=source.replace('if(m.act3)imperialEnvironment(m,seed);','');
+  if(n==='mapgen'){
+    // Palace gates now attach to generated walls. Snapshot the actual
+    // pre-pass terrain so the test can keep the normal gate checks enabled.
+    assert.ok(source.includes('if(m.act3)imperialEnvironment(m,seed);'));
+    source=source.replace('if(m.act3)imperialEnvironment(m,seed);',withoutEnvironment?'':`if(m.act3){
+      const {w,h,exits,spawns,npcs,settlement,shrine,blocked,elev}=m;
+      m.beforeImperial=structuredClone({w,h,exits,spawns,npcs,settlement,shrine,blocked,elev,anchors:m.act3.anchors});
+      imperialEnvironment(m,seed);
+    }`);
+  }
   vm.runInContext(source,ctx);
  }
  return vm.runInContext('({M:MapGen,S:TerrainSurface,N:TerrainNavigation})',ctx);
 }
-const current=world('../'),before=world('../tmp/act3_environment/before/');
+const current=world('../');
 const hash=o=>crypto.createHash('sha256').update(JSON.stringify(o)).digest('hex');
 const manifest=JSON.parse(fixtureSource.slice(fixtureSource.indexOf('{')).trim().replace(/;$/,''));
 let checks=0,passages=0;const rows=[];const ok=(a,msg)=>{checks++;assert.ok(a,msg);};
 for(const zone of zones)for(const seed of seeds){
- const m=current.M.generate(zone,seed),b=before.M.generate(zone,seed),e=m.act3.environment,label=zone+'/'+seed;
- ok(e,label+' environment missing');ok(m.w===b.w&&m.h===b.h,label+' dimensions');
+ const m=current.M.generate(zone,seed),b=m.beforeImperial,e=m.act3.environment,label=zone+'/'+seed;
+ ok(e&&b,label+' environment pass');ok(m.w===b.w&&m.h===b.h,label+' dimensions');
  ok(m.monsterSpawns.every(p=>current.N.clear(m,p.x,p.y,.36)),label+' enemy on blocked terrain');
  ok(zone==='khalcamp'||m.act3.routes.length>=m.act3.landmarks.length&&Object.keys(m.act3.depth).length===m.act3.landmarks.length,label+' route graph changed');
- ok(hash(Object.keys(m.act3.anchors.story))===hash(Object.keys(b.act3.anchors.story)),label+' story anchors changed');
- ok(hash(m.exits.filter(x=>!x.bossEntrance).map(x=>[x.target,x.spawnKey]))===hash(b.exits.map(x=>[x.target,x.spawnKey])),label+' campaign graph');
+ ok(hash(Object.keys(m.act3.anchors.story))===hash(Object.keys(b.anchors.story)),label+' story anchors changed');
+ ok(hash(m.exits.filter(x=>!x.bossEntrance).map(x=>[x.target,x.spawnKey]))===hash(b.exits.filter(x=>!x.bossEntrance).map(x=>[x.target,x.spawnKey])),label+' campaign graph');
  ok(hash(e)===hash(current.M.generate(zone,seed).act3.environment),label+' deterministic');
+ if(zone==='khalcamp')ok(m.w===42&&m.h===39&&m.settlement.focus.type==='saga_orrery',label+' new orrery camp');
  if(zone==='khalcamp')for(const key of ['npcs','settlement','shrine','spawns','blocked','elev'])ok(hash(m[key])===hash(b[key]),label+' camp services '+key);
  for(const t of e.passages){
   passages++;const ex=m.exits.find(x=>x.thresholdId===t.id);ok(ex,label+' unlinked passage');

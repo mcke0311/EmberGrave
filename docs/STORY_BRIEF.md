@@ -18,6 +18,21 @@ Act titles, the Silent Choir, Khal-Zahir, the Mire Mother, Azram, the Empty
 Archangel and Malthoron retain their existing names. The Ashen Marches remains
 an optional region; it is not an extra numbered act.
 
+## Throughline
+
+Bryn sent six wagons for the wounded. Only one returned. Halla's red coat,
+the names in Korvath's book and the ferry passenger register give the hero a
+trail to follow. In Greywater, what happened to Oris's brother gives a human
+cost to the Quieting. In Khal-Zahir, Ilyan explains what Azram could do with
+the dead. The Cathedral makes that power personal when Edran hears Talla in
+the bakery of his childhood. Malthoron's story about his son tells the hero
+how to recognize the deception at the throne.
+
+Three endings leave three different consequences. The Lost Atlas returns
+to the missing drivers. All fifteen field notes unlock a letter from Bryn
+whose first paragraph depends on the choice, followed by a chance to ask
+Halla who made it home.
+
 ## Required campaign beats and implementation
 
 The opening is playable: **The Last Warm Wall** starts on a fixed, snowy approach
@@ -58,11 +73,11 @@ for checkpoints, reachability, skipping, old saves and failed-transition checks.
 | Act | Required story | Playable implementation |
 |---|---|---|
 | I ending | Someone harvests fragments and transports them south. | Korvath’s transport ledger explicitly confirms harvesting and the route to the Weeping Marsh in `q9`’s conclusion. |
-| II | Fragments awaken buried spirits. The Quieting takes speech, dreams and fear; people calmly enter the swamp and disappear. | `q10` requires three separate conversations in Greywater Landing: Sella’s lost voice, Olli’s missing dreams and Ysra’s account of the disappearances. Sella uses written testimony and has no spoken voice. |
+| II | Fragments awaken buried spirits. The Quieting takes speech, dreams and fear; people calmly enter the swamp and disappear. | `q10` requires three separate conversations in Greywater Landing: Sella’s lost voice, Olli’s missing dreams and Ysra’s account of the disappearances. A separate narrator reads Sella’s written testimony. |
 | II | Enter flooded crypts under an abandoned monastery and hunt the Silent Choir. | The monastery entrance leads to flooded crypts. `q11` requires destroying the Drowned Ritual Heart and defeating High Choirmaster Vorthel. |
 | II boss and ending | The Mire Mother comprises the marsh’s consumed bodies and guards a fragment in her chest. Recover it before the cult transports it onward; discover a gateway under an ancient city. | `q12` requires the Choir quest, the boss kill and a separate shard recovery. Her remains carry plans for the gateway beneath Khal-Zahir. Killing her early cannot skip Oris’s quest chain. |
 | III | Earthquakes uncover a buried desert city erased after its rulers contacted Hell. Shards restart machines and impossible passages. | Edran provides this history from the Dig Camp. `q13` leads into an accessible underground market, with three relays and six specifically identified Gilded Constructs to disable/destroy. |
-| III | Explore shifting tombs, free an imprisoned scholar, and enter the undead king’s palace. | The tomb layout regenerates on entry. `q14` requires finding and freeing Scholar Ilyan; ordinary kills cannot substitute. The scholar’s rescue leads to the palace. |
+| III | Explore shifting tombs, free an imprisoned scholar, and enter the undead king’s palace. | Each expedition generates its own tomb layout. `q14` requires finding and freeing Scholar Ilyan; ordinary kills cannot substitute. The scholar’s rescue leads to the palace. |
 | III returning scholar | The town scholar recognizes links to the ancient antagonist’s forgotten experiments. | Edran connects the symbols to the Render’s forgotten Sunderstone experiments; Ilyan confirms the palace inscriptions. |
 | III boss and ending | Azram is an undead king fused to a fragment, with gold plates and chained souls. He summons enemies from earlier areas through portals. His map reveals Malthoron’s suspended cathedral. | Azram’s combat summons earlier enemies after a health threshold. `q15` requires the scholar quest, the boss kill and collecting the fortress map at the throne. |
 | IV | A dimensional gothic fortress changes every level and incorporates shard-touched memories. | The nave leads to three memory chapels. A circuit through the Heart links the seal chambers. Cinderwatch and the Last Bastion are required chapters, each with an optional quest from Edran. See [The Cathedral of the Fallen](CATHEDRAL_DESIGN.md). |
@@ -94,14 +109,19 @@ playable, with brief camera emphasis at the awakening, captain and hearth arriva
 Skip, automatic-play settings, transcripts, reduced motion and isolated replay
 are described in [the cinematic guide](CINEMATICS.md).
 
-## Remaining environment and cinematic art
+## Alternate routes and saved choices
 
-These broader story visuals remain outside the boss encounter pass:
+The [regional guide](THE_LOST_ATLAS.md) lists the ferry, sundials and mirror
+pairs. Rescue Nell to reach the crypt by water. Open the palace stair to
+reach Azram without clearing the court. Restoring Jory or Fen frees their
+respective flank. These routes satisfy passage requirements without granting
+unearned combat rewards. The remaining main objectives still apply.
 
-- Dedicated rivers of ash and fields of impaled demons. Existing Hell terrain
-  still uses its lava/scorch materials and shared ruins.
-- Additional side-quest, Ashen Marches and endgame scenes, voice acting and new
-  co-op integration. The current release covers the five-act solo saga.
+First-time players can hear the whole story in English. The [voice bank](../assets/voices/README.md)
+contains the quest briefings and turn-ins, optional conversations, hero
+questions for each class, written testimony, ritual encounters, bosses,
+exploration notes, and every scene. The five acts and three endings are
+playable solo. Shared scenes run through the Breach in co-op.
 
 ## Regression checks
 

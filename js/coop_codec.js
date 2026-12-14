@@ -64,7 +64,7 @@ const CoopCodec=(()=>{
     if(!p.skills||typeof p.skills!=='object'||Object.entries(p.skills).some(([id,n])=>!DATA.SKILLS[id]||DATA.SKILLS[id].cls!==p.classId||!Number.isInteger(n)||n<0||n>DATA.SKILLS[id].maxRank))throw Error('Invalid hero skills');
     if(!Array.isArray(p.belt)||p.belt.length!==4||p.belt.some(b=>b&&(!DATA.CONSUMABLES[b.id]?.belt||!Number.isInteger(b.count)||b.count<1||b.count>5)))throw Error('Invalid hero belt');
     if(!Array.isArray(p.quickSlots)||p.quickSlots.length!==4)throw Error('Invalid quick slots');
-    for(const k of ['inv','stash'])if(!Array.isArray(h[k])||h[k].length>(k==='inv'?40:60))throw Error('Invalid hero inventory');
+    for(const k of ['inv','stash'])if(!Array.isArray(h[k])||h[k].length>p[k].w*p[k].h)throw Error('Invalid hero inventory');
     if(!h.equip||Object.keys(h.equip).some(k=>!Items.EQUIP_SLOTS.includes(k)))throw Error('Invalid equipment slot');
     if(h.management){
       const m=h.management;
@@ -86,7 +86,7 @@ const CoopCodec=(()=>{
     p.hardcore=false;p.computeStats();p.hp=p.stats.maxHp;p.mana=p.stats.maxMana;return p;
   }
   // Replication is a presentation contract, not a dump of AI/navigation internals.
-  const actorFields=('id isNpc survivor sid storyId displayName healthBarUntil tempo tempoUntil staticChg stance riposteData boneWard retalCold rootT until encounterKind portalSpawns portalTimer bossVisualBirth mon companyRole auraRadius auraStats auraPulseUntil x y radius surfaceId def spriteOpts spriteKey type mods tint flashT lastHitT walkStride attackWarning slamWarning act1Visual act1Events castEpoch enraged minion beast isArcher projKind tier untargetable lift lob boomerang arrowWeapon trailColor z jumpZ visAng angT stride curSpeed moving aggro dead hp maxHp mana name classId heroId defId kindId connected coopInputSeq coopRevision travelGeneration teleportUntil combatUntil buffs stats action stunT frozen feared slowT slowPct snareRootUntil bossPull bossSlow jumping leaping dashing spinning charging drawing form ex weaponState attackT poisonDot scorch bleedDot doom quarry killMark curseFrailty curseWither sunder rabies veilExposedUntil corpseT deathT elite isBoss beacon beaconId journeyActor questTag guardGroup storyGuardId cathedralEncounter packId tactical soulPair tacticalBanner cursedKey cursedIndex monsterFamily familyHome visualOwner owner target sourceSkill visualSkill skillEpoch kind speed ttl dx dy vx vy tx ty fromPlayer elem hitSet damage mult pierce scale col color size trail bossOwner bossVisual bossLane sourceSkillId hflip attackVariant canMove combatAnim animation familyPose skillCast encounter bossPhase phase imperialCombat act2Combat').split(' ');
+  const actorFields=('id isNpc survivor sid ferryId ferryGuard reedCutter storyId displayName healthBarUntil tempo tempoUntil staticChg stance riposteData boneWard retalCold rootT until encounterKind portalSpawns portalTimer bossVisualBirth mon companyRole auraRadius auraStats auraPulseUntil x y radius surfaceId def spriteOpts spriteKey type mods tint flashT lastHitT walkStride attackWarning slamWarning act1Visual act1Events castEpoch enraged minion beast isArcher projKind tier untargetable lift lob boomerang arrowWeapon trailColor z jumpZ visAng angT stride curSpeed moving aggro dead hp maxHp mana name classId heroId defId kindId connected coopInputSeq coopRevision travelGeneration teleportUntil combatUntil buffs stats action stunT frozen feared slowT slowPct snareRootUntil bossPull bossSlow jumping leaping dashing spinning charging drawing form ex weaponState attackT poisonDot scorch bleedDot doom quarry killMark curseFrailty curseWither sunder rabies veilExposedUntil corpseT deathT elite isBoss beacon beaconId journeyActor questTag guardGroup storyGuardId cathedralEncounter packId tactical soulPair tacticalBanner cursedKey cursedIndex monsterFamily familyHome visualOwner owner target sourceSkill visualSkill skillEpoch kind speed ttl dx dy vx vy tx ty fromPlayer elem hitSet damage mult pierce scale col color size trail bossOwner bossVisual bossLane sourceSkillId hflip attackVariant canMove combatAnim animation familyPose skillCast encounter bossPhase phase imperialCombat act2Combat').split(' ');
   const playerFields=('companyFocus companyOrderUntil lvl xp attr attrPts skillPts skills skillPerks gold skillL skillR quickSlots deaths belt inv stash equip management attackCd skillCd jumpCdUntil critFlash hurtT hitFlash shieldT invulnT').split(' ');
   function quantizePresentation(value){
     if(typeof value==='number')return Math.round(value*1000)/1000;
@@ -124,9 +124,9 @@ const CoopCodec=(()=>{
       delete row.wanderT;
       if(key==='players'){
         let cached=viewerId&&inventoryCache.get(o);
-        if(!cached||cached.revision!==o.coopRevision||cached.inventory!==o.inv||cached.equipment!==o.equip){
-          const fields={inv:{w:o.inv.w,h:o.inv.h,items:o.inv.items.map(it=>encode(it,true))},stash:{w:o.stash.w,h:o.stash.h,items:o.stash.items.map(it=>encode(it,true))},equip:Object.fromEntries(Object.entries(o.equip).map(([k,it])=>[k,it?encode(it,true):null])),management:mapManagement(o.management,it=>encode(it,true))};
-          cached={revision:o.coopRevision,inventory:o.inv,equipment:o.equip,fields};if(viewerId)inventoryCache.set(o,cached);
+        if(!cached||cached.revision!==o.coopRevision||cached.inventory!==o.inv||cached.storage!==o.stash||cached.equipment!==o.equip){
+          const fields={inv:{w:o.inv.w,h:o.inv.h,items:o.inv.items.map(it=>encode(it,true))},stash:{w:o.stash.w,h:o.stash.h,pageRows:o.stash.pageRows,items:o.stash.items.map(it=>encode(it,true))},equip:Object.fromEntries(Object.entries(o.equip).map(([k,it])=>[k,it?encode(it,true):null])),management:mapManagement(o.management,it=>encode(it,true))};
+          cached={revision:o.coopRevision,inventory:o.inv,storage:o.stash,equipment:o.equip,fields};if(viewerId)inventoryCache.set(o,cached);
         }
         Object.assign(row,cached.fields);
       }
@@ -139,7 +139,9 @@ const CoopCodec=(()=>{
     // Cooldowns belong in durable area saves, not the presentation stream. A
     // ticking den must not retransmit the entire prop catalogue every frame.
     out.props=cache.props||(cache.props=s.map.props.map(p=>{const row=encode(p,true);delete row.spawnCooldown;return row;}));
-    cache.campaign||=encode({quests:s.quests,flags:s.flags,shrines:s.shrines,home:s.home,bossBar:s.bossBar,portal:s.portal});
+    const defense=s.map.region?.defense;
+    const ferryProgress=defense?{stage:defense.stage,held:Math.floor(defense.held*20)/20,enemies:defense.remaining.filter(m=>!m.dead).length}:null;
+    cache.campaign||=encode({ferryProgress,quests:s.quests,flags:s.flags,shrines:s.shrines,home:s.home,bossBar:s.bossBar,portal:s.portal});
     out.campaign={...cache.campaign}; // The recipient owns its portal projection.
     out.vendorStock=cache.vendorStock||(cache.vendorStock=Object.fromEntries(Object.entries(s.vendorStock).map(([k,a])=>[k,a.map(it=>encode(it,true))])));
     if(full)out.terrain=Object.fromEntries(['blocked','walls','hazard','height','elevation','floor','explored'].filter(k=>s.map[k]).map(k=>[k,encode(s.map[k])]));
@@ -227,6 +229,12 @@ const CoopCodec=(()=>{
       for(const m of s.monsters)if(m.encounter){m.encounter.arena=a;m.encounter.mon=m;}
     }
     if(!changes||changes.campaign)Object.assign(s,decode(snap.campaign,refs));
+    if(s.map.region){
+      // Props are replaced by replicated objects. Keep the interactable IDs
+      // and the landmarks used by the journal and minimap on those same objects.
+      if(!changes||Object.hasOwn(changes,'props'))s.map.region.posts=s.map.props.filter(p=>p.interact==='region').sort((a,b)=>a.index-b.index);
+      s.map.region.defense=s.ferryProgress;
+    }
     if(!changes||changes.vendorStock)s.vendorStock=decode(snap.vendorStock,refs);s.time=snap.time;s.partyTime=snap.partyTime??snap.time;s._snapshotAt=performance.now();
     return refs;
   }

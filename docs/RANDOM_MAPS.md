@@ -94,7 +94,7 @@ script with `before` on the original revision to populate the comparison images.
 | Field | Meaning |
 | --- | --- |
 | `layoutSeed` | Requested area generation seed |
-| `layoutVersion` | Generator compatibility version, currently 5 |
+| `layoutVersion` | Generator compatibility version, currently 6 |
 | `layoutAttemptSeed` | Seed used by the successful attempt |
 | `layoutAttempts` | Number of attempts, at most 9 including fallback |
 | `layoutFallback` | Whether the authored fallback was used |
@@ -110,7 +110,7 @@ blank generates a fresh seed each hosted session. Host snapshots send the
 authoritative session seed, area seed, and layout version to guests. Guests
 reconstruct the same geometry and reject incompatible layout versions. Co-op
 build and browser/worker cache identifiers advance together to
-`embergrave-coop-13`.
+`embergrave-coop-14`.
 
 ## Save recovery
 

@@ -94,7 +94,7 @@ const UI = (() => {
         'button,[role=button],.invitem,.eqslot,.invgrid,.dlgopt,.wprow:not(.wphere),.choicebtn,#cinematic:not(.hidden),input:not([type=range]):not([type=color]):not([type=hidden])';
       const control = e.target.closest?.(selector);
       if (!control || !control.closest("#game,.coop-dialog,#coopHUD") || control.closest(':disabled,[inert],[aria-disabled="true"]')) return;
-      if (control.closest("[data-preview-sound]")) return;
+      if (control.closest("[data-preview-sound],[data-preview-voice]")) return;
       const tone = control.matches(".pclose,.menu-close,.menu-back,.title-back") ? "close"
         : control.matches("[role=tab],.manage-tabs button,.qtab") ? "tab"
         : control.matches(".primary,.manage-primary,.skill-learn") ? "confirm" : "press";
@@ -606,6 +606,8 @@ const UI = (() => {
   /* ================================================== panels */
   function panelEl(side) { return side === "left" ? els.panelLeft : side === "right" ? els.panelRight : els.panelCenter; }
   function closePanel(side) {
+    if(side==='center'&&openPanels.center==='dialog')Sfx.stopVoice?.('dialog');
+    if(side==='left'&&openPanels.left==='quest')Sfx.stopVoice?.('journal');
     phoneInspection=null;
     if(typeof MobileViews!=='undefined')MobileViews.release(panelEl(side),true);
     document.getElementById('touchItemMenu')?.remove();document.getElementById('panelWorkspace')?.classList.remove('item-detail-open');
@@ -678,17 +680,20 @@ const UI = (() => {
   }
 
   /* ---------- grid rendering ---------- */
+  let storagePage=0;
   function renderGrid(container, grid, ctxName) {
+    const rows=grid.pageRows||grid.h, firstRow=ctxName==='storage'?storagePage*rows:0;
     const g = document.createElement("div");
     g.className = "invgrid";
-    g.style.width = grid.w * CELL + "px"; g.style.height = grid.h * CELL + "px";
-    for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
+    g.style.width = grid.w * CELL + "px"; g.style.height = rows * CELL + "px";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < grid.w; x++) {
       const c = document.createElement("div"); c.className = "invcell";
       c.style.left = x * CELL + "px"; c.style.top = y * CELL + "px";
       c.style.width = CELL - 1 + "px"; c.style.height = CELL - 1 + "px";
       g.appendChild(c);
     }
     for (const it of grid.items) {
+      if(it.gy<firstRow||it.gy>=firstRow+rows)continue;
       const d = document.createElement("div");
       d.className = `invitem r-${it.rarity}`;
       d.dataset.itemId=it._coopId||it.uid||'';
@@ -696,7 +701,7 @@ const UI = (() => {
       d.addEventListener("focus", () => { const r = d.getBoundingClientRect(); showItemTooltip(it,r.right,r.top,ctxName); });
       d.addEventListener("blur", hideTooltip);
       d.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); Sfx.play("click"); if(typeof MobileShell!=='undefined'&&MobileShell.enabled)d.click();else gridItemRClick(grid,it,ctxName); } });
-      d.style.left = it.gx * CELL + "px"; d.style.top = it.gy * CELL + "px";
+      d.style.left = it.gx * CELL + "px"; d.style.top = (it.gy-firstRow) * CELL + "px";
       d.style.width = it.w * CELL + "px"; d.style.height = it.h * CELL + "px";
       d.appendChild(SpriteAssets.itemIcon(it));
       if(typeof MobileShell!=='undefined'&&MobileShell.enabled){
@@ -708,6 +713,7 @@ const UI = (() => {
       d.addEventListener("mouseleave", hideTooltip);
       d.addEventListener("click", e => {
         e.stopPropagation();
+        if(e.shiftKey&&!cursorItem&&openPanels.left==='storage'){transferStorage(grid,it);return;}
         if (typeof MobileControls !== "undefined" && MobileControls.enabled && !cursorItem) openTouchItemMenu(grid,it,ctxName,e);
         else gridItemClick(grid, it, ctxName);
       });
@@ -718,7 +724,7 @@ const UI = (() => {
       if (!cursorItem) return;
       const r = g.getBoundingClientRect();
       const gx = U.clamp(Math.round((e.clientX - r.left - cursorItem.w * CELL / 2) / CELL), 0, grid.w - cursorItem.w);
-      const gy = U.clamp(Math.round((e.clientY - r.top - cursorItem.h * CELL / 2) / CELL), 0, grid.h - cursorItem.h);
+      const gy = firstRow+U.clamp(Math.round((e.clientY - r.top - cursorItem.h * CELL / 2) / CELL), 0, rows - cursorItem.h);
       if(coopItems()){
         const old=grid.items.filter(o=>gx<o.gx+o.w&&o.gx<gx+cursorItem.w&&gy<o.gy+o.h&&o.gy<gy+cursorItem.h);
         return InventoryActions.submit({type:'place',itemId:cursorItem._coopId,to:ctxName==='storage'?'stash':'inv',x:gx,y:gy,targetId:old.length===1?old[0]._coopId:null});
@@ -746,7 +752,7 @@ const UI = (() => {
     if(typeof MobileShell!=='undefined'&&MobileShell.enabled&&cursorItem){
       container.appendChild(actionButton('Place carried item here',()=>{
         const it=cursorItem;
-        for(let y=0;y<=grid.h-it.h;y++)for(let x=0;x<=grid.w-it.w;x++)if(Items.fits(grid,it,x,y)){
+        for(let y=firstRow;y<=firstRow+rows-it.h;y++)for(let x=0;x<=grid.w-it.w;x++)if(Items.fits(grid,it,x,y)){
           if(coopItems())return InventoryActions.submit({type:'place',itemId:it._coopId,to:ctxName==='storage'?'stash':'inv',x,y});
           Items.place(grid,it,x,y);setCursorItem(null);refreshGrids();refreshHUD();return;
         }
@@ -900,6 +906,15 @@ const UI = (() => {
       }
       const extra=document.createElement('details');extra.className='item-secondary';extra.append(textNode('summary','','More actions'));const extraButtons=textNode('div','');extra.append(extraButtons);
       extra.open=!!extraOpen;
+      if(openPanels.left==='storage'&&(grid===p.inv||grid===p.stash)){
+        const move=actionButton(grid===p.stash?'Move to pack':'Store in box '+(storagePage+1),async()=>{
+          if(ctx.pending)return;
+          ctx.pending=true;
+          try{if(await transferStorage(grid,ctx.item))ctx.close();}
+          finally{ctx.pending=false;}
+        });
+        extraButtons.append(move);
+      }
       extraButtons.append(actionButton('Carry',()=>{if(ctx.pending)return;ctx.close();if(ctxName==='equip')carryEquipment(grid,ctx.item);else gridItemClick(grid,ctx.item,ctxName);}));
       extraButtons.append(actionButton('Drop',async()=>{if(ctx.pending)return;if(coopItems()){if(!await InventoryActions.submit({type:'drop',itemId:ctx.item._coopId}))return;}else{if(ctxName==='equip'){await carryEquipment(grid,ctx.item);if(cursorItem!==ctx.item)return;setCursorItem(null);}else Items.remove(grid,ctx.item);Game.dropAtFeet(ctx.item);refreshGrids();refreshHUD();}ctx.close();}));
       actions.append(extra);const back=actionButton('Back',ctx.close);back.dataset.itemBack='';actions.append(back);
@@ -1620,7 +1635,10 @@ const UI = (() => {
     const card=$("questReceipt");if(!card||!received)return;
     clearTimeout(receiptTimer);
     card.replaceChildren(textNode("strong","",title),textNode("p","",response),textNode("span","",received.join(" · ")));
-    receiptTimer=setTimeout(clearQuestReceipt,8500);
+    const q=DATA.QUESTS.find(q=>q.name===title);
+    const speaker=q?.giver==='board'?'narrator':q?.giver;
+    if(speaker)Sfx.voice?.(speaker,response,'receipt');
+    receiptTimer=setTimeout(clearQuestReceipt,Math.max(8500,1000*(Sfx.voiceDuration?.(speaker,response)||0)+800));
   }
   function renderQuests() {
     resetManagementState();
@@ -1714,7 +1732,14 @@ const UI = (() => {
             det.appendChild(goals);
           }
         }
-        det.appendChild(textNode("p","quest-brief",DATA.questText(sel,st,done)));
+        const reply=DATA.questText(sel,st,done),speaker=sel.giver==='board'?'narrator':sel.giver;
+        const passage=textNode("p","quest-brief",reply);
+        if(Sfx.voiceDuration?.(speaker,reply)){
+          const audio=actionButton("Listen again",()=>Sfx.voice(speaker,reply,'journal'),"voice-replay");
+          audio.setAttribute("aria-label","Listen to "+sel.name);
+          passage.appendChild(audio);
+        }
+        det.appendChild(passage);
         det.appendChild(textNode("p","quest-location",giverName(sel)+" · "+DATA.ZONES[sel.zone].name));
         const receipt=st.receipts?.[Game.state.player.heroId]||st.receipt;
         const rewardLines=receipt||DATA.questRewardLines({...sel.reward,...(!done?{xp:DATA.questXP(sel,Game.state.player.lvl)}:{})});
@@ -1791,7 +1816,22 @@ const UI = (() => {
   }
 
   /* ---------- storage ---------- */
+  async function transferStorage(from,it){
+    const p=Game.state.player;
+    if(cursorItem||!from.items?.includes(it)||![p.inv,p.stash].includes(from))return false;
+    const dest=from===p.inv?p.stash:p.inv, storing=dest===p.stash;
+    const rows=dest.pageRows||dest.h, start=storing?storagePage*rows:0;
+    for(let y=start;y<=start+rows-it.h;y++)for(let x=0;x<=dest.w-it.w;x++){
+      if(!Items.fits(dest,it,x,y))continue;
+      if(coopItems())return InventoryActions.submit({type:'moveItem',itemId:it._coopId,to:storing?'stash':'inv',x,y});
+      Items.remove(from,it);Items.place(dest,it,x,y);
+      p.computeStats();refreshGrids();refreshHUD();Sfx.play('pickup');Game.saveGame();return true;
+    }
+    managementStatus(storing?'No room in this box. Choose another tab.':'No room in your pack.');
+    return false;
+  }
   function openStorage() {
+    storagePage=0;
     Game.cancelMenuInput();
     closePanel("center"); closePanel("left");
     openPanels.left = "storage";
@@ -1806,9 +1846,30 @@ const UI = (() => {
     header(el, "STRONGBOX", "left");
     const hint = document.createElement("div");
     hint.style.cssText = "font-size:11px;color:#8a7a55;text-align:center;margin-bottom:6px";
-    hint.textContent = "Stored items persist with this hero.";
+    const tabs=textNode('div','storage-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Strongbox pages');
+    const rows=p.stash.pageRows||p.stash.h, total=p.stash.w*p.stash.h;
+    const counts=Array(p.stash.h/rows).fill(0);
+    for(const it of p.stash.items)counts[Math.floor(it.gy/rows)]+=it.w*it.h;
+    counts.forEach((count,index)=>{
+      const tab=actionButton('Box '+(index+1),()=>{
+        storagePage=index;hideTooltip();renderStorage();
+        el.querySelector('.storage-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
+      },'storage-tab');
+      tab.append(textNode('small','',count+' / '+(rows*p.stash.w)));
+      tab.setAttribute('aria-pressed',String(index===storagePage));tabs.append(tab);
+    });
+    el.append(tabs);
+    hint.textContent=(total-counts.reduce((a,b)=>a+b,0))+' of '+total+' cells free · '+
+      (typeof MobileShell!=='undefined'&&MobileShell.enabled?'Use More actions to transfer.':'Shift-click to transfer.');
     el.appendChild(hint);
     renderGrid(el, p.stash, "storage");
+    if(!counts[storagePage]&&typeof MobileShell!=='undefined'&&MobileShell.enabled){
+      const empty=textNode('div','storage-empty');
+      empty.append(textNode('strong','','Box '+(storagePage+1)+' is empty'),
+        textNode('p','','Select an item in your pack, then choose More actions and Store in box '+(storagePage+1)+'.'),
+        actionButton('Open pack',()=>MobileWorkspace.select('right'),'manage-primary'));
+      el.append(empty);
+    }
   }
 
   /* ---------- Forge Altar (crafting) ---------- */
@@ -1905,39 +1966,60 @@ const UI = (() => {
     openPanels.center = "dialog";
     el.classList.remove("hidden");
     header(el, "CONVERSATION", "center");
-    const def = npc.def;
+    const def = DATA.conversation(npc,Game.state);
     const name = document.createElement("div"); name.className = "dlgname"; name.textContent = def.name;
     el.appendChild(name);
     const text = document.createElement("div"); text.className = "dlgtext";
     el.appendChild(text);
     const opts = [];
-    const say = line => { text.textContent = line; if (def.voice && !view.topic?.silent) Sfx.voice(def.voice, line); };
+    const hero='hero_'+Game.state.player.classId;
+    const reply=line=>{closePanel('center');Sfx.voice?.(hero,line,'reply');};
+    const say = line => {
+      text.textContent = line;
+      const speaker=view.topic?.silent||line===DATA.DIALOGUE.sella||line===DATA.DIALOGUE.reed?'narrator':
+        npc.reedCutter?'anwen':view.topic?.speaker||view.topic?.id||def.speaker||npc.id;
+      const question=view.topic?.q||view.answer;
+      if(question){
+        const prompt=textNode('p','dlg-question',Game.state.player.name+'  ·  '+question);
+        el.insertBefore(prompt,text);
+      }
+      const play=()=>question&&Sfx.exchange?Sfx.exchange(hero,question,speaker,line):Sfx.voice?.(speaker,line,'dialog');
+      if(speaker==='narrator')name.textContent+=' · Read aloud';
+      if(Sfx.voiceDuration?.(speaker,line)){
+        const replay=actionButton('Listen again',play,'voice-replay');
+        replay.setAttribute('aria-label','Listen again to '+def.name);
+        name.appendChild(replay);
+      }
+      play();
+    };
 
     if (view.type === "opening") {
-      text.textContent = "The light spared you. It did not spare them.";
+      say(DATA.DIALOGUE.hearth);
       const q = DATA.QUESTS.find(q=>q.id === "q7");
       dialogQuestSummary(el,q);
-      opts.push({label:"I’ll find what walks the North",primary:true,fn:()=>closePanel("center")});
+      opts.push({label:"I’ll find what walks the North",primary:true,fn:()=>reply("I’ll find what walks the North.")});
       opts.push({label:"Ask about the light",fn:()=>renderDialog(npc,{type:"greet",quiet:true})});
     } else if (view.type === "topic") {
       if(view.topic.silent)text.classList.add("written-testimony");
       say(view.topic.a);
-      Game.storyTopic(npc,view.topic);
+      if(view.topic.id)Game.storyTopic(npc,view.topic);
       opts.push({ label: "Ask about something else", fn: () => renderDialog(npc, { type: "greet", quiet: true }) });
-      opts.push({ label: "Farewell", fn: () => closePanel("center") });
+      opts.push({ label: "Farewell", fn: () => reply("Farewell.") });
     } else if (view.type === "progress") {
       name.textContent=def.name+" · "+view.quest.name;
-      say(DATA.questGuide(Game.state,view.quest).next);
+      say(DATA.legacyQuest(view.quest,Game.state.quests[view.quest.id])?
+        DATA.questText(view.quest,Game.state.quests[view.quest.id]):view.quest.reminder);
+      dialogQuestSummary(el,view.quest);
       opts.push({label:"Back",fn:()=>renderDialog(npc,{type:"greet",quiet:true})});
     } else if (view.type === "quest") {
       const q = view.quest;
       say(DATA.questText(q,Game.state.quests[q.id]));
       dialogQuestSummary(el, q);
       opts.push({ label: "✦ Take the task", primary: true, fn: () => { Game.acceptQuest(q.id); closePanel("center"); } });
-      opts.push({ label: "Not now", fn: () => renderDialog(npc, { type: "greet", quiet: true }) });
+      opts.push({ label: "Not now", fn: () => renderDialog(npc, { type: "greet", quiet: true, answer:"Not now." }) });
     } else {
       const line = U.pick(def.greet);
-      if (view.quiet) text.textContent = line; else say(line);
+      say(line);
       /* quests this person has to give or reward */
       for (const q of DATA.QUESTS) {
         if (q.giver !== npc.id) continue;
@@ -1945,7 +2027,7 @@ const UI = (() => {
         if (st && st.state === "reward") {
           if(q.id==="q18"){opts.push({label:"Choose the fate of the Cinder-Core",primary:true,fn:()=>{closePanel("center");openFinalChoice();}});continue;}
           opts.push({ label: `✦ ${q.name} — claim reward`, primary: true, fn: () => {
-            if (def.voice) Sfx.voice(def.voice, DATA.questText(q,st,true));
+
             Game.completeQuest(q.id);
             closePanel("center");
           } });
@@ -1955,12 +2037,14 @@ const UI = (() => {
           opts.push({label:q.name+" — next step",fn:()=>renderDialog(npc,{type:"progress",quest:q})});
         }
       }
+      if(npc.id==='halla'&&!Atlas.run(Game.state))
+        opts.push({label:'Choose a starting road',primary:true,fn:()=>{closePanel('center');AtlasUI.driver();}});
       /* conversation topics */
       for (const topic of def.talk || []) {
         opts.push({ label: topic.q, fn: () => renderDialog(npc, { type: "topic", topic }) });
       }
       if (Game.canTradeWith(npc)) opts.push({ label: "Trade", fn: () => { closePanel("center"); openVendor(npc.id); } });
-      opts.push({ label: "Farewell", fn: () => closePanel("center") });
+      opts.push({ label: "Farewell", fn: () => reply("Farewell.") });
     }
     dialogOptions(el, opts);
   }
@@ -1975,24 +2059,26 @@ const UI = (() => {
     const text = document.createElement("div"); text.className = "dlgtext";
     el.appendChild(text);
     const opts = [];
-    let headline = "Weather-stained parchments flutter against the planks. Most are too faded to read.";
+    let headline=DATA.DIALOGUE.board.idle;
     for (const q of DATA.QUESTS) {
       if (q.giver !== "board") continue;
       const st = Game.state.quests[q.id];
       if (st && st.state === "reward") {
-        headline = "Something heavy has been nailed beneath your notice.";
+        headline=DATA.DIALOGUE.board.reward;
         opts.push({ label: `✦ ${q.name} — take what's owed`, fn: () => { Game.completeQuest(q.id); closePanel("center"); } });
       } else if (st && st.state === "offered") {
         headline = DATA.questText(q,st);
         dialogQuestSummary(el,q);
         opts.push({ label: `✦ Pull down the notice (accept: ${q.name})`, fn: () => { Game.acceptQuest(q.id); closePanel("center"); } });
       } else if (st && st.state === "active") {
-        headline = DATA.questGuide(Game.state,q).next;
+        headline=DATA.legacyQuest(q,st)?DATA.questText(q,st):DATA.DIALOGUE.board.active;
+        dialogQuestSummary(el,q);
       } else if (st && st.state === "done") {
         headline=DATA.questText(q,st,true);text.classList.add("written-testimony");
       }
     }
     text.textContent = headline;
+    if(Sfx.voiceDuration?.('narrator',headline))Sfx.voice('narrator',headline,'dialog');
     opts.push({ label: "Step away", fn: () => closePanel("center") });
     dialogOptions(el, opts);
   }
@@ -2006,9 +2092,20 @@ const UI = (() => {
     el.classList.remove("hidden");
     el.classList.add("waypoint-panel");
     header(el, asCaravan ? "THE CARAVAN" : "THE WAYSTONES", "center");
-    if(typeof UpgradeUI!=="undefined"&&Game.state.map.id==='frosthaven')el.append(actionButton("Sunderstone Echoes"+(Echoes.unlocked(Game.state)?"":" · Complete the saga"),()=>UpgradeUI.echoes(),"manage-primary"));
+    if(typeof UpgradeUI!=="undefined"&&Echoes.unlocked(Game.state)){
+      const roads=textNode('div','wp-endgame');
+      if(typeof Atlas!=='undefined'&&Atlas.unlocked(Game.state)&&Atlas.home(Game.state))
+        roads.append(actionButton(Atlas.run(Game.state)?.current?'Resume the Atlas':'The Lost Atlas',()=>AtlasUI.open(),'manage-primary'));
+      if(Game.state.map.id==='frosthaven')roads.append(actionButton('Sunderstone Echoes',()=>UpgradeUI.echoes(),'manage-primary'));
+      if(roads.childElementCount)el.append(roads);
+    }
     const here = Game.state.map.id;
-    const groups = DATA.ACTS;
+    // Arena doors and one-way memory gates have no waystones. Keep all
+    // attuned locations handy, and only the next unvisited stop by default.
+    const groups = DATA.ACTS.map(g=>({...g,zones:g.zones.filter(id=>{
+      const z=DATA.ZONES[id];return z&&!z.arena&&!z.memoryParent&&!z.opening;
+    })}));
+    const expanded=new Set();
     const attuned=id=>(Game.state.shrines || []).includes(id)&&!DATA.ROADS.lock(Game.state,id);
     const initialDestination=g=>g.zones.find(id=>id===here)||g.zones.find(attuned)||g.zones[0];
     let currentAct=Math.max(0,groups.findIndex(g=>g.zones.includes(here))), selected=initialDestination(groups[currentAct]), pending=false;
@@ -2027,7 +2124,10 @@ const UI = (() => {
       });
       const group=groups[currentAct],list=textNode("div","wp-destinations");list.id="wp-destinations";list.setAttribute("role","tabpanel");list.setAttribute("aria-labelledby","wp-tab-"+currentAct);body.appendChild(list);
       list.appendChild(textNode("h3","wp-region",group.name));
-      for(const id of group.zones || []){
+      const ready=group.zones.filter(id=>id===here||attuned(id));
+      const locked=group.zones.filter(id=>!ready.includes(id));
+      const showAll=expanded.has(currentAct);
+      for(const id of [...ready,...(showAll?locked:locked.slice(0,1))]){
         const z=DATA.ZONES[id];if(!z || id==='frosthaven_approach')continue;
         const state=id===here?"Current location":attuned(id)?"Attuned":"Not attuned";
         const row=textNode("button","wp-destination"+(selected===id?" selected":"")+(!attuned(id)&&id!==here?" locked":""));row.type="button";row.disabled=pending;
@@ -2036,6 +2136,14 @@ const UI = (() => {
         const label=textNode("span","wp-destination-label",z.name);label.appendChild(textNode("small","",state));row.appendChild(label);
         row.addEventListener("click",()=>{selected=id;render();body.querySelector('.wp-destination.selected')?.focus();});
         row.addEventListener("keydown",e=>{if(!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();const rows=[...list.querySelectorAll("button")],i=rows.indexOf(row);rows[(i+(e.key==="ArrowDown"?1:rows.length-1))%rows.length].click();});list.appendChild(row);
+      }
+      if(locked.length>1){
+        const more=actionButton(showAll?'Show fewer stops':'Show '+(locked.length-1)+' more stops',()=>{
+          if(showAll){expanded.delete(currentAct);if(locked.indexOf(selected)>0)selected=locked[0];}
+          else expanded.add(currentAct);
+          render();body.querySelector('.wp-more')?.focus();
+        },'wp-more');
+        more.setAttribute('aria-expanded',String(showAll));list.appendChild(more);
       }
       const z=DATA.ZONES[selected] || DATA.ZONES[group.zones[0]],detail=textNode("section","wp-detail");body.appendChild(detail);
       detail.appendChild(textNode("div","wp-sigil","◇"));detail.appendChild(textNode("p","wp-eyebrow",group.name));detail.appendChild(textNode("h2","",z.name));
@@ -2145,7 +2253,7 @@ const UI = (() => {
   function menuBack() {
     if (menuSession?.origin === "title" || menuScreen === "pause") closeEsc();
     else {
-      Sfx.stopPreview?.();
+      Sfx.stopPreview?.();Sfx.stopVoice?.('preview');
       const action = menuBackAction;
       openEsc();
       [...els.escmenu.querySelectorAll("button")].find(b => b.dataset.menuAction === action)?.focus();
@@ -2174,6 +2282,8 @@ const UI = (() => {
       const b = actionButton(label, fn, "menu-button"); b.dataset.menuAction = label; actions.append(b); return b;
     };
     mk("Resume", () => closeEsc());
+    if(!inParty&&typeof Atlas!=='undefined'&&Atlas.unlocked(Game.state)&&(Atlas.home(Game.state)||Game.state.map.zone.atlas))
+      mk(Game.state.map.zone.atlas?'Expedition log':'The Lost Atlas',()=>AtlasUI.open());
     mk("Controls", () => openSettings({ tab: "controls", origin: "pause" }));
     mk("Settings", () => openSettings({ origin: "pause" }));
     if(typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active))mk('Cinematics',()=>Cinematics.openLibrary());
@@ -2214,7 +2324,7 @@ const UI = (() => {
         button.setAttribute("aria-selected", String(active)); button.tabIndex = active ? 0 : -1;
         if (active && focus) button.focus();
       }
-      Sfx.stopPreview?.();
+      Sfx.stopPreview?.();Sfx.stopVoice?.('preview');
       body.setAttribute("aria-labelledby", "settingsTab-" + id); body.replaceChildren(); body.scrollTop = 0;
       if (id === "controls") renderControls(body, device, chooseDevice);
       else renderSettings(body, id);
@@ -2247,9 +2357,9 @@ const UI = (() => {
     const help = textNode("p", "menu-muted", description); help.id = input.id + "-help"; input.setAttribute("aria-describedby", help.id);
     copy.append(label, help); row.append(copy, input); body.append(row); return row;
   }
-  const lastVolume = {master:80,sfx:90,music:55};
+  const lastVolume = {master:80,sfx:90,music:55,voice:100};
   function soundPreviews(body){
-    const tray=textNode("div","sound-previews"),status=textNode("span","menu-muted","Preview effects");
+    const tray=textNode("div","sound-previews"),status=textNode("span","menu-muted","Preview");
     status.setAttribute("role","status");
     tray.append(status);
     let request=0;
@@ -2257,20 +2367,33 @@ const UI = (() => {
     for(const [name,id] of [["Impact","crit"],["Potion","potion"],["Rare loot","dropRare"],["Level up","levelup"]]){
       const button=actionButton(name,async()=>{
         const current=++request;
+        Sfx.stopVoice?.('preview');
         status.textContent="Loading…";
         await Sfx.init();
         await Sfx.loadFoley();
         if(current!==request||!tray.isConnected||!escOpen())return;
         if(!Sfx.vol.master || !Sfx.vol.sfx){status.textContent="Effects muted";return;}
-        status.textContent=Sfx.preview(id) ? "Preview effects" : "Sound unavailable";
+        status.textContent=Sfx.preview(id) ? "Preview" : "Sound unavailable";
       },"menu-button");
       button.dataset.previewSound=id;buttons.push(button);tray.append(button);
     }
-    body.append(tray);
+    const sample=actionButton('Voice',async()=>{
+      const current=++request;
+      await Sfx.init();
+      if(current!==request||!tray.isConnected||!escOpen()||sample.disabled)return;
+      Sfx.stopPreview?.();status.textContent='Bryn';
+      Sfx.voice(...DATA.DIALOGUE.opening.arrival,'preview',0,()=>{
+        if(request===current)status.textContent=Sfx.vol.sfx?'Preview':'Effects muted';
+      });
+    },'menu-button');
+    sample.setAttribute('aria-label','Preview voice');sample.dataset.previewVoice='bryn';
+    tray.append(sample);body.append(tray);
     return ()=>{
+      sample.disabled=!Sfx.vol.master||!Sfx.vol.voice;
+      if(sample.disabled)Sfx.stopVoice?.('preview');
       const muted=!Sfx.vol.master || !Sfx.vol.sfx;
       for(const b of buttons)b.disabled=muted;
-      status.textContent=muted?"Effects muted":"Preview effects";
+      status.textContent=muted?"Effects muted":"Preview";
     };
   }
   function renderSettings(body, tab) {
@@ -2278,7 +2401,7 @@ const UI = (() => {
     body.append(textNode("h3", "", headings[tab][0]), textNode("p", "settings-intro menu-muted", headings[tab][1]));
     if (tab === "audio") {
       let updatePreviews;
-      for (const [key, label, help] of [["master", "Master volume", "All game audio."], ["sfx", "Sound Effects", "Combat, footsteps, loot and menus."], ["music", "Music", "Title and world soundtracks."]]) {
+      for (const [key, label, help] of [["master", "Master volume", "All game audio."], ["sfx", "Sound Effects", "Combat, footsteps, loot and menus."], ["music", "Music", "Title and world soundtracks."], ["voice", "Voices", "Conversations, combat lines and cinematics."]]) {
         const input = document.createElement("input"); input.type = "range"; input.min = 0; input.max = 100; input.step = 1; input.value = Math.round(Sfx.vol[key] * 100);
         const row = settingRow(body, key, label, help, input), control = textNode("div", "setting-volume"), value = textNode("output", "setting-value");
         value.htmlFor = input.id; value.setAttribute("aria-hidden", "true");
@@ -2382,7 +2505,7 @@ const UI = (() => {
     body.scrollTop = 0;
   }
   function closeEsc() {
-    Sfx.stopPreview?.();
+    Sfx.stopPreview?.();Sfx.stopVoice?.('preview');
     els.escmenu.classList.add("hidden");
     const session = menuSession; menuSession = null;
     if (!session) return;
@@ -2461,10 +2584,10 @@ const UI = (() => {
     const arrival=textNode("div","opening-arrival");arrival.hidden=true;
     arrival.append(textNode("span","opening-kicker","ACT I · THE FALLEN NORTH"),textNode("div","opening-town","FROSTHAVEN"),textNode("p","","The Last Warm Wall"));
     root.append(objective,caption,arrival);$("game").appendChild(root);
-    openingEls={root,goal,hint,caption,speaker,line,arrival};
+    openingEls={root,goal,hint,caption,speaker,line,arrival,pending:[]};
   }
   function hideOpening() {
-    openingEls?.root.remove(); openingEls=null;captionTime=arrivalTime=0;
+    Sfx.stopVoice?.('opening');openingEls?.root.remove(); openingEls=null;captionTime=arrivalTime=0;
   }
   function openingObjective(goal,hint,stage) {
     if(!openingEls)return;
@@ -2474,6 +2597,15 @@ const UI = (() => {
   }
   function openingCaption(speaker,line,seconds=6) {
     if(!openingEls)return;
+    if(speaker&&Sfx.speaking?.scope==='opening'){
+      const queue=openingEls.pending;
+      if(openingEls.line.textContent===line||queue.some(c=>c[1]===line))return;
+      // Keep the spoken exchange and its subtitles in sync if the player
+      // reaches the next marker before the current line has finished.
+      if(queue.length===2)queue.pop();
+      queue.push([speaker,line,seconds]);return;
+    }
+    if(speaker)Sfx.voice?.(speaker,line,'opening');
     openingEls.speaker.textContent=speaker;
     openingEls.line.textContent=line;
     openingEls.caption.classList.add("visible");captionTime=seconds;
@@ -2481,6 +2613,7 @@ const UI = (() => {
   function openingArrival() { if(openingEls){openingEls.arrival.hidden=false;arrivalTime=5;} }
   function tickOpening(dt) {
     if(!openingEls)return;
+    if(openingEls.pending.length&&!Sfx.speaking)openingCaption(...openingEls.pending.shift());
     if(captionTime>0 && (captionTime-=dt)<=0)openingEls.caption.classList.remove("visible");
     if(arrivalTime>0 && (arrivalTime-=dt)<=0)openingEls.arrival.hidden=true;
   }
@@ -2530,40 +2663,23 @@ const UI = (() => {
 
   /* ================================================== final choice + endings */
   const ENDINGS = {
-    destroy: { name: "Destroy the Core",
-      sub: "The barrier between the Waking World and Hell is permanently unstable.",
-      lines: ["You drive the last shard against the others until the core cracks like river ice.",
-        "Light floods out — and does not stop. The wound between this world and the Hells will never fully close now.",
-        "But it cannot be gathered. It cannot be used. It cannot lie to anyone, ever again.",
-        "You walk home through a world that will always be a little too thin. It is free. That will have to be enough."] },
-    seal: { name: "Seal It Away",
-      sub: "The core is hidden — and patient.",
-      lines: ["You bind the core in wards older than the Render and carry it somewhere no map remembers.",
-        "It sleeps. Its guardians will not. In years or centuries, the core may corrupt those sworn to keep it.",
-        "You have bought time, and only time. Someday another hero will stand where you stand, holding the same terrible question.",
-        "You hope they choose better. You hope there is a they."] },
-    give: { name: "Give It to Seraneth",
-      sub: "The Warden returns — changed.",
-      lines: ["The true Seraneth steps from the broken light, frayed at every edge by the long road outside the world.",
-        "She takes the core in both hands. For a moment her eyes are not entirely her own.",
-        "Then she nods, and is gone, and the sky knits shut behind her.",
-        "She will guard it. You tell yourself that. You almost believe it."] },
+    destroy: {name:'Destroy the Core',sub:'No one can use it again. The breach stays open.'},
+    seal: {name:'Seal It Away',sub:'Hide it in a vault. Someone must stand guard.'},
+    give: {name:'Give It to Seraneth',sub:'She can close the breach. She must carry the core alone.'}
   };
   function openFinalChoice(backdrop=null) {
-    const el = els.cinematic;
+    const el=els.cinematic,prompt=DATA.DIALOGUE.choice;
     el.onclick=null;clearCin();Game.cancelMenuInput();
-    el.classList.remove("hidden");
-    el.innerHTML = `<div class="cinwrap">
-      <div class="cintext"><span class="ln show em">Vethriss is dead. The gathered shards collapse into a single, humming core at your feet.</span>
-      <span class="ln show">It is the last piece of the Sunderstone left whole — and the choice of what becomes of it is yours alone.</span></div>
-      <div id="choiceList"></div></div>`;
+    el.classList.remove('hidden');
+    el.innerHTML='<div class="cinwrap"><div class="cintext"></div><div id="choiceList"></div></div>';
+    el.querySelector('.cintext').textContent=prompt;
+    Sfx.voice?.('vael',prompt,'choice');
     if(backdrop?.image){
       const {image,coreX}=backdrop;
       image.className='cine-choice-still';image.setAttribute('aria-hidden','true');el.prepend(image);
       const wrap=el.querySelector('.cinwrap');wrap.classList.add('cine-choice-panel');
       if(coreX>.5)wrap.classList.add('cine-choice-left');
       wrap.style.setProperty('--choice-room',100*(Math.max(coreX,1-coreX)-.09)+'%');
-      wrap.querySelector('.cintext').textContent='What will you do with the last core?';
     }
     const list = el.querySelector("#choiceList");
     for (const key of ["give", "seal", "destroy"]) {
@@ -2571,45 +2687,33 @@ const UI = (() => {
       const b = document.createElement('button'); b.className = "choicebtn";
       if(b.tagName==='BUTTON')b.type='button';
       b.innerHTML = `<b>${e.name}</b>${e.sub}`;
-      b.addEventListener("click", () => {  showEnding(key); });
+      b.addEventListener("click", () => {  Sfx.stopVoice?.('choice');showEnding(key); });
       list.appendChild(b);
     }
     list.querySelector('button')?.focus();
   }
-  function showEnding(key,afterScene=false) {
-    if(!afterScene&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
-      Game.recordEnding(key);const world=Game.state;
-      if(world?.flags.ending!==key)return;
-      els.cinematic.classList.add('hidden');els.cinematic.onclick=null;els.cinematic.replaceChildren();clearCin();
-      Cinematics.request('ending_'+key).then(result=>{
-        if(result==='cancelled'||Game.state!==world)return;
-        const el=els.cinematic;el.replaceChildren();el.classList.remove('hidden');
-        const box=textNode('div','cinwrap');box.append(textNode('h2','',ENDINGS[key].name),textNode('p','',ENDINGS[key].sub),textNode('p','','The Waking World endures. For now.'));
-        const back=actionButton('Return to title',()=>{el.classList.add('hidden');el.replaceChildren();Game.saveAndQuit();},'cine-button');box.append(back);el.append(box);back.focus();
-      });return;
-    }
-    if(key==='give'&&!afterScene&&typeof UpgradeUI!=='undefined'){Game.recordEnding(key);els.cinematic.classList.add('hidden');UpgradeUI.story('warden',()=>showEnding(key,true));return;}
-    const e = ENDINGS[key];
-    const el = els.cinematic;el.classList.remove("hidden");
-    el.innerHTML = `<div class="cinwrap"><div class="cintext"></div><div class="cintitle">THE EMBERGRAVE SAGA</div><div class="cinskip">click to return to the title</div></div>`;
-    const txt = el.querySelector(".cintext"), titleEl = el.querySelector(".cintitle"), skip = el.querySelector(".cinskip");
-    txt.innerHTML = `<span class="ln em">${e.name}</span>` + e.lines.map(l => `<span class="ln">${l}</span>`).join("") +
-      `<span class="ln em" style="margin-top:18px">The Waking World endures. For now.</span>`;
-    const lines = [...txt.querySelectorAll(".ln")];
-    clearCin();
-    if(typeof MobileShell!=='undefined'&&MobileShell.enabled){
-      for(const line of lines)line.classList.add('show');titleEl.classList.add('show');skip.remove();
-      Game.recordEnding(key);el.onclick=null;
-      el.appendChild(actionButton('Return to title',()=>{clearCin();el.classList.add('hidden');el.innerHTML='';Game.saveAndQuit();},'phone-ending-return'));
-      return;
-    }
-    lines.forEach((ln, i) => cinTimers.push(setTimeout(() => ln.classList.add("show"), 400 + i * 2400)));
-    cinTimers.push(setTimeout(() => titleEl.classList.add("show"), 600 + lines.length * 2400));
-    cinTimers.push(setTimeout(() => skip.classList.add("show"), 1200 + lines.length * 2400));
+  async function showEnding(key) {
+    const world=Game.state,el=els.cinematic;
     Game.recordEnding(key);
-    const back = () => { clearCin(); el.classList.add("hidden"); el.innerHTML = ""; Game.saveAndQuit(); };
-    el.onclick = back;
-    cinTimers.push(setTimeout(back, 2200 + lines.length * 2400 + 6000));
+    if(world?.flags.ending!==key)return;
+    el.classList.add('hidden');el.onclick=null;el.replaceChildren();clearCin();
+    const result=typeof Cinematics!=='undefined'?await Cinematics.request('ending_'+key):'skipped';
+    if(result==='cancelled'||Game.state!==world)return;
+    const box=textNode('div','cinwrap cine-epilogue');
+    if(result==='completed'){
+      const plate=CinematicScenes.get('ending_'+key)?.vision?.[0];
+      if(plate)el.style.backgroundImage='linear-gradient(#02070bcc,#02070bea),url(assets/cinematics/visions/'+plate+'.png)';
+    }
+    const last=DATA.QUESTS.find(q=>q.id==='q18').done;
+    box.append(textNode('h2','',ENDINGS[key].name),
+      textNode('p','cine-epilogue-line','The Last Watchman  ·  '+last),
+      textNode('p','','The Lost Atlas and Sunderstone Echoes are open at Frosthaven’s waystone.'),
+      textNode('p','','You can still collect the spoils at the throne.'));
+    Sfx.voice?.('vael',last,'epilogue');
+    const leave=()=>{Sfx.stopVoice?.('epilogue');el.classList.add('hidden');el.style.backgroundImage='';el.replaceChildren();Game.cancelMenuInput();};
+    const resume=actionButton('Return to the throne',()=>{leave();document.getElementById('view')?.focus();},'cine-button');
+    const back=actionButton('Return to title',()=>{leave();Game.saveAndQuit();},'cine-button');
+    box.append(resume,back);el.append(box);el.classList.remove('hidden');resume.focus();
   }
 
   return {

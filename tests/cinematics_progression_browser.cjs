@@ -89,7 +89,19 @@ fs.mkdirSync(out,{recursive:true});
    await branch.getByRole('button',{name:new RegExp(title,'i')}).click();
    await branch.waitForFunction(key=>Cinematics.state?.id==='ending_'+key&&Cinematics.state.ready,key);
    ok(await branch.evaluate(key=>Game.state.flags.ending===key&&Game.state.characterFlags.cinematics.unlocked['ending_'+key],key),'choice commits '+key);
-   await branch.getByRole('button',{name:'Skip scene',exact:true}).click();await branch.context().close();
+   await branch.getByRole('button',{name:'Skip scene',exact:true}).click();
+   const throne=branch.getByRole('button',{name:'Return to the throne',exact:true});
+   await throne.waitFor();
+   ok(await branch.evaluate(()=>Game.state.map.id==='arena_vethriss'&&Atlas.unlocked(Game.state)&&!Game.state.monsters.some(m=>m.defId==='vethriss'&&!m.dead)),
+     'interrupted finale restores the throne, unlocks the Atlas and never respawns the boss');
+   if(key==='destroy'){
+     await throne.click();
+     ok(await branch.evaluate(()=>!UI.cinematicActive()&&Game.state.map.id==='arena_vethriss'),'resume collecting spoils after the ending');
+   }else{
+     await branch.getByRole('button',{name:'Return to title',exact:true}).click();
+     ok(await branch.evaluate(()=>!Game.state),'end the session from the epilogue');
+   }
+   await branch.context().close();
   }
   await page.keyboard.press('Escape');ok(await page.evaluate(()=>!Game.state.flags.ending),'Escape cannot select an ending');await page.evaluate(()=>UI.closeEsc());
   await page.getByRole('button',{name:/Seal It Away/}).click();await scene('ending_seal');

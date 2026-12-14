@@ -24,7 +24,7 @@ const Coop=(()=>{
     stopped=true;clearInterval(pingTimer);clearTimeout(retry);wire('roomState',{open:false});wire('leave');ws?.close();ws=null;worker?.terminate();worker=null;active=false;loading=false;Game.coop.stop();ui()?.status('Host simulation stopped. Resume your saved campaign. '+message);
   }
   async function startWorker(record){
-    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-3&quests=1&layout=5&art=passages-1&tempo=1&command=1&snowbanks=1',document.baseURI));
+    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-4&quests=1&layout=6&art=passages-1&tempo=1&command=1&snowbanks=1',document.baseURI));
     worker.onerror=e=>workerFailed(e.message||'Worker failed.');worker.onmessageerror=()=>workerFailed('Worker communication failed.');
     worker.onmessage=({data:m})=>{
       if(m.type==='reply'){const p=workerPending.get(m.requestId);workerPending.delete(m.requestId);if(m.error)p?.reject(Error(m.error));else p?.resolve(m.value);return;}
@@ -63,7 +63,7 @@ const Coop=(()=>{
   function receiveEvent(e){
     if(e.type==='message')notify(e.message);
     else if(e.type==='questReceipt')UI.questReceipt(e.title,e.response,e.receipt);
-    else if(e.type==='panel'){const o=s()?.npcs.find(n=>n._coopId===e.id)||s()?.map.props.find(p=>p._coopId===e.id);if(o)Game.coop.openInteraction(o);}
+    else if(e.type==='panel'){const o=s()?.npcs.find(n=>n._coopId===e.id)||s()?.map.props.find(p=>p._coopId===e.id);if(o)Game.coop.openInteraction(o,e.region);}
     else if(e.type==='complete')UI.centerMsg('ACT I COMPLETE',e.message);
     else if(e.type==='visual')Game.coop.visual(e);
     else if(e.type==='cinematic')ui()?.cinematic(e);
@@ -389,7 +389,10 @@ const Coop=(()=>{
     if(!s()?.map||s().map.id!==m.zone||epoch!==m.epoch||s().sessionSeed!==m.sessionSeed||s().map.layoutSeed!==m.layoutSeed){
       loading=true;changedMap=true;
       const p=C.restoreHero(heroRecord);p._coopId=localId;
-      await Game.coop.start(p,m.seed,null,m.zone,m.sessionSeed);epoch=m.epoch;
+      // Entering a later chapter validates its gates before the full actor
+      // snapshot is applied. Use the party's saved progress for that check.
+      const progress=C.decode(m.campaign,new Map());
+      await Game.coop.start(p,m.seed,progress,m.zone,m.sessionSeed);epoch=m.epoch;
     }
     const discontinuity=changedMap||!patch||m.generation!==received?.generation||m.groups.players.find(p=>p._coopId===localId)?.dead!==s().player.dead;
     // A resync resets prediction, not ordered command promises. Their host
@@ -544,6 +547,10 @@ const Coop=(()=>{
   }
   function openInteraction(o,p){
     if(o.survivor||o.storyId)return false;
+    if(o.interact==='region'||o.interact==='district'||o.ferryId){
+      if(o.interact==='region'&&s().map.region?.act===4&&!Regions.listen(s(),o,p))return false;
+      event('panel',{id:o._coopId,region:Regions.entry(s())},p._coopId);return true;
+    }
     if(o.isNpc||o.def&&DATA.NPCS[o.id]||['storage','forge','board','caravan','shrine'].includes(o.interact)){
       if(o.interact==='shrine'&&!s().shrines.includes(s().map.id))s().shrines.push(s().map.id);
       event('panel',{id:o._coopId},p._coopId);return true;

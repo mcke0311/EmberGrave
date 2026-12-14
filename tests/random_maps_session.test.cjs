@@ -79,7 +79,7 @@ test('painted props meet their fixtures, aisles and approach tracks',()=>{
 test('expedition and Ashen Fields sites retain their seeded resources and legacy save identities',()=>{
  const f=fixture(),{M,P}=vm.runInContext('({M:MapGen,P:PropInteractions})',f.context);
  const cave=M.generate('deepfreeze_cavern',12345),graves=cave.props.filter(p=>p.type==='grave');
- assert.equal(cave.layoutVersion,5);
+ assert.equal(cave.layoutVersion,6);
  assert.equal(graves.length,6);assert.equal(graves.filter(p=>p.searchable).length,3);
  assert.deepEqual(new Set(graves.map(p=>p.dressingSite)),new Set(['gallery-graves','shelf-graves','cache-graves','forward-stores']));
  const firstPack=cave.monsterSpawns.slice().sort((a,b)=>{
@@ -136,7 +136,9 @@ test('generation retries eight deterministic layouts before using the authored f
  for(const zone of ['weeping_marsh','drowned_crypt','hollow_reeds','spawn_pools','ritual_site','desert_wastes','underground_market','sand_tombs','khal_palace','shard_flats','tomb_sanctum']){
   const m=M.generate(zone,123),area=m.act2||m.act3;
   assert.ok(m.layoutFallback&&m.layoutAttempts===9,zone);
-  assert.equal(m.layoutAttemptSeed,1);
+  const safeSeed={ritual_site:0,underground_market:3800761649,khal_palace:0}[zone]??1;
+  assert.equal(m.layoutAttemptSeed,safeSeed,zone+' fallback seed');
+  assert.equal(hash(m),hash(M.generate(zone,123)),zone+' repeatable fallback');
   assert.equal(Object.keys(area.depth).length,area.landmarks.length,zone);
   assert.ok(area.routes.length>=area.landmarks.length,'Missing loop in '+zone);
  }

@@ -121,14 +121,19 @@ const SpriteAssets = (() => {
   }
 
   function selectedEntries(bundleId) {
-    const cinders=bundleId.startsWith('zone:')&&DATA.CINDERS?.route.includes(bundleId.slice(5));
+    const zone=bundleId.startsWith('zone:')?bundleId.slice(5):null;
+    const cinders=zone&&DATA.CINDERS?.route.includes(zone);
+    // The bell, orrery and glass are full resolution. Load only the
+    // regional painting and the shared sheet on first visiting that area.
+    const region=zone&&Object.values(DATA.REGIONS||{}).find(r=>r.home===zone||r.sites[zone]);
     const out = [];
     for (const [id, def] of Object.entries(manifest.entries)) {
       // The game no longer decodes legacy player atlases, even for previews or
       // Wildkeeper shapes. Standalone archived art tools can still inspect them.
       if (window.Player3D?.only3D && (id.startsWith('player.') || id.startsWith('actor.form.'))) continue;
       if (def.bundle === bundleId || (cinders && def.bundle === 'world:act5') ||
-          (bundleId.startsWith("zone:") && (def.bundle === "world" || def.bundle === "actors")) ||
+          (region && (def.bundle === 'landmark:roads' || def.bundle === 'landmark:'+region.art)) ||
+          (zone && (def.bundle === "world" || def.bundle === "actors")) ||
           (bundleId === "all")) out.push([id, def]);
     }
     return out;
@@ -216,6 +221,10 @@ const SpriteAssets = (() => {
     const def = definition(id), img = images.get(def.src);
     if (!img) throw new SpriteAssetError(`Sprite requested before its bundle loaded: ${id}`, id, def.src);
     if (def.kind === "static") {
+      if(def.rect){
+        const [sx,sy,sw,sh]=def.rect;
+        return {id,image:img,sx,sy,sw,sh,anchorX:def.anchor[0],anchorY:def.anchor[1]};
+      }
       return { id, image: img, sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight,
         anchorX: def.anchor[0], anchorY: def.anchor[1] };
     }
@@ -1019,7 +1028,10 @@ const SpriteAssets = (() => {
 
   function staticActorTransform(pose, opts) {
     const m = actorMotion(pose, opts), flip = Math.cos(m.ang) < -.15 ? -1 : 1;
-    const cos = Math.cos(m.rot), sin = Math.sin(m.rot), scale = m.scale * .5;
+    // A standalone painted resident can have a higher source resolution
+    // than the resident sheet. Drawing and hit-testing use the same scale.
+    const resolution=opts.npcArt?manifest.entries[manifest.maps.npcs[opts.npcArt]]?.actorScale||1:1;
+    const cos = Math.cos(m.rot), sin = Math.sin(m.rot), scale = m.scale * .5 * resolution;
     return { a: cos * m.sx * scale * flip, b: sin * m.sx * scale * flip,
       c: -sin * m.sy * scale, d: cos * m.sy * scale,
       e: Math.cos(m.ang) * m.advance, f: Math.sin(m.ang) * m.advance + m.bob };

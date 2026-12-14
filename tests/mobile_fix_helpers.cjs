@@ -15,7 +15,11 @@ async function setup({manual=false,engine='chromium'}={}){
  if(manual)await page.route('**/js/game.js*',async route=>{
   let source=fs.readFileSync('js/game.js','utf8').replace(/\r\n/g,'\n');
   source=source.replace('    requestAnimationFrame(tick);','    requestAnimationFrame(tick);\n    if(window.__manualMobile)return;');
-  source=source.replace('    init, newGame, loadGame,',`    __mobileTest:{opening,setupBeaconQuest,setupRitualQuest,triggerEvent,updateHover,step(seconds){for(let t=0;t<seconds;t+=.05){if(running&&!state.player.dead&&!UI.cinematicActive()&&!MobileWorkspace.paused&&!MobileShell.blocked)update(.05);updateCamera(.05);}MobileControls.sync();render();},project(obj,dy=0){const cam=camera();return {x:U.isoX(obj.x,obj.y)-cam.x,y:U.isoY(obj.x,obj.y)-cam.y-surfaceLift(obj.x,obj.y,obj.surfaceId??0)+dy};}},\n    init, newGame, loadGame,`);
+  source=source.replace('    init, newGame, loadGame,',`    __mobileTest:{opening,setupBeaconQuest,setupRitualQuest,triggerEvent,updateHover,step(seconds){for(let t=0;t<seconds;t+=.05){if(running&&!state.player.dead&&!UI.cinematicActive()&&!MobileWorkspace.paused&&!MobileShell.blocked)update(.05);updateCamera(.05);}MobileControls.sync();render();},project(obj,dy=0){
+      const cam=camera(),r=canvas.getBoundingClientRect();
+      return {x:r.left+(U.isoX(obj.x,obj.y)-cam.x)*cam.zoom*r.width/canvas.width,
+        y:r.top+(U.isoY(obj.x,obj.y)-cam.y-surfaceLift(obj.x,obj.y,obj.surfaceId??0)+dy)*cam.zoom*r.height/canvas.height};
+    }},\n    init, newGame, loadGame,`);
   await route.fulfill({contentType:'text/javascript',body:source});
  });
  await page.goto(base+'/index.html?touch=1',{waitUntil:'load',timeout:120000});

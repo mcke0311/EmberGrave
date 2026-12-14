@@ -11,6 +11,11 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741',out=path.join(__
   await page.getByRole('button',{name:'Play scene',exact:true}).click();await page.waitForFunction(()=>cinematicReview.cine.state?.ready);
   assert.equal(await page.evaluate(()=>cinematicReview.game.state.seed),1992887243);checks++;
   assert.equal(await page.evaluate(()=>cinematicReview.cine.state.fallback),false);checks++;
+  await page.waitForFunction(()=>{
+    const audio=cinematicReview.win.eval('Sfx');
+    return audio.ctx?.state==='running'&&audio.speaking?.scope==='cinema'&&audio.speaking.playing;
+  },null,{timeout:7500});
+  assert.equal(await page.evaluate(()=>cinematicReview.win.eval('Sfx').speaking?.speaker),'Ilyan');checks++;
   await page.getByRole('button',{name:'Pause / resume',exact:true}).click();const time=await page.evaluate(()=>cinematicReview.cine.state.time);
   await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>cinematicReview.cine.state.time),time);checks++;
   await page.getByRole('button',{name:'Advance 5 seconds',exact:true}).click();assert.equal(await page.evaluate(()=>cinematicReview.cine.state.time),time+5);checks++;

@@ -183,9 +183,9 @@ const Sfx = (() => {
     });
   }
   function applyRecordedVolume() {
-    for (const track of recorded.values()) track.volume = Math.max(0, Math.min(1, vol.master * vol.music * cinematicGain * (track._fade ?? 1)));
+    for (const track of recorded.values()) track.volume = Math.max(0, Math.min(1, vol.master * vol.music * cinematicGain * duck * (track._fade ?? 1)));
   }
-  const vol = { master: 0.8, sfx: 0.9, music: 0.55 };
+  const vol = { master: 0.8, sfx: 0.9, music: 0.55, voice: 1 };
   let cinematicGain=1;
   let filmBus=null;const filmSources=new Set();
   function cinematicAudioScope(){
@@ -199,7 +199,7 @@ const Sfx = (() => {
     else if(visual==='destroy'&&time>=9&&time<16)gain=time<14?.28:.1;
     if(gain===cinematicGain)return;
     cinematicGain=gain;
-    applyRecordedVolume();if(musBus)musBus.gain.setTargetAtTime(vol.music*cinematicGain,ac.currentTime,.12);
+    applyRecordedVolume();if(musBus)musBus.gain.setTargetAtTime(vol.music*cinematicGain*duck,ac.currentTime,.12);
   }
   function cinematicCue(id){
     if(!ac||ac.state!=='running'||!filmBus)return;const t=ac.currentTime,b=filmBus;
@@ -277,12 +277,15 @@ const Sfx = (() => {
     if (!Object.hasOwn(vol,k) || !Number.isFinite(v)) return;
     v=Math.max(0, Math.min(1,v));
     vol[k] = v;
+    if(!vol.master||!vol.voice)stopVoice();
+    if(voiceBus&&k==='voice')voiceBus.gain.value=v;
+    if(spoken?.audio)spoken.audio.volume=vol.master*vol.voice;
     if (!vol.master || !vol.sfx) { ++clickRequest; stopPreview(); }
     applyRecordedVolume();
     if (!ac) return;
     if (k === "master") master.gain.value = v;
     if (k === "sfx") sfxBus.gain.value = v;
-    if (k === "music") musBus.gain.value = v*cinematicGain;
+    if (k === "music") musBus.gain.value = v*cinematicGain*duck;
   }
 
   /* ---------- primitive builders ---------- */
@@ -393,10 +396,108 @@ const Sfx = (() => {
     if (name === "death") { playDeath(); return; }
     playWorld(name);
   }
-  function voice(profile) {
-    // A soft page turn marks a new line without imitating spoken syllables.
-    const pitch = Math.min(1.18,Math.max(.81,(profile?.pitch || 160) / 160));
-    playWorld("dialogue",false,pitch);
+  // One audible line at a time. Identity checks prevent late decodes from
+  // playing across skips, travel, rapid conversation changes or a new hero.
+  let spoken=null, voiceBus=null, duck=1;
+  const takes=new Map();
+  const recording=(speaker,text)=>typeof VoiceCatalog==='undefined'?null:VoiceCatalog[speaker+'\n'+text];
+  function voiceDuration(speaker,text){return recording(speaker,text)?.[1]||0;}
+  function loadTake(id){
+    if(!id||!ac||typeof fetch!=='function')return Promise.resolve(null);
+    if(takes.has(id))return takes.get(id);
+    const promise=fetch(new URL('assets/voices/'+id+'.mp3',document.baseURI))
+      .then(r=>{if(!r.ok)throw Error('Missing take');return r.arrayBuffer();})
+      .then(bytes=>ac.decodeAudioData(bytes)).catch(()=>{takes.delete(id);return null;});
+    takes.set(id,promise);
+    if(takes.size>24)takes.delete(takes.keys().next().value);
+    return promise;
+  }
+  function primeVoices(captions){
+    if(!vol.master||!vol.voice||!ac)return Promise.resolve();
+    return Promise.all(captions.map(c=>loadTake(recording(c.speaker,c.text)?.[0])));
+  }
+  function duckMusic(value){
+    if(duck===value)return;
+    duck=value;applyRecordedVolume();
+    if(musBus)musBus.gain.setTargetAtTime(vol.music*cinematicGain*duck,ac.currentTime,.09);
+  }
+  function stopVoice(scope){
+    if(!spoken||scope&&spoken.scope!==scope)return;
+    const old=spoken;spoken=null;
+    if(old.source){
+      old.source.onended=null;
+      old.gain.gain.setTargetAtTime(0,ac.currentTime,.008);
+      try{old.source.stop(ac.currentTime+.04);}catch{}
+      setTimeout(()=>{old.source.disconnect();old.gain.disconnect();},90);
+    }
+    if(old.audio){old.audio.onended=null;old.audio.pause();}
+    duckMusic(1);
+  }
+  function voice(speaker,text,scope='dialog',offset=0,finished=null){
+    if(spoken?.scope==='cinema'&&scope!=='cinema')return;
+    // A group of sentries can spot the hero on the same frame. Keep
+    // their short exchange together. Travel, an explicit conversation or
+    // a film cancels the whole exchange by retiring its current line.
+    const record=recording(speaker,text);
+    if(spoken&&(scope==='combat'||scope==='story'&&spoken.scope==='story')){
+      if(record&&['combat','story','receipt'].includes(spoken.scope)){
+        const pending=spoken.pending||=[];
+        if(record[0]!==spoken.id&&pending.length<4&&!pending.some(p=>p.id===record[0]))
+          pending.push({id:record[0],speaker,text,scope});
+      }
+      return;
+    }
+    stopVoice();
+    if(!record||!vol.master||!vol.voice||!ac||offset>=record[1])return;
+    const [id]=record, line=spoken={id,speaker,scope,offset};
+    const end=()=>{
+      if(spoken!==line)return;
+      stopVoice();finished?.();
+      if(!spoken&&line.pending?.length){
+        const next=line.pending.shift();
+        voice(next.speaker,next.text,next.scope);
+        if(spoken)spoken.pending=line.pending;
+      }
+    };
+    const play=buffer=>{
+      if(spoken!==line)return;
+      if(!buffer){
+        // A local file launch can play MP3s even where fetch(file:) is forbidden.
+        const audio=line.audio=new Audio(new URL('assets/voices/'+id+'.mp3',document.baseURI).href);
+        audio.volume=vol.master*vol.voice;audio.currentTime=offset;audio.onended=audio.onerror=end;
+        audio.play().catch(end);duckMusic(.46);return;
+      }
+      if(ac.state!=='running'||offset>=buffer.duration){end();return;}
+      if(!voiceBus){voiceBus=ac.createGain();voiceBus.gain.value=vol.voice;voiceBus.connect(master);}
+      const source=line.source=ac.createBufferSource(), gain=line.gain=ac.createGain();
+      source.buffer=buffer;source.connect(gain);gain.connect(voiceBus);source.onended=end;
+      line.start=ac.currentTime;duckMusic(.46);source.start(0,offset);
+    };
+    if(location.protocol==='file:')play(null);
+    else loadTake(id).then(play).catch(end);
+  }
+  function exchange(hero,question,speaker,response){
+    const answer=()=>voice(speaker,response,'dialog');
+    if(!question||!recording(hero,question))return answer();
+    if(location.protocol!=='file:')loadTake(recording(speaker,response)?.[0]);
+    // Only the natural end of this exact question can start the answer.
+    // Closing the panel or selecting another topic cancels both.
+    voice(hero,question,'dialog',0,answer);
+  }
+  // Cinematics use a clamped simulation clock. Correct audio drift after
+  // long frames, and resume at the matching word after a pause or a seek.
+  function syncVoice(cue,elapsed){
+    if(!cue||!vol.voice||!vol.master||!ac||ac.state!=='running'){stopVoice('cinema');return;}
+    const rec=recording(cue.speaker,cue.text);
+    if(!rec||elapsed>=rec[1]){stopVoice('cinema');return;}
+    if(spoken?.id===rec[0]&&spoken.scope==='cinema'){
+      if(spoken.audio){
+        if(spoken.audio.readyState&&Math.abs(spoken.audio.currentTime-elapsed)>.22)spoken.audio.currentTime=elapsed;
+        return;
+      }
+      if(spoken.start==null||Math.abs(ac.currentTime-spoken.start+spoken.offset-elapsed)<.22)return;
+    }
+    voice(cue.speaker,cue.text,'cinema',elapsed);
   }
 
   /* ---------- recorded soundtrack / generative fallback ambience ---------- */
@@ -499,8 +600,9 @@ const Sfx = (() => {
   }
 
   fetchDeath();
-  return { init, play, loadFoley, preview:id=>playWorld(id,true), stopPreview, playSkill, stopSkills, voice, music, chooseZoneMusic, stopMusic, stopDeath, setVol, cinematicMix,cinematicAudioScope,cinematicCue,cinematicEnvelope, vol, TRACKS, EFFECTS, INTERACTIONS, loadInteractionSounds,
+  return { init, play, loadFoley, preview:id=>playWorld(id,true), stopPreview, playSkill, stopSkills, voice, exchange, stopVoice, voiceDuration, primeVoices, syncVoice, music, chooseZoneMusic, stopMusic, stopDeath, setVol, cinematicMix,cinematicAudioScope,cinematicCue,cinematicEnvelope, vol, TRACKS, EFFECTS, INTERACTIONS, loadInteractionSounds,
     get foleyStats(){return {cues:Object.keys(world.clips || {}).length, voices:live.size, preview:!!audition};},
+    get speaking(){return spoken&&{id:spoken.id,speaker:spoken.speaker,scope:spoken.scope,playing:!!(spoken.source||spoken.audio)};},
     get cinematicVoices(){return filmSources.size;},
     get interactionStats(){return {loaded:interactionBuffers.size,voices:interactionVoices.size};}, get ctx() { return ac; } };
 })();

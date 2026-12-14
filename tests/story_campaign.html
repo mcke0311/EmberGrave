@@ -9,7 +9,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 try{
   const [html,source]=await Promise.all(['../index.html','../js/game.js'].map(p=>fetch(p,{cache:'no-store'}).then(r=>r.text())));
   // Exercise contact commits; gesture approaches are covered by the input browser suites.
-  const hooked=source.replace('    init, newGame, loadGame,','    __storyTest:{render,questKillEvent,interactImmediate:prop=>interactOnSurface(prop,true)},\n    init, newGame, loadGame,');
+  const hooked=source.replace('    init, newGame, loadGame,','    __storyTest:{render,questKillEvent,ritualQuestKill,updateRoadVisit,syncStoryObjects,interactImmediate:prop=>interactOnSurface(prop,true)},\n    init, newGame, loadGame,');
   const injection=`<base href="${new URL('../index.html',location.href)}"><script>const store=parent.storyTestStore;Object.defineProperty(window,'localStorage',{value:{get length(){return store.size},key:i=>[...store.keys()][i]??null,getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(String(k),String(v)),removeItem:k=>store.delete(k)}});window.requestAnimationFrame=()=>0;window.storyErrors=[];window.addEventListener('error',e=>storyErrors.push(e.message));window.addEventListener('unhandledrejection',e=>storyErrors.push(String(e.reason)));<\/script>`;
   const frame=document.createElement('iframe');frame.title='Isolated campaign review';
   frame.srcdoc=html.replace('<head>','<head>'+injection).replace(/<script src="js\/game.js[^\"]*"><\/script>/,()=>'<script>'+hooked+'<\/script>').replace(/(src="js\/[^\"]+)(")/g,'$1&storyReview='+Date.now()+'$2');
@@ -19,7 +19,7 @@ try{
   const game=win.eval('Game'),ui=win.eval('UI'),data=win.eval('DATA'),Monster=win.eval('Monster'),sprites=win.eval('SpriteAssets');
   win.eval('Sfx').setVol('master',0);await game.newGame('Story Review','vanguard',false);await (await import('/tests/completed_hero_fixture.mjs')).loadCompletedHero(game);ui.closeAll();
   game.debugFlags.god=true;game.options.cinematics=false; // This page verifies campaign commits without advancing a cinematic clock.
-  async function visit(zone){ui.closeAll();await game.enterMap(zone,'default');ok(!doc.getElementById('appFatal'),'fatal in '+zone);game.state.monsters=[];game.state.map.explored.fill(1);game.__storyTest.render();}
+  async function visit(zone){ui.closeAll();await game.enterMap(zone,'default');ok(game.state.map.id===zone,'locked route to '+zone);ok(!doc.getElementById('appFatal'),'fatal in '+zone);game.state.monsters=[];game.state.map.explored.fill(1);game.__storyTest.render();}
   await visit('marshcamp');game.state.quests={q10:{state:'offered'}};game.acceptQuest('q10');
   for(const art of ['resident_marshcamp_3','resident_marshcamp_5','resident_marshcamp_6']){
     const npc=game.state.npcs.find(n=>n.spriteOpts.npcArt===art);ok(!!npc,'missing witness '+art);ui.openDialog(npc);
@@ -28,23 +28,69 @@ try{
   }
   ok(game.state.quests.q10.state==='reward','interviews did not complete in UI');
   game.completeQuest('q10');ok(game.state.quests.q11.state==='offered','investigation did not lead to flooded crypts');
-  await visit('underground_market');game.state.quests.q13={state:'offered'};game.acceptQuest('q13');
-  for(let i=0;i<6;i++)game.__storyTest.questKillEvent({defId:'gilt_construct'});
-  for(const prop of game.state.map.props.filter(p=>p.storyId))game.__storyTest.interactImmediate(prop);
-  ok(game.state.quests.q13.state==='reward','market not completable');
-  await visit('sand_tombs');game.state.quests.q14={state:'offered'};game.acceptQuest('q14');game.__storyTest.interactImmediate(game.state.npcs.find(n=>n.storyId));
-  ok(game.state.quests.q14.state==='reward','scholar not rescued');
-  await visit('cathedral1');game.state.quests.q16={state:'offered'};game.acceptQuest('q16');
-  for(const npc of [...game.state.npcs].filter(n=>n.storyId))game.__storyTest.interactImmediate(npc);
-  game.__storyTest.questKillEvent({defId:'empty_archangel'});ok(game.state.quests.q16.state==='reward','cathedral souls not complete');
-  game.completeQuest('q16');
-  await visit('cathedral2');game.state.quests.q17={state:'offered'};game.acceptQuest('q17');
-  for(const prop of game.state.map.props.filter(p=>p.storyId&&p.storyId!=='hell_portal'))game.__storyTest.interactImmediate(prop);
-  for(let i=0;i<3;i++)game.__storyTest.questKillEvent({defId:'choir_priest'});
-  game.__storyTest.questKillEvent({defId:'malthoron'});ok(game.state.quests.q17.state==='reward','cathedral seals/sword not complete');
-  game.state.flags['dead_malthoron@0']=true;await visit('arena_malthoron');game.__storyTest.interactImmediate(game.state.map.props.find(p=>p.storyId==='hell_portal'));
+  const check=game.__storyTest;
+  function guards(){
+    const posts=game.state.map.monsterSpawns.filter(p=>p.guardGroup);
+    ok(posts.length>0,'no guards in '+game.state.map.id);
+    for(const p of posts)check.questKillEvent({...p,defId:p.id});
+  }
+  function findSite(id){
+    const m=game.state.map,sites=m.cathedral?.rooms||m.act3?.landmarks||m.act2.landmarks;
+    check.updateRoadVisit(sites.find(n=>n.id===id));
+    ok(data.CAMPAIGN.site(game.state,'road_'+id),'missed '+id);
+  }
+  function finish(id){
+    ok(game.state.quests[id]?.state==='reward',id+' not ready to turn in');
+    game.completeQuest(id);
+    ok(game.state.quests[id]?.state==='done',id+' not completed');
+  }
+  function prop(id){
+    const o=game.state.map.props.find(p=>p.storyId===id);
+    ok(!!o,'missing '+id);
+    check.interactImmediate(o);
+  }
+  async function defeat(id){
+    await visit('arena_'+id);
+    game.state.flags['dead_'+id+'@'+game.state.difficulty]=true;
+    check.questKillEvent({defId:id});check.syncStoryObjects();
+  }
+  game.acceptQuest('q11');await visit('weeping_marsh');findSite('hamlet');guards();
+  await visit('drowned_crypt');
+  for(const defId of ['drowned_ritual','choirmaster'])check.ritualQuestKill({defId,...game.state.map.spawns.default});
+  finish('q11');game.acceptQuest('q12');await visit('ritual_site');guards();
+  await defeat('mire_mother');prop('mire_shard');finish('q12');
+  await visit('khalcamp');game.acceptQuest('q13');
+  await visit('desert_wastes');findSite('caravan');
+  await visit('underground_market');
+  for(let i=0;i<6;i++)check.questKillEvent({defId:'gilt_construct'});
+  ok(game.state.quests.q13.state==='active','unmarked enemies opened the market');
+  guards();
+  for(let i=0;i<3;i++)prop('market_relay_'+i);
+  finish('q13');game.acceptQuest('q14');
+  await visit('sand_tombs');guards();check.interactImmediate(game.state.npcs.find(n=>n.storyId==='imprisoned_scholar'));
+  finish('q14');game.acceptQuest('q15');
+  await visit('khal_palace');guards();await defeat('azram');prop('fortress_map');finish('q15');
+  game.acceptQuest('q16');await visit('cathedral1');
+  for(const id of Object.keys(data.ROADS.chapels))findSite(id);
+  await visit('cathedral_cinderwatch');guards();prop('cinder_oath');
+  await visit('cathedral1');
+  for(const npc of [...game.state.npcs].filter(n=>n.storyId))check.interactImmediate(npc);
+  await defeat('empty_archangel');finish('q16');
+  game.acceptQuest('q17');await visit('cathedral2');guards();
+  for(let i=0;i<3;i++){prop('quieting_seal_'+i);prop('sword_piece_'+i);}
+  await visit('cathedral_bastion');guards();prop('bastion_oath');
+  await defeat('malthoron');ok(game.state.quests.q17.state==='reward','cathedral seals/sword not complete');
+  prop('hell_portal');
   for(let i=0;i<500&&game.state.map.id!=='hellgate';i++)await delay(20);
   ok(game.state.map.id==='hellgate'&&game.state.quests.q18.state==='offered','Hells portal did not advance campaign');
+  game.acceptQuest('q18');
+  await visit('ash_wastes');guards();prop('siege_crank');
+  await visit('cinder_bastion');prop('forge_intake');prop('forge_exhaust');
+  check.questKillEvent({defId:'kiln_tyrant'});game.state.flags['dead_kiln_tyrant@0']=true;
+  await visit('teeth_river');guards();prop('tithe_book');prop('ferry_chain');
+  await visit('mask_court');prop('fear_glass');prop('mercy_glass');
+  check.questKillEvent({defId:'mask_weaver'});game.state.flags['dead_mask_weaver@0']=true;
+  await visit('throne');guards();prop('last_veil');
   await visit('arena_vethriss');
   await sprites.loadBundle('boss:vethriss');
   const canvas=document.getElementById('forms'),ctx=canvas.getContext('2d');ctx.fillStyle='#151719';ctx.fillRect(0,0,1000,360);
@@ -60,7 +106,10 @@ try{
     // Reset only this isolated demonstration's progress for review controls.
     if(game.state.map.bossArena)game.state.map.bossArena.sealed=false; // Leave the standalone boss-form preview.
     game.state.flags.campaign={};
-    const qid={marsh:'q10',market:'q13',cathedral:'q17'}[which];game.state.quests={ [qid]:{state:'offered'} };await visit(zone);game.acceptQuest(qid);
+    const qid={marsh:'q10',market:'q13',cathedral:'q17'}[which];game.state.quests={ [qid]:{state:'offered'} };
+    if(which==='market')data.CAMPAIGN.markSite(game.state,'road_caravan');
+    if(which==='cathedral')game.state.quests.q16={state:'done'};
+    await visit(zone);game.acceptQuest(qid);
     if(which==='marsh')ui.openDialog(game.state.npcs.find(n=>n.spriteOpts.npcArt==='resident_marshcamp_3'));
     else {const prop=game.state.map.props.find(p=>p.storyId);game.state.player.x=prop.x;game.state.player.y=prop.y+1;ui.togglePanel('quest');}
     game.__storyTest.render();

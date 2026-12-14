@@ -13,7 +13,7 @@ const CursedEvents=(()=>{
   function syncProp(p,r){
     p.event=false;p.spent=true;p.lootable=false;p.breakable=false;
     p.interact=r.status==='claimed'?null:'sealed_cache';p.cursedKey=r.key;
-    p.label=r.status==='active'?'Sealed cache · defeat its defenders':r.status==='ready'?'Unsealed cache · claim rewards':'Empty cache';
+    p.label=r.status==='active'?'Sealed cache · defeat its defenders':r.status==='ready'?'Unsealed cache · open':'Empty cache';
     p.type='chest';p.propFamily='chest';delete p.visual;p.spent=p.opened=r.status==='claimed';
   }
   function start(s,p,actor){
@@ -59,17 +59,19 @@ const CursedEvents=(()=>{
       if(!drops.some(d=>d.item?.rarity==='rare'||d.item?.rarity==='unique'))drops.push({item:Items.rollGear(lvl+2,'rare')});
       r.reward={gold:drops.reduce((n,d)=>n+(d.gold||0),0),items:drops.filter(d=>d.item).map(d=>Game.serializeItem(d.item))};r.status='ready';
       const prop=s.map.props.find(p=>p.cursedKey===r.key);if(prop)syncProp(prop,r);
-      Game.centerMsg('THE CACHE IS UNSEALED','Return to claim your offering');
+      Game.centerMsg('THE CACHE IS UNSEALED','Open the cache to spill its loot');
     }
     Game.saveGame();
   }
   function claim(s,prop,p){
     const r=s.flags.cursedEvents?.[prop.cursedKey];if(!r||r.status!=='ready')return false;
     if(!TerrainLayers.same(p,prop)||U.dist(p.x,p.y,prop.x,prop.y)>2.5)return false;
-    const items=r.reward.items.map(Game.reviveItem),grid={...p.inv,items:p.inv.items.map(i=>({...i}))};
-    for(const it of items)if(!Items.autoPlace(grid,it)){Game.msg('Make room in your pack; the cache will keep your rewards.','#d8b880');return false;}
-    p.inv.items=grid.items;p.gold+=r.reward.gold;r.status='claimed';r.reward=null;syncProp(prop,r);
-    Sfx.play('chest');Game.msg('Cache rewards placed in your pack.','#d8b880');Game.saveGame();UI.refreshGrids();return true;
+    if(!s.map.props.includes(prop)||r.zone!==s.map.id)return false;
+    const drops=r.reward.items.map(item=>({item:Game.reviveItem(item)}));
+    if(r.reward.gold>0)drops.push({gold:r.reward.gold});
+    Game.scatterDrops(drops,prop.x,prop.y,prop.surfaceId??0,true);
+    r.status='claimed';r.reward=null;syncProp(prop,r);
+    Sfx.play('chest');Game.msg('The cache spills open.','#d8b880');Game.saveGame();return true;
   }
   function restore(s){
     for(const r of Object.values(s.flags.cursedEvents||{})){
@@ -157,7 +159,8 @@ const TacticalElites=(()=>{
 })();
 
 const Echoes=(()=>{
-  const stages=[['echo_north','korvath','The Frozen Oath'],['echo_marsh','mire_mother','The Drowned Heart'],['echo_cathedral','malthoron','The Hollow Crown']];
+  const stages=[['echo_north','korvath','The Frozen Oath'],['echo_marsh','mire_mother','The Drowned Heart'],['echo_cathedral','malthoron','The Hollow Crown'],
+    ['echo_palace','azram','The Gilded Prison'],['echo_choir','empty_archangel','The Borrowed Voice']];
   for(const [id,boss,name] of stages){const base=DATA.ZONES['arena_'+boss];DATA.ZONES[id]={...base,id,name:'Echo: '+name,echo:true,artZone:base.artZone||'arena_'+boss};}
   const curses=[
     {id:'iron',name:'Iron Memory',text:'Enemies gain 30% life.',hp:1.3},
@@ -171,14 +174,33 @@ const Echoes=(()=>{
   function accountUnlocked(){
     try{return Game.listSaves().some(({slot})=>{const d=JSON.parse(localStorage.getItem(slot));return d?.unlockedDiff>0||d?.characterFlags?.echoesUnlocked||Object.values(d?.campaignsByDifficulty||{}).some(c=>c.flags?.sagaComplete);});}catch{return false;}
   }
-  function choices(r){const n=r?.cleared||0;return [curses[n%4],curses[(n+1)%4]];}
-  function start(s,p,slot){
-    if(!unlocked(s)||!slots[slot]||s.map.id!=='frosthaven'||run(s)&&!['claimed','failed'].includes(run(s).phase))return false;
-    s.flags.echoRun={v:1,id:(s.flags.echoSequence=(s.flags.echoSequence||0)+1),slot,level:p.lvl,cleared:0,phase:'choice',curses:[],rewards:[],owner:p.heroId||p.name,participants:[p.heroId||p.name]};Game.saveGame();return true;
+  function choices(r){
+    const n=r?.cleared||0;
+    if(n>=3)return [];
+    if(r?.route!=='crossroads')return [curses[n],curses[n+1]].map(c=>({...c,zone:stages[n][0],boss:stages[n][1]}));
+    // Persist the seed and the choices, never the temporary menu. Reopening
+    // a save offers the same opponents. No boss or curse can repeat.
+    const random=U.rng(U.hash([r.seed,n,...r.path].join('/')));
+    const shuffle=list=>list.map(x=>({x,k:random()})).sort((a,b)=>a.k-b.k).map(o=>o.x);
+    const remaining=shuffle(stages.filter(([zone])=>!r.path.includes(zone)));
+    if(!n){
+      const i=remaining.findIndex(([zone])=>zone==='echo_choir'||zone==='echo_palace');
+      [remaining[0],remaining[i]]=[remaining[i],remaining[0]];
+    }
+    return shuffle(curses.filter(c=>!r.curses.includes(c.id))).slice(0,2)
+      .map((c,i)=>({...c,zone:remaining[i][0],boss:remaining[i][1]}));
+  }
+  function start(s,p,slot,route='classic'){
+    if(!unlocked(s)||!Object.hasOwn(slots,slot)||!['classic','crossroads'].includes(route)||s.map.id!=='frosthaven'||run(s)&&!['claimed','failed'].includes(run(s).phase))return false;
+    const id=s.flags.echoSequence=(s.flags.echoSequence||0)+1;
+    s.flags.echoRun={v:2,id,slot,route,seed:U.hash(s.seed+'/'+s.difficulty+'/'+id),path:[],level:p.lvl,cleared:0,phase:'choice',curses:[],rewards:[],owner:p.heroId||p.name,participants:[p.heroId||p.name]};
+    Game.saveGame();return true;
   }
   function choose(s,id){
-    const r=run(s);if(!r||!['choice','reward'].includes(r.phase)||r.cleared>=3||!choices(r).some(c=>c.id===id))return false;
-    r.curses.push(id);r.phase='combat';r.zone=stages[r.cleared][0];Game.saveGame();return true;
+    const r=run(s);if(!r||!['choice','reward'].includes(r.phase)||r.cleared>=3)return false;
+    const offer=choices(r).find(c=>c.id===id);if(!offer)return false;
+    r.curses.push(id);r.phase='combat';r.zone=offer.zone;(r.path||=[]).push(r.zone);
+    Game.saveGame();return true;
   }
   function prepare(s){
     if(!s.map.zone.echo)return;
@@ -201,21 +223,41 @@ const Echoes=(()=>{
     r.cleared++;r.phase='reward';
     const level=Math.max(1,r.level||s.player.lvl),it=Items.rollGear(level+2*r.cleared,r.cleared===3?'unique':'rare',{slot:r.slot});it.identified=true;
     r.rewards.push(Game.serializeItem(it));s.map.bossArena.sealed=false;
+    if(r.cleared===3&&r.route==='crossroads')r.rewards.push(Game.serializeItem(Items.makeJewel(level+6)));
+    const book=s.flags.echoBook||={best:0,clears:0,bosses:{}};
+    book.best=Math.max(book.best,r.cleared);
+    if(r.cleared===3)book.clears++;
+    book.bosses[m.defId]=(book.bosses[m.defId]||0)+1;
     Game.centerMsg('ECHO '+r.cleared+' RESTORED',r.cleared===3?'Claim your treasure':'Claim your treasure, or accept another curse');Game.saveGame();return true;
   }
   function collect(s,p){
-    const id=p.heroId||p.name,award=s.flags.echoAwards?.[id];if(!award)return false;
+    const id=p.heroId||p.name,award=s.flags.echoAwards?.[id];if(!award?.items)return false;
+    if(typeof Coop==='undefined'||!Coop.active){
+      if(s.map.id!=='frosthaven')return false;
+      const drops=award.items.map(it=>({item:Game.reviveItem(it)}));
+      if(award.gold)drops.push({gold:award.gold});
+      Game.scatterDrops(drops,p.x,p.y,p.surfaceId,true);
+      delete s.flags.echoAwards[id];
+      Game.centerMsg('Echoes delivered','Your rewards are on the ground');
+      Game.saveGame();return true;
+    }
     const grid={...p.inv,items:p.inv.items.map(it=>({...it}))};
     for(const item of award.items)if(!Items.autoPlace(grid,Game.reviveItem(item)))return false;
     p.inv.items=grid.items;p.gold+=award.gold;delete s.flags.echoAwards[id];Game.saveGame();UI.refreshGrids();return true;
   }
   function claim(s,p){
     const r=run(s);if(!r||r.phase!=='reward'||r.owner!==(p.heroId||p.name))return false;
-    const grid={...p.inv,items:p.inv.items.map(it=>({...it}))};
-    for(const item of r.rewards)if(!Items.autoPlace(grid,Game.reviveItem(item))){Game.msg('Make room in your pack; your Echo rewards remain safe.','#d8b880');return false;}
+    // Never trap a full pack inside an arena. Solo rewards reach the ground
+    // on arrival in Frosthaven. Co-op awards remain private to each member.
     s.flags.echoAwards||={};
-    for(const id of r.participants){const existing=s.flags.echoAwards[id]||{items:[],gold:0};existing.items.push(...r.rewards);existing.gold+=250*r.cleared*r.cleared;s.flags.echoAwards[id]=existing;}
-    r.phase='claimed';r.rewards=[];collect(s,p);Game.saveGame();return true;
+    for(const id of r.participants){
+      const existing=Object.hasOwn(s.flags.echoAwards,id)?s.flags.echoAwards[id]:{items:[],gold:0};
+      existing.items.push(...r.rewards);existing.gold+=250*r.cleared*r.cleared;
+      Object.defineProperty(s.flags.echoAwards,id,{value:existing,enumerable:true,writable:true,configurable:true});
+    }
+    r.phase='claimed';r.rewards=[];
+    if(!collect(s,p)&&typeof Coop!=='undefined'&&Coop.active)Game.msg('Your Echo rewards are waiting at the Frosthaven waystone.','#d8b880');
+    Game.saveGame();return true;
   }
   function fail(s){const r=run(s);if(r&&!['failed','claimed'].includes(r.phase)){r.phase='failed';r.rewards=[];if(s.map.zone.echo){for(const m of s.monsters){m.encounter?.finish();m.cancelAttacks?.();m.dead=true;m.hp=0;m.corpseT=0;}if(s.map.bossArena)s.map.bossArena.sealed=false;}Game.saveGame();}}
   function regen(s){return s.map?.zone.echo&&run(s)?.phase==='combat'?run(s).curses.reduce((n,id)=>n*(curses.find(c=>c.id===id)?.regen||1),1):1;}

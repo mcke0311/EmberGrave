@@ -89,4 +89,20 @@ ok(JSON.stringify([p.equip,p.inv,s.ground])===full,'host rejects full-bag two-ha
 p.inv=I.makeGrid(10,4);I.place(p.inv,two,0,0);
 await cmd({type:'equip',itemId:two._coopId,slot:'main'});
 ok(p.equip.main===two&&!p.equip.off&&p.inv.items.includes(main)&&p.inv.items.includes(off),'host stores every displaced item in successful two-hand swap');
+// The existing six-row hero above migrated without moving a single item.
+p.stash=restored.stash;
+ok(p.stash.pageRows===6&&p.stash.h===24,'legacy storage gains four boxes');
+const last=add(I.makeJewel(40));
+await cmd({type:'moveItem',itemId:last._coopId,to:'stash',x:9,y:23});
+ok(p.stash.items.includes(last)&&last.gy===23&&last.gx===9,'host accepts last cell of box four');
+for(let y=0;y<24;y++)for(let x=0;x<10;x++){
+  const it=I.makeJewel(40);
+  if(I.fits(p.stash,it,x,y))I.place(p.stash,it,x,y);
+}
+const savedFull=C.hero(p),fullRound=C.restoreHero(savedFull);
+ok(fullRound.stash.items.length===240&&new Set(fullRound.stash.items.map(it=>it.gy*10+it.gx)).size===240,'full stash round trips with one item per cell');
+const guestStash=C.snapshot(s,2,2,true).groups.players[0].stash;
+ok(guestStash.pageRows===6&&guestStash.items.length===240,'guest receives the same four boxes');
+const extra=I.makeJewel(40);
+ok(!I.autoPlace(p.stash,extra),'full storage does not evict an existing item');
 console.log(`PASS ${checks} shared inventory ownership, placement, crafting and persistence checks`);

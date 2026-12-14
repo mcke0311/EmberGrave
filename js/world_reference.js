@@ -14,6 +14,12 @@ const WorldReference = (() => {
       if(d.source?.startsWith('assets/act5_animations/painted/'))
         provenance.set(id,{path:d.source,source:d.source,size:d.size,report:'assets/act5_animations/import.json',command:'python tools/import_act5_animations.py'});
     }
+    for(const [key,entry] of Object.entries(DATA.SPRITE_MANIFEST.entries)){
+      if(key.startsWith('world.prop.saga_'))provenance.set(key,{
+        path:entry.src,source:entry.src,size:entry.rect?.slice(2)||entry.cell,
+        report:'assets/world/landmarks/prompts.json',command:'python tools/register_landmarks.py'
+      });
+    }
     const landmarks='assets/sprites_src/gameplay_art_authored/quest_journeys/landmarks.png';
     provenance.set('world.props.quest_landmarks',{path:landmarks,source:landmarks,command:'python tools/import_quest_landmarks.py'});
   }
@@ -65,8 +71,8 @@ const WorldReference = (() => {
     if(p.behavior==='wolf_den')return 'Boundary wolf den (1.75× size). Spawns an Icefang Wolf every 6 seconds while a living player is within 12 connected tiles; maximum 4 living den-spawned wolves. Break it to stop spawning.';
     if(p.behavior==='spider_nest')return 'Kick or attack once: 40% one spider, 40% one random common-quality item, 20% empty. Leaves a broken nest.';
     if(p.familySite)return 'Decorative '+p.propFamily+' for '+DATA.MONSTER_FAMILIES[p.familySite].name+'. Becomes deserted when its territory is cleared; no interaction, loot, or respawns.';
-    if(p.ev){const e=p.ev;return ({ambush:'Ambush site: triggers '+e.count+' enemies and a cache on clearing.',buff:'Blessing shrine: '+e.buff?.dur+' seconds. '+Object.entries(e.buff?.stats||{}).map(([k,v])=>k+' +'+v).join(', '),cache:'Event cache: '+e.drops+' loot rolls.',gold:'Gold cache.',heal:'Restores '+Math.round(e.frac*100)+'% health'+(e.mana?' and mana':'')+'.',xp:'Grants experience.',curse:'Cursed altar: elite encounter and reward.',glyph:'Grants glyph rewards.'})[e.kind]||title(e.kind);}
-    if(p.interact==='shrine')return 'Travel shrine / waystone. Attunement unlocks travel to this level.';
+    if(p.ev){const e=p.ev;return ({ambush:'Ambush site: triggers '+e.count+' enemies and a cache on clearing.',buff:'Blessing shrine: '+e.buff?.dur+' seconds. '+Object.entries(e.buff?.stats||{}).map(([k,v])=>k+' +'+v).join(', '),cache:'Event cache: '+e.drops+' loot rolls.',gold:'Drops gold on the ground.',heal:'Restores '+Math.round(e.frac*100)+'% health'+(e.mana?' and mana':'')+'.',xp:'Grants experience.',curse:'Cursed altar: elite encounter and reward.',glyph:'Drops glyphs on the ground.'})[e.kind]||title(e.kind);}
+    if(p.interact==='shrine')return 'Waystone. Touch it to unlock travel to this level.';
     if(p.storyId){const o=DATA.STORY_OBJECTS[m.id]?.find(o=>o.id===p.storyId);return (o?.text||'Campaign story object.')+(o?.requireKill?' Requires defeating '+(DATA.ENEMIES[o.requireKill]?.name||o.requireKill)+'.':'');}
     if(p.type==='grave'&&!p.event){
       const loot=p.searchable?' It can also be searched once for loot.':p.breakable?' It can also be broken for loot.':'';

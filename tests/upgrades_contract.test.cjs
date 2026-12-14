@@ -55,10 +55,16 @@ test('sealed caches require every defender, resume safely, and claim once',async
     w.monsters=w.monsters.filter(m=>m.cursedKey!==key);f.CursedEvents.restore(w);f.CursedEvents.restore(w);
     const remaining=w.monsters.filter(m=>m.cursedKey===key);assert.equal(remaining.length,2);assert.equal(remaining[0].hp,hp);
     for(const m of remaining){m.dead=true;f.CursedEvents.killed(w,m,p);}assert.equal(r.status,'ready');
-    p.inv={w:0,h:0,items:[]};assert.equal(f.CursedEvents.claim(w,prop,p),false);assert.equal(r.status,'ready');
-    p.inv=f.Items.makeGrid(10,8);assert.equal(f.CursedEvents.claim(w,prop,p),true);assert.ok(p.inv.items.length>0);
+    const before=w.ground.length, expected=r.reward;
+    p.inv={w:0,h:0,items:[]};assert.equal(f.CursedEvents.claim(w,prop,p),true);
+    const ground=w.ground.slice(before);
+    assert.equal(ground.length,expected.items.length+(expected.gold>0?1:0));
+    assert.equal(ground.reduce((v,g)=>v+(g.gold||0),0),expected.gold);
+    assert.ok(ground.every(g=>g.cacheDrop&&g.surfaceId===(prop.surfaceId||0)&&g.toss>0));
+    assert.ok(ground.some(g=>['rare','unique'].includes(g.item?.rarity)));
+    assert.equal(p.inv.items.length,0);assert.equal(p.gold,gold);
     const result=JSON.stringify(p.inv),after=p.gold;assert.equal(f.CursedEvents.claim(w,prop,p),false);f.CursedEvents.restore(w);
-    assert.equal(JSON.stringify(p.inv),result);assert.equal(p.gold,after);assert.equal(r.status,'claimed');
+    assert.equal(JSON.stringify(p.inv),result);assert.equal(p.gold,after);assert.equal(r.status,'claimed');assert.equal(w.ground.length,before+ground.length);
   });
 });
 
@@ -161,4 +167,55 @@ test('failed Echo persistence sends no travel tickets and restores the pending c
   await command(f,'host',{type:'echoAction',action:'choose',curse:'iron'});
   assert.equal(messages(f,'host','ack').at(-1).ok,false);assert.equal(messages(f,'host','prepareWorld').length,0);
   assert.equal(f.runtime.worlds.get('frosthaven').flags.echoRun.phase,'choice');assert.equal(f.runtime.players.get('host').worldId,'frosthaven');
+});
+
+test('Crossroads offers stable routes and stores full-pack co-op rewards by hero',async()=>{
+  const f=await session(),host=f.runtime.players.get('host'),guest=f.runtime.players.get('guest');
+  const offers=new Set();
+  for(let seed=0;seed<48;seed++){
+    const r={cleared:0,seed,curses:[],path:[],route:'crossroads'};
+    for(let n=0;n<3;n++){
+      const two=f.Echoes.choices(r);
+      assert.equal(two.length,2);
+      assert.equal(JSON.stringify(two),JSON.stringify(f.Echoes.choices(structuredClone(r))));
+      assert.ok(two[0].id!==two[1].id&&two[0].zone!==two[1].zone);
+      for(const c of two){
+        assert.ok(!r.curses.includes(c.id)&&!r.path.includes(c.zone));
+        offers.add(c.zone);
+      }
+      const choice=two[(seed+n)%2];
+      r.curses.push(choice.id);r.path.push(choice.zone);r.cleared++;
+    }
+    assert.equal(f.Echoes.choices(r).length,0);
+  }
+  assert.equal(offers.size,5);
+  for(const zone of offers){
+    const map=f.MapGen.generate(zone,223);
+    assert.ok(map.zone.echo&&map.zone.arena&&map.monsterSpawns.some(m=>m.id===map.zone.arena));
+  }
+  const send=async action=>{
+    await command(f,'host',{type:'echoAction',...action});
+    const ack=messages(f,'host','ack').at(-1);assert.ok(ack.ok,ack.message);
+  };
+  host.lvl=46;host.inv=f.Items.makeGrid(1,1);f.Items.place(host.inv,f.Items.makeJewel(30),0,0);
+  await send({action:'start',route:'crossroads',slot:'ring'});
+  const area=()=>f.runtime.worlds.get(host.worldId),book=()=>f.Echoes.run(area());
+  for(let j=0;j<3;j++){
+    const choice=f.Echoes.choices(book())[0];
+    if(!j)assert.ok(['echo_palace','echo_choir'].includes(choice.zone));
+    await send({action:'choose',curse:choice.id});
+    await arrive(f,'host');await arrive(f,'guest');
+    const w=area(),m=w.monsters.find(m=>!m.dead&&m.isBoss);
+    assert.equal(m.defId,choice.boss);assert.equal(guest.worldId,choice.zone);
+    f.scope(w,()=>f.Game.onMonsterDeath(m,host));
+    assert.equal(book().phase,'reward');
+  }
+  assert.equal(new Set(book().path).size,3);assert.equal(new Set(book().curses).size,3);
+  assert.equal(book().rewards.length,4);assert.equal(f.Game.reviveItem(book().rewards[3]).kind,'jewel');
+  await send({action:'claim'});await arrive(f,'host');await arrive(f,'guest');
+  assert.equal(area().flags.echoBook.clears,1);assert.equal(host.inv.items.length,1);
+  assert.equal(area().flags.echoAwards[host.heroId].items.length,4);
+  host.inv=f.Items.makeGrid(10,4);await send({action:'collect'});
+  assert.equal(host.inv.items.length,4);
+  assert.ok(!area().flags.echoAwards[host.heroId]);assert.ok(area().flags.echoAwards[guest.heroId]);
 });

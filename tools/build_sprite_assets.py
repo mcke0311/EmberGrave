@@ -2429,6 +2429,8 @@ def rel(path: Path) -> str:
 def emit_manifest(entries: dict, maps: dict, player_rig_report: dict,
                   manifest_path: Path = MANIFEST, coverage_path: Path = COVERAGE) -> None:
     from import_unique_item_art import evaluated_catalogue
+    from register_landmarks import register
+    register(entries, maps)
     manifest = {
         "version": 1,
         "directions": list(PLAYER_DIRS),

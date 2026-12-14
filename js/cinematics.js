@@ -36,7 +36,7 @@ const Cinematics = (() => {
     }
     return book;
   }
-  function eligible(id,s=Game.state){return solo()&&!!s&&!s.player.dead&&!s.map?.zone.echo&&!!CinematicScenes.get(id)&&!initialize(s).seen[id];}
+  function eligible(id,s=Game.state){return solo()&&!!s&&!s.player.dead&&!s.map?.zone.echo&&!s.map?.zone.atlas&&!!CinematicScenes.get(id)&&!initialize(s).seen[id];}
   function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
   function button(text,fn){const b=node('button','cine-button',text);b.type='button';b.onclick=fn;return b;}
   function key(e){
@@ -58,7 +58,7 @@ const Cinematics = (() => {
   }
   function playPartyScene(id,event){
     if(globalThis.COOP_WORKER||typeof Coop==='undefined'||!Coop.active||!event?.id||
-      !['oathsworn','korvath'].includes(id)||Game.options.cinematics===false||
+      (!CinematicScenes.get(id)||CinematicScenes.get(id).zone!==Game.state?.map?.id)||Game.options.cinematics===false||
       (event.worldId&&event.worldId!==Game.state?.map?.id))return Promise.resolve('skipped');
     return start(id,{replay:true,partyId:event.id,anchor:event.anchor});
   }
@@ -75,16 +75,31 @@ const Cinematics = (() => {
     session={token,d,origin,originMap:origin.map,context,replay,resolve,time:0,ready:false,fallback:false,views:new Map(),extras:[],props:[],soundIndex:0,focus:null,vista:null,
       currentCaption:null,returnFocus:document.activeElement,root:null,world:origin,reduced:context.reducedMotion??reduced()};
     Game.cancelMenuInput();UI.closeAll();UI.closeEsc();UI.hideTooltip?.();
+    Sfx.stopVoice?.();
     const root=node('section','cine-scene');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','cineTitle');
     const heading=node('header','cine-heading');heading.append(node('span','cine-act',d.ending?'THE SUNDERSTONE SAGA':'ACT '+d.act),node('h2','',d.title));heading.lastChild.id='cineTitle';
     const caption=node('div','cine-caption');caption.setAttribute('role','status');caption.setAttribute('aria-live','polite');caption.setAttribute('aria-atomic','true');
     const speaker=node('span','cine-speaker'),line=node('p','cine-line','Preparing scene…');caption.append(speaker,line);
     const skip=button('Skip scene',()=>finish('skipped'));skip.classList.add('cine-skip');skip.setAttribute('aria-keyshortcuts','Escape');
+    if(d.vision&&typeof Image!=='undefined'){
+      const picture=session.picture=new Image();
+      picture.className='cine-memory';picture.alt='';picture.style.opacity='0';
+      picture.src='assets/cinematics/visions/'+d.vision[0]+'.png';
+      root.append(picture);
+    }
     root.append(heading,caption,skip);document.getElementById('game').append(root);root.style.setProperty('--cine-color',d.color);
     Object.assign(session,{root,heading,caption,speaker,line,skip});document.body.classList.add('cine-playing');if(library)library.hidden=true;bindKeys();skip.focus();
     prepare(session).catch(err=>fallback(err,token));return promise;
   }
   async function prepare(s){
+    const speech=Sfx.primeVoices?.(s.d.captions);
+    const picture=s.picture?.decode?.().catch(()=>{s.picture=null;});
+    const insertKey={ledger:'ledger',excavation:'sea',assembly:'edran'}[s.d.visual];
+    let insert;
+    if(insertKey&&typeof Image!=='undefined'){
+      const plate=new Image();plate.src='assets/cinematics/visions/'+insertKey+'.png';
+      insert=plate.decode?.().then(()=>{if(!s.disposed)s[insertKey]=plate;}).catch(()=>{});
+    }
     if(s.replay)s.world=await Game.cinematicWorld(s.d,s.context.partyId?s.context:null);
     if(session!==s)return;
     const bundles=new Set([s.world.map.id,s.world.map.zone.artZone||s.world.map.id,...s.d.bundles].map(z=>'zone:'+z));
@@ -108,6 +123,13 @@ const Cinematics = (() => {
       finally{clearTimeout(artTimer);}
       if(session!==s)return;
     }else stage(s);
+    // A missing sound or cutaway should never turn a live scene into a loading screen.
+    if(speech||picture||insert){
+      let limit;
+      try{await Promise.race([Promise.all([speech,picture,insert]),new Promise(resolve=>{limit=setTimeout(resolve,1800);})]);}
+      finally{clearTimeout(limit);}
+      if(session!==s)return;
+    }
     Game.resetCinematicCamera?.(); // Fixed framing takes effect immediately for reduced motion.
     if(typeof CinematicPresentation==='undefined')for(const pr of s.props)SpriteAssets.getFrame(SpriteAssets.maps.props[pr.type],0);
     s.ready=true;s.releaseMusic=Sfx.cinematicMix?.(s.d.music||s.world.zoneMusic||DATA.ZONES[s.d.zone].music);
@@ -197,12 +219,19 @@ const Cinematics = (() => {
       if(d.visual==='give'){const k=smooth((t-10)/8);pr.x=s.focus.x+2*k;pr.y=s.focus.y-k;pr.alpha=1-smooth((t-25)/6);}
     }
   }
-  function updateCaption(s){const c=s.d.captions.find(c=>c.at<=s.time&&(c.to===undefined||s.time<c.to));if(s.currentCaption!==c){s.currentCaption=c;s.speaker.textContent=c?.speaker||'';s.line.textContent=c?.text||'';s.caption.hidden=!c;}}
+  function updateCaption(s){
+    if(s.picture){
+      const [,from,to]=s.d.vision;
+      const fade=Math.min(1,Math.max(0,(s.time-from)/.4),to>=s.d.duration?1:Math.max(0,(to-s.time)/.63));
+      s.picture.style.opacity=String(fade);
+    }
+    const c=s.d.captions.find(c=>c.at<=s.time&&(c.to===undefined||s.time<c.to));if(s.currentCaption!==c){s.currentCaption=c;s.speaker.textContent=c?.speaker||'';s.line.textContent=c?.text||'';s.caption.hidden=!c;}}
   function appendTranscript(parent,scene,cls){
     for(const line of scene.transcript||scene.captions)parent.append(node('p',cls,(line.speaker?line.speaker+': ':'')+line.text));
   }
   function fallback(error,token=session?.token){
     const s=session;if(!s||s.token!==token)return;
+    if(s.picture)s.picture.style.opacity='0';
     s.ready=true;s.fallback=true;s.caption.hidden=false;s.views.clear();s.extras=[];s.props=[];s.releaseMusic?.();s.releaseMusic=null;s.releaseAudio?.();s.releaseAudio=null;
     s.root.classList.add('cine-fallback');s.speaker.textContent='';s.line.textContent='';s.caption.removeAttribute('role');
     s.caption.replaceChildren(node('p','cine-fallback-note','Scene artwork is unavailable. The story continues below.'));
@@ -218,6 +247,7 @@ const Cinematics = (() => {
         s.context.choiceFrame({image,coreX:clamp(coreX)});
       }catch{/* The choice also works with its plain backdrop. */}
     }
+    Sfx.stopVoice?.('cinema');
     s.disposed=true;session=null;generation++;
     s.root.remove();s.releaseMusic?.();s.releaseAudio?.();Game.cancelMenuInput();Game.resetCinematicCamera?.();document.body.classList.remove('cine-playing');
     if(!s.replay&&Game.state===s.origin){if(result!=='cancelled'){unlock(s.origin,s.d.id,true);if(s.d.legacyFlag)s.origin.characterFlags[s.d.legacyFlag]=true;}Game.saveGame();}
@@ -230,10 +260,12 @@ const Cinematics = (() => {
   function tick(dt){
     const s=session;if(!s)return;
     if(Game.state!==s.origin||Game.state.map!==s.originMap||Game.state.player.dead){cancel('world changed');return;}
-    if(!s.ready||s.paused||document.hidden||(typeof MobileShell!=='undefined'&&MobileShell.blocked)){s.releaseAudio?.();s.releaseAudio=null;return;}
+    if(!s.ready||s.paused||document.hidden||(typeof MobileShell!=='undefined'&&MobileShell.blocked)){Sfx.stopVoice?.('cinema');s.releaseAudio?.();s.releaseAudio=null;return;}
     if(!Number.isFinite(dt))return;
     s.time=Math.min(s.d.duration,s.time+Math.max(0,dt));
     if(!s.fallback){updatePresentation(s);updateCaption(s);Sfx.cinematicEnvelope?.(s.d.visual,s.time);while(s.soundIndex<s.d.sounds.length&&s.d.sounds[s.soundIndex].at<=s.time){const cue=s.d.sounds[s.soundIndex++];if(Sfx.cinematicCue){s.releaseAudio??=Sfx.cinematicAudioScope?.();Sfx.cinematicCue(cue.id);}else Sfx.play(cue.id);}}
+    const line=s.fallback?s.d.captions.find(c=>c.at<=s.time&&s.time<c.to):s.currentCaption;
+    Sfx.syncVoice?.(line,line?s.time-line.at:0);
     if(s.time>=s.d.duration)finish('completed');
   }
   function cameraTarget(){
@@ -311,7 +343,7 @@ const Cinematics = (() => {
   }
   function terrainAlpha(){return typeof CinematicPresentation!=='undefined'?1:session?.ready&&!session.fallback&&effect(session)==='assembly'&&!session.reduced? .25+.75*smooth(session.time/8):1;}
   function architectureAlpha(d){if(session?.ready&&!session.fallback&&typeof CinematicPresentation!=='undefined')return CinematicPresentation.architectureAlpha(session,d);return session?.ready&&effect(session)==='assembly'&&!session.fallback&&!session.reduced&&!['mon','minion','npc','player','cinematicActor','cinematicProp'].includes(d.kind)?smooth((session.time-1)/7):1;}
-  function seek(time){const s=session;if(!s?.ready||!s.replay||s.fallback||!Number.isFinite(time))return false;s.time=Math.max(0,Math.min(s.d.duration-.001,time));s.releaseAudio?.();s.releaseAudio=null;s.soundIndex=s.d.sounds.filter(c=>c.at<=s.time).length;if(typeof LevelTerrain!=='undefined')LevelTerrain.resetView?.();updatePresentation(s);updateCaption(s);return true;}
+  function seek(time){const s=session;if(!s?.ready||!s.replay||s.fallback||!Number.isFinite(time))return false;Sfx.stopVoice?.('cinema');s.time=Math.max(0,Math.min(s.d.duration-.001,time));s.releaseAudio?.();s.releaseAudio=null;s.soundIndex=s.d.sounds.filter(c=>c.at<=s.time).length;if(typeof LevelTerrain!=='undefined')LevelTerrain.resetView?.();updatePresentation(s);updateCaption(s);return true;}
   function cameraFrame(){return typeof CinematicPresentation!=='undefined'&&session?.ready&&!session.fallback?CinematicPresentation.camera(session):null;}
   function drawActor(ctx,actor,x,y){return typeof CinematicPresentation!=='undefined'&&session?.ready&&!session.fallback?CinematicPresentation.drawActor(session,ctx,actor,x,y):false;}
   function hideEntity(e){return typeof CinematicPresentation!=='undefined'&&session?.ready&&!session.fallback?CinematicPresentation.hide(session,e):false;}
@@ -336,7 +368,7 @@ const Cinematics = (() => {
     }
     box.append(list,button('Back',()=>closeLibrary()));root.append(box);document.getElementById('game').append(root);bindKeys();box.querySelector('button')?.focus();
   }
-  function setPaused(value){if(!session)return;session.paused=!!value;if(value){session.releaseAudio?.();session.releaseAudio=null;}}
+  function setPaused(value){if(!session)return;session.paused=!!value;if(value){Sfx.stopVoice?.('cinema');session.releaseAudio?.();session.releaseAudio=null;}}
   return {request,tick,cancel,playPartyScene,endPartyScene,initialize,eligible,openLibrary,closeLibrary,actorView,append,drawProp,drawActor,drawTerrain,hideEntity,ground,atmosphere,terrainAlpha,architectureAlpha,cameraTarget,cameraFrame,seek,fallback,setPaused,
     get active(){return !!session||!!library;},get playing(){return !!session;},get presentationWorld(){return session?.ready&&!session.fallback&&(session.replay||session.world!==session.origin)?session.world:null;},
     get renderClock(){return session?.ready&&!session.fallback?session.origin.time+(session.reduced?0:session.time):null;},

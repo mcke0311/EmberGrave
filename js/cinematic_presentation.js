@@ -157,7 +157,7 @@ const CinematicPresentation=(()=>{
     if(d.id==='oathsworn')focus=s.context.anchor||world.quests.q8b?.trioAnchor||m.frontier?.anchors.beacons?.[0]||focus;
     focus=focus||m.bossArena&&{x:m.bossArena.cx,y:m.bossArena.cy}||{x:hero.x+1.5,y:hero.y-1.5};
     g.focus=pt(focus);
-    if(d.visual==='excavation'||d.visual==='breach')g.focus=pt(landmark(m,d.visual==='excavation'?/crane|excavat|mechanism/:/gate|fort|tower/,focus));
+    if(d.visual==='excavation'||d.visual==='breach')g.focus=pt(landmark(m,d.visual==='excavation'?/saga_orrery|excavat|mechanism/:/gate|fort|tower/,focus));
     g.named.focus=g.focus;
     if(focus.pose&&(!focus.spriteOpts?.npcArt||d.boss)){g.focusActor=actor(s,focus);g.visible.add(focus);if(!world.monsters.includes(focus)&&!world.npcs.includes(focus))g.extras.push(g.focusActor);}
     // A compact acting space is chosen on existing floor; only the render proxy moves.
@@ -260,7 +260,7 @@ const CinematicPresentation=(()=>{
         g.sceneryIslands=new WeakMap();
         g.named.island0=g.islands[0]||pt(g.focus);g.named.island1=g.islands[1]||g.named.island0;g.named.vista=g.named.island1;
         g.bridges=(m.cathedral?.connections||[]).map(bridgePath).filter(path=>path.length);
-        const bridge=g.bridges.find(p=>p.link.from==='entry')||g.bridges[0];
+        const bridge=g.entryBridge=g.bridges.find(p=>p.link.from==='entry')||g.bridges[0];
         g.named.bridgeGap=g.named.island0;g.named.bridgeEnd=g.named.island1;
         if(bridge){
           const banks=rooms.filter(r=>r.id===bridge.link.from||r.id===bridge.link.to),gap=[];
@@ -269,15 +269,23 @@ const CinematicPresentation=(()=>{
             if(!banks.some(r=>Math.abs(p.x-r.x)<=r.w/2&&Math.abs(p.y-r.y)<=r.h/2))gap.push(i/64);
           }
           const first=gap[0]??.3,last=gap.at(-1)??.7;
+          g.gapStart=first;g.gapEnd=last;
           g.named.bridgeGap=onBridge(bridge,(first+last)/2);g.named.bridgeEnd=onBridge(bridge,Math.min(1,last+.04));
           g.bridgeBounds=composedBounds([onBridge(bridge,Math.max(0,first-.04)),g.named.bridgeEnd]);
         }
       }
       if(d.visual==='excavation'){
-        prop(g,'inscription',g.focus,{height:88,lift:35});
-        g.named.mechanism=across(g.focus,5,47);prop(g,'medallion',g.named.mechanism,{height:43});
-        const door=safe(m,g.focus.x+1.5,g.focus.y-1.5);
-        g.gateway=prop(g,'gateway',door,{height:115});g.named.gateway=pt(door,51);
+        // Keep the globe in the same position as the interactive orrery.
+        // Follow the brass planetary band, then open the gate at its edge.
+        g.named.mechanism=pt(g.focus,124);
+        prop(g,'orrery',g.focus,{depth:g.focus.x+g.focus.y+.15});
+        const door=safe(m,g.focus.x+3,g.focus.y-2);
+        g.gateway=prop(g,'gateway',door,{height:178});g.named.gateway=pt(door,89);
+      }
+      if(d.visual==='assembly'){
+        const glass=landmark(m,/saga_mirror/,g.named.bridgeEnd);
+        g.named.mirror=pt(glass,51);
+        if(glass.type==='saga_mirror')g.reflection=prop(g,'reflection',glass,{depth:glass.x+glass.y+.62});
       }
       if(d.visual==='portal'){
         g.gateway=prop(g,'gateway',g.named.core,{height:157,lift:0});
@@ -442,7 +450,7 @@ const CinematicPresentation=(()=>{
         const hand=across(g.warden,-16,59);
         Object.assign(g.document,between(hand,g.hand,progress(s,'ledgerTransfer')));
         const insert=t>=5&&t<14;
-        g.document.height=insert?72:30;g.document.alpha=t<14?1:0;
+        g.document.height=insert?72:25;g.document.alpha=t<14&&!(insert&&s.ledger)?1:0;
         g.document.depth=Math.max(h.x+h.y,g.warden.x+g.warden.y)+.4;
       }
       if(d.visual==='map'){g.document.alpha=progress(s,'mapReveal');g.document.unfold=progress(s,'mapUnfold');}
@@ -472,9 +480,17 @@ const CinematicPresentation=(()=>{
     if(s.framing&&s.frameWidth===innerWidth&&s.frameHeight===innerHeight)return s.framing;
     if(!s.stage)return null;const shot=s.shot,g=s.stage,next=s.d.shots.find(k=>k.at>shot.at),u=smooth((s.time-shot.at)/((next?.at||s.d.duration)-shot.at));
     let q=target(g,shot.target),zoom=lerp(shot.zoom,shot.endZoom??shot.zoom,u);
+    // Follow the leading edge around bends. A fixed midpoint can show only
+    // sky until the stone reaches it, especially on a long entrance span.
+    if(shot.target==='bridgeFront'&&g.entryBridge){
+      const k=progress(s,'bridges',g.bridges.indexOf(g.entryBridge)*.7);
+      q=onBridge(g.entryBridge,Math.max(g.gapStart-.02,Math.min(k,g.gapEnd+.03)));
+    }
     if(shot.pan&&!s.reduced)q={...q,x:q.x+shot.pan.x*u,y:q.y+shot.pan.y*u};
     const mobile=innerHeight<500||innerWidth<900;
     if(mobile)zoom*=Math.max(.52,Math.min(.86,innerHeight/660));
+    if(shot.target==='mirror')zoom=Math.min(zoom,innerHeight*.0055);
+    if(shot.target==='gateway'&&s.d.visual==='excavation')zoom=Math.min(zoom,innerHeight*.00395);
     if(shot.target==='bridgeGap'&&g.bridgeBounds)zoom=Math.min(zoom,innerWidth*.84/g.bridgeBounds.width,innerHeight*.66/g.bridgeBounds.height);
     if(s.reduced){
       q=g.reducedFrame;
@@ -537,21 +553,19 @@ const CinematicPresentation=(()=>{
       if(p.unfold!==undefined){ctx.translate(x,y);ctx.scale(.18+.82*p.unfold,1);ctx.translate(-x,-y);}
       if(s.d.visual==='shard')glow(ctx,x,y,39,'#f9bd6f99',p.alpha*(1-.65*smooth((t-9)/4)));
       art(ctx,'props',p.frame,x,y,p.height,p.alpha);
-      if(s.d.visual==='ledger'&&t>=5&&t<14)ledgerRoute(ctx,x,y,progress(s,'southernRoute'));
+      if(s.d.visual==='ledger'&&!s.ledger&&t>=5&&t<14)ledgerRoute(ctx,x,y,progress(s,'southernRoute'));
     }else if(p.kind==='reliquary')art(ctx,'props',p.closed?9:8,x,y,85,p.alpha);
     else if(p.kind==='binding')art(ctx,'props',10,x,y,48,p.alpha);
     else if(p.kind==='debris')art(ctx,'props',11,x,y,p.height,p.alpha);
-    else if(p.kind==='medallion'){
-      const k=progress(s,'mechanism');
-      art(ctx,'props',7,x,y,p.height,p.alpha,false,k*Math.PI*.62);
-      if(k>0)glow(ctx,x,y,22,'#ecc46f77',.55*k);
-    }
+    else if(p.kind==='orrery')orreryLight(s,ctx,x,y);
+    else if(p.kind==='reflection')glassMemory(s,ctx,x,y);
     else if(p.kind==='inscription')art(ctx,'props',14,x,y,p.height,p.alpha);
     else if(p.kind==='projection'){
       glow(ctx,x,y,58,'#b5c0f88a',p.alpha*.72);
       ctx.filter='brightness(1.35) saturate(.85)';
       art(ctx,'props',13,x,y,p.height,p.alpha);
     }
+    else if(p.kind==='gateway'&&s.d.visual==='excavation')seaDoor(s,ctx,p,x,y);
     else if(p.kind==='gateway'){
       if(p.aperture!==undefined){ctx.translate(x,y);ctx.scale(.06+.94*p.aperture,1);ctx.translate(-x,-y);}
       ctx.save();ctx.globalAlpha*=p.alpha;ctx.beginPath();ctx.ellipse(x,y-p.height*.42,p.height*.26,p.height*.43,0,0,TAU);ctx.clip();
@@ -564,6 +578,186 @@ const CinematicPresentation=(()=>{
         ctx.drawImage(vista,(vista.width-crop)*.5,0,crop,vista.height,x-w/2,y-p.height*.46-h/2,w,h);
         ctx.restore();
       }
+    }
+    ctx.restore();
+  }
+  // Coordinates follow the actual brass moons in orrery.png, measured from
+  // its pivot. A travelling light connects the three before the door opens.
+  function orreryLight(s,ctx,x,y){
+    const k=progress(s,'mechanism'),a=1-progress(s,'gateway');
+    if(!k||!a)return;
+    const stars=[[-50,-156],[-21,-109],[48,-132],[30,-151],[-4,-170]];
+    ctx.save();ctx.translate(x,y);
+    const path=u=>{
+      // Two arcs around the sphere. The rear arc is eclipsed by the globe.
+      const front=u<=.5,v=front?2*u:2*u-1;
+      const [p,q,r]=front?stars:stars.slice(2);
+      const w=1-v;
+      return [0,1].map(i=>w*w*p[i]+2*w*v*(2*q[i]-.5*(p[i]+r[i]))+v*v*r[i]);
+    };
+    for(let i=0;i<5;i++){
+      const u=smooth((k-i*.236)*14),[mx,my]=stars[i];
+      if(!u)continue;
+      glow(ctx,mx,my,18,'#ffaf40cc',a*u);
+      glow(ctx,mx,my,7,'#ffffdb',a*u);
+    }
+    const end=Math.floor(120*k);
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<=end;i++){
+      const u=i/120,[sx,sy]=path(u);
+      if(u>.51&&u<.72&&sx<35)continue;
+      const dim=1-clamp((k-u)*6),r=.48+dim*.48;
+      ctx.globalAlpha=a*(.36+.5*dim);ctx.fillStyle='#ffc864';
+      ctx.beginPath();ctx.arc(sx,sy,r,0,TAU);ctx.fill();
+    }
+    const [mx,my]=path(k);
+    glow(ctx,mx,my,9,'#ffd062',a);
+    glow(ctx,mx,my,3,'#fff5db',a);
+    ctx.restore();
+  }
+  function seaDoor(s,ctx,p,x,y){
+    const h=p.height,k=p.aperture,t=s.time;
+    if(k<=0)return;
+    ctx.save();ctx.translate(x,y);
+    ctx.save();ctx.scale(1,.28);
+    const shadow=ctx.createRadialGradient(0,0,2,0,0,h*.53);
+    shadow.addColorStop(0,'#191009c9');shadow.addColorStop(.7,'#2c1f176a');shadow.addColorStop(1,'#28190500');
+    ctx.fillStyle=shadow;ctx.globalAlpha=k;ctx.fillRect(-h,-h,2*h,2*h);
+    glow(ctx,-h*.05,0,h*.53,'#ffdc927d',k);
+    ctx.restore();
+    // Keep the stone piers planted and reveal the sea only through the arch.
+    // A sliver of reflected sunset travels down onto the floor of the dig.
+    ctx.save();ctx.scale(h,h);
+    ctx.globalAlpha=k;
+    ctx.beginPath();ctx.moveTo(-.171,-.113);ctx.lineTo(-.171,-.555);
+    ctx.quadraticCurveTo(-.171,-.70,0,-.774);
+    ctx.quadraticCurveTo(.171,-.70,.171,-.555);
+    ctx.lineTo(.171,-.113);ctx.closePath();ctx.clip();
+    if(s.sea)ctx.drawImage(s.sea,-.236,-.778,.444,.666);
+    else{
+      const coast=ctx.createLinearGradient(0,-.774,0,-.04);
+      for(const [u,c] of [[0,'#2f3846'],[.37,'#ffce76'],[.38,'#2d7678'],[1,'#072835']])coast.addColorStop(u,c);
+      ctx.fillStyle=coast;ctx.fillRect(-.2,-.78,.4,.75);
+    }
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ffce8e';
+    for(let i=0;i<52;i++){
+      const u=noise(i),swell=s.reduced?.45:.5+.5*Math.cos(5*t+18*u+i);
+      ctx.globalAlpha=k*swell*.4;ctx.fillRect(.064+(noise(i+47)-.6)*(.042+u*.2),-.52+.265*u,.011+.019*noise(8+i),.0024);
+    }
+    ctx.restore();
+    // Project the edge of the submerged step onto the courtyard.
+    ctx.save();ctx.scale(h,h);ctx.globalAlpha=k;
+    const step=ctx.createLinearGradient(0,-.114,0,.027);
+    for(const [u,color] of [[0,'#35302d'],[.24,'#ae8f6a'],[.28,'#48392c'],[.45,'#524033'],[.5,'#caa777'],[1,'#87654400']])step.addColorStop(u,color);
+    ctx.fillStyle=step;ctx.beginPath();ctx.moveTo(-.19,-.117);ctx.lineTo(.19,-.117);
+    ctx.lineTo(.26,.027);ctx.lineTo(-.26,.027);ctx.closePath();ctx.fill();
+    for(let i=0;i<32;i++){
+      ctx.globalAlpha=k*noise(14+i)*.65;ctx.fillStyle=i%2?'#f4dfae':'#48311e';
+      ctx.fillRect((noise(i+44)-.56)*.36,-.108+noise(35+i)*.10,.014+noise(i)*.03,.0019);
+    }
+    ctx.restore();
+    art(ctx,'props',12,0,-h*.5,h,k);
+    glow(ctx,h*.05,-h*.51,h*.22,'#ffc1647d',k*k);
+    ctx.restore();
+  }
+  function glassMemory(s,ctx,x,y){
+    if(s.time<8.7||s.reduced)return;
+    const light=smooth((s.time-8.9)/1.2)*(1-smooth((s.time-17.65)/1.46));
+    const img=s.picture;
+    ctx.save();ctx.translate(x,y);
+    if(img?.naturalWidth&&light>0){
+      // The reflected portrait is a detail of the same bakery painting
+      // that fills the screen between the two views of the mirror.
+      ctx.save();ctx.beginPath();
+      ctx.moveTo(-7,-65);ctx.quadraticCurveTo(0,-84,9,-66);
+      ctx.lineTo(8,-25);ctx.quadraticCurveTo(1,-9,-7,-22);ctx.closePath();ctx.clip();
+      const u=img.naturalWidth/1672,v=img.naturalHeight/941;
+      ctx.globalAlpha=.9*light;
+      ctx.drawImage(img,932*u,102*v,272*u,839*v,-9,-76,19,62);
+      ctx.restore();
+      glow(ctx,0,-48,22,'#ffe7c233',light);
+    }
+    if(s.edran){
+      ctx.save();ctx.translate(-39,5);ctx.scale(1,.38);
+      const shade=ctx.createRadialGradient(0,0,0,0,0,19);
+      shade.addColorStop(0,'#110b19b8');shade.addColorStop(.55,'#10081a74');shade.addColorStop(1,'#170b2200');
+      ctx.fillStyle=shade;ctx.fillRect(-19,-19,38,38);ctx.restore();
+      ctx.drawImage(s.edran,-61,-74,55,82.5);
+      glow(ctx,-8,-65,9,'#ffc984ad',light*.7);
+      glow(ctx,-37,-60,18,'#ffc27766',light*.52);
+      // Flecks of gold hang in the air after her reflection is gone.
+      for(let i=0;i<34;i++){
+        const u=(noise(i+3)+s.time*.14)%1;
+        ctx.globalAlpha=.81*(.48+.52*light)*Math.sin(u*Math.PI);
+        ctx.fillStyle=i%3?'#ffcf70':'#feffea';
+        const size=.18+.45*noise(i+7);
+        ctx.fillRect(-36+noise(i+135)*64+Math.sin(u*5+i)*5,-21-u*81,size,size);
+      }
+    }
+    ctx.restore();
+  }
+  // A table insert, separate from the little book passed between the actors.
+  // All marks are sampled from scene time, including the ink and the lamplight.
+  function ledgerInsert(s,ctx,W,H){
+    const t=s.time,k=progress(s,'southernRoute'),narrow=W/H<1.4;
+    const size=Math.min(W/(narrow?995:1170),Math.max(H/815,Math.min(H/730,W/1668)));
+    const room=Math.max(0,836-W/(2*size)-1);
+    const cx=s.reduced||narrow?836:U.clamp(lerp(779,900,smooth((t-8.5)/4.5)),836-room,836+room);
+    ctx.save();ctx.fillStyle='#170e0b';ctx.fillRect(0,0,W,H);
+    ctx.translate(W*.5-size*cx,H*.449-size*402);ctx.scale(size,size);
+    ctx.drawImage(s.ledger,0,0,1672,941);
+    glow(ctx,145,147,307,'#fb942c55',s.reduced?.55:.52+.08*Math.sin(t*4)+.04*Math.sin(t*9));
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    ctx.globalCompositeOperation='multiply';ctx.fillStyle='#4e321e';
+    ctx.font='bold 31px Georgia';ctx.fillText('WAGON   VI',588,170);
+    ctx.font='italic 31px Georgia';ctx.fillText('For the wounded',588,218);
+    ctx.strokeStyle='#754b2e';ctx.lineWidth=1.5;
+    for(const y of [186,238,470]){
+      ctx.beginPath();ctx.moveTo(427,y);ctx.lineTo(752,y-3);ctx.stroke();
+    }
+    ctx.font='italic 36px Georgia';
+    for(const [i,name] of ['Halla','Sten','Enid','Tomas'].entries()){
+      const y=288+i*51;
+      ctx.save();ctx.translate(578,y);ctx.rotate((noise(i+1)-.58)*.075);
+      ctx.fillStyle='#392719';ctx.fillText(name,0,0);
+      ctx.strokeStyle='#652117';ctx.lineWidth=4;ctx.lineCap='round';
+      const q=62+noise(i*3)*24;
+      ctx.beginPath();ctx.moveTo(-q,-3);ctx.quadraticCurveTo(-12,-9,q,-24);ctx.stroke();
+      ctx.globalAlpha=.72;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-q-9,-10);ctx.lineTo(q+3,-19);ctx.stroke();ctx.restore();
+    }
+    ctx.save();ctx.translate(592,548);ctx.rotate(-.056);
+    ctx.fillStyle='#792414';ctx.globalAlpha=.36+.64*smooth((t-7.1)/1.4);
+    ctx.font='bold italic 45px Georgia';ctx.fillText('Embershards',0,0);
+    ctx.strokeStyle='#8b2816';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-144,10);ctx.quadraticCurveTo(-24,6,138,14);ctx.stroke();ctx.restore();
+    // Surveyor's hatching, peaks and shoreline on the facing page.
+    ctx.strokeStyle='#6a4327';ctx.lineWidth=1.9;ctx.globalAlpha=.74;
+    for(let i=0;i<25;i++){
+      const x=897+noise(130+i)*284,y=229+noise(160+i)*96,r=10+noise(i)*14;
+      if(x<1010&&y>242)continue;
+      ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-r*1.3);ctx.lineTo(x+r,y-1);
+      ctx.moveTo(x,y-r);ctx.lineTo(x+r*.5,y-3);ctx.stroke();
+    }
+    for(let i=0;i<7;i++){
+      ctx.beginPath();ctx.moveTo(890,451+i*11);ctx.bezierCurveTo(964,419+i*10,1080,503+i*10,1239,417+i*11);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    const road=[[953,205],[977,251],[955,295],[1024,325],[1054,379],[1108,396],[1146,451]];
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#921e14';ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(...road[0]);
+    for(let i=1;i<road.length;i++){
+      const u=clamp(k*(road.length-1)-i+1),[ax,ay]=road[i-1],[bx,by]=road[i];
+      ctx.lineTo(lerp(ax,bx,u),lerp(ay,by,u));if(u<1)break;
+    }
+    ctx.stroke();ctx.fillStyle='#362719';ctx.font='bold 35px Georgia';ctx.fillText('Frosthaven',993,175);
+    ctx.fillRect(944,196,18,18);
+    ctx.globalAlpha=smooth((k-.7)/.3);ctx.fillStyle='#214846';
+    ctx.beginPath();ctx.arc(1146,451,12,0,TAU);ctx.fill();
+    ctx.font='bold italic 41px Georgia';ctx.fillText('Greywater',1070,562);
+    if(W/size>1672){
+      ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+      const shade=ctx.createLinearGradient(0,0,1672,0);
+      for(const [x,col] of [[0,'#170e0b'],[.065,'#170e0b00'],[.935,'#170e0b00'],[1,'#170e0b']])shade.addColorStop(x,col);
+      ctx.fillStyle=shade;ctx.fillRect(0,0,1672,941);
     }
     ctx.restore();
   }
@@ -645,9 +839,22 @@ const CinematicPresentation=(()=>{
       }
     }
     if(visual==='quieting'){
-      const p=screen(g.named.water,cam),water=ctx.createRadialGradient(p.x,p.y,8,p.x,p.y,105);water.addColorStop(0,'#010709fa');water.addColorStop(.7,'#020b10db');water.addColorStop(1,'#071b2400');
-      ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.5);ctx.fillStyle=water;ctx.translate(-p.x,-p.y);ctx.fillRect(p.x-106,p.y-106,212,212);ctx.restore();
-      for(const v of g.walkers){if(v.submerge<=0||v.submerge>=1)continue;const p=screen(v,cam);ctx.strokeStyle='#6c969055';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(p.x,p.y,18,5,0,0,TAU);ctx.stroke();}
+      const p=screen(g.named.water,cam);
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.51);
+      const water=ctx.createRadialGradient(0,0,0,0,0,117);
+      water.addColorStop(0,'#02192190');water.addColorStop(.74,'#0b323836');water.addColorStop(1,'#16414b00');
+      ctx.fillStyle=water;ctx.fillRect(-118,-118,236,236);ctx.restore();
+      for(const v of g.walkers){
+        if(v.submerge<=0||v.submerge>=1)continue;
+        const pos=screen(v,cam),depth=v.submerge;
+        ctx.save();ctx.translate(pos.x,pos.y);
+        for(let j=0;j<3;j++){
+          const u=(depth*2+j/3)%1,r=10+u*22;
+          ctx.strokeStyle='#9bc9c6';ctx.globalAlpha=.55*(1-u)*Math.sin(Math.PI*depth);
+          ctx.lineWidth=.82;ctx.beginPath();ctx.ellipse(0,0,r,r*.32,0,.2+j,5.8+j);ctx.stroke();
+        }
+        ctx.restore();
+      }
       if(activeEffect(s,'lastRipple')){
         const q=screen(g.named.lastRipple,cam),k=progress(s,'lastRipple');
         ctx.strokeStyle='#a0c4c0';ctx.globalAlpha=.66*(1-k);ctx.lineWidth=.95;
@@ -708,6 +915,7 @@ const CinematicPresentation=(()=>{
       if(hit>0)for(let j=0;j<4;j++){const angle=noise(i*4+j)*TAU,r=(1-hit)*18;ctx.fillStyle=i%2?'#c6bae3':'#efb370';ctx.globalAlpha=hit*.65;ctx.fillRect(p.x+Math.cos(angle)*r,p.y+Math.sin(angle)*r*.7,1,2);}
       ctx.globalAlpha=1;
     }
+    if(s.ledger&&d.visual==='ledger'&&t>=5&&t<14)ledgerInsert(s,ctx,W,H);
     // Transitions and exposure are short and leave the acting area readable.
     const fade=!s.reduced&&s.shot.transition==='fade'?1-smooth((t-s.shot.at)/.38):0;
     if(fade>0){ctx.fillStyle='#05080c';ctx.globalAlpha=fade;ctx.fillRect(0,0,W,H);}ctx.restore();
@@ -731,6 +939,15 @@ const CinematicPresentation=(()=>{
           if(scenery)g.sceneryIslands.set(scenery,index);
         }
         alpha=g.islandOpacity[index];
+      }
+    }
+    if(s.d.visual==='quieting'&&d.kind==='act2Boundary'){
+      // This bank is generated from the map seed. Clear only the branches
+      // and rails crossing the actors' path, keeping the rest of the pier.
+      const half=d.tree?d.f.sw*d.scale*.4:d.s.length*16+12;
+      for(const v of g.sightlines){
+        const front=d.d-v.x-v.y,dx=Math.abs(d.cx-U.isoX(v.x,v.y));
+        if(front>=-.3&&front<7&&dx<half+18)alpha=Math.min(alpha,.06+.94*smooth((dx-half)/18));
       }
     }
     // Open foreground facades instead of letting a tower cover the acting space.

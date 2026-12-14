@@ -7,6 +7,7 @@ requests all load reliably.  Run:  python serve.py   then open http://localhost:
 import http.server
 import json
 import os
+import re
 
 PORT = 8741
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +26,53 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".mjs": "text/javascript",
         ".js": "text/javascript",
+        ".mp3": "audio/mpeg",
+        ".mp4": "video/mp4",
     }
+
+    def do_GET(self):
+        # Chrome seeks by requesting one byte interval. A 200 response to
+        # that request makes the local scene reel and voice samples restart.
+        request = self.headers.get("Range", "")
+        match = re.fullmatch(r"bytes=(\d{0,18})-(\d{0,18})", request)
+        if not match or not any(match.groups()) or "If-Range" in self.headers:
+            return super().do_GET()
+        path = self.translate_path(self.path)
+        if not path.lower().endswith((".mp4", ".mp3")) or not os.path.isfile(path):
+            return super().do_GET()
+        try:
+            media = open(path, "rb")
+        except OSError:
+            return self.send_error(404)
+        with media:
+            size = os.fstat(media.fileno()).st_size
+            first, last = match.groups()
+            start = int(first) if first else max(0, size - int(last))
+            end = min(int(last), size - 1) if first and last else size - 1
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            remaining = end - start + 1
+            self.send_response(206)
+            self.send_header("Content-Type", self.guess_type(path))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(remaining))
+            self.end_headers()
+            media.seek(start)
+            try:
+                while remaining:
+                    block = media.read(min(65536, remaining))
+                    if not block:
+                        self.close_connection = True
+                        break
+                    self.wfile.write(block)
+                    remaining -= len(block)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                self.close_connection = True  # The player skipped or sought again.
 
     def do_POST(self):
         # Editor responses have no Content-Length; close to delimit their bodies.

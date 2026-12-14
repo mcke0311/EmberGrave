@@ -38,6 +38,18 @@ for(const [w,h] of [[1920,1080],[2560,1440],[3840,2160]]){
  ok(changed.surfaceViewBuilds===moved.surfaceViewBuilds+1,'geometry rebuild reused stale pixels');
  ok(projected.width===0&&projected.height===0,'obsolete geometry canvas backing store was not released');
 }
+// The Cathedral assembly moves slowly through several old 128px steps.
+// A lens change within the painted border must reuse the same world pixels.
+T.resetView();
+c.width=3840;c.height=2160;
+let first;
+for(let frame=0;frame<90;frame++){
+ const zoom=1.2-.14*frame/89;
+ const d=render(map,{x:-c.width/zoom*.49,y:2560-c.height/zoom*.48,zoom});
+ first??=d;
+ ok(d.surfaceViewBuilds<=first.surfaceViewBuilds+1,'small lens change rebuilt a full 4K floor');
+ ok(d.surfaceViewPixels>=c.width*c.height/(zoom*zoom),'projection cropped floor bounds');
+}
 const prior=T.getDiagnostics(),replacement=MapGen.generate('north_wild',1);
 ok(render(replacement,{x:0,y:2000}).surfaceViewBuilds===prior.surfaceViewBuilds+1,'same-id replacement map reused stale pixels');
 T.beginFrame(MapGen.generate('mines',12345));

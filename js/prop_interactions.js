@@ -114,10 +114,16 @@ const PropInteractions = (() => {
     return null;
   }
   function reachable(state,pr,p=state.player){
-    const m=state.map;
+    const m=state.map,footprint=pr.building&&pr.footprint;
+    // A town waystone spans four tiles. Approaching its north or west
+    // side reaches the building before the centre tile. Other obstacles
+    // still block interaction, even when the player is within arm's reach.
+    const targetTile=(x,y)=>footprint
+      ?x>=footprint.x0&&x<footprint.x1&&y>=footprint.y0&&y<footprint.y1
+      :x===(pr.x|0)&&y===(pr.y|0);
     return TerrainLayers.same(p,pr)&&Math.hypot(p.x-pr.x,p.y-pr.y)<(pr.interactionRange||1.6)&&
       Math.abs(TerrainNavigation.height(m,p.x,p.y,p.surfaceId)-TerrainNavigation.height(m,pr.x,pr.y,pr.surfaceId))<=1&&
-      U.los((x,y)=>(x===(pr.x|0)&&y===(pr.y|0))||MapGen.walkable(m,x,y,p.surfaceId),p.x,p.y,pr.x,pr.y);
+      U.los((x,y)=>targetTile(x,y)||MapGen.walkable(m,x,y,p.surfaceId),p.x,p.y,pr.x,pr.y);
   }
   function begin(state,pr,commit,p=state.player){
     const spec=profile(pr);

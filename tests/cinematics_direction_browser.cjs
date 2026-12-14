@@ -35,6 +35,7 @@ const check=(condition,message)=>{assert.ok(condition,message);checks++;};
    check(d.transcript.some(line=>!('to' in line))&&d.captions.every(c=>d.transcript.some(line=>line.text===c.text)),d.id+' transcript covers actions and speech');
    check(d.captions.every(c=>c.text.length/(c.to-c.at)<=17),d.id+' captions within reading time');
    if(d.id==='core')check(await page.evaluate(()=>Cinematics.__session().stage.remains.spriteOpts.bossPhase===2),'Last Core follows the unveiled boss defeat');
+   check(await page.evaluate(()=>{const {world:w}=Cinematics.__session();return w.zoneMusic===(w.map.zone.musicTrack||w.map.zone.music);}),d.id+' regional replay score');
    if(d.id==='vethriss')check(await page.evaluate(()=>Cinematics.__session().stage.wounded.cineFrame===7),'Wounded Warden begins with the dedicated wounded pose');
    if(d.object)check(await page.evaluate(()=>{const s=Cinematics.__session(),pr=s.world.map.props.find(p=>p.storyId===s.d.object);return !pr||CinematicPresentation.architectureAlpha(s,{kind:'prop',pr})===0;}),d.id+' staged object replaces the collected marker');
    check(d.effects.length>1&&d.effects.every(e=>Number.isFinite(e.from)&&Number.isFinite(e.to)&&e.from>=0&&e.to>e.from&&e.to<=d.duration),d.id+' authored effect intervals');
@@ -72,7 +73,30 @@ const check=(condition,message)=>{assert.ok(condition,message);checks++;};
   for(const seed of [7136411,1992887243]){
    await page.evaluate(seed=>{Game.state.seed=seed;},seed);
    for(const [width,height] of [[1280,720],[844,390],[568,320]]){
-    await page.setViewportSize({width,height});await start('hell_portal');
+    await page.setViewportSize({width,height});
+    for(const [scene,time] of [['dig',16.8],['cathedral',17.6]]){
+      await start(scene);await seek(time);
+      const framing=await page.evaluate(()=>{
+        const s=Cinematics.__session(),g=s.stage,c=Cinematics.cameraFrame();
+        const sea=s.d.id==='dig',p=sea?g.gateway:g.reflection;
+        const key=sea?'sea':'edran',art=s[key];
+        if(!p||!art||!s.picture?.naturalWidth)return {ready:false};
+        const image=Game.cinematicSnapshot(s.world);
+        const x=Math.round((U.isoX(p.x-c.x,p.y-c.y)-(sea?0:36))*c.zoom+image.width*c.anchorX);
+        const y=Math.round((U.isoY(p.x-c.x,p.y-c.y)-(sea?88:56)+c.lift)*c.zoom+image.height*c.anchorY);
+        const r=Math.max(8,Math.round(c.zoom*(sea?18:11)));
+        const sample=frame=>frame.getContext('2d').getImageData(x-r,y-r,r*2,r*2).data;
+        const on=sample(image);let off;
+        try{s[key]=null;off=sample(Game.cinematicSnapshot(s.world));}finally{s[key]=art;}
+        let changed=0;
+        for(let i=0;i<on.length;i+=4)if(Math.abs(on[i]-off[i])+Math.abs(on[i+1]-off[i+1])+Math.abs(on[i+2]-off[i+2])>27)changed++;
+        return {ready:true,fraction:changed/(on.length/4),framed:x>=r&&x+r<image.width&&y>=r&&
+          (y+r)/image.height*innerHeight<document.querySelector('.cine-caption').getBoundingClientRect().top};
+      });
+      check(framing.ready&&framing.framed&&framing.fraction>.33,scene+' insert at '+width+' on '+seed+' '+JSON.stringify(framing));
+      if(process.env.SAGA_SHOTS)await page.screenshot({path:path.join(out,scene+'-'+seed+'-'+width+'.jpg')});
+    }
+    await start('hell_portal');
     const samples=await page.evaluate(()=>[3,5,7,9,10,12].map(t=>{
      Cinematics.seek(t);const g=Cinematics.__session().stage;
      return {radius:g.core.fragmentRadius,portal:g.gateway.aperture,shards:g.core.alpha};

@@ -221,7 +221,7 @@ class Player extends Entity {
     this._skillEpoch = 0;                   // cancels outstanding skill releases on reset
     this.gold = 50;
     this.inv = Items.makeGrid(10, 4);
-    this.stash = Items.makeGrid(10, 6);
+    this.stash = Items.makeStash();
     this.equip = {};                        // slotName -> item
     this.belt = [null, null, null, null];   // {id, count}
     this.buffs = [];
@@ -934,6 +934,7 @@ class Player extends Entity {
   }
   takeDamage(raw, source, elemKind) {
     if (this.dead || Game.debugFlags.god) return;
+    if(raw>0&&Game.state.map?.regionBonus)raw*=1-Game.state.map.regionBonus.incoming/100;
     if(raw>0)this._coopHurt=(this._coopHurt||0)+1;
     /* Riposte stance: parry the next melee blow, negate it, and counter */
     if (this.stance === "riposte" && this.riposteData && (source instanceof Monster) && (!elemKind || elemKind === "phys") && Game.state.time >= (this.parryCdUntil || 0)) {
@@ -3232,6 +3233,7 @@ class Monster extends Entity {
     // snapshots opt out. Raw player item procs use this final damage boundary.
     const elemental = (source instanceof Player) && !detail?.elementScaled && !detail?.environment ? DATA.elementMultiplier(source, elem) : 1;
     let dmg = amount * elemental * (this.enemySkills?.physicalMult(source,elem,detail) ?? 1);
+    if(Game.state.map?.regionBonus&&!detail?.environment)dmg*=1+Game.state.map.regionBonus.outgoing/100;
     const roots=this.act2Combat?.pending;
     if(roots?.id==='slam'&&roots.released&&this.defId.endsWith('_treant'))dmg*=1.25;
     if(this.imperialCombat?.profile.guard&&this.imperialCombat.active&&source&&
@@ -3795,10 +3797,16 @@ class Monster extends Entity {
       /* bosses with something to say, say it */
       if (this.def.aggroLines && !this.spoke) {
         this.spoke = true;
-        this.def.aggroLines.forEach((line, i) => {
-          Game.afterDelay(i * 2.6, () => { if (!this.dead) Game.msg(`${this.name.split(",")[0]}: “${line}”`, "#d8a8d8"); });
-        });
-        if (this.def.voice) Sfx.voice(this.def.voice, this.def.aggroLines[0]);
+        const map=Game.state.map;
+        let delay=0;
+        for(const line of this.def.aggroLines){
+          Game.afterDelay(delay, () => {
+            if(this.dead||Game.state.map!==map)return;
+            Game.msg(`${this.name.split(",")[0]}: “${line}”`, "#d8a8d8");
+            Sfx.voice?.(this.defId,line,'combat');
+          });
+          delay+=Math.max(2.6,(Sfx.voiceDuration?.(this.defId,line)||line.length/12)+.35);
+        }
       }
       this.wakePack();
     }
@@ -4211,7 +4219,7 @@ class Npc extends Entity {
     opts = opts || {};
     const topics=DATA.STORY_TOPICS[opts.npcArt];
     this.def = opts.displayName || topics ? { ...DATA.NPCS[id], ...(opts.displayName?{name:opts.displayName}:{}), ...(topics?{talk:[...topics,...(DATA.NPCS[id].talk||[])]}:{}) } : DATA.NPCS[id];
-    if (topics?.some(t=>t.silent)) this.def={...this.def,voice:null,greet:["Sella opens her mouth without a sound, then offers you a scrap of sail and a piece of charcoal."],talk:topics};
+    if (topics?.some(t=>t.silent)) this.def={...this.def,voice:null,greet:[DATA.DIALOGUE.sella],talk:topics};
     this.id = id; this.name = this.def.name;
     this.survivor = !!opts.survivor; this.sid = opts.sid || null;
     this.storyId=opts.storyId||null;

@@ -456,8 +456,12 @@ const Items = (() => {
   }
 
   /* --------------------------------------------------------- grids */
+  // Pages share one coordinate space so old saves still occupy page one.
+  const STASH_ROWS=6, STASH_PAGES=4;
   function makeGrid(w, h) { return { w, h, items: [] }; }
+  function makeStash(){return {...makeGrid(10,STASH_ROWS*STASH_PAGES),pageRows:STASH_ROWS};}
   function fits(grid, it, gx, gy, ignore) {
+    if(grid.pageRows&&gy%grid.pageRows+it.h>grid.pageRows)return false;
     if (gx < 0 || gy < 0 || gx + it.w > grid.w || gy + it.h > grid.h) return false;
     for (const o of grid.items) {
       if (o === ignore || o === it) continue;
@@ -466,11 +470,11 @@ const Items = (() => {
     return true;
   }
   function canAutoPlace(grid, item) {
-    const trial = {w: grid.w, h: grid.h, items: grid.items.map(i => ({...i}))};
+    const trial = {...grid, items: grid.items.map(i => ({...i}))};
     return autoPlace(trial, {...item});
   }
   function tidy(grid) {
-    const trial = makeGrid(grid.w, grid.h);
+    const trial = {...grid,items:[]};
     const ordered = grid.items.map((item, index) => ({item, index})).sort((a,b) => b.item.w*b.item.h-a.item.w*a.item.h || Math.max(b.item.w,b.item.h)-Math.max(a.item.w,a.item.h) || a.index-b.index);
     const positions = [];
     for (const {item} of ordered) {
@@ -609,7 +613,7 @@ const Items = (() => {
     uniqueMultiplier, rollGlyph, reforgeGlyph, eligibleSocketables,
     precisionCost, precisionPool, precisionReforge, rollAffixesOnto, socketGlyph,
     value, sellValue, statLines,
-    makeGrid, fits, itemAt, place, remove, autoPlace, canAutoPlace, tidy,
+    makeGrid, makeStash, STASH_ROWS, STASH_PAGES, fits, itemAt, place, remove, autoPlace, canAutoPlace, tidy,
     EQUIP_SLOTS, slotFor, canEquip, effReqLvl, planEquip, vendorStock,
   };
 })();

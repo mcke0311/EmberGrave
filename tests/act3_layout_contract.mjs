@@ -21,7 +21,7 @@ for(const zone of zones){const rows=[],hashes=new Set();
    }
   }
   const label=zone+'/'+seed;
-  ok(m.w===(zone==='khalcamp'?36:zone==='desert_wastes'?164:128),label+' dimensions');
+  ok(zone==='khalcamp'?m.w===42&&m.h===39:m.w===(zone==='desert_wastes'?164:128),label+' dimensions');
   const reachable=p=>seen[(p.x|0)+(p.y|0)*m.w]&&N.clear(m,p.x,p.y,.36);
   const targets=[...Object.values(m.spawns),...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2})),
    ...m.props.filter(p=>(p.interact||p.lootable)&&!p.blocks),...m.npcs.filter(p=>p.storyId),...f.landmarks,...Object.values(f.anchors.story),...f.anchors.events,...m.monsterSpawns];

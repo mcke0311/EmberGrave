@@ -64,10 +64,10 @@ const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     await titleSettings(page).click();
     ok(await page.evaluate(() => document.querySelector('#title').inert && !document.querySelector('#escmenu').inert), 'title modal is inert or underlying title is interactive');
     equal(await page.locator('#setting-master').inputValue(), '40', 'stored master volume not loaded');
-    equal(await page.locator('.setting-value').allTextContents(), ['40%', '25%', '0%'], 'percentages do not match stored audio');
+    equal(await page.locator('.setting-value').allTextContents(), ['40%', '25%', '0%', '100%'], 'percentages do not match stored audio');
     await capture(page, 'desktop-audio');
     // Native keyboard slider operation must update the actual audio bus and storage.
-    for (const [key, value] of [['master', 61], ['sfx', 37], ['music', 12]]) {
+    for (const [key, value] of [['master', 61], ['sfx', 37], ['music', 12], ['voice', 74]]) {
       const slider = page.locator('#setting-' + key);
       await slider.focus(); await page.keyboard.press('Home');
       for (let i = 0; i < value; i++) await page.keyboard.press('ArrowRight');
@@ -119,9 +119,9 @@ const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
     ok(await page.locator('#escmenu').isHidden(), 'Escape did not return to title');
     ok(await titleSettings(page).evaluate(el => el === document.activeElement && !el.closest('[inert]')), 'title focus/inert state not restored');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('embergrave_options')));
-    equal(stored, { cinematics:false, directCast:false, leftClickMove: false, dmgNumbers: true, minionDamage: false, monResist: false, screenShake: true, minionBars: 'never', alwaysLabels: true, lootFilter: 2, vol: { master: .61, sfx: .37, music: .12 } }, 'options changed or lost during save');
+    equal(stored, { cinematics:false, directCast:false, leftClickMove: false, dmgNumbers: true, minionDamage: false, monResist: false, screenShake: true, minionBars: 'never', alwaysLabels: true, lootFilter: 2, vol: { master: .61, sfx: .37, music: .12, voice: .74 } }, 'options changed or lost during save');
     await page.reload({ waitUntil: 'load' }); await titleSettings(page).click();
-    equal(await page.locator('.setting-value').allTextContents(), ['61%', '37%', '12%'], 'audio did not survive reload');
+    equal(await page.locator('.setting-value').allTextContents(), ['61%', '37%', '12%', '74%'], 'audio did not survive reload');
     equal(await page.evaluate(() => ({ ...Game.options, vol: { ...Sfx.vol } })), stored, 'options did not survive reload');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     ok(await titleSettings(page).evaluate(el => el === document.activeElement), 'Back title focus');

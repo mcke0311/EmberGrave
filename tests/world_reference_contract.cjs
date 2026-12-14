@@ -41,7 +41,8 @@ const used=sample.instances.find(p=>p.familyId);ok(used.states[0].index!==used.s
 const shrine=sample.instances.find(p=>p.prop.interact==='shrine');ok(shrine.states[0].index!==shrine.states[1].index,'attuned art');
 const expedition=R.inspect('deepfreeze_cavern').instances.filter(o=>o.prop.type==='grave');
 for(const source of expedition){
-  ok(source.states.some(s=>s.label==='Corpse consumed'),'frozen corpse preview');
+  const remains=!source.prop.ev&&!source.prop.event&&!source.prop.storyId;
+  ok(source.states.some(s=>s.label==='Corpse consumed')===remains,'only genuine remains have a corpse preview');
   ok(source.states.some(s=>s.label==='Searched')===!!source.prop.searchable,'frozen search preview');
 }
 const story=R.inspect('arena_mire_mother').instances.find(p=>p.storyId==='mire_shard');ok(story.references.placement.some(r=>r.symbol.includes('STORY_OBJECTS')),'Mire Mother shard placement reference');
@@ -55,7 +56,14 @@ assert.throws(()=>R.inspect('missing'),/Unknown level/);assert.throws(()=>R.insp
 // Compare the original event function with the new gameplay wrapper. Callbacks
 // deliberately consume RNG to prove later events preserve their draw order.
 const gameSource=fs.readFileSync('js/game.js','utf8'),start=gameSource.indexOf('  function placeEvents(map) {'),end=gameSource.indexOf('  function triggerEvent(',start);
-const original=fs.readFileSync('tests/fixtures/world_events_before_reference.js','utf8');
+// Preserve the RNG parity reference for all other decisions. The new
+// blessing limit changes the eligible pool after the first shrine draw.
+const original=fs.readFileSync('tests/fixtures/world_events_before_reference.js','utf8')
+  .replace('let x = 0, y = 0, ok = false;',`if(ev.visual==='shrine'){
+    const remaining=pool.filter(candidate=>candidate.visual!=='shrine');
+    pool.length=0;pool.push(...remaining);
+  }
+  let x = 0, y = 0, ok = false;`);
 vm.runInContext(`var state; function enemiesByFamily(){Math.random();Math.random();return ['risen'];}
 class Monster {constructor(id,x,y){this.id=id;this.x=x;this.y=y;this.roll=Math.random();this.def={speed:1};this.scale=1;this.spriteOpts={};}}
 var Act2EnemyCombat={eventSpawn:(ids,x,y,opts,list,random)=>{random();return new Monster(ids[0],x,y);}};`,ctx);

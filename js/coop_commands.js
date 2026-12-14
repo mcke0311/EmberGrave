@@ -1,6 +1,6 @@
 /* All decisions use host-owned objects. Commands contain IDs, never item data. */
 const CoopCommands=(()=>{
-  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','storyTopic','interact','portal','carry','place','offer','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction']);
+  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','storyTopic','interact','portal','carry','place','offer','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction','regionAction']);
   const fail=message=>{throw Error(message);};
   function nearby(p,o,range=2.5){return o&&TerrainLayers.same(p,o)&&U.dist(p.x,p.y,o.x,o.y)<=range;}
   function management(p){return p.management||(p.management={carried:null,origin:null,offer:[null,null,null,null],origins:[null,null,null,null]});}
@@ -47,6 +47,23 @@ const CoopCommands=(()=>{
     if(['move','steer','attack','cast','quickCast','stop','jump','interact','pickup'].includes(c.type))p.reviveTarget=null;
     switch(c.type){
       case 'startEvent':{const o=s.map.props.find(o=>o._coopId===c.targetId);if(!nearby(p,o)||!CursedEvents.start(s,o,p))fail('The event is no longer available');return;}
+      case 'regionAction':{
+        const post=s.map.region?.posts.find(o=>o._coopId===c.targetId);
+        if(!post||!nearby(p,post,post.interactionRange||2.6))fail('Return to the landmark first.');
+        p.reviveTarget=null;
+        if(c.action==='travel'){
+          const trip=Regions.crossing(s);
+          if(!trip||trip.blocked)fail(trip?.blocked||'The passage is closed.');
+          return Coop.requestTravel(trip.zone,trip.spawn,{via:'crossing',postId:post._coopId},p);
+        }
+        if(c.action==='vow'&&p._coopId!==Coop.hostId)fail('The host chooses the party vow.');
+        const ok=c.action==='ferry'?Regions.startFerry(s,post,p):
+          c.action==='align'?Regions.align(s,post,{dials:c.dials},p):
+          c.action==='cross'?Regions.cross(s,post,p):
+          c.action==='vow'?Regions.vow(s,post,c.choice,p):false;
+        if(!ok)fail('This landmark has changed. Inspect it again.');
+        return;
+      }
       case 'echoAction':return Coop.echoAction(p,c);
       case 'retryArena':return Coop.retryArena(p);
       case 'respawn':return Coop.respawn(p);

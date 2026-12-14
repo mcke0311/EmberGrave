@@ -336,6 +336,12 @@ const BossEncounters = (() => {
       return true;
     }
     canDamage() { return Game.state===this.world && this.prepare(this.world.player,Game.state.map); }
+    speak(index) {
+      const m=this.mon, line=m.def.aggroLines?.[index];
+      if(!line)return;
+      Game.msg(m.name+': “'+line+'”',this.config.color);
+      Sfx.voice?.(m.defId,line,'combat');
+    }
     phaseChange(index) {
       this.clearAttacks();this.phase=index;this.mon.phaseIdx=index;this.rotation=0;
       this.pressureTracks.clear();
@@ -352,6 +358,7 @@ const BossEncounters = (() => {
       this.pose="recovery";this.stage="transition";this.timer=1.5;this.label=this.config.phases[index];this.setArt();
       const msg=m.def.phases[index-1]?.msg;
       if(msg)Game.msg(msg.filter(Boolean).join(" — "),this.config.color);Sfx.play("vox_boss");
+      this.speak(index);
       if(m.defId==="korvath"&&index===1)this.wave(["barb_guard","barb_guard"]);
       if(m.defId==="mire_mother")this.wave(["drowned_dead","drowned_dead"]);
       if(m.defId==="vethriss")this.clearOwned();
@@ -707,7 +714,7 @@ const BossEncounters = (() => {
         if(Game.bossCinematic?.(m))return;
         this.active=true;m.aggro=true;this.lifecycle='combat';this.seal(true);
         if(m.def.cutscene)Game.firstSightCutscene(m.defId,m.def.cutscene);
-        if(!m.spoke){m.spoke=true;Game.msg(m.name+": “"+m.def.aggroLines[0]+"”",this.config.color);}
+        if(!m.spoke){m.spoke=true;this.speak(0);}
       }
       this.elapsed+=dt;
       this.updateControls(dt);this.observePressure(dt);

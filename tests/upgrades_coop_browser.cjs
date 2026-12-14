@@ -4,7 +4,8 @@ const {createRelay}=require('../server/relay.cjs');
 const {installWorkerBridge,hostState}=require('./coop_browser_helpers.cjs');
 const out=path.resolve(__dirname,'../tmp/upgrades-qa');fs.mkdirSync(out,{recursive:true});
 (async()=>{
-  const relay=createRelay();await new Promise(resolve=>relay.server.listen(0,'127.0.0.1',resolve));
+  const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
+  const relay=createRelay({origins:[new URL(base).origin]});await new Promise(resolve=>relay.server.listen(0,'127.0.0.1',resolve));
   const relayUrl='ws://127.0.0.1:'+relay.server.address().port+'/ws';
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding']}),pages=[],errors=[];
   try{
@@ -12,7 +13,7 @@ const out=path.resolve(__dirname,'../tmp/upgrades-qa');fs.mkdirSync(out,{recursi
       const context=await browser.newContext(i===3?{viewport:{width:844,height:390},isMobile:true,hasTouch:true,reducedMotion:'reduce'}:{viewport:{width:1366,height:900}});
       await installWorkerBridge(context);await context.addInitScript(url=>{window.COOP_CONFIG={relayUrl:url};localStorage.setItem('embergrave_options',JSON.stringify({vol:{master:0,music:0,sfx:0}}));},relayUrl);
       const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});pages.push(page);
-      await page.goto((process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741')+'/index.html');await page.waitForSelector('#titleMenu button',{timeout:120000});
+      await page.goto(base+'/index.html');await page.waitForSelector('#titleMenu button',{timeout:120000});
     }
     const host=pages[0],code=await host.evaluate(async()=>{const h=await Coop.newHero('Echo leader','emberwitch');return Coop.connect('host',h.id,null,null,{name:'Echo QA',seed:123});});
     await host.waitForFunction(()=>Coop.workerHost&&Game.state?.players.length===1&&!Coop.loading,null,{timeout:90000});

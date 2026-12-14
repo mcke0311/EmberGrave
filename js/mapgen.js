@@ -8,7 +8,7 @@
 
 const MapGen = (() => {
 
-  const LAYOUT_VERSION = 5;
+  const LAYOUT_VERSION = 6;
   const looseProps = new WeakSet();
   const cryptRooms = new WeakMap();
   let planningLayout = true;
@@ -27,18 +27,34 @@ const MapGen = (() => {
   // Cells describe possible neighbours, not tile coordinates. Each expedition
   // deals the side courts again, chooses a spanning tree and opens extra links.
   // No connection can cross another room or skip a story tier.
+  // Row-major districts, protected destinations, approach, swappable courts.
+  // Fields enter from the west bank. A landing or lens is part of the route
+  // graph, so the player has a fresh district to find even on an old save.
   const expeditions = {
-    weeping_marsh:['entry hamlet reeds pools wreck bell monastery procession graveyard - - -','procession monastery','entry hamlet bell','wreck graveyard'],
-    drowned_crypt:['entry cloister reliquary stores ossuary aisle - - nave','nave','entry cloister','reliquary stores'],
-    hollow_reeds:['entry fork grove - boats island - skiff shrine','shrine','entry fork','boats grove'],
-    spawn_pools:['entry nursery nest - cistern west - east brood','brood','entry nursery','west east'],
-    ritual_site:['entry stalls offering side gallery threshold - - basin','basin threshold','entry stalls','offering side'],
-    desert_wastes:['entry caravan overlook - flats crossroads market tombs sanctum - - palace','market tombs palace','entry caravan crossroads','flats sanctum'],
-    underground_market:['entry bazaar - - stores relay_0 - relay_2 relay_1','relay_0 relay_1 relay_2','entry bazaar stores','relay_0 relay_1 relay_2'],
-    sand_tombs:['entry burial vault - engine prison - reliquary -','prison','entry burial engine','vault reliquary'],
-    khal_palace:['entry avenue west east audience approach - - throne','approach throne','entry avenue audience','east west'],
-    shard_flats:['entry basin causeway - lowroad quarry - - overlook','quarry','entry basin','causeway lowroad'],
-    tomb_sanctum:['entry procession reliquary - ossuary vigil - - sovereign','sovereign','entry procession','reliquary ossuary']
+    weeping_marsh:['wreck landing reeds graveyard entry hamlet bell procession - pools monastery -','procession monastery','entry hamlet bell','wreck graveyard'],
+    drowned_crypt:['entry cloister landing stores aisle reliquary - ossuary nave','nave','entry cloister','reliquary stores'],
+    hollow_reeds:['entry fork boats grove island landing - skiff shrine','shrine','entry fork','boats grove'],
+    spawn_pools:['entry nursery nest west cistern landing - east brood','brood','entry nursery','west east'],
+    ritual_site:['entry stalls side offering gallery landing - threshold basin','basin threshold','entry stalls','offering side'],
+    desert_wastes:['overlook survey market - entry caravan crossroads palace - flats tombs sanctum','market tombs palace','entry caravan crossroads','flats sanctum'],
+    underground_market:['entry bazaar survey - stores relay_1 - relay_2 relay_0','relay_0 relay_1 relay_2','entry bazaar stores','relay_0 relay_1 relay_2'],
+    sand_tombs:['entry burial vault survey engine reliquary - prison -','prison','entry burial engine','vault reliquary'],
+    khal_palace:['entry avenue east west audience survey - approach throne','approach throne','entry avenue audience','east west'],
+    shard_flats:['entry basin causeway - lowroad quarry - survey overlook','quarry','entry basin','causeway lowroad'],
+    tomb_sanctum:['entry procession reliquary survey ossuary vigil - - sovereign','sovereign','entry procession','reliquary ossuary']
+  };
+  const districts = {
+    weeping_marsh:['landing','Netmakers’ quay',0,0,13,10,'stilt_hut'],
+    drowned_crypt:['landing','The flooded foundations',0,0,10,15,'cloister'],
+    hollow_reeds:['landing','The willow ferry',0,0,15,10,'boat_wreck'],
+    spawn_pools:['landing','The dry dock',0,0,11,13,'boat_wreck'],
+    ritual_site:['landing','The singers’ quay',0,0,14,11,'ossuary'],
+    desert_wastes:['survey','The dry canal',0,0,14,10,'aqueduct','dial'],
+    underground_market:['survey','The water exchange',0,0,12,13,'awning','dial'],
+    sand_tombs:['survey','The brass calendar',0,0,13,13,'mechanism','dial'],
+    khal_palace:['survey','The sluice gallery',0,0,11,15,'columns','dial'],
+    shard_flats:['survey','The glassworks',0,0,15,10,'shards','dial'],
+    tomb_sanctum:['survey','The counting house',0,0,12,12,'columns','dial']
   };
   function expeditionPlan(zone,source,rows,r){
     const [cells,,road,swap]=expeditions[zone],ids=cells.split(' '),cols=ids.length/3;
@@ -55,12 +71,14 @@ const MapGen = (() => {
       // beyond the quarry or reconnect to either road around the outside.
       const k=U.pickR(r,[7,8,8]);[ids[k],ids[8]]=[ids[8],ids[k]];
     }
-    if(zone==='desert_wastes'&&r()<.5)[ids[2],ids[4]]=[ids[4],ids[2]];
+    rows.push(districts[zone].slice());
     // Reconfigure the approach through either side of the first loop.
     if(cols===3&&!['underground_market','shard_flats','tomb_sanctum'].includes(zone)&&r()<.5){
       [ids[1],ids[3]]=[ids[3],ids[1]];
     }
-    const flipX=cols===3&&r()<.5,flipY=r()<.5,transpose=cols===3&&r()<.5;
+    // Leave the north face of the throne and basin intact for their arena
+    // doors. The party can approach along either wing or from below.
+    const flipX=cols===3&&r()<.5,flipY=r()<.5||zone==='khal_palace'||zone==='ritual_site',transpose=cols===3&&r()<.5;
     const positions=new Map(),bands=layoutBands(zone,source).map(b=>({...b,at:42+U.riR(r,-2,2)}));
     for(const n of rows){
       const k=ids.indexOf(n[0]);if(k<0)throw Error('Missing room '+n[0]);
@@ -83,7 +101,10 @@ const MapGen = (() => {
     for(const [a,p] of positions)for(const [b,q] of positions){
       if(a>=b||Math.abs(p.x-q.x)+Math.abs(p.y-q.y)!==1||a==='entry'||b==='entry')continue;
       if(edges.some(e=>e.includes(a)&&e.includes(b)))continue;
-      choices.push({a,b,rank:r()});
+      // Prefer two approaches to the ferry and a long physical return trip
+      // from an instrument. Opening the sun road shortens that trip.
+      const weight=[a,b].includes('landing')?-.32:[a,b].includes('survey')?.28:0;
+      choices.push({a,b,rank:r()+weight});
     }
     choices.sort((a,b)=>a.rank-b.rank);
     while(joined.size<rows.length){
@@ -332,7 +353,7 @@ const MapGen = (() => {
         const tile=x+y*m.w,color=m.act2.water[tile]?[20,43,48]:m.blocked[tile]?[98,103,94]:m.floor[tile]>=4?[105,101,79]:[57,65,55];
         img.data.set([...color,255],i);
       } else if (m.settlement) {
-        const tile=x+y*m.w, color=m.blocked[tile]?[112,101,84]:m.floor[tile]===5?[116,110,91]:m.settlementWater?.[tile]?[33,67,66]:[47,50,43];
+        const tile=x+y*m.w, color=m.settlementWater?.[tile]?[24,55,61]:m.blocked[tile]?[112,101,84]:m.floor[tile]===5?[116,110,91]:[47,50,43];
         img.data.set([...color,255],i);
       } else {
         const e = m.elev ? m.elev[idx(m, x, y)] : 0;   // higher terraces read brighter on the map
@@ -799,29 +820,37 @@ const MapGen = (() => {
       fireBowls:[[12.5,13],[24.5,21]], dressing:[[11,11],[23,12],[27,20],[13,26],[22,27],[4,21]],
     },
     marshcamp: {
-      size:[42,30], gate:14, color:'#61b4a1', identity:'The reedbank boardwalks',
-      courts:[[18.8,14.2,3.5,2.4],[20,23,2.3,1.9]],
-      roads:[[2.2,[[5,14],[12,14],[18,14.4],[26,13.8],[33,14.5],[41.7,14]]],[1.9,[[19,9],[18.6,12],[19,16],[20,22],[20,25.5]]],[1.8,[[10,14],[10,19],[12,23],[18,24],[24,24],[30,22.5],[31,17],[31,14]]]],
-      buildings:[['hall',18,6],['dwelling',7,8],['market',29,8],['workshop',34,20],['dwelling',6,21],['dwelling',27,27],['tower',38,9],['tower',38,20]],
-      shrine:[20,22], storage:[17,23], forge:[33,23], caravan:[35,16.5], fire:[22,12], well:[13,16],
-      spawn:[19.5,15.5], portal:[23.5,24.5], shard:[5,26],
-      water:[[3,11,8,17],[12,18,16,22],[24,17,28,22],[34,4,39,7]],
-      npcs:[['oris',17,10],['sutler_smith',31,22],['sutler_quarter',27,11]],
-      folk:[['villager_fisher',10,19],['villager_fisher',25,14],['villager_child',19,18],['villager_refugee',21,17],['villager_refugee',12,24]],
-      decor:[['fishnet',6,10],['fishnet',7,23],['fishnet',29,25],['marketgoods',29,11],['barrel',35,23],['deadtree',4,4],['deadtree',12,27]],
-      fireBowls:[[14.5,11],[23.5,17.5]], dressing:[[8,16],[13,19],[16,20],[25,19],[28,21],[33,11],[35,7],[7,26]],
+      size:[44,36], gate:17, color:'#deaf68', identity:'The ferry quays',
+      // Two long jetties feed a market pier and a lantern-lit refuge.
+      courts:[[19,17,6,4],[26,16,4.6,5],[9,21,3,3],[15,26,4,2.5]],
+      roads:[[4,[[5,17],[14,17],[23,17],[32,17],[43.9,17]]],
+        [2.3,[[8,10],[8,17],[8,26],[16,26],[22,26],[30,26],[30,17]]],
+        [2.6,[[17,8],[17,17],[17,26]]],[2.2,[[25,10],[25,17],[25,26]]],
+        [2,[[8,11],[17,11],[26,11]]],[2,[[8,21],[16,21],[23,21],[30,21]]]],
+      buildings:[['hall',16,6],['dwelling',7,8],['market',26,10],['workshop',31,15],['dwelling',6,24],['dwelling',24,29],['tower',40,12],['tower',38,22]],
+      decks:[[4,5,11,13],[12,3,20,10],[22,7,30,13],[27,12,34,19],[4,22,10,28],[21,26,28,33],[35,10,42,23],[14,14,24,21],[11,24,19,29],[21,12,22,14],[12,19,14,20]],
+      shrine:[17,21], storage:[23,20], forge:[27,19], caravan:[34,19], fire:[21,13], well:[10,19],
+      focus:['saga_bell',15.5,13.5,.161,'Ferry bell'],spawn:[20.5,17.5], portal:[20.5,21.5], shard:[9,10],
+      water:[[1,1,43,34]],
+      npcs:[['oris',20.5,15.5],['sutler_smith',28.5,16.5],['sutler_quarter',24,13]],
+      folk:[['villager_fisher',12.5,17.5],['villager_fisher',9.5,25.5],['villager_child',17.5,18.5],['villager_refugee',19.5,12],['villager_refugee',23.5,25.5]],
+      decor:[['fishnet',7,10],['fishnet',6,22],['fishnet',29,24],['marketgoods',28,12],['barrel',32,18],['deadtree',4,5],['deadtree',27,31]],
+      fireBowls:[[12,21],[22,25],[33,15],[9,13],[15,25]],dressing:[[5,18],[11,23],[13,28],[22,29],[31,11],[10,12],[32,25],[35,14]],
     },
     khalcamp: {
-      size:[36,34], gate:21, color:'#d6b265', identity:'The expedition courtyard',
-      courts:[[19.5,20,4.7,3.6],[17,13.5,5.8,1.5]],
-      roads:[[2.4,[[11,21],[18,21.4],[25,20.3],[35.7,21]]],[1.7,[[11,11],[13,13],[18,14],[21,17],[20,21]]],[1.8,[[25,12],[24,16],[25,21],[25,27]]],[1.6,[[10,16],[11,21],[12,26],[18,28],[24,27]]]],
-      buildings:[['hall',10,8],['market',25,9],['workshop',29,27],['dwelling',5,18],['dwelling',18,30],['dwelling',30,5],['tower',32,16],['tower',32,25]],
-      shrine:[10,25], storage:[12,27], forge:[26,27], caravan:[28,19], fire:[20,18], well:[20,22],
-      spawn:[17.5,21.5], portal:[14,25.5], shard:[5,29],
-      npcs:[['edran',12,12],['sutler_smith',26,25],['sutler_quarter',23,12]],
-      folk:[['villager_digger',15,14],['villager_digger',25,22],['villager_smith',24,27],['villager_soldier',30,22],['villager_child',17,24]],
-      decor:[['scaffold',6,6],['scaffold',5,28],['scaffold',28,30],['marketgoods',27,12],['urn',8,11],['urn',23,11],['crate',29,29],['rock',7,30]],
-      fireBowls:[[14,16],[25,24]], dressing:[[8,14],[13,18],[23,15],[28,23],[10,29],[21,28]],
+      size:[42,39], gate:18, color:'#efb76d', identity:'The sun court',
+      courts:[[18,17,8.3,8.3],[10,26,3.7,3.4],[32,18,4.5,3.7],[24,8,3.2,2.6]],
+      roads:[[3.8,[[8,18],[17,18],[26,18],[34,18],[41.9,18]]],
+        [2.9,[[18,7],[18,13],[18,21],[18,28],[24,30],[32,25],[33,19]]],
+        [2.5,[[8,17],[10,12],[17,9],[24,8],[31,11],[33,18]]],
+        [2.5,[[10,13],[10,20],[10,26],[16,28],[22,27],[26,21],[27,15],[24,9]]]],
+      buildings:[['hall',12,8],['market',26,10],['workshop',27,25],['dwelling',6,16],['dwelling',17,32],['dwelling',32,7],['tower',8,29],['tower',36,13],['tower',36,24]],
+      shrine:[12,21], storage:[18,23], forge:[23,23], caravan:[31,14], fire:[22,12], well:[8,23],
+      focus:['saga_orrery',17.5,16.5,.157,'Survey orrery'],spawn:[20.5,19.5], portal:[16.5,22.5], shard:[10,27],
+      npcs:[['edran',13.5,17.5],['sutler_smith',24.5,21.5],['sutler_quarter',24.5,14.5]],
+      folk:[['villager_digger',10.5,25],['villager_digger',13,11],['villager_smith',25,22.5],['villager_soldier',32,19],['villager_child',16,19.5]],
+      decor:[['scaffold',9,8],['scaffold',11,29],['scaffold',31,26],['marketgoods',27,12],['urn',10,10],['urn',22,8],['crate',30,24],['rock',5,31]],
+      fireBowls:[[13,13],[21,25],[29,20]],dressing:[[7,20],[9,15],[29,14],[20,27],[12,30],[28,29]],
     },
     hellgate: {
       size:[40,30], gate:15, color:'#d86946', identity:'The last redoubt',
@@ -894,12 +923,31 @@ const MapGen = (() => {
       for(let yy=y0;yy<y0+span;yy++)for(let xx=x0;xx<x0+span;xx++){
         block(m,xx,yy);m.floor[idx(m,xx,yy)]=1;
       }
-      const pr=addProp(m,type,x,y,{blocks:true,footprint,building:true,...(interact?{interact,interactionRange:2,label:'Travel Shrine'}:{})});
+      const pr=addProp(m,type,x,y,{blocks:true,footprint,building:true,...(interact?{interact,interactionRange:2,label:'Waystone'}:{})});
       m.buildings.push(pr);
       addLight(m,x-.4,y+1.1,type==='hall'?4.5:3,c.color);
       return pr;
     }
     for(const b of c.buildings)building(...b);
+    if(c.focus){
+      const [type,x,y,displayScale,label]=c.focus;
+      const pr=addProp(m,type,x,y,{displayScale,label,building:true,interact:'district',interactionRange:2.65});
+      m.settlement.focus={x,y,type};addLight(m,x,y,7,type==='saga_bell'?'#ffc073':'#6fdad8',false);
+      for(const [dx,dy] of [[-1,0],[0,-1],[-1,-1],[1,0],[0,1]])block(m,(x+dx)|0,(y+dy)|0);
+      if(zoneId==='marshcamp'){
+        // The gangway ends at the marked crossing. Keep the boat's
+        // attachment on the last plank and its hull over open water.
+        addProp(m,'saga_ferry',m.w-.5,c.gate+.5,{blocks:false,building:true,displayScale:.51,mooring:3.15});
+        for(const [x,y,flipX] of [[3,13,true],[11,30,false],[31,30,true],[32,9,false]]){
+          addProp(m,'saga_ferry',x,y,{blocks:false,building:true,displayScale:.37,flipX});
+        }
+      }else{
+        for(const [type,x,y,displayScale,flipX] of [['colossus',6,7,.55,false],['crane',12,30,.65,true],
+          ['columns',20,6,.5,false],['awning',9,13,.74,false],['stall',30,11,.6,true],['shards',7,26,.55,false]]){
+          addProp(m,type,x,y,{blocks:true,artZone:'act3',displayScale,flipX,building:true});
+        }
+      }
+    }
     building('shrine',...c.shrine,'shrine');
     m.shrine={x:c.shrine[0]+.5,y:c.shrine[1]+2.5};
     m.spawns.shrine={...m.shrine};
@@ -985,11 +1033,22 @@ const MapGen = (() => {
         routes:[],reserved:[],decals:[],encounters:[],anchors:{events:[]},scenery:[]};
       addLight(m,x-2,y,5,'#ff9c50');
     }
+    // Only the platforms and causeways above the tide are walkable.
+    if(c.decks){
+      const deck=m.settlement.deck=new Uint8Array(m.w*m.h);
+      const points=[...m.npcs,...m.props.filter(p=>p.interact),...Object.values(m.spawns)];
+      for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+        const i=idx(m,x,y);
+        if(m.floor[i]===5||c.decks.some(([l,t,r,b])=>x>=l&&y>=t&&x<r&&y<b)||
+           points.some(p=>Math.hypot(x+.5-p.x,y+.5-p.y)<1.65))deck[i]=1;
+        else block(m,x,y);
+      }
+    }
     // Recessed shallow-water scenery is separate from combat hazards.
     if(c.water){
       m.settlementWater=new Uint8Array(m.w*m.h);
       for(let y=1;y<m.h-1;y++)for(let x=1;x<m.w-1;x++)
-        if(!m.blocked[idx(m,x,y)]&&m.floor[idx(m,x,y)]!==5&&m.settlement.pools.some(poly=>settlementContains(poly,x+.5,y+.5)))m.settlementWater[idx(m,x,y)]=1;
+        if(m.settlement.deck?!m.settlement.deck[idx(m,x,y)]:m.settlement.pools.some(poly=>settlementContains(poly,x+.5,y+.5)))m.settlementWater[idx(m,x,y)]=1;
     }
     bakeMinimap(m);
     return m;
@@ -1077,7 +1136,7 @@ const MapGen = (() => {
     /* travel shrine near the middle of the road */
     const mid = road[(road.length / 2) | 0] || { x: m.w / 2, y: m.h / 2 };
     for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) setWall(m, mid.x + ox | 0, mid.y + oy | 0, 0);
-    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Travel Shrine" });
+    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Waystone" });
     addLight(m, mid.x + 0.5, mid.y - 1, 3.5, "#8fd8ff");
     m.shrine = { x: mid.x + 0.5, y: mid.y + 0.4 };
     m.spawns.shrine = { x: mid.x + 0.5, y: mid.y + 0.6 };
@@ -1177,8 +1236,8 @@ const MapGen = (() => {
       captain:{x:91,y:10},bossTrigger:{x:86,y:15,x0:83,y0:2,x1:99,y1:23},reinforcements:[{x:92,y:18},{x:84,y:7}],
       pair:[{x:80.5,y:12.5},{x:83.5,y:10.5}],gate:{x:94.5,y:6.5},brynGate:{x:90,y:11}};
     m.npcs=[{id:"bryn",x:14.5,y:72,npcArt:"resident_frosthaven_1"},
-      {id:"opening_mara",x:27,y:45,npcArt:"resident_frosthaven_4"},
-      {id:"opening_iven",x:29,y:45,npcArt:"resident_frosthaven_5"}];
+      {id:"opening_mara",x:27,y:45,npcArt:"opening_mara"},
+      {id:"opening_iven",x:29,y:45,npcArt:"opening_iven"}];
     addProp(m,"cart",7.5,71,{blocks:true});
     addProp(m,"woodpile",9,70.5,{blocks:true});
     addProp(m,"brazier",12,75,{blocks:true,extinguished:true});
@@ -1300,7 +1359,7 @@ const MapGen = (() => {
     /* travel shrine mid-road */
     const mid = road[(road.length / 2) | 0] || { x: m.w / 2, y: m.h / 2 };
     for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) setWall(m, mid.x + ox | 0, mid.y + oy | 0, 0);
-    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Travel Shrine" });
+    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Waystone" });
     addLight(m, mid.x + 0.5, mid.y - 1, 3.5, "#8fd8ff");
     m.shrine = { x: mid.x + 0.5, y: mid.y + 0.4 };
     m.spawns.shrine = { x: mid.x + 0.5, y: mid.y + 0.6 };
@@ -1435,7 +1494,7 @@ const MapGen = (() => {
     /* travel shrine mid-road */
     const mid = road[(road.length / 2) | 0] || { x: m.w / 2, y: m.h / 2 };
     for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) setWall(m, mid.x + ox | 0, mid.y + oy | 0, 0);
-    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Travel Shrine" });
+    addProp(m, "shrine", mid.x + 0.5, mid.y - 1, { interact: "shrine", label: "Waystone" });
     addLight(m, mid.x + 0.5, mid.y - 1, 3.5, "#8fd8ff");
     m.shrine = { x: mid.x + 0.5, y: mid.y + 0.4 };
     m.spawns.shrine = { x: mid.x + 0.5, y: mid.y + 0.6 };
@@ -1677,13 +1736,13 @@ const MapGen = (() => {
       addLight(m, far.cx, far.cy, 5, "#9fe8ff", false);            // the spring's cold glow
     }
     if (opts.shrineInBossRoom) {
-      addProp(m, "shrine", far.cx + 3, far.cy - 1, { interact: "shrine", label: "Travel Shrine" });
+      addProp(m, "shrine", far.cx + 3, far.cy - 1, { interact: "shrine", label: "Waystone" });
       addLight(m, far.cx + 3, far.cy - 1, 3.5, "#8fd8ff");
       m.shrine = { x: far.cx + 3, y: far.cy + 0.4 };
       m.spawns.shrine = { x: far.cx + 3, y: far.cy + 0.6 };
     }
     if (opts.entryShrine) {
-      addProp(m, "shrine", start.cx + 2.5, start.cy + 1.8, { interact: "shrine", label: "Travel Shrine" });
+      addProp(m, "shrine", start.cx + 2.5, start.cy + 1.8, { interact: "shrine", label: "Waystone" });
       addLight(m, start.cx + 2.5, start.cy + 1.8, 3.5, "#8fd8ff");
       m.shrine = { x: start.cx + 2.5, y: start.cy + 3 };
       /* arrive at the guaranteed-clear entry tile, not past the room wall */
@@ -1928,7 +1987,7 @@ const MapGen = (() => {
     }
     m.spawns.default={...(m.spawns.from_camp||m.spawns.from_wild)};m.spawns.portal={x:entry.x+1,y:entry.y+2};
     const shrine=zoneId==='north_wild'?nodes.watch:entry;
-    addProp(m,'shrine',shrine.x+3,shrine.y+3,{blocks:false,interact:'shrine',label:'Travel Shrine'});
+    addProp(m,'shrine',shrine.x+3,shrine.y+3,{blocks:false,interact:'shrine',label:'Waystone'});
     addLight(m,shrine.x+3,shrine.y+3,4,'#abd5df',false);
     m.shrine={x:shrine.x+3,y:shrine.y+4.5};m.spawns.shrine={...m.shrine};
     for(const [id,target,key,label] of c.gates||[]){
@@ -2135,7 +2194,13 @@ const MapGen = (() => {
       for(let yy=Math.floor(n.y-ry);yy<=n.y+ry;yy++)for(let xx=Math.floor(n.x-rx);xx<=n.x+rx;xx++){
         const dx=(xx+.5-n.x)/rx,dy=(yy+.5-n.y)/ry,angle=Math.atan2(dy,dx);
         const stone=c.stone||(zoneId==='spawn_pools'&&(id==='cistern'||id==='entry'));
-        const shape=stone?Math.max(Math.abs(dx),Math.abs(dy)):dx*dx+dy*dy;
+        // Broken quays, cross-vaults, reed fingers and scalloped spawning beds.
+        let shape=stone?Math.max(Math.abs(dx),Math.abs(dy)):dx*dx+dy*dy;
+        if(id==='landing')shape=Math.max(Math.abs(dx),Math.abs(dy))+(dy>.32&&Math.abs(dx)>.28?.38:0);
+        else if(zoneId==='drowned_crypt')shape=Math.max(shape,Math.min(Math.abs(dx),Math.abs(dy))*1.58);
+        else if(zoneId==='spawn_pools'&&!stone)shape-=.16*Math.cos(5*angle);
+        else if(zoneId==='hollow_reeds')shape-=.18*Math.cos(4*angle+.4);
+        else if(zoneId==='ritual_site')shape=Math.max(shape,(Math.abs(dx)+Math.abs(dy))*.67);
         if(shape< (stone?.94:1+.08*Math.sin(angle*3+x)+.045*Math.sin(angle*7+y)))open(xx,yy);
       }
     }
@@ -2144,8 +2209,13 @@ const MapGen = (() => {
       const a=nodes[from],b=nodes[to],mid={x:Math.round((a.x+b.x)/2)+.5+U.riR(r,-3,3),y:Math.round((a.y+b.y)/2)+.5+U.riR(r,-3,3)};
       // Two short diagonals avoid the repeated right-angle hallway silhouette.
       // Architectural aisles still approach each court along its axis.
-      const points=c.stone||c.boards?[{x:a.x,y:a.y},{x:a.x,y:mid.y},{x:b.x,y:mid.y},{x:b.x,y:b.y}]:[{x:a.x,y:a.y},mid,{x:b.x,y:b.y}];
-      const width=optional?5:7,ro={from,to,optional,width,points};f.routes.push(ro);
+      const horizontal=Math.abs(a.x-b.x)>Math.abs(a.y-b.y);
+      const quay=from==='landing'||to==='landing';
+      const points=c.stone||c.boards||quay?(horizontal?
+        [{x:a.x,y:a.y},{x:mid.x,y:a.y},{x:mid.x,y:b.y},{x:b.x,y:b.y}]:
+        [{x:a.x,y:a.y},{x:a.x,y:mid.y},{x:b.x,y:mid.y},{x:b.x,y:b.y}]):
+        [{x:a.x,y:a.y},mid,{x:b.x,y:b.y}];
+      const width=quay||optional?5:zoneId==='ritual_site'?9:7,ro={from,to,optional,width,points,quay};f.routes.push(ro);
       for(const [n,p,other] of [[a,points[1],to],[b,points.at(-2),from]]){
         const dx=p.x-n.x,dy=p.y-n.y,t=Math.min(1,1/Math.sqrt((dx/(n.rx-3))**2+(dy/(n.ry-3))**2||1));
         n.entrances.push({to:other,x:n.x+dx*t,y:n.y+dy*t,width});
@@ -2158,11 +2228,11 @@ const MapGen = (() => {
             const xx=Math.floor(x)+ox,yy=Math.floor(y)+oy,d=Math.hypot(xx+.5-x,yy+.5-y);
             // Wide, slowly varying shoulders read as wetland rather than tubes.
             // Route centers and the original guaranteed clear width stay intact.
-            const shoulder=c.outdoor?1.2+.8*Math.sin(xx*.17+yy*.11+seed%19):0;
+            const shoulder=c.outdoor&&!quay?1.2+.8*Math.sin(xx*.17+yy*.11+seed%19):0;
             if(d<=width/2+.6+shoulder)open(xx,yy,d<=2.6);
           }
         }
-        if(c.boards)for(let d=1;d<length;d+=3.8)f.decals.push({type:Math.abs(q.x-p.x)>Math.abs(q.y-p.y)?'act2_boardwalk_y':'act2_boardwalk_x',x:U.lerp(p.x,q.x,d/length),y:U.lerp(p.y,q.y,d/length),scale:1,alpha:1});
+        if(c.boards||quay)for(let d=1;d<length;d+=3.8)f.decals.push({type:Math.abs(q.x-p.x)>Math.abs(q.y-p.y)?'act2_boardwalk_y':'act2_boardwalk_x',x:U.lerp(p.x,q.x,d/length),y:U.lerp(p.y,q.y,d/length),scale:1,alpha:1});
       }
     }
     const routeDistance=(x,y)=>Math.min(...f.routes.flatMap(ro=>ro.points.slice(1).map((b,k)=>distSeg(x,y,ro.points[k],b))));
@@ -2175,7 +2245,7 @@ const MapGen = (() => {
       m.spawns.from_camp={x:3.5,y:entry.y};m.spawns.default={...m.spawns.from_camp};
     }
     const shrine=nodes[c.shrine];
-    addProp(m,'shrine',shrine.x+4,shrine.y+2,{blocks:false,interact:'shrine',label:'Travel Shrine'});
+    addProp(m,'shrine',shrine.x+4,shrine.y+2,{blocks:false,interact:'shrine',label:'Waystone'});
     m.shrine={x:shrine.x+4,y:shrine.y+3.5};m.spawns.shrine={...m.shrine};addLight(m,shrine.x+4,shrine.y+2,5,'#a7d0d5',false);
     for(const p of Object.values(m.spawns))reserve('arrival',p);
     for(const n of f.landmarks)f.reserved.push({...n.combatSpace,kind:'combat',landmarkId:n.id});
@@ -2410,7 +2480,9 @@ const MapGen = (() => {
       n.combatSpace={x0:n.x-3,y0:n.y-3,x1:n.x+3,y1:n.y+3};
       for(let yy=Math.floor(n.y-ry);yy<=n.y+ry;yy++)for(let xx=Math.floor(n.x-rx);xx<=n.x+rx;xx++){
         const dx=Math.abs(xx+.5-n.x)/rx,dy=Math.abs(yy+.5-n.y)/ry;
-        const valid=shape==='round'?dx*dx+dy*dy<1:shape==='basin'?dx*dx+dy*dy<1+.07*Math.sin(xx*.7+yy*.3):Math.max(dx,dy)<1&&dx+dy<1.7;
+        const valid=shape==='dial'?Math.min(dx,dy)<.25||dx+dy<1.38:
+          shape==='round'?dx*dx+dy*dy<1:shape==='basin'?dx*dx+dy*dy<1+.12*Math.sin(xx*.7+yy*.3):
+          shape==='gallery'?Math.min(dx,dy)<.54:Math.max(dx,dy)<1&&dx+dy<(id===c.bossNode?1.9:zoneId==='khal_palace'?1.38:1.72);
         if(valid)open(xx,yy,shape==='gallery');
       }
     }
@@ -2421,11 +2493,13 @@ const MapGen = (() => {
       // A route must finish its ramp before turning across the upper landing.
       if(crossingBand!==null&&Math.abs(bend-crossingBand)<6)bend=crossingBand+(bend<crossingBand?-6:6)+.5;
       const points=horizontal?[a,{x:bend,y:a.y},{x:bend,y:b.y},b]:[a,{x:a.x,y:bend},{x:b.x,y:bend},b];
-      f.routes.push({from,to,optional,width:5,points:points.map(p=>({x:p.x,y:p.y}))});
+      const boulevard=!optional&&!crossingBand&&(zoneId==='khal_palace'||zoneId==='desert_wastes')&&(to!=='survey'&&from!=='survey');
+      f.routes.push({from,to,optional,width:boulevard?7:5,points:points.map(p=>({x:p.x,y:p.y}))});
       for(let k=1;k<points.length;k++){
         const a=points[k-1],b=points[k],steps=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));
         for(let t=0;t<=steps;t++){const x=Math.floor(U.lerp(a.x,b.x,t/(steps||1))),y=Math.floor(U.lerp(a.y,b.y,t/(steps||1)));
-          for(let oy=-3;oy<=3;oy++)for(let ox=-3;ox<=3;ox++)if(ox*ox+oy*oy<=12)open(x+ox,y+oy,Math.abs(ox)<=2&&Math.abs(oy)<=2);
+          const rad=boulevard?4:3;
+          for(let oy=-rad;oy<=rad;oy++)for(let ox=-rad;ox<=rad;ox++)if(ox*ox+oy*oy<=rad*rad+3)open(x+ox,y+oy,Math.abs(ox)<=2&&Math.abs(oy)<=2);
         }
       }
     }
@@ -2439,7 +2513,7 @@ const MapGen = (() => {
     }else m.spawns.from_wild={x:entry.x,y:entry.y+3};
     m.spawns.default={...(m.spawns.from_camp||m.spawns.from_wild)};m.spawns.portal={x:entry.x+2,y:entry.y+3};
     const shrine=zoneId==='desert_wastes'?nodes.crossroads:entry;
-    addProp(m,'shrine',shrine.x+5,shrine.y+4,{blocks:false,interact:'shrine',label:'Travel Shrine'});
+    addProp(m,'shrine',shrine.x+5,shrine.y+4,{blocks:false,interact:'shrine',label:'Waystone'});
     m.shrine={x:shrine.x+5,y:shrine.y+5.5};m.spawns.shrine={...m.shrine};addLight(m,shrine.x+5,shrine.y+4,4,'#a9d4ca',false);
     // Elevation uses the same connected surface as walking, picking and shadows.
     const band=(c.layoutBands||layoutBands(zoneId,c))[0]||null;
@@ -2588,13 +2662,13 @@ const MapGen = (() => {
     const e=m.exits.find(e=>e.target==='desert_wastes'),x=(e.x0+e.x1)/2-3,y=(e.y0+e.y1)/2;
     m.composition=m.act3={revision:1,identity:m.id,landmarks:[{id:'checkpoint',label:'The excavation departure',x,y,art:'checkpoint'}],routes:[],reserved:[],anchors:{story:{},events:[]},decals:[]};
     // Town services and its existing street/collision geometry stay authoritative.
-    const footprints=[{x0:30,y0:23,x1:32,y1:25},{x0:34,y0:17,x1:36,y1:19}];
-    const checkpoint=addProp(m,'checkpoint',33,21,{blocks:false,artZone:'act3',building:true,footprints,landmarkId:'checkpoint'});
+    const footprints=[{x0:m.w-6,y0:y+2,x1:m.w-4,y1:y+4},{x0:m.w-2,y0:y-4,x1:m.w,y1:y-2}];
+    const checkpoint=addProp(m,'checkpoint',m.w-3,y,{blocks:false,artZone:'act3',building:true,footprints,landmarkId:'checkpoint'});
     for(const footprint of footprints)m.buildings.push({...checkpoint,footprints:undefined,footprint});
     for(const a of footprints)for(let yy=a.y0;yy<a.y1;yy++)for(let xx=a.x0;xx<a.x1;xx++)block(m,xx,yy);
     const tower=m.buildings.find(p=>p.type==='tower'&&p.y<20);
     if(tower){tower.type='crane';tower.artZone='act3';}
-    m.act3.decals.push({type:'act3_paving',x:31,y:21,scale:1.2,alpha:.9},{type:'act3_tracks',x:34,y:21,scale:.7,alpha:.8});
+    m.act3.decals.push({type:'act3_paving',x:m.w-5,y,scale:1.2,alpha:.9},{type:'act3_tracks',x:m.w-2,y,scale:.7,alpha:.8});
     bakeMinimap(m);
     return m;
   }
@@ -2761,7 +2835,7 @@ const MapGen = (() => {
     const entry=nodes.entry;m.spawns.default={x:entry.x,y:entry.y};
     m.spawns.portal={x:entry.x+1,y:entry.y+2};reserve(m.spawns.portal.x,m.spawns.portal.y,3,'arrival');
     const shrine={x:entry.x+4,y:entry.y+3};
-    addProp(m,'shrine',shrine.x,shrine.y,{blocks:false,interact:'shrine',label:'Travel Shrine'});
+    addProp(m,'shrine',shrine.x,shrine.y,{blocks:false,interact:'shrine',label:'Waystone'});
     m.shrine={x:shrine.x,y:shrine.y+1.5};m.spawns.shrine={...m.shrine};reserve(shrine.x,shrine.y,3,'shrine');
     addLight(m,shrine.x,shrine.y,5,'#adc3cf',false);
     function architecture(n,art=n.art,forced=null,optional=false){
@@ -2940,7 +3014,7 @@ const MapGen = (() => {
     m.zone={...m.zone,dark:side?(bastion?.48:.44):(heart?.54:.46)};
     m.walls.fill(1);m.blocked.fill(1);m.void=new Uint8Array(m.w*m.h).fill(1);
     m.cathedralMaterials=new Uint8Array(m.w*m.h).fill(baseMaterial);
-    const c=m.cathedral={version:4,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
+    const c=m.cathedral={version:5,seed,variant,rooms:[],connections:[],anchors:{},reserved:[],decals:[],
       void:m.void,baseMaterial,materials:['a4v2_floor_pale','a4v2_floor_dark','a4v2_floor_ash','a4v2_floor_bastion'],arenaReserved:true};
     const nodes={},routeClearance=new Uint8Array(m.w*m.h);
     function open(x,y,mat=baseMaterial){if(x<2||y<2||x>=m.w-2||y>=m.h-2)return;const i=idx(m,x,y);m.walls[i]=m.blocked[i]=m.void[i]=0;m.floor[i]=2;m.cathedralMaterials[i]=mat;}
@@ -2950,7 +3024,9 @@ const MapGen = (() => {
       const n={id,label,x:x+.5,y:y+.5,w,h,material:mat};nodes[id]=n;c.rooms.push(n);
       const x0=x-Math.floor(w/2),y0=y-Math.floor(h/2);
       for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
-        if(Math.min(xx,w-1-xx)+Math.min(yy,h-1-yy)<3)continue;open(x0+xx,y0+yy,mat);
+        const rim=Math.min(xx,w-1-xx)+Math.min(yy,h-1-yy);
+        if(rim<(id==='witness'?6:id==='nave'||id.startsWith('ritual_')?7:3))continue;
+        open(x0+xx,y0+yy,id==='witness'&&rim<8?1:mat);
       }
       return n;
     }
@@ -2990,7 +3066,11 @@ const MapGen = (() => {
       route('entry','ritual_0',7,[{x:nodes.ritual_0.x,y:94}]);
       route('ritual_0','ritual_1',7);
       route('ritual_1','ritual_2',7);
-      route('entry','bastion',7,[{x:nodes.bastion.x,y:94}]);
+      // A copyist's cell forms a second processional loop.
+      const witness=room('witness','The writing room',55+flip*wing,86,19,19,0);
+      route('entry','bastion',5,[{x:nodes.bastion.x,y:94}]);
+      route('entry',witness,5,[{x:witness.x,y:99}]);
+      route(witness,'bastion',7,[{x:witness.x,y:nodes.bastion.y}]);
       if(variant)route('ritual_'+(variant-1),'bastion');
       route('ritual_2','bastion',7);
       route('bastion','sanctuary',9,[{x:nodes.sanctuary.x,y:nodes.bastion.y}]);
@@ -3019,6 +3099,9 @@ const MapGen = (() => {
       route('entry','nave',9,[{x:turn,y:94},{x:turn,y:74},{x:nodes.nave.x,y:74}]);
       route('nave',near,7);route(near,far);
       route('nave',far,7);route('nave',single,7);
+      const witness=room('witness','The singing school',55-wing,85,21,19,1);
+      route('nave',witness,5,[{x:single.x+flip*13,y:76}]);
+      route(single,witness,5);
       route('nave','sanctuary',9);
       for(const [i,[id]] of chapels.entries())c.anchors['trapped_soul_'+i]=station(id,0,-5);
     }else{
@@ -3039,6 +3122,14 @@ const MapGen = (() => {
       route('shortcut','memory');
       if(branch!==1)route('shortcut','flank');
       route('flank','sanctuary',7);
+      const witness=room('witness',bastion?'The field kitchen':'The lamplighter’s door',bastion?35:13,bastion?56:14,15,15,bastion?0:3);
+      if(bastion){
+        route('approach',witness,5);
+        route(witness,'memory',5,[{x:market.x,y:witness.y}]);
+      }else{
+        route('approach',witness,5);
+        route(witness,'memory',5);
+      }
       c.encounter={id:'memory_guard',members:5};
       if(bastion)c.anchors.bastion_bell=station('memory',-5,-4);
       else c.anchors.cinder_memorial={x:market.x,y:market.y+7};
@@ -3120,7 +3211,7 @@ const MapGen = (() => {
       const n=heart?nodes.bastion:nodes.cinderwatch,child=heart?'cathedral_bastion':'cathedral_cinderwatch';
       gate(n,heart?'bastion_gate':'cinder_gate',child,'from_parent','from_'+child,DATA.ZONES[child].name,6,-5);
       if(!heart)gate(nodes.sanctuary,'heart_gate','cathedral2','from_cathedral1','from_cathedral2','The Cathedral Heart',0,-12);
-      const x=entry.x-4,y=entry.y+2;prop('shrine',x,y,{interact:'shrine',label:'Travel Shrine'});m.shrine={x,y:y+1.5};m.spawns.shrine=m.shrine;addLight(m,x,y,6,'#cad7df',false);
+      const x=entry.x-4,y=entry.y+2;prop('shrine',x,y,{interact:'shrine',label:'Waystone'});m.shrine={x,y:y+1.5};m.spawns.shrine=m.shrine;addLight(m,x,y,6,'#cad7df',false);
     }
     const landmarks=side?{approach:bastion?'defenses':'houses',memory:bastion?'defenses':'houses',flank:bastion?'buttress':'memorial',sanctuary:bastion?'defenses':'memorial'}:
       heart?{ritual_0:'rose_window',ritual_1:'buttress',ritual_2:'mountain_shrine',bastion:'defenses',sanctuary:'throne'}:
@@ -3190,7 +3281,12 @@ const MapGen = (() => {
       let placed=0;
       const offset=Math.floor(n.w/2)-5;
       const end=Math.floor(n.h/2)-3;
-      for(const dx of [-offset,offset,-offset+2,offset-2])for(const dy of [-end,end]){
+      // A turning bridge can reserve all four corners of the nave.
+      // Try both long walls before conceding the pews to the processional aisle.
+      const wall=Math.floor(n.w/2)-3;
+      const xs=[-offset,offset,-wall,wall,-offset+2,offset-2,-6,6,-5,5,-4,4,-3,3];
+      for(const dx of xs)for(const dy of [-end,end,-end+1,end-1,-end+2,end-2,-6,6,-2,2]){
+
         const x=n.x+dx,y=n.y+dy;
         if(placed>=4)break;
         if([...m.monsterSpawns,...Object.values(m.spawns),...Object.values(c.anchors)].some(p=>U.dist(x,y,p.x,p.y)<4.2)||m.props.some(p=>U.dist(x,y,p.x,p.y)<2.6))continue;
@@ -3571,10 +3667,10 @@ const MapGen = (() => {
     if(m.settlement){
       // The departure road climbs onto an excavated loading terrace. Existing
       // services and the checkpoint keep their world positions and footprints.
-      m.surfaceVersion=1;m.ramps=[{x:25,y:21,dx:1,dy:0,width:5,length:4,low:0,high:2}];
-      for(let y=19;y<=23;y++)for(let x=25;x<m.w;x++)m.elev[x+y*m.w]=x>=29?2:0;
-      f.architecture.terraces=[{id:'departure_terrace',x:30,y:21,lo:25,hi:36,y0:19,y1:24,height:2,surfaceId:0,terrace:true}];
-      f.layerLandmarks=[{id:'departure_terrace',label:'The raised departure terrace',x:32.5,y:21.5,surfaceId:0}];
+      m.surfaceVersion=1;m.ramps=[{x:27,y:18,dx:1,dy:0,width:5,length:4,low:0,high:2}];
+      for(let y=16;y<=20;y++)for(let x=27;x<m.w;x++)m.elev[x+y*m.w]=x>=31?2:0;
+      f.architecture.terraces=[{id:'departure_terrace',x:33,y:18,lo:27,hi:m.w,y0:16,y1:21,height:2,surfaceId:0,terrace:true}];
+      f.layerLandmarks=[{id:'departure_terrace',label:'The raised departure terrace',x:34.5,y:18.5,surfaceId:0}];
     }
     // Merge straight boundary edges into coherent three-tile masonry runs.
     const walls=f.architecture.walls;
@@ -4318,7 +4414,7 @@ const MapGen = (() => {
       const footprints=[];
       for(const side of [-1,1]){
         const a={x0:x,y0:Math.floor(y)+(side<0?-5:2),x1:x+1,y1:Math.floor(y)+(side<0?-1:6)};
-        for(let yy=a.y0;yy<a.y1;yy++)for(let xx=a.x0;xx<a.x1;xx++)setWall(m,xx,yy,1);
+        for(let yy=a.y0;yy<a.y1;yy++)for(let xx=a.x0;xx<a.x1;xx++){setWall(m,xx,yy,1);m.floor[idx(m,xx,yy)]=1;}
         footprints.push(a);m.buildings.push({type:'act5_gate',footprint:a,gate:true});
       }
       const art='a5env_defense_door_south';
@@ -4501,8 +4597,10 @@ const MapGen = (() => {
     for(let i=anchors.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[anchors[i],anchors[j]]=[anchors[j],anchors[i]];}
     const count = 1 + (random() < 0.6 ? 1 : 0) + (random() < 0.3 ? 1 : 0);
     const sp = map.spawns.default || { x: 0, y: 0 };
-    for (let n = 0; n < count; n++) {
+    for (let n = 0; n < count && pool.length; n++) {
       const ev = U.wpick(pool.map(e => [e, e.weight || 1]),random);
+      // Only one optional shrine per area, including XP/curse altars.
+      if(ev.visual==='shrine')for(let i=pool.length-1;i>=0;i--)if(pool[i].visual==='shrine')pool.splice(i,1);
       let x = 0, y = 0, ok = false;
       if(composition){const a=anchors[n];if(!a)continue;x=a.x;y=a.y;ok=TerrainNavigation.clear(map,x,y,.4);}
       for (let tries = 0; !composition && tries < 70 && !ok; tries++) {
@@ -5345,6 +5443,65 @@ const MapGen = (() => {
     }
   }
 
+  function placeRegion(m,seen){
+    const act=m.act2?2:m.act3?3:m.cathedral?4:0;
+    const region=DATA.REGIONS?.[act],site=region?.sites[m.id];
+    if(!site)return;
+    const rooms=m.act2?.landmarks||m.act3?.landmarks||m.cathedral.rooms;
+    const keep=[...m.props.filter(p=>p.interact||p.building||p.lootable||p.storyId),
+      ...m.npcs,...Object.values(m.spawns),...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}))];
+    m.region={act,posts:[]};
+    for(const [index,id] of site.rooms.entries()){
+      const n=rooms.find(room=>room.id===id);
+      const radius=act===2?1.1:.8;
+      let best=null,value=Infinity;
+      for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+        const x=n.x+dx,y=n.y+dy,k=idx(m,x|0,y|0);
+        if(!seen[k]||m.hazard[k]||!TerrainNavigation.clear(m,x,y,radius)||
+           m.surfaceVersion&&!TerrainSurface.supported(m,x,y,radius)||m.layers?.some?.(l=>l.id&&l.mask?.[k]))continue;
+        if(keep.some(p=>Math.hypot(p.x-x,p.y-y)<2.35))continue;
+        const score=Math.hypot(dx+3,dy+1)+m.monsterSpawns.filter(p=>Math.hypot(p.x-x,p.y-y)<2).length*3;
+        if(score<value){value=score;best={x,y};}
+      }
+      if(!best)throw Error('No safe regional landmark in '+m.id+'/'+id);
+      const {x,y}=best;
+      const label=act===2?'Call the ferry':act===3?'Align the sun road':'Listen at the glass';
+      const post=addProp(m,'saga_'+region.art,x,y,{blocks:false,building:true,displayScale:act===2?.121:act===3?.102:.092,
+        surfaceId:0,propId:m.id+':region:'+index,interact:'region',room:id,roomName:n.label,index,label,interactionRange:2.6});
+      addLight(m,x,y,6,region.tint,false);
+      m.region.posts.push(post);
+      if(id==='landing'){
+        // Moor beside the nearest clear bank, never across the walkable deck.
+        let berth=null,score=Infinity;
+        for(let dy=-17;dy<=17;dy++)for(let dx=-17;dx<=17;dx++){
+          const bx=(n.x|0)+dx,by=(n.y|0)+dy;
+          if(bx<2||by<2||bx>m.w-3||by>m.h-3)continue;
+          const d=Math.hypot(dx,dy)+Math.abs(dx+dy)*.13;
+          if(d>=score||![[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([ox,oy])=>m.act2.water[idx(m,bx+ox,by+oy)]))continue;
+          if(m.props.some(p=>p.building&&Math.hypot(p.x-bx,p.y-by)<4))continue;
+          berth={x:bx+.5,y:by+.5};score=d;
+        }
+        if(berth){
+          addProp(m,'saga_ferry',berth.x,berth.y,{blocks:false,building:true,displayScale:.42,flipX:berth.x<x});
+          addLight(m,berth.x,berth.y,4,'#ffb157');
+        }
+      }else if(id==='caravan'||id==='bazaar'||id==='witness'){
+        const [type,scale]=id!=='witness'?['saga_wagon',.415]:
+          m.id==='cathedral1'?['saga_organ',.44]:m.id==='cathedral2'?['saga_chart',.31]:
+          m.id==='cathedral_cinderwatch'?['saga_wagon',.35]:['saga_chart',.29];
+        const chairs=[[-1,-6],[-5,-5],[-6,0],[5,-4],[4,1],[-4,3],[0,5]];
+        const where=chairs.map(([dx,dy])=>({x:n.x+dx,y:n.y+dy})).find(pt=>{
+          const k=idx(m,pt.x|0,pt.y|0);
+          return seen[k]&&!m.hazard[k]&&TerrainNavigation.clear(m,pt.x,pt.y,.75)&&
+            Math.abs((pt.x-pt.y)-(x-y))>3&&keep.every(p=>Math.hypot(p.x-pt.x,p.y-pt.y)>3.5);
+        });
+        if(where){
+          addProp(m,type,where.x,where.y,{blocks:false,building:true,displayScale:scale});
+          addLight(m,where.x,where.y,5,act===4?'#ffb56a':'#ffd994',false);
+        }
+      }
+    }
+  }
   function generateWorld(zoneId,seed=0){
     seed=seed>>>0;
     const zone=DATA.ZONES[zoneId],adventure=zone&&!zone.arena&&!zone.opening&&!['town','camp'].includes(zone.kind);
@@ -5353,7 +5510,7 @@ const MapGen = (() => {
       for(let attempt=0;attempt<(adventure?9:1);attempt++){
         planningLayout=attempt<8;
         // Known-good layouts still go through the full terrain validation.
-        const attemptSeed=attempt===8&&expeditions[zoneId]?1:
+        const attemptSeed=attempt===8&&expeditions[zoneId]?({ritual_site:0,underground_market:3800761649,khal_palace:0}[zoneId]??1):
           attempt===0||attempt===8?seed:(seed^U.hash(zoneId+':layout-attempt:'+attempt))>>>0;
         try{
           const m=construct(zoneId,attemptSeed);
@@ -5362,6 +5519,7 @@ const MapGen = (() => {
             reachable=repairEncounterFooting(m);
             validateLayout(m,reachable);
             placeQuestLandmarks(m,reachable);
+            placeRegion(m,reachable);
           }
           const composition=m.frontier||m.act2||m.act3||m.cathedral||m.composition;
           const mask=!m.zone.arena&&propClearances(m,composition);

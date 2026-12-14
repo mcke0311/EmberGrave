@@ -75,6 +75,9 @@ async function appearance(view){
 }
 function captions(){for(const v of [after,baseline].filter(Boolean))v.win.document.body.classList.toggle('review-no-captions',!$('captions').checked);}
 async function play(){
+ // Play lives in the parent page. Unlock the game frame's audio directly
+ // on this gesture, before waiting for the hero and caption assets.
+ after.win.eval('Sfx').init();
  paused=false;
  for(const v of views()){v.cine.cancel('review restart');await appearance(v);v.cine.request($('scene').value,{replay:true,reducedMotion:$('reduced').checked,missingAsset:$('missing').checked});}
  $('timeline').value=0;captions();

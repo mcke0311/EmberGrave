@@ -3,9 +3,9 @@ import vm from 'node:vm';
 import path from 'node:path';
 import {ensureSnapshot} from './boss_animation_baseline.cjs';
 
-export function fixture({bossSource,sourceDirectory,reducedMotion=false,gameExports=[],dataSeed,headless=false}={}) {
+export function fixture({bossSource,sourceDirectory,sources={},reducedMotion=false,gameExports=[],dataSeed,headless=false}={}) {
   if(sourceDirectory&&path.resolve(sourceDirectory)===path.resolve('tmp/boss_animation/before/js'))ensureSnapshot();
-  const read=name=>fs.readFileSync(sourceDirectory?path.join(sourceDirectory,name+'.js'):new URL('../js/'+name+'.js',import.meta.url),'utf8');
+  const read=name=>sources[name]??fs.readFileSync(sourceDirectory?path.join(sourceDirectory,name+'.js'):new URL('../js/'+name+'.js',import.meta.url),'utf8');
   const motionMedia={matches:reducedMotion};
   const store=new Map(),messages=[];
   const element=()=>({style:{},classList:{add(){},remove(){}},appendChild(){},remove(){},getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})});

@@ -1,12 +1,35 @@
 # Live cinematics
 
-The solo Sunderstone saga contains 20 scenes. The 17 campaign scenes plus one
-chosen ending take 289 seconds. Scenes render the player's equipped hero in the
-existing world, using authored cinematic poses, painted story props, captions,
-installed music and synchronized sound. Revision 3 contains 85 directed shots
-and 49 caption cues. In the playable opening, the camera and ground lighting
-draw attention to the fallen guard, the Captain and Seraneth’s hearth. Movement
-takes priority throughout.
+The Sunderstone saga has 20 scenes. A first journey includes 17 campaign
+scenes and one ending, totaling 289 seconds. Revision 4 contains 97 directed
+shots, 67 spoken cues and 20 original paintings. Each scene combines a
+short painted memory with the live world, the equipped hero, staged actors
+and synchronized music and sound. The opening stays playable. Bryn and the
+travelers speak as the player makes their way to the hearth.
+
+The missing wagons connect the acts. The ledger shows Halla's name being
+struck out, then traces the road to Greywater. Listen for the line Seraneth
+first speaks by the hearth. The armor remembers only the beginning, while the
+impostor knows the rest. Returning all fifteen field notes to the Lost Atlas
+opens a final letter and a conversation in Frosthaven.
+
+[Watch the Act II–IV introductions](roads/introductions.mp4) in 58 seconds.
+The preview uses the replay camera at 1600 × 900 and 30 frames per second.
+It combines the game’s caption timings, synthetic dialogue, recorded regional
+score and programmed sound cues. The skip button is hidden for the recording.
+At Khal-Zahir, three brass moons light the path to a doorway on the coast.
+In the Cathedral, the figure in the mirror comes from the same painting
+as the bakery memory. Its light fades on Edran’s hand as the glass clears.
+
+## Voice and captions
+
+The [English dialogue bank](../assets/voices/README.md) uses synthetic voices
+rendered offline. Scene startup prepares only the required recordings. Each
+line follows its caption clock, including after pausing, seeking or switching
+tabs. A skipped scene releases the voice and restores the music mix. Missing
+audio leaves the caption available. Use **Settings → Audio → Voices** for
+the level or **Voice** to hear a sample. The scene library also keeps an
+ordered text record of the visible actions.
 
 ## Scene inventory
 
@@ -14,18 +37,18 @@ takes priority throughout.
 |---|---|---|---:|
 | `oathsworn` | The Oathsworn Rise | Third beacon destroyed | 10 |
 | `korvath` | The Oathbreaker | First eligible Korvath activation | 10 |
-| `ledger` | Follow the Quiet | `q9` turn-in | 18 |
+| `ledger` | The Missing Passengers | `q9` turn-in | 18 |
 | `quieting` | The Quieting | Weeping Marsh with `q10` accepted | 20 |
-| `mire_mother` | The Marsh's Embrace | First Mire Mother activation | 10 |
+| `mire_mother` | Under the Water | First Mire Mother activation | 10 |
 | `mire_shard` | A Gateway Beneath the Sand | Separate shard collection | 18 |
 | `dig` | What the Quakes Uncovered | Dig Camp arrival | 18 |
 | `ilyan` | The Imprisoned Archivist | Ilyan rescued | 12 |
 | `azram` | The Gilded King | First Azram activation | 10 |
 | `fortress_map` | The Suspended Fortress | Separate fortress map collection | 18 |
-| `cathedral` | A Cathedral of Memories | Cathedral entry | 20 |
+| `cathedral` | The Baker’s Daughter | Cathedral entry | 20 |
 | `empty_archangel` | The Borrowed Voice | Activation after soul ward breaks | 10 |
 | `malthoron` | The Hollow King | Activation after all cathedral requirements | 10 |
-| `hell_portal` | Someone Else Guided Him | Valid unlocked Hell portal use | 22 |
+| `hell_portal` | His Son’s Face | Valid unlocked Hell portal use | 22 |
 | `breach` | The Breach | Breach arrival | 18 |
 | `vethriss` | The Wounded Warden | First Vethriss activation | 20 |
 | `core` | The Last Core | Vethriss defeated | 10 |
@@ -72,8 +95,9 @@ simulation stays frozen. Reduced motion holds that ambience at a fixed frame.
 Collected-object markers yield to staged props without changing the campaign map.
 
 The world renderer projects terrain, culling, actors, shadows and effects at the
-cinematic zoom. Its floor cache uses quantized world-pixel viewport bounds and
-resets on cuts/seeks. A separate 768px hero renderer (512px on phone layouts)
+cinematic zoom. The Cathedral sky stays at display
+resolution during a zoom. The floor renderer reuses painted world pixels
+until the visible rectangle reaches their edges. Seeking resets the view. A separate 768px hero renderer (512px on phone layouts)
 preserves equipped models and active forms; core light illuminates their materials.
 The film renderer also smooths face/hand contours and rounds starter boot toes,
 with its own fill and rim lighting.
@@ -81,9 +105,10 @@ with its own fill and rim lighting.
 distance-based planted feet and weapon stowing. Props use live hand or form contact
 anchors. Normal gameplay keeps its own renderer, equipment placement and clock.
 
-Destroy has six shots: strained core (0–4), approach and final shard (4–9), two
-contacts at 10.38/12.92, shatter at 14, cooling fragments/open fissures (19–27),
-then a separate live Frosthaven approach (27–35). Seal switches to a guarded hidden
+Destroy cuts from the warning to the strained core, then the last shard.
+Two blows at 10.38 and 12.92 seconds trigger the break at 14. The cooling
+fragments and open fissures give way to the road home at 27 seconds.
+Seal switches to a guarded hidden
 vault at 19, matching the position and scale of the enclosure on either side of
 the cut. Give transfers the core at 11.5, changes Seraneth's eyes, closes her
 portal and leaves a shadow behind. The Breach includes a separate animated
@@ -92,10 +117,15 @@ the stone threshold of the Breach. On natural completion of The Last Core, the
 hero holds the last pose. The choice panel uses the side of the frame away from
 the core, including in the fixed reduced-motion view.
 
-## Act I co-op
+## Co-op through the Breach
 
-The Oathsworn and Korvath encounter events carry an event ID, an area and a
-world position. Each viewer plays the same directed scene in a local copy of
+Area events carry a unique event ID, location and scene identifier. The
+original Oathsworn and Korvath events also accept legacy movie paths. A
+rescue, object activation or quest turn-in must reach the saved campaign
+before its scene starts. A failed save leaves the action available to retry.
+Players arriving during an introduction join its viewing group. Quest
+receipts in the area wait for the scene to finish.
+Each viewer plays the same directed scene in a local copy of
 that area with their own equipment and Wildkeeper form. Skipping, finishing or
 disabling automatic playback acknowledges that viewer’s event. The worker owns
 the area pause and the continuation. Early finishers see a waiting message
@@ -142,7 +172,7 @@ hosts, use `node --preserve-symlinks --preserve-symlinks-main` for each test fil
   shard/map recovery, Ilyan rescue, wards, portal continuation, interrupted-ending
   reload, library locks/transcripts and trusted touch on 844×390 and 568×320.
 - `cinematics_direction_browser.cjs`: exact presentation-state equality after
-  backward/forward seeking through all 85 shots, rendered-frame comparison with
+  backward/forward seeking through all 97 shots, rendered-frame comparison with
   a small GPU/scenery blending tolerance, contact/cue timing, each ending-shot
   interruption, inward shard travel, pixel visibility through the Hell portal,
   real missing-atlas fallback and 54 class/form/gear/layout cases.
@@ -163,34 +193,43 @@ Open `tmp/cinematics-overhaul/index.html` to compare 39 matched moments from
 all 20 scenes with captions on or off, two map seeds and all three viewport sizes.
 The co-op runtime and browser suites also exercise individual viewer completion,
 automatic playback, disconnect and timeout.
-The campaign and opening suites cover 239 story checks, 470 boss activation checks
-and 1,140 opening checks. Touch playthroughs exercise the complete opening and
+The campaign and opening suites exercise story triggers and boss activation. Touch playthroughs exercise the complete opening and
 the Captain’s courtyard approach. A three-client co-op run covers different
 completion times alongside an occupied Frosthaven.
 
-The table compares CPU submission time in milliseconds on one Chrome host
-using seed `7136411`. Each value is the mean of two runs. The projection column
-uses ordinary rendering on the updated cinematic camera path. The complete
-samples, including the ordinary gameplay camera, are in
-`tmp/cinematics-overhaul/performance-before.json` and
-`tmp/cinematics-overhaul/performance-after.json`.
+### Performance of the revised scenes
 
-| Viewport | Story beat | Before median | After median | After matching projection median | Before p95 | After p95 |
-|---|---|---:|---:|---:|---:|---:|
-| 844×390 | Contact close shot | 1.05 | 0.95 | 1.20 | 1.50 | 1.40 |
-| 844×390 | Shatter peak | 1.20 | 1.20 | 1.20 | 1.75 | 1.75 |
-| 844×390 | Island assembly | 1.40 | 2.80 | 3.45 | 2.00 | 3.80 |
-| 844×390 | Distant conflict | 0.70 | 0.75 | 0.90 | 0.95 | 1.05 |
-| 1920×1080 | Contact close shot | 0.90 | 1.00 | 0.95 | 1.25 | 1.35 |
-| 1920×1080 | Shatter peak | 1.30 | 1.20 | 1.15 | 1.95 | 1.60 |
-| 1920×1080 | Island assembly | 1.50 | 2.50 | 3.20 | 1.95 | 3.35 |
-| 1920×1080 | Distant conflict | 0.80 | 0.70 | 0.90 | 1.15 | 0.95 |
-| 3840×2160 | Contact close shot | 1.15 | 1.05 | 1.40 | 1.50 | 1.45 |
-| 3840×2160 | Shatter peak | 1.40 | 1.40 | 1.30 | 1.80 | 2.20 |
-| 3840×2160 | Island assembly | 2.50 | 3.35 | 3.85 | 3.10 | 4.40 |
-| 3840×2160 | Distant conflict | 1.30 | 1.05 | 1.25 | 1.75 | 1.40 |
+These Chrome measurements use seed `7136411` and the current scenes.
+Each run has 45 warm-up frames and 90 measured frames over a three-second
+camera path. Each value is the average of two runs, in milliseconds of CPU
+submission time. Projection uses the ordinary renderer with the same camera
+as the directed scene. The measurements exclude file loading and GPU completion.
+Run `npm run test:cinematics:performance` to refresh the samples in
+`tmp/cinematics/performance.json`.
+
+| Viewport | Story beat | Gameplay median | Projection median | Scene median | Scene p95 |
+|---|---|---:|---:|---:|---:|
+| 844×390 | Contact close shot | 0.85 | 0.85 | 0.75 | 1.15 |
+| 844×390 | Shatter peak | 0.80 | 0.95 | 0.90 | 2.10 |
+| 844×390 | Island assembly | 1.30 | 1.30 | 1.25 | 2.35 |
+| 844×390 | Distant conflict | 0.90 | 0.60 | 0.80 | 1.05 |
+| 1920×1080 | Contact close shot | 1.15 | 0.75 | 0.70 | 0.95 |
+| 1920×1080 | Shatter peak | 1.05 | 0.85 | 1.10 | 1.45 |
+| 1920×1080 | Island assembly | 2.25 | 1.90 | 1.80 | 3.45 |
+| 1920×1080 | Distant conflict | 0.70 | 0.60 | 0.60 | 0.85 |
+| 3840×2160 | Contact close shot | 1.00 | 1.05 | 0.95 | 1.85 |
+| 3840×2160 | Shatter peak | 1.05 | 1.05 | 1.20 | 1.55 |
+| 3840×2160 | Island assembly | 3.45 | 3.75 | 3.30 | 6.65 |
+| 3840×2160 | Distant conflict | 1.35 | 0.90 | 1.25 | 1.80 |
 
 ## Cinematic artwork
+
+The built-in `image_gen` tool produced the 20 painted memories, the ledger
+spread, the sea beyond the gate, Edran at the mirror and the Atlas homecoming illustration. [Exact prompts and file keys](../assets/cinematics/visions/prompts.json)
+are stored beside the PNGs. The ledger's lettering, cancellations and route
+are drawn at runtime. The 1672 × 941 source dimensions determine the ink
+positions. Run `node tests/dialogue_contract.cjs` to verify the images and
+timing windows. `node tests/dialogue_browser.cjs` decodes every take.
 
 Five original transparent atlases were generated with the built-in `image_gen`
 tool: `props`, `warden`, `people`, `walkers` and `warriors`. The 64 registered cells

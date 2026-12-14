@@ -41619,6 +41619,21 @@ DATA.SPRITE_MANIFEST = {
       "revision": "499294f6fe5e",
       "src": "assets/sprites/packed/actors/npcs/guard.webp"
     },
+    "actor.npc.halla": {
+      "actorScale": 0.07291666666666667,
+      "anchor": [
+        512,
+        1505
+      ],
+      "bundle": "landmark:homecoming",
+      "cell": [
+        1024,
+        1536
+      ],
+      "kind": "static",
+      "revision": "f8c78de6344f",
+      "src": "assets/world/landmarks/halla.png"
+    },
     "actor.npc.healer": {
       "anchor": [
         68,
@@ -41628,6 +41643,153 @@ DATA.SPRITE_MANIFEST = {
       "kind": "static",
       "revision": "ef1df605d866",
       "src": "assets/sprites/packed/actors/npcs/healer.webp"
+    },
+    "actor.npc.opening_iven": {
+      "actorScale": 0.11004366812227075,
+      "anchor": [
+        247,
+        1113
+      ],
+      "bundle": "zone:frosthaven",
+      "cell": [
+        494,
+        1165
+      ],
+      "kind": "static",
+      "rect": [
+        688,
+        60,
+        494,
+        1165
+      ],
+      "revision": "b229ee5ce851",
+      "src": "assets/world/landmarks/travelers.png"
+    },
+    "actor.npc.opening_mara": {
+      "actorScale": 0.1054481546572935,
+      "anchor": [
+        247,
+        1106
+      ],
+      "bundle": "zone:frosthaven",
+      "cell": [
+        495,
+        1158
+      ],
+      "kind": "static",
+      "rect": [
+        47,
+        63,
+        495,
+        1158
+      ],
+      "revision": "b229ee5ce851",
+      "src": "assets/world/landmarks/travelers.png"
+    },
+    "actor.npc.passenger_ada": {
+      "actorScale": 0.200339558573854,
+      "anchor": [
+        144,
+        577
+      ],
+      "bundle": "zone:marshcamp",
+      "cell": [
+        288,
+        609
+      ],
+      "kind": "static",
+      "rect": [
+        742,
+        155,
+        288,
+        609
+      ],
+      "revision": "410aea549ffe",
+      "src": "assets/world/landmarks/passengers.png"
+    },
+    "actor.npc.passenger_dain": {
+      "actorScale": 0.21639344262295082,
+      "anchor": [
+        134,
+        597
+      ],
+      "bundle": "zone:marshcamp",
+      "cell": [
+        268,
+        630
+      ],
+      "kind": "static",
+      "rect": [
+        409,
+        134,
+        268,
+        630
+      ],
+      "revision": "410aea549ffe",
+      "src": "assets/world/landmarks/passengers.png"
+    },
+    "actor.npc.passenger_nell": {
+      "actorScale": 0.2053872053872054,
+      "anchor": [
+        123,
+        582
+      ],
+      "bundle": "zone:marshcamp",
+      "cell": [
+        247,
+        614
+      ],
+      "kind": "static",
+      "rect": [
+        90,
+        148,
+        247,
+        614
+      ],
+      "revision": "410aea549ffe",
+      "src": "assets/world/landmarks/passengers.png"
+    },
+    "actor.npc.passenger_pell": {
+      "actorScale": 0.21052631578947367,
+      "anchor": [
+        135,
+        596
+      ],
+      "bundle": "zone:marshcamp",
+      "cell": [
+        271,
+        628
+      ],
+      "kind": "static",
+      "rect": [
+        1083,
+        138,
+        271,
+        628
+      ],
+      "revision": "410aea549ffe",
+      "src": "assets/world/landmarks/passengers.png"
+    },
+    "actor.npc.passenger_rue": {
+      "actorScale": 0.2098138747884941,
+      "anchor": [
+        130,
+        579
+      ],
+      "bundle": "zone:marshcamp",
+      "cell": [
+        260,
+        611
+      ],
+      "kind": "static",
+      "rect": [
+        1430,
+        155,
+        260,
+        611
+      ],
+      "revision": "410aea549ffe",
+      "src": "assets/world/landmarks/passengers.png"
     },
     "actor.npc.resident_frosthaven_0": {
       "anchor": [
@@ -53055,6 +53217,112 @@ DATA.SPRITE_MANIFEST = {
       "revision": "5c9d2d1f7206",
       "src": "assets/sprites/packed/world/props/roundhut.webp"
     },
+    "world.prop.saga_bell": {
+      "anchor": [
+        576,
+        1201
+      ],
+      "bundle": "landmark:bell",
+      "cell": [
+        1152,
+        1365
+      ],
+      "kind": "static",
+      "revision": "e76173c87ca6",
+      "src": "assets/world/landmarks/bell.png"
+    },
+    "world.prop.saga_chart": {
+      "anchor": [
+        313,
+        598
+      ],
+      "bundle": "landmark:roads",
+      "kind": "static",
+      "rect": [
+        627,
+        564,
+        627,
+        690
+      ],
+      "revision": "2d48ba7a08d5",
+      "src": "assets/world/landmarks/roads.png"
+    },
+    "world.prop.saga_ferry": {
+      "anchor": [
+        313,
+        439
+      ],
+      "bundle": "landmark:roads",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        627,
+        564
+      ],
+      "revision": "2d48ba7a08d5",
+      "src": "assets/world/landmarks/roads.png"
+    },
+    "world.prop.saga_mirror": {
+      "anchor": [
+        576,
+        1214
+      ],
+      "bundle": "landmark:mirror",
+      "cell": [
+        1153,
+        1364
+      ],
+      "kind": "static",
+      "revision": "5b77c5218826",
+      "src": "assets/world/landmarks/mirror.png"
+    },
+    "world.prop.saga_organ": {
+      "anchor": [
+        313,
+        595
+      ],
+      "bundle": "landmark:roads",
+      "kind": "static",
+      "rect": [
+        0,
+        564,
+        627,
+        690
+      ],
+      "revision": "2d48ba7a08d5",
+      "src": "assets/world/landmarks/roads.png"
+    },
+    "world.prop.saga_orrery": {
+      "anchor": [
+        576,
+        1187
+      ],
+      "bundle": "landmark:orrery",
+      "cell": [
+        1153,
+        1364
+      ],
+      "kind": "static",
+      "revision": "39573be93eb7",
+      "src": "assets/world/landmarks/orrery.png"
+    },
+    "world.prop.saga_wagon": {
+      "anchor": [
+        313,
+        441
+      ],
+      "bundle": "landmark:roads",
+      "kind": "static",
+      "rect": [
+        627,
+        0,
+        627,
+        564
+      ],
+      "revision": "2d48ba7a08d5",
+      "src": "assets/world/landmarks/roads.png"
+    },
     "world.prop.scaffold": {
       "anchor": [
         30,
@@ -55726,13 +55994,21 @@ DATA.SPRITE_MANIFEST = {
       "fisher": "actor.npc.fisher",
       "freed": "actor.npc.survivor",
       "guard": "actor.npc.guard",
+      "halla": "actor.npc.halla",
       "hask": "actor.npc.commoner",
       "healer": "actor.npc.healer",
       "hewn": "actor.npc.smith",
       "korrin": "actor.npc.smith",
       "lysa": "actor.npc.commoner",
       "maesa": "actor.npc.healer",
+      "opening_iven": "actor.npc.opening_iven",
+      "opening_mara": "actor.npc.opening_mara",
       "oris": "actor.npc.fisher",
+      "passenger_ada": "actor.npc.passenger_ada",
+      "passenger_dain": "actor.npc.passenger_dain",
+      "passenger_nell": "actor.npc.passenger_nell",
+      "passenger_pell": "actor.npc.passenger_pell",
+      "passenger_rue": "actor.npc.passenger_rue",
       "pip": "actor.npc.child",
       "resident_frosthaven_0": "actor.npc.resident_frosthaven_0",
       "resident_frosthaven_1": "actor.npc.resident_frosthaven_1",
@@ -69491,6 +69767,13 @@ DATA.SPRITE_MANIFEST = {
       "quest_landmark": "world.props.quest_landmarks",
       "rock": "world.prop.rock",
       "roundhut": "world.prop.roundhut",
+      "saga_bell": "world.prop.saga_bell",
+      "saga_chart": "world.prop.saga_chart",
+      "saga_ferry": "world.prop.saga_ferry",
+      "saga_mirror": "world.prop.saga_mirror",
+      "saga_organ": "world.prop.saga_organ",
+      "saga_orrery": "world.prop.saga_orrery",
+      "saga_wagon": "world.prop.saga_wagon",
       "scaffold": "world.prop.scaffold",
       "shardpeak_gatehouse": "world.prop.shardpeak_gatehouse",
       "shardpeak_memorial": "world.prop.shardpeak_memorial",

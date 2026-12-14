@@ -158,7 +158,7 @@ test('a returning Gravebinder sees the same searched and consumed expedition rem
   await visit('reconnected');await f.runtime.receive('reconnected',{kind:'resync'});
   const snap=f.messages.findLast(m=>m.to==='reconnected'&&m.payload?.kind==='snapshot').payload;
   const used=snap.props.find(p=>p.propId===body.propId),fresh=snap.props.find(p=>p.propId===neighbor.propId);
-  assert.equal(snap.zone,cave.map.id);assert.equal(snap.layoutVersion,5);
+  assert.equal(snap.zone,cave.map.id);assert.equal(snap.layoutVersion,cave.map.layoutVersion);
   assert.deepEqual([used._coopId,used.x,used.y],[body._coopId,body.x,body.y]);
   assert.ok(used.searched&&used.corpseConsumed);assert.ok(!fresh.searched&&!fresh.corpseConsumed);
   const back=f.runtime.players.get('reconnected');Object.assign(back,{x:used.x,y:used.y});
@@ -471,6 +471,11 @@ test('four worlds share the full Act I campaign, area cinematics, reward ledger 
   await travel(f,'guest','arena_korvath');const arena=f.runtime.worlds.get('arena_korvath');
   f.Game.coop.withWorld(arena,()=>{const boss=arena.monsters.find(m=>m.defId==='korvath'),p=arena.players[0];p.x=boss.x+1;p.y=boss.y;boss.encounter.update(.01,p,arena.map);boss.takeDamage(1e8,p,{},'phys');boss.encounter.phaseChange(1);boss.encounter.completeMechanic('Counter tested separately');boss.takeDamage(1e8,p,{},'phys');});
   assert.equal(town.quests.q9.state,'reward');await quest('q9',true);
+  assert.equal(town._cinematic?.scene,'ledger');
+  assert.deepEqual([...town._cinematic.pending],['host']);
+  assert.ok(!f.messages.some(m=>m.type==='local'&&m.payload.type==='questReceipt'&&m.payload.title==='The Oathbreaker'));
+  await f.runtime.receive('host',{kind:'cinematicDone',id:town._cinematic.id});
+  assert.ok(f.messages.some(m=>m.type==='local'&&m.payload.type==='questReceipt'&&m.payload.title==='The Oathbreaker'));
   assert.equal(town.quests.q9.coopRewarded.length,4);
   assert.ok(town.flags.coopComplete);const gold=[...f.runtime.players.values()].map(p=>p.gold);
   await command(f,'host',{type:'completeQuest',questId:'q9'});assert.equal(f.messages.at(-1).payload.ok,false);

@@ -8,9 +8,18 @@ alongside the supplied soundtrack and player death recording. The game uses HTML
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
-See [Adventure upgrades](docs/ADVENTURE_UPGRADES.md) for optional desktop direct
-casting, sealed event caches, tactical elites, precision reforging, and the
-Sunderstone Echoes endgame unlocked at Frosthaven's waystone after the saga.
+**[Watch Acts II–IV](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
+
+Follow the missing carts from Frosthaven to the ferry at Greywater, the
+survey court of Khal-Zahir and four linked cathedral memories. The game
+includes [English synthetic voice performances](assets/voices/README.md) for
+the cast and all five playable classes. **Settings → Audio → Voice** previews
+the dialogue channel. Each strongbox holds 240 cells across four pages.
+Open a cache to scatter its rewards, then pick up what you want.
+
+After choosing an ending, open a camp waystone for **The Lost Atlas** or go
+to Frosthaven for **Sunderstone Echoes**. [Adventure upgrades](docs/ADVENTURE_UPGRADES.md)
+covers Echo routes, optional direct casting, sealed caches, elites and reforging.
 
 All 32 wilderness and dungeon areas get new geography each solo or hosted
 session. Revisits, portals, and reconnects preserve the active world. Progress
@@ -72,7 +81,7 @@ each with its own biome, camp hub, NPCs, quests and boss:
 5. **The Throne of Cinders** — seize a siege engine, fight through the Bastion, cross the River of Teeth and unmask the court → *Vethriss, the Veiled Lord*
 
 > **The Ashen Marches** (Cinderwatch — the original starting region) is now an
-> optional lower-level area, reachable from the start via its travel-shrine waystone,
+> optional lower-level area, reachable from the start via its waystone,
 > with its own self-contained six-quest line and bosses.
 
 Completing the saga and choosing the core's fate unlocks the next **difficulty tier**.
@@ -83,11 +92,11 @@ Each act boss lights a **waystone** to the next act's camp. The finale ends in a
 The main saga has **20 live cinematics** covering story discoveries, six boss introductions,
 act arrivals and all three endings. A first journey includes 17 campaign scenes
 and its chosen ending, totaling 4 minutes 49 seconds. They use your equipped hero
-and the existing world art. **Skip scene** or **Escape** resumes solo play immediately.
+and a distinct painted memory in every scene. **Skip scene** or **Escape** resumes solo play immediately.
 Turning off **Automatic cinematics** in Gameplay settings keeps reached scenes
 available in **Pause → Cinematics**, with transcripts and isolated replays.
-Viewing history carries across difficulties. In Act I co-op, each player sees their
-own equipped hero and active form in the Oathsworn and Korvath introductions.
+Viewing history carries across difficulties. In co-op, each player sees their
+own equipped hero and active form during the shared story through the Breach.
 The encounter resumes when its viewers finish or skip. The review player covers
 all 20 scenes. [Cinematic guide](docs/CINEMATICS.md) · [Review player](tests/cinematics_review.html)
 
@@ -112,7 +121,24 @@ work, so narrative text is not mistaken for finished visuals. Review the campaig
 with `tests/story_campaign.html`; run `node tests/story_campaign_contract.mjs`
 for progression and save-compatibility checks.
 
+### Act II — The Weeping Marsh
+
+Greywater Landing is built over the water. The ferry bell keeps a register of
+five missing people. Hold each landing to bring a passenger home, then speak
+to them on the docks. Rescue Nell and visit the stilt hamlet to open Oris’s
+boat route under the monastery during **Below the Black Water**.
+
+### Act III — The City Beneath the Sand
+
+Find the survey orrery in the middle of the camp at Khal-Zahir. Six pairs of
+sundials connect different parts of the ruins. Align the dials to light a road.
+At the palace, cross that road to open a private stair past the Royal Guards.
+
 ### Act IV — The Cathedral of the Fallen
+
+Four pairs of mirrors let you piece together four lives. Choose Shelter or
+Defiance for each name you restore. Remembering Jory in Cinderwatch and Fen at
+the Last Bastion opens routes around the flanks of those garrisons.
 
 Visit the nave and three memory chapels to open the ember gate. In
 **Cinderwatch Remembered**, clear the occupation and release the first soul
@@ -239,13 +265,13 @@ With the local server, Playwright and Chrome available, run
 inventory and layout checks. Screenshots are written to `tmp/mobile-controls/`.
 
 ## Towns
-Town art and layouts were rebuilt for Cinderwatch, Frosthaven, Greywater Landing,
-the Dig Camp and the Breach. Each has its own architecture, paving, market,
-workshop and shrine. Continuous curved streets and worn plazas blend into the
-surrounding soil or snow. Low fire bowls and themed roadside plants replace the
-hanging lanterns; marsh pools have irregular, soft banks. Terrain is composited
-from authored material textures once and cached, independently of the navigation
-grid. Building footprints stay solid, and roofs fade when they cover the hero.
+Cinderwatch, Frosthaven, Greywater Landing, the Khal-Zahir dig camp and
+the Breach each have a market, a workshop and a waystone. Greywater stands
+on connected timber piers. Each bell rescue brings a passenger back to
+the docks. At Khal-Zahir, the excavation opens onto a tiled compass court.
+The central orrery shows which sun roads you have restored. In both towns
+the waystone, strongbox, smith and supply merchant are close to your arrival
+point. Buildings have solid foundations, and roofs fade when they cover you.
 
 Review all five in `tests/town_redesign.html` (temporary heroes and isolated saves).
 Run `node tests/town_layout_contract.mjs` for routing and travel-link checks.
@@ -273,7 +299,7 @@ Chosen from a D2-style animated **campfire select screen** —
 
 …plus randomized loot up to Unique rarity, **socketed gear and six glyph types**
 (effects differ in weapons vs armor), a **Forge Altar** in town with four transmute
-recipes, elites, vendors, storage, quests, travel shrines, town portals, hardcore
+recipes, elites, vendors, storage, quests, waystones, town portals, hardcore
 mode, and save/load.
 
 Weapon and spell builds can use **162 named Unique items**, each with a signature power. Brown
@@ -634,7 +660,7 @@ Gloves, boots, belts, rings, and amulets remain inventory-only.
 
 1. Talk to **Captain Vessa Marn** by the east gate of **Cinderwatch** and take the quest.
 2. Head east into **The Ashen Fields**, ring the farmstead watch bell, and hold the road against two waves of risen.
-3. Attune the **travel shrines** as you find them (free fast travel + autosave).
+3. Attune the **waystones** as you find them (free fast travel + autosave).
 4. Find the **Sunken Crypt** at the far end of the fields. Silence **Gravecaller Hesh**, then descend to **The Vigil** and destroy **Morthul, the Grave-Warden**.
 5. Maesa hears singing from the **Ruined Chapel** in the south of the fields — end **Vicar Thessaly** and his Hollow Choir.
 6. Read the missing-person notice in Cinderwatch. Follow the scraps of red cloak into **The Blackbough**, cut the clasp from the heartwood, and bring it to the board.
@@ -645,10 +671,10 @@ unlocks **Torment** (Esc menu → Difficulty). Nightmare adds **30 monster/sourc
 levels** to Normal; Torment adds **60**. Monsters also gain life, damage,
 resistances and elite frequency, and their higher levels unlock higher-level loot.
 Each difficulty has its own quests, story discoveries, boss deaths, travel
-shrines and home. A new tier begins in Frosthaven with the Act I quests, skipping
+waystones and home. A new tier begins in Frosthaven with the Act I quests, skipping
 the opening road tutorial; returning to a tier resumes its campaign progress.
 Quests award their rewards once per difficulty. Character levels, talents, gear,
-inventory, stash and cinematic history carry forward.
+inventory, stash, Atlas collection and cinematic history carry forward.
 
 Older saves are backed up locally before upgrading to separate campaign saves.
 Their shared history becomes Normal progress; higher tiers start fresh, including
@@ -792,8 +818,9 @@ motion, rank/perk selection and bright/dark stages. See
 [the measured QA report](tests/qa/skill_vfx/REPORT.md).
 
 Looted chests retain an open, empty appearance when revisiting their map during
-the same expedition. Chest-shaped event caches also stay open, and recovered
-quest chests show their completed state. Clicking an urn, barrel or crate starts
+the same expedition. Sealed and ordinary caches drop their contents on
+walkable ground even when the pack is full. Uncollected cache drops survive
+travel and saving. Recovered quest chests show their completed state. Clicking an urn, barrel or crate starts
 a short kick; it breaks at boot contact. Spell impacts retain their own timing.
 Player deaths use the supplied **Player Dies In Dark Fantasy Game. Yelling Sound**
 recording through the Sound Effects and Master controls.

@@ -356,7 +356,9 @@ const LevelTerrain = (() => {
   let environmentBackdrop=null,environmentBackdropBuilds=0;
   function drawEnvironmentBackdrop(ctx,m,cam,W,H){
     if(!m.act2Visual&&(m.act5Environment?.outdoor||m.act5Environment?.uncachedBackdrop)){paintEnvironmentBackdrop(ctx,m,cam,W,H);return;}
-    const pad=256,key=(m.zone.artZone||m.id)+':'+W+':'+H;
+    // A lens change alters the visible world rectangle every frame. The
+    // overscan already covers small changes in position and zoom.
+    const pad=256,key=(m.zone.artZone||m.id)+':'+ctx.canvas.width+':'+ctx.canvas.height;
     let b=environmentBackdrop;
     if(!b||b.key!==key||cam.x<b.x||cam.y<b.y||cam.x+W>b.x+b.image.width||cam.y+H>b.y+b.image.height){
       if(b)b.image.width=b.image.height=0;
@@ -552,17 +554,24 @@ const LevelTerrain = (() => {
   }
   function drawSurfaceView(ctx,m,cam,legacy=false){
     const zoom=cam.zoom||1;
-    // Cinematic framing uses world pixels. Quantized bounds retain the cache
-    // during a slow zoom without building an entire physical-screen floor.
-    const w=zoom===1?ctx.canvas.width:Math.ceil(ctx.canvas.width/zoom/128)*128,
-      h=zoom===1?ctx.canvas.height:Math.ceil(ctx.canvas.height/zoom/128)*128;
+    // Keep the same world pixels through a slow lens move. A changing
+    // projection can use the overscan on every edge until it actually runs
+    // out of room. Only allocations use quantized dimensions.
+    const wide=ctx.canvas.width/zoom,high=ctx.canvas.height/zoom;
+    // One eighth of a wide projection covers a typical dolly. Small
+    // canvases use the original 128px increment to bound phone memory.
+    const quantum=128*U.clamp(Math.ceil(wide/1024),1,4);
+    const w=zoom===1?wide:Math.ceil(wide/quantum)*quantum,
+      h=zoom===1?high:Math.ceil(high/quantum)*quantum;
     let entry=surfaceView;
-    const compatible=entry&&entry.map===m&&entry.geometry===m._surfaceGeometry&&entry.legacy===legacy&&entry.w===w&&entry.h===h;
+    const compatible=entry&&entry.map===m&&entry.geometry===m._surfaceGeometry&&entry.legacy===legacy&&
+      (entry.w===w&&entry.h===h||zoom!==1&&entry.image.width>=wide+96&&entry.image.height>=high+96&&
+        entry.w<=w+512&&entry.h<=h+512);
     if(!compatible||
-       cam.x<entry.x||cam.y<entry.y||cam.x+w>entry.x+entry.image.width||cam.y+h>entry.y+entry.image.height){
+       cam.x<entry.x||cam.y<entry.y||cam.x+wide>entry.x+entry.image.width||cam.y+high>entry.y+entry.image.height){
       if(!compatible)releaseSurfaceView();
       const image=compatible?entry.image:canvas(w+VIEW_PAD*2,h+VIEW_PAD*2),g=image.getContext('2d');
-      const origin={x:Math.floor(cam.x)-VIEW_PAD,y:Math.floor(cam.y)-VIEW_PAD};
+      const origin={x:Math.floor(cam.x-(image.width-wide)*.5),y:Math.floor(cam.y-(image.height-high)*.5)};
       let damage=null;
       if(compatible){
         const dx=entry.x-origin.x,dy=entry.y-origin.y;
@@ -616,7 +625,7 @@ const LevelTerrain = (() => {
         if(legacy)drawFloor(g,m,origin,x0,x1,y0,y1,inView,false);
         else drawSurface(g,m,origin,x0,x1,y0,y1,inView,false);
       }
-      entry=surfaceView={image,map:m,geometry:m._surfaceGeometry,legacy,w,h,...origin,polygons:surfacePolygons,index:indexPolygons(surfacePolygons)};
+      entry=surfaceView={image,map:m,geometry:m._surfaceGeometry,legacy,w:image.width-VIEW_PAD*2,h:image.height-VIEW_PAD*2,...origin,polygons:surfacePolygons,index:indexPolygons(surfacePolygons)};
       surfaceViewBuilds++;
     }else surfaceViewHits++;
     surfacePolygons=entry.polygons;
@@ -679,7 +688,20 @@ const LevelTerrain = (() => {
 
 /* Complete painted Act I sections follow collision contours. */
 const Act1Environment=(()=>{
-  const cache=new WeakMap();
+  const cache=new WeakMap(),stamps=new WeakMap();
+  // Sample the bank art at its world scale once. Otherwise canvas filtering
+  // can choose a different downsampling path for a narrow repair strip.
+  function stamp(f,w,h){
+    let bank=stamps.get(f.image);if(!bank)stamps.set(f.image,bank=new Map());
+    const key=[f.sx,f.sy,f.sw,f.sh,w,h].join('/');
+    let image=bank.get(key);
+    if(!image){
+      image=document.createElement('canvas');image.width=w;image.height=h;
+      image.getContext('2d').drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,0,w,h);
+      bank.set(key,image);
+    }
+    return image;
+  }
   const frame=(kit,part)=>SpriteAssets.getFrame(SpriteAssets.maps.props['a1env_'+kit+'_'+part],0);
   const nature=part=>SpriteAssets.getFrame(SpriteAssets.maps.props['a1polish_'+part],0);
   let shadow;
@@ -741,12 +763,15 @@ const Act1Environment=(()=>{
   function drawGround(ctx,m,cam,inView,damage=null){
     if(damage&&damage.length===0)return;
     for(const d of assembly(m).ground){
-      const x=d.x-cam.x,y=d.y-cam.y;
-      if(!inView(x,y))continue;
-      if(damage&&!damage.some(r=>x+130>r.x&&x-130<r.x+r.w&&y+100>r.y&&y-100<r.y+r.h))continue;
+      // Snap to the world raster before translating. A bank can be wider
+      // than a tile's culling margin, especially at a long diagonal edge.
       const f=d.f,s=d.scale,alpha=ctx.globalAlpha;
+      const x=Math.round(d.x-f.anchorX*s)-cam.x,y=Math.round(d.y-f.anchorY*s)-cam.y;
+      const w=Math.round(f.sw*s),h=Math.round(f.sh*s);
+      if(damage?!damage.some(r=>x+w>r.x&&x<r.x+r.w&&y+h>r.y&&y<r.y+r.h):
+          x+w<=0||y+h<=0||x>=ctx.canvas.width||y>=ctx.canvas.height)continue;
       if(d.alpha)ctx.globalAlpha=alpha*d.alpha;
-      ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,x-f.anchorX*s,y-f.anchorY*s,f.sw*s,f.sh*s);
+      ctx.drawImage(stamp(f,w,h),x,y);
       if(d.alpha)ctx.globalAlpha=alpha;
     }
   }
@@ -1174,10 +1199,24 @@ const ImperialEnvironment=(()=>{
       if(!e.outdoor)for(const p of t.parts||[])add(parts,p.asset,p.x,p.y,{span:p.span,doorJoin:true});
       const o=t.opening,asset='a3passage_'+t.family+'_'+(t.interior?'in':'out')+'_'+(o.axis?'south':'east');
       const f=getFrame(SpriteAssets.maps.props[asset],0);
-      add(parts,asset,o.x,o.y,{span:o.halfWidth*2,passage:t,f:reference?f:passageFrame(f)});
+      // Khal-Zahir already has an upright timber checkpoint. Continue the
+      // sand road beyond it as terrain so a second painted cliff cannot
+      // cover the hero approaching the gate.
+      const road=m.settlement&&t.family==='road';
+      add(road?ground:parts,asset,o.x+(road?3.6:0),o.y,{span:o.halfWidth*2,passage:t,f:reference?f:passageFrame(f)});
     }
     for(const f of e.foundations)add(ground,f.asset,f.x,f.y,{scale:f.scale*.75});
     result={parts,ground};if(!reference)cache.set(e,result);return result;
+  }
+  // A settlement's ground is cached in one image. Dunes and foundations
+  // can extend past the edges of the playable diamond on all four sides.
+  function groundBounds(m){
+    let left=-m.h*32,top=0,right=m.w*32,bottom=(m.w+m.h)*16;
+    for(const {wx,wy,f,scale=1} of assembly(m).ground){
+      left=Math.min(left,wx-f.anchorX*scale);right=Math.max(right,wx+(f.sw-f.anchorX)*scale);
+      top=Math.min(top,wy-f.anchorY*scale);bottom=Math.max(bottom,wy+(f.sh-f.anchorY)*scale);
+    }
+    return {left:Math.floor(left),top:Math.floor(top),right:Math.ceil(right),bottom:Math.ceil(bottom)};
   }
   function drawGround(ctx,m,cam,inView,damage=null){
     if(damage&&damage.length===0)return;
@@ -1201,18 +1240,19 @@ const ImperialEnvironment=(()=>{
       d.hx=hx;d.hy=hy;draws.push(d);
     }
   }
-  function draw(ctx,d,player){
-    const alpha=ctx.globalAlpha;
-    const covered=player.x+player.y<d.d+.3&&Math.abs(d.hx-d.sx)<d.span*16+12&&d.hy>d.sy-d.f.anchorY&&d.hy<d.sy+18;
-    // Passage openings are empty pixels; only their jambs/lintel conceal actors.
-    const open=d.passage&&Math.abs(d.hx-d.sx)<d.passage.opening.halfWidth*19&&d.hy>d.sy-65;
-    if(covered&&!open)ctx.globalAlpha=alpha*.25;
-    const f=d.f,s=d.scale||1;
+  function draw(ctx,d,player,visibleFrame){
+    const alpha=ctx.globalAlpha,s=d.scale||1;
+    const behind=player.x+player.y<d.d+.3;
+    let f=d.f;
+    // The painted opening may be off-centre. Sample the real silhouette,
+    // just as for the single-piece town buildings.
+    if(d.passage&&behind&&visibleFrame)f=visibleFrame(f,d.hx-d.sx,d.hy-d.sy-48,s);
+    else if(behind&&Math.abs(d.hx-d.sx)<d.span*16+12&&d.hy>d.sy-f.anchorY&&d.hy<d.sy+18)ctx.globalAlpha=alpha*.25;
     if(s===1)ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,d.sx-f.anchorX,d.sy-f.anchorY,f.sw,f.sh);
     else SpriteAssets.drawFrame(ctx,f,d.sx,d.sy,{scale:s});
     ctx.globalAlpha=alpha;
   }
-  return Object.freeze({materialKey,decorateFloor,drawGround,append,draw,describe:(m,ref)=>{const a=assembly(m,ref);return [...EnvironmentReferenceRecords([...a.parts,...a.ground]),...m.act3.landmarks.filter(n=>inlayKey(m,n)).map(n=>Object.freeze({assetId:SpriteAssets.maps.props[inlayKey(m,n)],index:0,x:n.x,y:n.y}))];}});
+  return Object.freeze({materialKey,decorateFloor,groundBounds,drawGround,append,draw,describe:(m,ref)=>{const a=assembly(m,ref);return [...EnvironmentReferenceRecords([...a.parts,...a.ground]),...m.act3.landmarks.filter(n=>inlayKey(m,n)).map(n=>Object.freeze({assetId:SpriteAssets.maps.props[inlayKey(m,n)],index:0,x:n.x,y:n.y}))];}});
 })();
 /* Complete painted Act V modules. Assembly is cached by map metadata; only
    visible upright pieces enter the actor depth list. No stretched wall faces. */
@@ -1757,6 +1797,10 @@ const CathedralEnvironment=(()=>{
     g.fillStyle=glow;g.fillRect(0,0,256,256);hazeCache.set(color,image);return image;
   }
   function drawBackdrop(ctx,m,cam,W,H){
+    // Build the sky at display resolution. The world-space dimensions
+    // change continuously through a camera move, even on a fixed display.
+    const targetW=W+160,targetH=H+100;
+    W=ctx.canvas.width;H=ctx.canvas.height;
     let saved=backdropCache.get(m);
     if(!saved||saved.w!==W||saved.h!==H){
       // Cache the distant painting and colour atmosphere at the view size;
@@ -1785,7 +1829,7 @@ const CathedralEnvironment=(()=>{
       }
       saved={w:W,h:H,image};backdropCache.set(m,saved);
     }
-    ctx.drawImage(saved.image,-80-Math.sin(cam.x*.0003)*55,-50-Math.sin(cam.y*.0003)*30);
+    ctx.drawImage(saved.image,-80-Math.sin(cam.x*.0003)*55,-50-Math.sin(cam.y*.0003)*30,targetW,targetH);
   }
   function atmosphere(ctx,m,cam,W,H,time){
     const c=m.cathedral,ash=c.baseMaterial===2,t=reducedMotion?.matches?0:time;

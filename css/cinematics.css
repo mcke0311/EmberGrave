@@ -1,6 +1,6 @@
-/* The live game remains the scene's image. Only titles, captions and controls
+/* Live scenes alternate with painted memories. Titles, captions and controls
    sit above it; gameplay controls cannot receive a scene-dismissal gesture. */
-.cine-playing :is(#hud,#buffs,#minimap,#zonelabel,#msglog,#centerMsg,#mobileControls,#tooltip,#tooltipCmp,.opening-ui,.mobile-topbar,.phone-hud,.phone-actionbar) { visibility:hidden!important;pointer-events:none!important; }
+.cine-playing :is(#hud,#buffs,#minimap,#mapToggle,#zonelabel,#msglog,#centerMsg,#mobileControls,#tooltip,#tooltipCmp,.opening-ui,.mobile-topbar,.phone-hud,.phone-actionbar) { visibility:hidden!important;pointer-events:none!important; }
 .cine-scene { position:absolute;inset:0;z-index:320;pointer-events:auto;color:#eee4ce;font-family:var(--font-game);background:linear-gradient(#04070bc9 0,transparent 95px,transparent calc(100% - 110px),#04070bd9 100%); }
 .cine-heading { position:absolute;top:max(18px,env(safe-area-inset-top));left:max(28px,env(safe-area-inset-left));right:180px;text-shadow:0 2px 5px #000; }
 .cine-act { color:var(--cine-color,#cbb78d);font-size:10px;letter-spacing:3px; }
@@ -51,3 +51,32 @@
 }
 @media(max-width:650px) { .cine-library-list { grid-template-columns:1fr; } .cine-library { padding-top:max(16px,env(safe-area-inset-top)); } }
 @media(prefers-reduced-motion:reduce) { .cine-scene,.cine-button { transition:none; } }
+
+/* Painted recollections are composited between the world and the captions. */
+.cine-memory { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.cine-scene:not(.cine-fallback)::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#060708a8,transparent 22%,transparent 68%,#040709c7 100%),
+    radial-gradient(ellipse at center,transparent 52%,#07080a4a 100%);
+}
+.cine-scene :is(.cine-heading,.cine-caption,.cine-skip) { z-index:1; }
+.cine-heading h2 { color:#ffefd1; text-shadow:0 2px 8px #050503; }
+.cine-scene:not(.cine-fallback) .cine-speaker { font-variant:small-caps; font-weight:bold; letter-spacing:1.6px; }
+.cine-scene:not(.cine-fallback) .cine-line { text-wrap:balance; color:#fff6e4; text-shadow:0 1px 3px #000,0 2px 8px #000; }
+.voice-replay { margin-left:12px; min-height:32px; padding:3px 10px; color:#ebcd90; font:14px Georgia,serif; background:#120f0b; border:1px solid #725437; cursor:pointer; vertical-align:middle; }
+.voice-replay:hover,.voice-replay:focus-visible { color:#fff1ca; border-color:currentColor; }
+
+.dlg-question { margin:8px 0 4px; padding:4px 10px; border-left:2px solid #857451; color:#d0bf99; font:italic 15px/1.35 Georgia,serif; }
+
+#cinematic:has(.cine-epilogue) { background-size:cover; background-position:center; }
+#cinematic .cine-epilogue { box-sizing:border-box; max-height:100%; padding:22px; overflow-y:auto; color:#ede2c7; font:clamp(15px,2vw,19px)/1.4 Georgia,serif; }
+#cinematic .cine-epilogue h2 { margin:0 0 18px; font-weight:normal; color:#f6d994; }
+#cinematic .cine-epilogue p { margin:8px auto; max-width:46ch; }
+#cinematic .cine-epilogue button { margin:12px 6px 0; }
+#cinematic .cine-epilogue button:first-of-type { background:#57351e; border-color:#e6bb75; }
+
+#cinematic .cine-epilogue .cine-epilogue-line { color:#d5bb92; font-style:italic; margin:0 auto 18px; }
+@media(max-height:410px){
+  #cinematic .cine-epilogue { padding:10px 17px; font-size:14px; }
+  #cinematic .cine-epilogue h2,#cinematic .cine-epilogue .cine-epilogue-line { margin-bottom:5px; }
+}

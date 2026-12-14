@@ -1,12 +1,12 @@
 /* Shared, dependency-free wire contract. Also loaded by the Node relay. */
 (function(root){
   'use strict';
-  const VERSION=2, BUILD='embergrave-coop-13', MAX_PLAYERS=4;
+  const VERSION=2, BUILD='embergrave-coop-14', MAX_PLAYERS=4;
   const ZONES=['frosthaven','north_wild','mines','shattered_temple','shardpeak_shrine','deepfreeze_cavern','arena_korvath',
     'marshcamp','weeping_marsh','drowned_crypt','hollow_reeds','spawn_pools','ritual_site','arena_mire_mother',
     'khalcamp','desert_wastes','underground_market','sand_tombs','shard_flats','tomb_sanctum','khal_palace','arena_azram',
     'cathedral1','cathedral_cinderwatch','arena_empty_archangel','cathedral2','cathedral_bastion','arena_malthoron','hellgate',
-    'echo_north','echo_marsh','echo_cathedral'];
+    'echo_north','echo_marsh','echo_cathedral','echo_palace','echo_choir'];
   const MAX_FRAME=64*1024, MAX_TRANSFER=8*1024*1024, CHUNK=12000;
   const safeId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
   // getRandomValues also works on HTTP LAN origins, unlike randomUUID.

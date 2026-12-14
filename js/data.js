@@ -1465,7 +1465,7 @@ DATA.ENEMIES = {
     speed:2.2, atkRate:0.9, range:1.6, sight:30, boss:"act", big:2.0, sprite:"boss",
     pal:{ bone:"#e8e4d0", trim:"#9088b0", eye:"#80e0ff", armor:"#c8c4b8" },
     voice:{ pitch:120, formant:820, rate:6 },
-    aggroLines:["Wait — it is me. Seraneth. I am wounded. Surrender the shards; let me carry their burden.","...you were always going to be difficult.","Malthoron was never meant to win. He gathered. The Choir carried. You delivered.","A core that obeys me. Kings who whisper my words. Why invade a world that will rule itself for me?"],
+    aggroLines:["Give me the shards. I can still save you.","I wondered when you’d notice.","Malthoron gathered the shards. You brought me the last one.","A core that obeys me. Kings who whisper my words. Why invade a world that will rule itself for me?"],
     /* phase 1: false Seraneth (low aggression). 2: serpent + illusions. 3: shadow copying act bosses */
     phases:[ { at:0.7, msg:["THE LIE FALLS AWAY","Vethriss coils into something serpentine"], set:{ speedMul:1.6, atkMul:1.5, tint:"#80ffd0", scale:1.05, weapon:"none", sprite:"serpent", name:"Vethriss, the Veiled Lord", pal:{ bone:"#2a6a5a", armor:"#1e4a40" }, summons:{ id:["dune_shade","memory_wraith"], count:3, cd:9 } } },
              { at:0.35, msg:["THE VEILED LORD UNVEILED","it wears the shape of everything you killed"], set:{ speedMul:1.2, atkMul:1.3, dmgMul:1.3, scale:1.65, tint:"#c080ff", sprite:"wraith", copyBosses:true, pal:{ bone:"#1a1620", armor:"#1a1620" }, slam:{ cd:5, radius:4, mult:1.7 }, volley:{ cd:5, count:7, spread:1.1 }, summons:{ id:["malthoron_echo","korvath_echo","azram_echo"], count:2, cd:16 } } } ],
@@ -1841,22 +1841,26 @@ DATA.SET_ITEMS = [
 /* =====================  QUESTS  ===================== */
 DATA.QUESTS = [
   { id:"q1", name:"Ash on the Wind", giver:"vessa",
-    brief:"Ring the watch bell beside the Ashen Fields road. Vessa used to call the farmhands in that way. Now the dead answer it. Hold the bell until the last of them falls.",
+    reminder:"Stay near the watch bell. Let them come to you.",
+    brief:"Ring the bell on the Ashen Fields road. I used to call the farmhands in with it. Now the dead come running. Hold that ground until the road is clear.",
     type:"kills", target:10, zone:"fields",
-    done:"I saw the lantern from the gate. A family can sleep on that road tonight. But I heard another bell answer yours, down beneath the burial ground.",
+    done:"I saw your lantern from the gate. A family can sleep on that road tonight. Did you hear a second bell, under the burial ground?",
     reward:{ gold:200, item:{ rarity:"enhanced", ilvl:3 } } },
   { id:"q2", name:"Bells Below", giver:"vessa",
+    reminder:"Follow the singing down into the Sunken Crypt.",
     brief:"A voice has been singing the dead out of their graves. Find the Sunken Crypt beneath the burial ground and silence Gravecaller Hesh.",
     type:"killBoss", target:"gravecaller", zone:"crypt1",
-    done:"The bells have stopped. Maesa says the silence is worth more than gold — but learn this instead.",
+    done:"My sentries heard birds this morning. The bells have stopped. Let me show you something I learned on watch.",
     reward:{ gold:150, skillPts:1 } },
   { id:"q3", name:"The Grave-Warden", giver:"vessa",
+    reminder:"Morthul keeps the Sunken Vigil. Look below the crypt.",
     brief:"Hesh answered to something older. Descend to the Sunken Vigil and destroy Morthul, the Grave-Warden.",
     type:"killBoss", target:"morthul", zone:"crypt2",
     done:"It's over — for this stretch of the Marches, at least. Cinderwatch owes you a debt it can't pay. Here's what it can.",
     reward:{ gold:600, item:{ rarity:"unique", ilvl:6 }, consumable:"respec" } },
   { id:"q4", name:"The Hollow Choir", giver:"maesa",
-    brief:"Maesa hears singing from the Ruined Chapel south of the fields — the kind that empties graves. Silence Vicar Thessaly.",
+    reminder:"Find the vicar in the Ruined Chapel.",
+    brief:"I hear singing every night from the Ruined Chapel, south of the fields. I knew Vicar Thessaly in life. Please, dear, lay her to rest.",
     type:"killBoss", target:"vicar", zone:"chapel",
     done:"The nights are quieter. My ears thank you, dear, and so does whatever's still buried out there.",
     reward:{ gold:350, glyph:true } },
@@ -1866,38 +1870,44 @@ DATA.QUESTS = [
     done:"A fresh note covers the old bounty. ‘When we were small I used to fasten that clasp for him. Thank you for bringing part of him home. — H.’",
     reward:{ gold:400, item:{ rarity:"rare", ilvl:7 } } },
   { id:"q6", name:"The Unshepherd", giver:"vessa",
+    reminder:"Vellath sealed the monastery from the inside. Find a way up the hill.",
     brief:"Every road of rot leads up the hill to the Greymonastery. Its abbot, Vellath, closed the gates from inside years ago. Open them. End him.",
     type:"killBoss", target:"vellath", zone:"monastery2",
-    done:"The Marches are free of it. Whatever you are now, Cinderwatch will tell stories about you — but the rot you fought here was only an echo of what's loose in the wider world. Watch the north.",
+    done:"I can send a rider north again. If Frosthaven is still standing, they’ll know we owe them a hand.",
     reward:{ gold:900, item:{ rarity:"unique", ilvl:9 }, skillPts:1 } },
 
   /* ===== ACT I — The Fallen North (opening) ===== */
   { id:"q7", name:"The Light That Lied", giver:"sera",
-    brief:"You came through the shattering light alive. Seraneth calls it an unlocking. Step beyond Frosthaven’s wall and drive back eight attackers on the road. Bring her word of what walks the Fallen North.",
+    reminder:"Go beyond the wall. We need room to bring the wounded in.",
+    brief:"When I broke the Sunderstone, I thought the war was over. Then our own watch turned on us. Drive back eight attackers beyond the wall. Tell me what you see.",
     type:"kills", target:8, zone:"north_wild",
-    done:"You feel it too, then. This is not the peace we were promised. Something is harvesting the shards — and carrying them south.",
+    done:"Our dead still know their orders. If the shards can make a soldier keep fighting, what could they do to a whole army?",
     reward:{ gold:120, item:{ rarity:"enhanced", ilvl:3 } } },
   { id:"q8", name:"Those Who Hid", giver:"bryn",
-    brief:"When the town fell, folk fled down into the Abandoned Mines — and the dark followed them. They're still down there, cowering in the deep cuts. Go below and bring them out alive. Rescue 3 trapped survivors.",
+    reminder:"Call out when you reach the mine. They’re hiding in the deep cuts.",
+    brief:"Three people went down into the Abandoned Mines to hide. I promised I’d come for them. I can barely stand. Will you go in my place?",
     type:"rescue", target:3, zone:"mines",
-    done:"You brought them home. After everything that's crawled out of that mountain, you brought them HOME. Picked this from our best stores myself. Take it.",
+    done:"Three bowls. Three spoons. Tonight we’ll have to find another bench. Take this, while I still have a hand free.",
     reward:{ gold:200, item:{ rarity:"rare", ilvl:4 }, glyph:true } },
   { id:"q8b", name:"The Oathsworn Beacons", giver:"freed",
-    brief:"One of the folk you pulled from the mines won't stop shaking: Korvath, the Oathbreaker, has risen in the Shattered Temple — and sealed it behind a barrier of light. Three corrupted beacons in the Fallen North feed that barrier. Shatter all three. Each will vomit out the dead until it falls. When the last goes dark, the Oathsworn that guard him will come for you — end the three of them and the temple will open.",
+    reminder:"Break all three beacons. His guards will come when the last one falls.",
+    brief:"I saw Korvath in the Shattered Temple. He’s been dead ten years. Three beacons feed the light around him. Break them out in the Fallen North. Then put his three guards to rest.",
     type:"beacons", zone:"north_wild",
-    done:"The barrier's down. The Oathsworn are scattered bone. Whatever's left of Korvath is yours to face now — the gods keep you, because nothing else up here will.",
+    done:"I used to stand beside those men. I’d like to think they knew who opened the road for us.",
     reward:{ gold:250, item:{ rarity:"rare", ilvl:5 }, glyph:true } },
   { id:"q9", name:"The Oathbreaker", giver:"sera",
-    brief:"A shard has raised Korvath — once the North's finest commander, now certain every living soul is a demon in disguise. The barrier is down; his Shattered Temple stands open. End his vigil.",
+    reminder:"The temple is open. Bring back the wagon book if you can.",
+    brief:"Korvath thinks we’re demons wearing the faces of his friends. End his watch in the Shattered Temple and bring me his wagon book. Halla led six carts out for the wounded. Only yours came back.",
     type:"killBoss", target:"korvath", zone:"shattered_temple",
-    done:"Korvath's transport ledger confirms it: someone is harvesting Embershards from the shattered Sunderstone and carrying them south into the Weeping Marsh. The folk there have begun to fall silent. A ferryman's waystone has woken. Follow the quiet.",
+    done:"Show the ledger to Oris at Greywater Landing. He knows every boat that carried those shards south.",
     reward:{ gold:400, item:{ rarity:"unique", ilvl:5 }, skillPts:1 } },
 
   /* ===== ACT II — The Weeping Marsh ===== */
   { id:"q10", name:"The Quiet Ones", giver:"oris",
-    brief:"The Embershards have awakened ancient spirits buried beneath the marsh. We call what follows the Quieting: people lose their voices, their dreams, and even their fear. Then they calmly walk into the swamp and disappear. Before you follow them, investigate here in Greywater Landing. Ask Sella about her lost voice, Olli about his dreams, and Ysra about the people walking into the water. Bring their accounts back to me.",
+    reminder:"Sella writes on sailcloth now. Be patient with her. Olli and Ysra can still speak.",
+    brief:"I count every passenger on my ferry. Six went missing this week, in water shallow enough to stand in. Ask Sella, Olli and Ysra what happened. Come back before the tide turns.",
     type:"story", zone:"marshcamp",
-    done:"Their accounts agree: the silence began when the shard arrived. Sella's voice, Olli's dreams, Ysra's fear — the buried spirits are taking something from each of them. The Silent Choir carries the shard through the flooded crypts beneath the abandoned monastery. Follow their trail and break the ritual before the next procession disappears.",
+    done:"Sella lost her voice. Olli lost his dreams. Ysra watched her husband drown and felt no fear. The Quieting started the night the Choir brought that shard ashore.",
     objectives:[
       { kind:"talk", target:"voice", zone:"marshcamp", label:"Ask Sella about her lost voice" },
       { kind:"talk", target:"dreams", zone:"marshcamp", label:"Ask Olli about his dreams" },
@@ -1905,22 +1915,25 @@ DATA.QUESTS = [
     ],
     reward:{ gold:650, item:{ rarity:"rare", ilvl:12 } } },
   { id:"q11", name:"Below the Black Water", giver:"oris",
-    brief:"Search the abandoned stilt hamlet. Three cantors at the leaning bell keep the monastery sealed. Silence them and descend into the Flooded Crypts. Shatter the Ritual Heart in the nave, then kill Vorthel, the High Choirmaster. Bring me his orders.",
+    reminder:"Get past the bell or take my ferry. Break the Ritual Heart in the nave before you face Vorthel.",
+    brief:"Start at the stilt hamlet. Three cantors guard the way down. Fight them, or get Nell off the landing and I’ll row you under the monastery. Break the Ritual Heart and take Vorthel’s orders.",
     type:"ritual", target:"drowned_ritual", zone:"drowned_crypt", boss:"choirmaster",
-    done:"Vorthel is dead, and the flooded ritual lies broken. His orders name the next courier: the Mire Mother, a demon formed from everyone the marsh consumed. She guards the Embershard embedded in her chest at the Choir's ritual site. Recover it before the cult can carry it any farther.",
+    done:"Vorthel called her the Mire Mother. He sewed the shard into her chest. He even wrote down who went into the water first. My brother’s at the top.",
     reward:{ gold:700, item:{ rarity:"rare", ilvl:13 }, glyph:true } },
   { id:"q12", name:"The Mire Mother", giver:"oris",
-    brief:"The Mire Mother is a mass of the bodies consumed by the marsh, grown around the stolen Embershard embedded in her chest. At the Choir's ritual site, slay the three Procession Keepers at the last dry threshold. Enter the Drowned Heart, kill the Mire Mother and bring me her shard.",
+    reminder:"When the Mother falls, pull the shard from her chest. Don’t leave it for the Choir.",
+    brief:"Three keepers guard the last dry ground at the ritual site. Get past them and follow the procession into the Drowned Heart. Kill the Mother. Please bring that shard back here.",
     type:"killBoss", target:"mire_mother", zone:"ritual_site",
-    done:"You recovered the shard from her chest. Bound around it were the Choir's plans: they are building a gateway beneath Khal-Zahir, an ancient city buried in the southern desert. This marsh was only the first gathering point. A scholar's waystone calls from the dig. Follow the plans south.",
+    done:"He tried to swim? I thought he’d gone willingly. Thank you for telling me. Take the gate plans to Edran at the dig. He can read the rest.",
     objectives:[{ kind:"quest", target:"q11", label:"Complete Below the Black Water for Oris" }, { kind:"interact", target:"mire_shard", zone:"ritual_site", label:"Recover the shard from the Mire Mother’s remains" }],
     reward:{ gold:1000, item:{ rarity:"unique", ilvl:13 }, skillPts:1 } },
 
   /* ===== ACT III — The City Beneath the Sand ===== */
   { id:"q13", name:"What the Quakes Uncovered", giver:"edran",
-    brief:"Violent earthquakes have uncovered Khal-Zahir, a desert metropolis erased from history after its rulers tried to contact the Burning Hells. Embershards have reactivated its ancient machines and opened impossible passages. Follow the buried road to the caravan court in the Shifting Wastes. In the Underground Market, destroy the two guardians at each of the three shard relays and disable the machines. I will assist you from the Dig Camp.",
+    reminder:"Two gilded sentries to each relay. Disable the machine as soon as they fall.",
+    brief:"Khal-Zahir was buried when its kings made contact with Hell. Now the quakes have opened the road. Follow it through the caravan court. Three relays are running under the market. Destroy their guards and shut them down.",
     type:"story", zone:"underground_market",
-    done:"The relays are dark. These symbols connect the Embershards to the Render's forgotten experiments with the Sunderstone. He was shaping a key, and someone has resumed his work. An Archivist of my order is imprisoned beyond the market, in tombs whose passages shift around him. Find him alive.",
+    done:"The relays were cutting a key for the Sunderstone. I’ve seen this pattern in the Render’s experiments. My apprentice found the next set of marks. Then the tomb closed on him.",
     objectives:[
       { kind:"enter", target:"underground_market", zone:"underground_market", label:"Explore the underground market" },
       { kind:"kill", target:"gilt_construct", zone:"underground_market", count:6, label:"Destroy the six Relay Guardians" },
@@ -1928,29 +1941,33 @@ DATA.QUESTS = [
     ],
     reward:{ gold:800, item:{ rarity:"rare", ilvl:15 } } },
   { id:"q14", name:"The Shifting Tombs", giver:"edran",
-    brief:"An imprisoned Archivist, Scholar Ilyan, is chained inside the Shifting Tombs. The reawakened machines open passages that should not exist, and the tombs conceal twisting routes through their buried courts. Defeat both Prison Wardens and break Ilyan's bindings. Return to me when he is safe.",
+    reminder:"The tomb shifts around the prison. Find both wardens, then free Ilyan.",
+    brief:"Ilyan is alive. He taps his chisel on the pipes every hour. Get into the Shifting Tombs, kill the two wardens and cut him loose. Leave his notes if you have to.",
     type:"story", zone:"sand_tombs",
-    done:"Ilyan is free. He recognized the palace inscriptions and confirmed my fear: these are the Render's forgotten experiments. Azram, Khal-Zahir's undead ruler, has fused himself to a fragment. His gold plates bind chained souls to his body. The palace is open; take back what he guards.",
+    done:"Ilyan’s safe. He brought every page. Azram bound his heart to a shard and chained his people to his armor. The king can open a door to any place they remember.",
     objectives:[{ kind:"interact", target:"imprisoned_scholar", zone:"sand_tombs", label:"Find and free Scholar Ilyan" }],
     reward:{ gold:900, item:{ rarity:"rare", ilvl:16 }, glyph:true } },
   { id:"q15", name:"The Gilded King", giver:"edran",
-    brief:"Break the formation of three Royal Guards in the audience court to reach Azram the Gilded. Khal-Zahir's undead king is fused with an Embershard, his body encased in gold plates and chained souls. During the battle he can tear portals into earlier battlefields and summon the enemies you left behind. Defeat him and recover the fortress map from his throne.",
+    reminder:"Use the palace dials or fight the Royal Guards. Take the king’s map and the shard from his heart.",
+    brief:"Three Royal Guards hold the court. You can fight them, or use the sun road to slip into the throne room. Azram can call up enemies from your past. Take the map from his throne.",
     type:"killBoss", target:"azram", zone:"khal_palace",
-    done:"The map marks Malthoron's fortress: a ruined cathedral suspended between the Waking World and Hell, assembled from memories stolen by the shards. You carry Azram's fragment and the route to the Hollow King. Follow the map into the breach between worlds.",
+    done:"That cathedral hangs between our world and Hell. Malthoron built it out of places the dead remember. Somewhere in there is the man who ordered the harvest.",
     objectives:[{ kind:"quest", target:"q14", label:"Complete The Shifting Tombs for Edran" }, { kind:"interact", target:"fortress_map", zone:"khal_palace", label:"Recover the map to Malthoron’s fortress" }],
     reward:{ gold:1200, item:{ rarity:"unique", ilvl:16 }, skillPts:1 } },
 
   /* ===== ACT IV — The Shattered Cathedral ===== */
   { id:"q16", name:"The Empty Archangel", giver:"edran",
-    brief:"Seraneth’s armor still walks the Silent Belfry. It has her voice. Listen for three other voices in the chapels off the nave. They open the ember gate in Cinderwatch chapel. Break the occupation and release the town at the captain’s post. The first soul will go free. Rescue the others from the Bastion and Karrhal walls, then follow the nave north to the belfry.",
+    reminder:"Find Jory’s two mirrors in Cinderwatch. If he remembers the way home, he can lead the lost souls out.",
+    brief:"Three voices are calling from the chapels. Hear them out. Then go through the Cinderwatch gate and free the town. Release the other two souls from the walls. Only then can we reach the belfry.",
     type:"killBoss", target:"empty_archangel", zone:"cathedral1",
-    done:"The three souls are free and the Empty Archangel is silent. It had Seraneth's voice and armor, but no soul. The Silent Choir's demonic priests maintain the Quieting deeper inside. Break their seals, recover Seraneth's shattered sword, and confront the Hollow King.",
+    done:"I heard Seraneth in there. She left that armor behind when the stone broke. It learned her voice from us. We’re giving this place everything it needs.",
     objectives:[{kind:"interact",target:"cinder_oath",zone:"cathedral_cinderwatch",label:"Release Cinderwatch in the captain’s square"},...[0,1,2].map(i => ({ kind:"interact", target:"trapped_soul_"+i, zone:"cathedral1", label:"Free the soul in the "+["Cinderwatch","Last Bastion","Mount Karrhal"][i]+" chapel" }))],
     reward:{ gold:1300, item:{ rarity:"rare", ilvl:18 }, glyph:true } },
   { id:"q17", name:"The Hollow King", giver:"edran",
-    brief:"Three Hierophants keep the Quieting alive in the Cathedral Heart. Each holds a seal over a piece of Seraneth’s sword. Take the pieces through the Bastion gate, defeat Marshal Vael and mend the blade at the last defense. Malthoron has bound the dead to his throne. Sever those bonds when he calls them to him.",
+    reminder:"Take all three pieces to the Bastion. Find the cook’s mirrors there. He remembers a way out of the barracks.",
+    brief:"Each of the three priests in the Heart keeps a piece of Seraneth’s sword under seal. Break the seals and take the pieces to the Last Bastion. Defeat the marshal there. Only the reforged blade can cut Malthoron’s bonds.",
     type:"killBoss", target:"malthoron", zone:"cathedral2",
-    done:"Malthoron is destroyed. His collected shards collapse into a portal leading directly into the Burning Hells. Someone else guided him: he was only gathering them for a hidden master. The Quieting seals are broken, and Seraneth's sword is yours. Follow the collapsing shards through the portal at the heart of his ruined fortress.",
+    done:"Malthoron gathered the shards for someone in Hell. His death has drawn them together. The portal at his throne is still open.",
     objectives:[
       { kind:"quest", target:"q16", label:"Complete The Empty Archangel for Edran" },
       ...[0,1,2].map(i => ({ kind:"interact", target:"quieting_seal_"+i, zone:"cathedral2", label:"Break Quieting seal "+(i+1) })),
@@ -1962,7 +1979,8 @@ DATA.QUESTS = [
 
   /* ===== ACT V — The Throne of Cinders ===== */
   { id:"q18", name:"The Veiled Lord", giver:"vael",
-    brief:"Vethriss used Malthoron to gather the shards. He’ll forge them into a bridge to the Waking World, then sit on both thrones wearing faces we trust. Hell is at war with itself. Seize the siege engine in the Cinderfields and turn it on the Bastion. Follow the molten trail across the River of Teeth to the Court of Masks. That’s where he learned to wear Seraneth’s face.",
+    reminder:"Take the engine. Beyond the Bastion, follow the river to the Court of Masks.",
+    brief:"Vethriss tricked Malthoron into gathering the shards. With a core he controls, he can cross at will and rule through anyone we trust. Turn the siege engine on the Bastion. Cross the river. Find him beyond the Court of Masks.",
     type:"killBoss", target:"vethriss", zone:"throne",
     objectives:[
       {kind:"interact",zone:"ash_wastes",target:"siege_crank",label:"Turn the siege engine on the Bastion"},
@@ -1971,59 +1989,68 @@ DATA.QUESTS = [
       {kind:"kill",zone:"mask_court",target:"mask_weaver",label:"Defeat Irix in the robing room"},
       {kind:"interact",zone:"throne",target:"last_veil",label:"Tear the veil on the causeway"}
     ],
-    done:"It is over. The shards are one core now — the Cinder-Core — and what becomes of it is yours to decide alone. Destroy it and gamble that nothing worse is holding the next lock. Seal it away and pray no patient hand ever digs it up. Or set it in Seraneth's keeping, and trust that what came back from the light is still her. The whole of the Waking World will turn on what you choose.",
+    done:"The road home is open. If you pass the wall at Frosthaven, tell them the last watch is relieved.",
     reward:{ gold:3000, item:{ rarity:"unique", ilvl:25 }, skillPts:2, finale:true } },
 
   /* ===== OPTIONAL SIDE QUESTS — never block the main chain ===== */
   { id:"opt_north_1", name:"The Shardpeak Vigil", giver:"bryn", optional:true, pre:"q7",
+    reminder:"Carry an ember from the shelter to the summit.",
     brief:"Take an ember from the last pilgrim shelter up to the frozen summit waystone. The windward ascent is a guarded shortcut. The sheltered path winds behind the ridge. Carry the fire whichever way you choose.",
     type:"kills", target:15, zone:"shardpeak_shrine",
     done:"I could see the summit from Frosthaven tonight. So could every traveler still out there. Take this from the stores. You've earned it.",
     reward:{ gold:280, item:{ rarity:"rare", ilvl:4 }, glyph:true } },
   { id:"opt_north_2", name:"The Deepfreeze Caverns", giver:"bryn", optional:true, pre:"q8",
-    brief:"There's an old hot spring sealed beneath the Abandoned Mines — a place the living could once warm their bones. Something's taken it over now, something that burns cold instead of hot. Descend into the ice caverns, find the great frozen spring, and kill the beast hunched over it — Hoarfang, they're calling it. Free the spring and it may run warm again.",
+    reminder:"Find Hoarfang at the frozen spring.",
+    brief:"The ice over our hot spring used to melt by morning. Now even the steam freezes. Something we call Hoarfang has nested there. Drive it out of the Deepfreeze Caverns.",
     type:"killBoss", target:"hoarfang", zone:"deepfreeze_cavern",
-    done:"With Hoarfang dead, the ice over the spring groans and splits — and warmth, real warmth, wells up from the deep. Steam rises like old sighs. 'That was Frosthaven's gift to itself, once,' Bryn says. 'You gave it back. Here — better than coin.'",
+    done:"I washed my hands in warm water this morning. I’d forgotten what that felt like.",
     reward:{ gold:300, item:{ rarity:"rare", ilvl:4 }, skillPts:1 } },
   { id:"opt_marsh_1", name:"The Songless", giver:"oris", optional:true, pre:"q10",
+    reminder:"Listen for the singer in the Hollow Reeds.",
     brief:"Follow the trembling water through the Hollow Reeds. Someone at the submerged shrine is singing through the throats of the marshfolk. Find the conductor and silence it.",
     type:"kills", target:15, zone:"hollow_reeds",
-    done:"A reed-cutter came home this morning. First thing she told me was her name. I'd almost forgotten the sound of it.",
+    done:"Anwen came home singing. Badly, I’m glad to say. I’d know that voice anywhere.",
     reward:{ gold:500, item:{ rarity:"rare", ilvl:12 } } },
   { id:"opt_marsh_2", name:"The Choir's Hatchery", giver:"oris", optional:true, pre:"q11",
-    brief:"Where the deep marsh meets the drowned stones, something breeds in the black water — the Quieted who wade in come back multiplied. Find the Spawn Pools and destroy whatever nests inside. End the Brood Mother.",
+    reminder:"Find the nest in the Spawn Pools.",
+    brief:"We saw one woman wade into the Spawn Pools. A dozen things came out wearing her face. Find the Brood Mother before she can breed again.",
     type:"killBoss", target:"brood_mother", zone:"spawn_pools",
-    done:"The breeding pit is silenced — the spawn-pools drained, the pale things burned away, the Brood Mother dissolved with her countless young. 'The Choir's strength was always numbers,' Oris says. 'Now those numbers dwindle.'",
+    done:"We set nets across the outflow this morning. Caught two eels and a boot. I’ve never been so glad to see a boot.",
     reward:{ gold:600, item:{ rarity:"rare", ilvl:13 }, glyph:true } },
   { id:"opt_desert_1", name:"The Shattered Sentries", giver:"edran", optional:true, pre:"q13",
+    reminder:"Break a flank guard at the quarry. The captain’s ward will fall.",
     brief:"Ambush the marching constructs at the crystal quarry in the Shard Flats. Two flank guards feed the captain's armor. Break a flank to sever the ward, or strike straight at the captain.",
     type:"kills", target:15, zone:"shard_flats",
-    done:"All those stone feet stopped in the same instant. Edran sets a shard on his desk. For the first time since the quakes, it lies perfectly still.",
+    done:"Those stone feet have been shaking my desk for a month. Look. I can sign my name again.",
     reward:{ gold:650, item:{ rarity:"rare", ilvl:15 } } },
   { id:"opt_desert_2", name:"Tomb of the Chained", giver:"edran", optional:true, pre:"q14",
-    brief:"In the deep tombs, sealed gates still bear the King's sigil — and behind them, Edran heard singing older than the Choir, voices bound in stone and shard-light. Clear the Chained Sanctum, and face what sings in the dark: a Chained Sovereign that remembers being a god.",
+    reminder:"Follow the singing into the Chained Sanctum.",
+    brief:"I heard singing through the door of the Chained Sanctum. An old king is down there. His jailers called him a god. End his captivity before Azram finds him.",
     type:"killBoss", target:"chained_sovereign", zone:"tomb_sanctum",
-    done:"The singing stopped. In the silence the Archivist found ledgers — proof Khal-Zahir was built as a prison, not for the shards but for what they were meant to keep sealed. 'Azram didn't resurrect the city,' Edran whispers. 'He unsealed it.'",
+    done:"I found the prison accounts. The chains cost more than the palace. They built the city to keep that thing underground.",
     reward:{ gold:750, item:{ rarity:"rare", ilvl:16 }, glyph:true } },
   { id:"opt_cathedral_1", name:"The Missing Roll", giver:"edran", optional:true, pre:"q15", preDone:true,
-    brief:"The captain counted twenty dead in Cinderwatch. A child scratched a twenty-first name below his list. Find the roll in the courtyard passage and read it aloud at the ruined market memorial. Give the dead their names back and the Revenants will lose their echo.",
+    reminder:"Take the roll to the market memorial.",
+    brief:"The watch roll lists twenty dead in Cinderwatch. I remember twenty-one. Find the roll in the courtyard passage and read it at the market memorial. The Revenants still answer to their names.",
     type:"interact", zone:"cathedral_cinderwatch",
     objectives:[
       {kind:"interact",zone:"cathedral_cinderwatch",target:"cinder_roll",label:"Find the watch roll in the courtyard passage"},
       {kind:"interact",zone:"cathedral_cinderwatch",target:"cinder_memorial",label:"Read the names at the ruined market memorial"}
     ],
-    done:"Edran turns the page toward the fire. Under the soot, a small hand has written ‘Talla, the baker’s girl.’ He dips his pen and copies her name first.",
+    done:"Talla, the baker’s girl. She saved me the heel of every loaf. This time I’ll write her name first.",
     reward:{ gold:850, item:{ rarity:"rare", ilvl:18 } } },
   { id:"opt_cathedral_2", name:"Sound the Relief", giver:"edran", optional:true, pre:"q16", preDone:true,
+    reminder:"Sound the muster bell and light the beacon at the fallen banners.",
     brief:"Vael’s watch has waited centuries for its relief. In the Bastion’s echo, ring the bell at the abandoned muster and light the beacon in the fallen banner court. Either signal can come first. Once both answer, the Standard-Bearers can no longer rally the watch.",
     type:"interact", zone:"cathedral_bastion",
     objectives:[
       {kind:"interact",zone:"cathedral_bastion",target:"bastion_beacon",label:"Light the beacon in the fallen banner court"},
       {kind:"interact",zone:"cathedral_bastion",target:"bastion_bell",label:"Ring the bell at the abandoned muster"}
     ],
-    done:"‘Relieved at dawn.’ Edran closes the garrison book. ‘Two words. That was all the order said. The courier died on the bridge.’",
+    done:"Relieved at dawn. That was the whole order. The courier died on the bridge.",
     reward:{ gold:950, item:{ rarity:"rare", ilvl:20 }, glyph:true } },
   {id:"opt_cinders_1",name:"Cold Iron",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"cinder_bastion",
+    reminder:"Drown both bellows in slag.",
     brief:"Two bellows drive the walking kiln. One feeds the furnace gallery, the other draws air from the battlement. Drown them in slag. Each one you silence takes a blast out of the Tyrant’s eruption.",
     objectives:[
       {kind:"interact",zone:"cinder_bastion",target:"forge_intake",label:"Flood the furnace intake"},
@@ -2032,14 +2059,16 @@ DATA.QUESTS = [
     done:"The last bellows sighs. For the first time since I came down here, I can hear the wind from home.",
     reward:{gold:1200,item:{rarity:"rare",ilvl:23},glyph:true}},
   {id:"opt_cinders_2",name:"The Price of Passage",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"teeth_river",
+    reminder:"Take the ledger and finish the ferryman.",
     brief:"My watch paid Ossian to take them home. Their names are still in his ledger. Steal it from the counting house and kill the ferryman. Either deed buys you passage. Do both and my watch can cross with you.",
     objectives:[
       {kind:"interact",zone:"teeth_river",target:"tithe_book",label:"Steal the ledger in the counting house"},
       {kind:"kill",zone:"teeth_river",target:"tithe_keeper",label:"Kill Ossian on the toll island"}
     ],
-    done:"The Watchman reads each name. From the other side of the Breach, boots strike the road in pairs.",
+    done:"Listen. Boots on stone, two by two. My watch is coming home.",
     reward:{gold:1450,item:{rarity:"unique",ilvl:24}}},
   {id:"opt_cinders_3",name:"A Face of Her Own",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"mask_court",
+    reminder:"Break both mirrors before you face Irix.",
     brief:"Irix keeps two mirrors. One remembers your first fear. The other remembers who put a hand on your shoulder. She’ll strike through both. Shatter them in the galleries and give Seraneth back her face.",
     objectives:[
       {kind:"interact",zone:"mask_court",target:"fear_glass",label:"Shatter the mirror of fear"},
@@ -2083,7 +2112,7 @@ DATA.QUEST_ACTS = [
 ];
 
 /* =====================  NPCS  =====================
-   voice: { pitch, formant, rate } drives each character's babble-speech.
+   Speaker IDs select the recorded takes. Legacy profile data remains for old maps.
    talk: conversation topics — the player can ask, they answer. */
 DATA.NPCS = {
   vessa: { id:"vessa", name:"Captain Vessa Marn", role:"quest",
@@ -2093,7 +2122,7 @@ DATA.NPCS = {
     talk:[
       { q:"What happened to the Marches?", a:"Ten years back the graves stopped staying shut. We pulled everyone behind the palisade and called it a town. Before that, Cinderwatch was just a toll gate with ambitions." },
       { q:"Who's left to fight?", a:"Me, Brom, and whoever the road washes up. You, apparently. The legions went south the year the bells started — none came back to say why." },
-      { q:"Any advice?", a:"Attune every travel shrine you pass, drink before you think you need to, and never trust a quiet graveyard." },
+      { q:"Any advice?", a:"Touch every waystone you pass. Drink a potion before you think you need one. And never trust a quiet graveyard." },
     ] },
   korrin: { id:"korrin", name:"Korrin the Smith", role:"vendor", stock:"arms",
     pal:{ armor:"#6a5a48", trim:"#3a3a3a", skin:"#a8826a", cloth:"#3a3430", hair:"#1a1410" },
@@ -2181,17 +2210,17 @@ DATA.NPCS = {
     greet:["Are you a HERO? You LOOK like one. Mostly.","I'm not s'posed to go past the well.","I saw a ghost. Maybe. It was a goat. But MAYBE."],
     talk:[{ q:"Shouldn't you be inside?", a:"Inside is where the boring is. Out here I'm the lookout. I've got a really loud whistle and everything." }] },
 
-  /* ---- ACT II: Frosthaven ---- */
+  /* ---- ACT I: Frosthaven ---- */
   sera: { id:"sera", name:"Warden-Aspect Seraneth", role:"quest",
     pal:{ armor:"#c8c4b8", trim:"#80a0c0", skin:"#d0c0b0", cloth:"#5a6878", hair:"#e8e4d0" },
     voice:{ pitch: 165, formant: 980, rate: 8 },
     greet:["You came through the light and lived. Few did.","I am... less than I was. The Sunderstone took something.","Keep moving. The North is not done with you."],
     talk:[
       { q:"What happened beneath the mountain?", a:"The Render fell beneath Mount Karrhal. Then the Sunderstone broke. We thought the war was over. You have seen what followed." },
-      { q:"What was the Sunderstone?", a:"A lock, not a wall — and we mistook it for a wall. When it shattered, we did not free the Waking World. We unsealed everything it had been holding down. Including me, it seems. Including worse." },
+      { q:"What was the Sunderstone?", a:"For three hundred years I stood guard over it. As long as it held, nothing in Hell could open a road into our world. Then the Render found a way to turn it against us." },
       { q:"What are the Embershards?", a:"Splinters of the stone, raining down still. Where they land, the dead dream of their old lives and the living forget theirs. Someone is gathering the largest of them and carrying them south." },
-      { q:"What happened to you?", a:"I hurled the blade. The light unmade the corruption — and frayed me with it. I am here, and I am not. Do not rely on me to be whole. Or to be only myself." },
-      { q:"Your blade?", a:"I hurled it to break the lock, and it broke with the lock. Its shards fell where the largest Embershards fell. If you ever find pieces of it — bring them to me. A Warden without her blade is only half a warning." },
+      { q:"What happened to you?", a:"I threw my sword into the stone to stop the Render. The light went straight through me. I can still feel the weight of the armor I left behind. I wonder what it remembers." },
+      { q:"Your blade?", a:"It broke in three. The Choir carried the pieces south in separate boxes. I made that blade to cut a soul free of the stone. Someone wants those souls to stay put." },
     ] },
   bryn: { id:"bryn", name:"Bryn the Survivor", role:"quest",
     pal:{ armor:"#5a5246", trim:"#7a5a30", skin:"#c0987a", cloth:"#3a342a", hair:"#3a2a1a" },
@@ -2204,7 +2233,14 @@ DATA.NPCS = {
   opening_mara: { id:"opening_mara", name:"Mara", role:"resident", pal:{cloth:"#657780",skin:"#c0987a"},
     greet:["We would still be out there without you."], talk:[{q:"Are you both all right?",a:"Iven can feel his hands again. That is enough for tonight."}] },
   opening_iven: { id:"opening_iven", name:"Iven", role:"resident", pal:{cloth:"#725c4b",skin:"#b58c70"},
-    greet:["A roof. A fire. I had forgotten what hope looked like."], talk:[{q:"What happened to your caravan?",a:"The watch captain ordered us toward the wall. By the time we reached him, he no longer knew us."}] },
+    greet:["A roof. A fire. I had forgotten what hope looked like."], talk:[{q:"What happened to your caravan?",a:"Halla cut our cart loose. Told us to follow the ruts back to the wall. Last I saw of her was that old red coat, up on the box."}] },
+  halla: { id:"halla", name:"Halla", role:"resident", pal:{cloth:"#a34d32",skin:"#bb8566"},
+    greet:["You’re the one who drew that map. Come here. Let me get a good look at you."],
+    talk:[
+      {q:"How did you find the way back?",a:"I knew the bend in the river from your lantern marks. Then we found those little bells on the pass. By then it was snowing so hard I had to steer by ear."},
+      {q:"Who made it home?",a:"All five drivers. Nine of the wounded. There were three we buried by the river. I’ve just been round to tell their families."},
+      {q:"Where will you go next?",a:"Today? To bed. Tomorrow you can pick the road. With your charts I can get us to the start of any one of them."}
+    ] },
   hewn: { id:"hewn", name:"Hewn the Frostsmith", role:"vendor", stock:"arms",
     pal:{ armor:"#5a5a5e", trim:"#3a3a3e", skin:"#a88468", cloth:"#2e2e30", hair:"#1a1410" },
     voice:{ pitch: 96, formant: 640, rate: 6 },
@@ -2225,32 +2261,34 @@ DATA.NPCS = {
   oris: { id:"oris", name:"Ferryman Oris", role:"quest",
     pal:{ armor:"#46504a", trim:"#5a7a68", skin:"#a8927a", cloth:"#2e3a32", hair:"#4a4438" },
     voice:{ pitch: 108, formant: 700, rate: 6 },
-    greet:["Keep your voice. Out here, that's wealth.","They walk into the water smiling. I've stopped counting.","The marsh is older than the shards. They just woke it up."],
+    greet:["Keep your voice. Out here, that's wealth.","I keep their names in the ferry book.","The marsh is older than the shards. They just woke it up."],
     talk:[
       { q:"What is the Quieting?", a:"First words fail you. Then dreams. Then even fear. Then one morning you walk into the marsh and you don't come back, and you're smiling the whole way. The Silent Choir calls it a mercy." },
-      { q:"Who are the Silent Choir?", a:"A cult, if you can call something a cult when it doesn't speak. They sew their own mouths shut and they're building something under the old monastery. Carrying a shard toward it." },
+      { q:"Did a driver named Halla come this way?", a:"Silver hair, red coat? The Choir took her carts across on my boat. She stayed on the bank with the wounded. I lent her a map. It was already out of date." },
+      { q:"Who are the Silent Choir?", a:"They used to sing at funerals. My brother paid them to sing for our mother. Last winter they brought a shard to the monastery. I haven’t heard one of them speak since." },
     ] },
   /* ---- ACT III: The Dig Camp ---- */
   edran: { id:"edran", name:"Archivist Edran Vael", role:"quest", home:"khalcamp",
     pal:{ armor:"#4a4438", trim:"#8a7444", skin:"#c8b09a", cloth:"#3a352c", hair:"#d8d4cc" },
     voice:{ pitch: 122, formant: 820, rate: 6 },
-    greet:["Fascinating and horrifying, in equal measure. Stay a moment.","These symbols — I have seen them, in books that should have burned.","The dead city is awake. That is not a metaphor."],
+    greet:["Come into the shade. Let me see what you found.","I had a courtyard here yesterday. Mind the edge.","Hear that ticking? It started again at dawn."],
     talk:[
-      { q:"What is this place?", a:"Khal-Zahir. Struck from every history I know — and I know nearly all of them. Its rulers tried to speak with the Burning Hells. The Hells answered. The city was buried so the rest of us could pretend it hadn't happened." },
-      { q:"What do the symbols mean?", a:"They tie the Embershards to the Render's forgotten experiments. He was not building a weapon — he was forging a KEY, and the Sunderstone was the lock it was cut for. I fear we have handed that key to someone very patient." },
-      { q:"Who is gathering the shards?", a:"A dead man with a borrowed crown calls himself the Hollow King. But Malthoron is a tool, Archivist's instinct tells me. Tools have hands. I should very much like to know whose." },
+      { q:"What is this place?", a:"Khal-Zahir. I learned the names of its kings from a potter’s bill. The official histories skip three centuries. See that black line on the wall? That’s how high the sand came the day they opened a door to Hell." },
+      { q:"What do the symbols mean?", a:"The little circles stand for people. I know because I found one beside my own name. The long lines show where a gate can take you. That one leads to the street where I grew up." },
+      { q:"Do you know a woman called Halla?", a:"She brought a whole camp of people through the quarry. Then the road folded back on itself. She came past us three times that day. On the third pass, she didn’t recognize me." },
+      { q:"Who is gathering the shards?", a:"The bills bear Malthoron’s seal. There’s a second hand in the margins, correcting his sums. I’d like to meet the man who can tell a king he’s wrong." },
     ] },
   /* ---- ACT V: The Breach ---- */
   vael: { id:"vael", name:"The Last Watchman", role:"quest",
     pal:{ armor:"#5a3a34", trim:"#a05030", skin:"#b08a72", cloth:"#3a221c", hair:"#2a1a14" },
     voice:{ pitch: 116, formant: 740, rate: 6 },
-    greet:["No one comes back through the Breach. You will be the first, or the last.","The demons here fight each other as often as us. Small mercies.","Whatever's on the throne — it was never Malthoron giving the orders."],
+    greet:["Mind that gate behind you. Something followed you in.","The demons here fight each other as often as us. Small mercies.","I know whose voice you heard on the other side."],
     talk:[
       { q:"How did the Watch survive here?", a:"Each pack holds a soul. Finish the pack to free it and recover life and aether. Strike an exposed foe for another breath. We left draughts by the siege engine and at every gate the rulers hold." },
       { q:"Why are there three idols here?", a:"My watch took one from each of the three rulers. Look close. You can see how each will fight. When a ruler falls, we light the broken idol to guide our dead home." },
       { q:"How do I cross Hell?", a:"Take the engine from the horned rams. The Bastion falls to its own iron. Beyond it, you can steal passage from the ferryman or kill him. In the court, break the mirrors if you want to fight just one Irix." },
-      { q:"Where are we?", a:"Past the edge of the Waking World, where Hell built a kingdom from its own ruins. The shards were dragged here to forge one thing out of many — a core something means to carry home. We stand on the wrong side of that door." },
-      { q:"Who's really behind this?", a:"Not the Hollow King — he only ever gathered. Whatever sits the throne let Malthoron pile the shards in one place, then took them. It wears faces. Down here the thing wearing a friend's face is never the friend. It will sound like someone you trust. It will not be." },
+      { q:"Where are we?", a:"The Breach. We built this outpost on the Hell side of the gate. Look down at the ash. All those tracks lead toward our world." },
+      { q:"Who's really behind this?", a:"Vethriss. He came to me in my wife’s face. He knew our wedding song. He even got the wrong words in the right places. But I could see his shadow on the tent." },
     ] },
   /* ---- the war-caravan: travelling vendors who follow the front into every camp ---- */
   sutler_smith: { id:"sutler_smith", name:"Sutler Vannick", role:"vendor", stock:"arms",
@@ -2390,7 +2428,7 @@ DATA.ZONES = {
 
 /* =====================  ACTS (saga progression)  =====================
    Each act unlocks the next on boss kill; camps are reachable from the
-   previous act's boss room and via any attuned travel shrine. */
+   previous act's boss room and via any attuned waystone. */
 DATA.ACTS = [
   { id:1, rn:"I",  name:"The Fallen North",  camp:"frosthaven",  boss:"korvath",        next:"marshcamp",  intro:["THE FALLEN NORTH","Frosthaven — Act I"],
     zones:["frosthaven","north_wild","mines","shardpeak_shrine","deepfreeze_cavern","shattered_temple"] },
@@ -3858,47 +3896,22 @@ DATA.NPC_SPRITE_SOURCES = {
   freed:              { alias: "survivor" },
 };
 
-/* =====================  RANDOM WORLD EVENTS (~50)  =====================
+/* =====================  RANDOM WORLD EVENTS  =====================
    Rolled into wilderness & dungeon zones on entry. Most are interactable shrines/
    caches/altars; some are ambushes or fleeing treasure-beasts. Each has a kind the
    event handler in game.js knows how to resolve. visual = prop sprite to show. */
 DATA.EVENTS = (function () {
   const E = [];
-  /* ---- 20 blessing shrines: a temporary buff each ---- */
+  // Broad blessings serve every class. Travel stones and quest altars
+  // are separate, permanent landmarks.
   const BLESS = [
-    ["Shrine of Fury", "⚔", { dmgPct: 45 }, "#ff6040"],
-    ["Shrine of Haste", "💨", { ias: 30, frw: 18 }, "#cfe0ff"],
-    ["Shrine of the Adept", "✦", { fcr: 30, spellPct: 25 }, "#b080ff"],
-    ["Shrine of the Bulwark", "🛡", { armorPct: 60, resAll: 15 }, "#b0a890"],
-    ["Shrine of the Leech", "🩸", { lifeSteal: 8 }, "#d04040"],
-    ["Shrine of Fortune", "🍀", { mf: 60, goldFind: 80 }, "#7fd8c0"],
-    ["Shrine of Ruin", "💥", { critChance: 18, critDmg: 60 }, "#ffb030"],
-    ["Shrine of the Ox", "🐂", { str: 25, hpPct: 15 }, "#c08040"],
-    ["Shrine of the Hawk", "🦅", { dex: 25, ar: 200 }, "#80c0a0"],
-    ["Shrine of the Deep Well", "💧", { mana: 60, manaRegen: 80 }, "#4080ff"],
-    ["Shrine of Embers", "🔥", { fireDmg: 25, resFire: 30 }, "#ff8030"],
-    ["Shrine of Rime", "❄", { coldDmg: 22, resCold: 30 }, "#9fd8ff"],
-    ["Shrine of Storms", "⚡", { lightDmg: 30, resLight: 30 }, "#f0e080"],
-    ["Shrine of the Vigil", "👁", { wil: 25, fcr: 15 }, "#c0c0ff"],
-    ["Shrine of Resolve", "🪨", { ccReduce: 40, armor: 60 }, "#a0a0a0" ],
-    ["Shrine of the Road", "👣", { frw: 45 }, "#d0c080"],
-    ["Shrine of Thorns", "🌵", { thorns: 30, armorPct: 30 }, "#90b060"],
-    ["Shrine of the Colossus", "💪", { hp: 120, hpPct: 10 }, "#d06060"],
-    ["Shrine of Warding", "🔱", { resAll: 35 }, "#80d0d0"],
-    ["Shrine of the Whirlwind", "🌀", { ias: 45 }, "#d0d0ff"],
-    ["Shrine of Plunder", "💰", { goldFind: 150, mf: 30 }, "#ffe070"],
-    ["Shrine of the Marrow", "🦴", { vit: 25, hp: 80 }, "#d0c0a0"],
-    ["Shrine of Quickening", "⏩", { fcr: 25, ias: 25, frw: 15 }, "#cfe0ff"],
-    ["Shrine of the Kiln", "🌋", { fireDmg: 35, resFire: 25 }, "#ff7020"],
-    ["Shrine of the Hearth", "🧊", { coldDmg: 30, resCold: 25 }, "#a0e0ff"],
-    ["Shrine of Grounding", "🔌", { lightDmg: 40, resLight: 25 }, "#fff080"],
-    ["Shrine of Cleansing", "🧪", { resPoison: 40, hp: 40 }, "#90ff70"],
-    ["Shrine of the Duelist", "🤺", { critChance: 12, ias: 20 }, "#ffb0a0"],
-    ["Shrine of the Sentinel", "🗼", { armor: 120, block: 15 }, "#b0b0c0"],
-    ["Shrine of Avarice", "🪙", { goldFind: 120, mf: 50 }, "#ffd840"],
+    ["Shrine of Fury", "⚔", { dmgPct:35, spellPct:35 }, "#ff8560"],
+    ["Shrine of Haste", "💨", { ias:25, fcr:25, frw:20 }, "#cfe0ff"],
+    ["Shrine of Refuge", "🛡", { armorPct:60, resAll:20 }, "#9dd0ed"],
+    ["Shrine of Fortune", "🍀", { mf:60, goldFind:80 }, "#7fd8c0"],
   ];
   BLESS.forEach((b, i) => E.push({ id: "ev_bless" + i, name: b[0], kind: "buff", visual: "shrine", color: b[3], minLvl: 1, weight: 3,
-    buff: { id: "ev_bless" + i, label: b[0].replace("Shrine of ", ""), emoji: b[1], stats: b[2], dur: 60 } }));
+    buff: { id: "ev_bless" + i, label: b[0].replace("Shrine of ", ""), emoji: b[1], stats: b[2], dur: 90 } }));
   /* ---- caches (rich loot) ---- */
   E.push({ id: "ev_cache1", name: "Forgotten Cache", kind: "cache", visual: "chest", color: "#d8b860", minLvl: 1, weight: 4, drops: 2, mf: 30 });
   E.push({ id: "ev_cache2", name: "Buried Hoard", kind: "cache", visual: "chest", color: "#d8b860", minLvl: 8, weight: 3, drops: 3, mf: 60 });
@@ -4260,10 +4273,85 @@ DATA.applyOverrides = function (ov) {
 
 /* Campaign interactions reuse the installed actor/prop art. Stable identifiers,
    rather than coordinates, keep discoveries intact when a level shifts. */
+// Spoken interjections outside the conversation window. Written testimony
+// is read by the narrator, never by the character who has lost her voice.
+DATA.DIALOGUE = {
+  choice:"Who do you trust with the core?",
+  crossings:{
+    weeping_marsh:["oris","Nell showed me the drain under the bell tower. Keep your head down when we go through."],
+    khal_palace:["edran","There’s a private stair behind the king’s table. The guards can’t see it from the court."],
+    cathedral_cinderwatch:["Jory","I’ve got the side door open. I can take the families through the houses. You go on ahead."],
+    cathedral_bastion:["Fen","Every cook knows a way past the watch. I’ll get them out through the kitchen."],
+    shard_flats:["edran","See the lines feeding the captain? Break either sentry and the armor goes dark."]
+  },
+  board:{
+    idle:"Rain has taken the ink off every notice but one.",
+    reward:"Someone has nailed a heavy purse under the notice.",
+    active:"Three scraps of red cloth mark the trail. Follow them into the Blackbough."
+  },
+  aftermath:{
+    nest:"The water has receded. Every pale sac in the brood bed has split and fallen still.",
+    prison:"A page bears the oldest royal seal. The city’s first accounts list cells, wardens and prisoners."
+  },
+  road:{
+    hamlet:"The bell is calling the villagers. Follow the sound.",
+    caravan:"The road under the sand leads to the market.",
+    chapels:"The three voices open the ember gate in Cinderwatch chapel."
+  },
+  opening:{
+      arrival:["Bryn","You’re breathing. Good. Stay with me. The wall is still standing."],
+      awakening:["Bryn","We buried him yesterday!"],
+      guard:["Bryn","That’s no longer one of ours. Keep him back!"],
+      road:["Bryn","Someone’s calling from the old caravan. They’re still alive."],
+      rescue:["Mara","Here! Behind the wagon! Don’t let them through!"],
+      rescueTalk:["Mara","Is it over? Please—my brother can barely stand."],
+      escort:["Bryn","Keep behind us. We’re getting both of you to the hearth."],
+      combat:["Bryn","Risen at the gate. I’ll keep the travelers under cover."],
+      provision:["Bryn","The watch left draughts by the fire. Take them. There’s something inside the courtyard."],
+      bossIntro:["Bryn","Captain? We brought them home. Open the gate!"],
+      boss:["The Rimebound Captain","None shall pass. Not while I keep the watch."],
+      gate:["Bryn","His watch is over. Come on—all of us. Seraneth is by the hearth."],
+      hearth:["Seraneth","Come closer. Let me see what the light left behind."]
+    },
+  ambient:[
+        ["carts","arrival",{x:32,y:71},"Bryn","We sent six wagons down this road. Yours was the last."],
+        ["captain","arrival",{x:59,y:73},"Bryn","The captain promised to hold the gate until everyone was inside."],
+        ["graves","road",{x:50,y:48},"Bryn","They can still remember their names. That’s the worst of it."],
+        ["thanks","escort",{x:11,y:32},"Iven","He told us to run to the wall. Then he turned his sword on us."],
+        ["hearth","escort",{x:25,y:18},"Mara","Tell me the hearth is still burning."],
+        ["answer","escort",{x:49,y:22},"Bryn","It is. You’ll see it with your own eyes."]
+      ],
+  bryn:{
+    "hearth": "Speak with Seraneth by the hearth before continuing your journey.",
+    "captain": "The captain still holds the gate. We have to end his watch.",
+    "rescue": "There are people stranded on the road. We can’t leave them here.",
+    "finish": "Finish the last watch, then bring everyone through the gate.",
+    "road": "The risen are still on the road. Clear them first.",
+    "supplies": "Two draughts. Keep them close. Watch his blade, and move when the frost gathers.",
+    "courtyard": "The supplies are spent. The way forward is through the courtyard."
+},
+  charge:"To the wall! The watch does not end in death.",
+  help:"Please, clear them away from the wagon!",
+  follow:"We’re right behind you.",
+  hearth:"The light spared you. It did not spare them.",
+  sella:"Sella opens her mouth without a sound, then offers you a scrap of sail and a piece of charcoal.",
+  reed:"The reed-cutter strains to speak. The bronze pipes answer in her place.",
+  anwen:"Anwen. My name is Anwen. I remember the way home.",
+  firstWords:"Anwen. My name is Anwen.",
+  story:{
+    last_veil:["Seraneth, Wounded","I am wounded."],
+    imprisoned_scholar:["Ilyan","Tell Edran the Render cut these marks. Azram put the shard in his heart."],
+    cinder_oath:["Talla","It was taking my name. You remembered me."],
+    cinder_memorial:["Talla","Here!"],
+    trapped_soul_0:["Talla","It was taking my name. You remembered me."],
+    trapped_soul_1:["vael","The Choir’s priests keep the Quieting alive below."],
+    trapped_soul_2:["surv_elder","Find the Warden’s broken sword. Do not trust her empty armor."]
+  }
+};
 DATA.STORY_TOPICS = {
-  resident_marshcamp_3: [{ id:"voice", q:"What happened to your voice?", a:"Sella presses a scrap of sail into your hand. In charcoal, she has written, ‘The shard woke the people under the mud. Each night another word disappears. The others went calmly into the swamp. I tied myself to the dock.’", silent:true }],
-  resident_marshcamp_5: [{ id:"dreams", q:"Do you still dream, Olli?", a:"No. I close my eyes and there is nothing until morning. Before the shining stone came, I dreamed of boats. Now I hear old people calling from beneath the monastery. They know my name." }],
-  resident_marshcamp_6: [{ id:"fear", q:"Why are people walking into the water?", a:"My husband walked into the deep water without a cry. I should have been afraid. I felt nothing. None of us did. The Choir carried their shard beneath the abandoned monastery, and the buried spirits woke. Please find our fear before we follow him." }],
+  resident_marshcamp_3: [{ id:"voice", q:"What happened to your voice?", a:"Sella writes, ‘I woke on the dock with mud up to my knees. I tried to call for help. No sound came out. Tonight I’ll tie myself to the post.’", silent:true }],
+  resident_marshcamp_5: [{ id:"dreams", q:"Do you still dream, Olli?", a:"I used to dream I had a boat. Now I shut my eyes and it’s morning. Sometimes the people under the monastery call my name." }],
+  resident_marshcamp_6: [{ id:"fear", q:"Why are people walking into the water?", a:"I watched my husband walk into deep water. I stood there folding his shirt. I knew I should be afraid, but I couldn’t feel a thing." }],
 };
 DATA.STORY_OBJECTS = {
   ash_wastes:[
@@ -4294,8 +4382,8 @@ DATA.STORY_OBJECTS = {
   ],
   ritual_site: [{ id:"mire_shard", type:"embershard", label:"Recover the Mire Mother’s shard", requireKill:"mire_mother", text:"You pull the Embershard from the Mire Mother’s chest. The Choir’s plans wrapped around its setting describe a gateway beneath the buried city of Khal-Zahir." }],
   underground_market: [0,1,2].map(i => ({ id:"market_relay_"+i, type:"embershard", label:"Disable shard relay "+(i+1), guards:["gilt_construct","gilt_construct"], text:"The relay cracks. Sunderstone energy drains from the ancient market machines." })),
-  sand_tombs: [{ id:"imprisoned_scholar", npc:"edran", art:"resident_khalcamp_0", label:"Scholar Ilyan — break the bindings", text:"Ilyan staggers free. ‘Tell Edran: the palace symbols are the Render’s forgotten experiments. Azram has fused himself to a fragment. The city’s impossible passages lead to his throne.’" }],
-  khal_palace: [{ id:"fortress_map", type:"board", label:"Recover the fortress map", requireKill:"azram", text:"Azram’s map marks a ruined cathedral suspended between the Waking World and Hell: the fortress of Malthoron, the Hollow King. You take the map and his shard." }],
+  sand_tombs: [{ id:"imprisoned_scholar", npc:"edran", art:"resident_khalcamp_0", label:"Scholar Ilyan — break the bindings", text:"Ilyan staggers free. ‘Tell Edran the Render cut these marks. Azram put the shard in his heart.’" }],
+  khal_palace: [{ id:"fortress_map", type:"board", label:"Recover the fortress map", requireKill:"azram", text:"Azram’s map shows a ruined cathedral hanging between our world and Hell. You take the map and the shard from his heart." }],
   cathedral_cinderwatch:[
     {id:'cinder_oath',type:'shrine',label:'Release Cinderwatch',title:'Cinderwatch is free',hint:'Use the captain’s post again to return to the gate.',
       text:'One by one, voices answer from the empty houses. A soul slips free of the chapel wall. ‘It was taking my name. You remembered me.’'},
@@ -4303,7 +4391,7 @@ DATA.STORY_OBJECTS = {
       text:'A small hand has added a name to the list. ‘Talla.’ The same letters are cut into the market memorial.'},
     {id:'cinder_memorial',type:'cathedral_memorial',visual:'cathedral_memorial',visualDone:'cathedral_soul_free',displayScale:.6,
       label:'Read the watch roll',title:'Talla answers the roll',requires:'cinder_roll',locked:'A child’s name is missing. Find the watch roll in the courtyard passage.',
-      text:'At the last name, a flour-covered handprint appears on the stone. A girl answers, ‘Here.’',hint:'Memory Revenants in Cinderwatch can no longer echo their strikes.',sound:'shrine'}
+      text:'At the last name, a flour-covered handprint appears on the stone. A girl answers, ‘Here!’',hint:'Memory Revenants in Cinderwatch can no longer echo their strikes.',sound:'shrine'}
   ],
   cathedral_bastion:[
     {id:'bastion_oath',type:'shrine',label:'Reforge Seraneth’s sword',title:'Seraneth’s sword is whole',hint:'Use the shrine again to return to the gate.',
@@ -4484,6 +4572,7 @@ DATA.CINDERS = (() => {
       causeway:'Three crowns are worked into the veil. A kiln, a chain, a face.'
     }
   };
+  const maskShadow='Irix stands alone. For the first time in a thousand years she casts a shadow.';
   const vigils={
     kiln_tyrant:{cue:'kilnCall',art:'vigil_horns',name:'The furnace helm',color:'#ffa144',
       warning:'The blast starts at his feet. Step away, then run back inside the ring.',
@@ -4497,10 +4586,10 @@ DATA.CINDERS = (() => {
   };
   function whisper(s,room){
     if(s.map.id==='mask_court'&&room==='robing'&&['fear_glass','mercy_glass'].every(k=>DATA.CAMPAIGN.found(s,'mask_court',k)))
-      return 'Irix stands alone. For the first time in a thousand years she casts a shadow.';
+      return maskShadow;
     return whispers[s.map.id]?.[room];
   }
-  return {route,battlefields,rulerStatus,passage,rows,lock,whispers,whisper,vigils};
+  return {route,battlefields,rulerStatus,passage,rows,lock,whispers,whisper,maskShadow,vigils};
 })();
 
 // Story fights belong to landmarks. Keys survive different terrain, spawn order
@@ -4535,6 +4624,18 @@ DATA.ROADS = (() => {
     q11:['hamlet','bell'],q12:['procession'],q13:['caravan','market_relay_0','market_relay_1','market_relay_2'],q14:['prison'],q15:['audience']
   };
   const chapels={nave:'Find the central nave.',bastion:'Investigate the Last Bastion chapel.',karrhal:'Investigate the Mount Karrhal chapel.',cinderwatch:'Investigate the Cinderwatch chapel.'};
+  // An alternate route opens the passage without inventing slay credit.
+  // The original landmark and quest prerequisites still apply.
+  const diversions={
+    bell:['weeping_marsh','Rescue Nell at the ferry landing'],
+    audience:['khal_palace','Cross the palace sun road'],
+    cinder_flank:['cathedral_cinderwatch','Restore Jory’s name at both mirrors'],
+    bastion_flank:['cathedral_bastion','Restore Fen’s name at both mirrors']
+  };
+  function alternate(s,group){
+    const zone=diversions[group]?.[0],mark=zone&&s.flags?.regions?.[zone];
+    return !!(mark?.done&&(group!=='audience'||mark.paid));
+  }
   function objective(s,qid){
     if(earned(s,qid)||qid==='q12'&&DATA.CAMPAIGN.bossDead(s,'mire_mother')||
        qid==='q15'&&DATA.CAMPAIGN.bossDead(s,'azram'))return null;
@@ -4545,9 +4646,10 @@ DATA.ROADS = (() => {
     for(const id of steps[qid]||[]){
       if(!groups[id]){
         if(!DATA.CAMPAIGN.site(s,'road_'+id))return {zone:id==='hamlet'?'weeping_marsh':'desert_wastes',target:'landmark:'+id,next:id==='hamlet'?'Investigate the abandoned stilt hamlet.':'Follow the buried road to the caravan court.'};
-      }else if(!cleared(s,id)){
+      }else if(!cleared(s,id)&&!alternate(s,id)){
         const [zone,,total,,label]=groups[id],count=ids(id).filter(key=>slain(s,key)).length;
-        return {zone,target:'guards:'+id,next:label+' · '+count+'/'+total};
+        const other=diversions[id]?.[1];
+        return {zone,target:'guards:'+id,next:label+' · '+count+'/'+total+(other?' or '+other[0].toLowerCase()+other.slice(1)+'.':'')};
       }else if(id.startsWith('market_relay_')&&!DATA.CAMPAIGN.found(s,'underground_market',id)){
         return {zone:'underground_market',target:'interact:'+id,next:'Disable shard relay '+(Number(id.at(-1))+1)+'.'};
       }
@@ -4557,7 +4659,9 @@ DATA.ROADS = (() => {
   function chapterSteps(s,prefix){
     return ['approach','memory','flank','sanctuary'].map(room=>{
       const id=prefix+'_'+room,[zone,,total,,task]=groups[id],count=ids(id).filter(key=>slain(s,key)).length;
-      return {id,zone,label:task+' · '+count+'/'+total,done:count===total,target:'guards:'+id};
+      const other=diversions[id]?.[1],saved=alternate(s,id);
+      const label=saved?other+'  ·  Passage open':task+' · '+count+'/'+total+(other?' or '+other[0].toLowerCase()+other.slice(1)+'.':'');
+      return {id,zone,label,done:saved||count===total,target:'guards:'+id};
     });
   }
   const chapter=(s,prefix)=>chapterSteps(s,prefix).find(row=>!row.done)?.id;
@@ -4617,7 +4721,11 @@ DATA.ROADS = (() => {
     }
     if(s.flags.roadVersion)return;
     // A completed interaction implies the encounter that now precedes it.
-    const credit=id=>groups[id]?ids(id).forEach(k=>DATA.CAMPAIGN.markSite(s,'guard_'+k)):DATA.CAMPAIGN.markSite(s,'road_'+id);
+    const credit=id=>{
+      if(alternate(s,id))return;
+      if(groups[id])ids(id).forEach(k=>DATA.CAMPAIGN.markSite(s,'guard_'+k));
+      else DATA.CAMPAIGN.markSite(s,'road_'+id);
+    };
     if(s.quests.q11?.siteDestroyed||earned(s,'q11'))steps.q11.forEach(credit);
     if(DATA.CAMPAIGN.bossDead(s,'mire_mother')||earned(s,'q12'))credit('procession');
     if(DATA.CAMPAIGN.bossDead(s,'azram')||earned(s,'q15'))credit('audience');
@@ -4626,7 +4734,7 @@ DATA.ROADS = (() => {
     for(const id of steps.q13)if(earned(s,'q13')||DATA.CAMPAIGN.found(s,'underground_market',id))credit(id);
     s.flags.roadVersion=1;
   }
-  return {groups,ids,slain,cleared,objective,lock,restore,chapter,chapterSteps,chapels};
+  return {groups,ids,slain,cleared,alternate,objective,lock,restore,chapter,chapterSteps,chapels};
 })();
 // One description of the next playable action for offers, the journal, world pins and dialogue.
 DATA.questGuide = function(state,q) {
@@ -4738,3 +4846,198 @@ DATA.questGuide = function(state,q) {
   }
   return step("Defeat "+(DATA.ENEMIES[q.target]?.name||q.name)+" in "+zone+".","boss:"+q.target);
 };
+
+// Stable zone keys let an old campaign acquire these stories without migrating its quests.
+// Each ferry manifest, instrument pair and witness belongs to the current difficulty.
+DATA.REGIONS = {
+  2:{
+    title:'The last ferry', home:'marshcamp', tint:'#82dbbd', art:'bell',
+    guide:['oris','I can’t see the banks in this fog. Ring the bell at the landing and keep it sounding until I get there.'],
+    rule:'Hold the circle against two waves. Save Nell to sail under the monastery after visiting the hamlet. Each survivor cuts damage taken in the marsh by 3%, including in boss fights.',
+    sites:{
+      weeping_marsh:{art:'passenger_nell',name:'Nell, the net maker',rooms:['landing'],dock:[9.5,16.5],resident:6,
+        waves:[['drowned_dead','marsh_wretch','marsh_wretch'],['marsh_wretch','drowned_dead','marsh_serpent','marsh_wretch']],
+        warning:'Watch both banks. A serpent follows the second group.',
+        lines:[['Nell','I tied a rope round my waist when the singing started. Will you give me a hand with the knot?'],
+          ['Nell','That rope’s a handrail now. Runs all the way from the bell to the bottom step.']]},
+      drowned_crypt:{art:'passenger_dain',name:'Dain, the mason',rooms:['landing'],dock:[14.5,21.5],resident:3,
+        waves:[['drowned_dead','silent_cultist','drowned_dead'],['drowned_dead','song_thrall']],
+        warning:'Three knocks, then two. A singer is hiding behind the last of the drowned.',
+        lines:[['Dain','Hear that knocking? Three of us went under the floor. I’ve been answering both of them all night.'],
+          ['Dain','The two from under the stones made it. You’ll know them by the way they knock.']]},
+      hollow_reeds:{art:'passenger_ada',name:'Ada, the midwife',rooms:['landing'],dock:[23.5,17.5],resident:7,
+        waves:[['marsh_wretch','marsh_serpent'],['marsh_wretch','song_thrall','marsh_wretch']],
+        warning:'The serpent strikes first. Listen for the singer in the reeds.',
+        lines:[['Ada','The baby started crying and I could hear myself think again. Keep ringing. He’s fallen asleep.'],
+          ['Ada','His mother named him Reed. He’s got a good pair of lungs. The whole landing knows it.']]},
+      spawn_pools:{art:'passenger_pell',name:'Pell, the boatwright',rooms:['landing'],dock:[27.5,21.5],resident:4,
+        waves:[['marsh_larvae','marsh_larvae','marsh_larvae','marsh_larvae'],['marsh_larvae','bog_bloat','marsh_larvae']],
+        warning:'Cut through the swarm, then step back when the bloat swells.',
+        lines:[['Pell','I plugged the holes with my coat. Whatever’s down there just pulled a sleeve through.'],
+          ['Pell','I’ve put a second skin on the ferry. Let them try to bite through that.']]},
+      ritual_site:{art:'passenger_rue',name:'Rue, the former singer',rooms:['landing'],dock:[18.5,24.5],resident:6,
+        waves:[['drowned_dead','song_thrall'],['drowned_dead','silent_cultist','bog_bloat']],
+        warning:'Silence the singers. Keep clear of the bloat when it falls.',
+        lines:[['Rue','I used to lead the hymn. When the others went quiet, I could still hear my part.'],
+          ['Rue','Oris asked me to sing at supper. I got through half a verse. He finished it with me.']]}
+    }
+  },
+  3:{
+    title:'The sun road', home:'khalcamp', tint:'#f3c477', art:'orrery',
+    guide:['edran','Look for the survey rings. Set each dial to the mark in its window. The old roads still open in daylight.'],
+    rule:'Match the three dials to open a shortcut and earn 3% more damage across the desert. Cross for a reward. In the palace, a hidden stair opens after your first crossing.',
+    sites:{
+      desert_wastes:{name:'The water carriers',rooms:['survey','caravan'],
+        lines:[['edran','That blue line is a canal. I thought the workers carried water to the palace. They were draining the villages.']]},
+      underground_market:{name:'The night market',rooms:['survey','bazaar'],
+        lines:[['edran','The price of a name, right here on a bill of sale. Two measures of drinking water.']]},
+      sand_tombs:{name:'The prisoner’s measure',rooms:['survey','burial'],
+        lines:[['Ilyan','I scratched a mark into the brass for every day I spent down here. See where I ran out of room?']]},
+      shard_flats:{name:'The glass cutters',rooms:['survey','basin'],
+        lines:[['edran','Those dark lenses kept the glare out of the cutters’ eyes. Someone took them all off at once.']]},
+      tomb_sanctum:{name:'The royal accountant',rooms:['survey','procession'],
+        lines:[['edran','One column for the years taken from the workers. One for the years added to the king. The totals agree.']]},
+      khal_palace:{name:'The king’s table',rooms:['survey','avenue'],
+        lines:[['edran','He could have sent the water back with one turn of this wheel. Look how close it was to his chair.']]}
+    }
+  },
+  4:{
+    title:'A name of their own', tint:'#b4b9ff', art:'mirror',
+    guide:['narrator','Two looking glasses hold the same life. Listen to both and you can give that life a name again.'],
+    rule:'Hear both sides of a life and take a vow. Jory and Fen can lead the lost through the houses and barracks. Your vows last throughout the Cathedral and both boss fights.',
+    sites:{
+      cathedral1:{name:'Nessa, the chorister',rooms:['nave','witness'],
+        lines:[['Nessa','I can sing every part of the requiem. I can’t remember who taught it to me.'],
+          ['Nessa','My sister made up a rude verse. I laughed so hard they threw us out of church. I remember her now.']]},
+      cathedral_cinderwatch:{name:'Jory, the lamplighter',rooms:['approach','witness'],
+        lines:[['Jory','Every lamp in the street went dark at once. I had one match left and a long way home.'],
+          ['Jory','I lit the lamp outside our house. All night, strangers kept knocking. We let every one of them in.']]},
+      cathedral_bastion:{name:'Fen, the cook',rooms:['memory','witness'],
+        lines:[['Fen','The captain ordered supper for eighty. By sunset I had twelve bowls to wash.'],
+          ['Fen','I found the children under the stairs by the smell of the soup. They’d taken the whole pot down there.']]},
+      cathedral2:{name:'Elian, the page',rooms:['ritual_0','witness'],
+        lines:[['Elian','The king asked me to copy out a letter from his son. By morning I could do the handwriting perfectly.'],
+          ['Elian','I left a blot beside the signature. I hoped the king would see it and know he was being lied to.']]}
+    }
+  }
+};
+// Residents share animation rigs. Their voices and experiences belong to the
+// people in those places. The second version follows a specific rescue or road.
+DATA.RESIDENT_TALES = {
+  resident_marshcamp_3:{
+    speaker:'narrator',site:'weeping_marsh',q:'What are you writing?',
+    before:[DATA.DIALOGUE.sella,'Sella turns the sailcloth over. One line, written dozens of times. “My name is Sella. My sister’s name is Nell.”'],
+    after:['Sella dips a new pen in the inkpot and writes.','Sella pushes the ferry book across the table. Under her sister’s name, in a different hand, you read, “I’m here. You can stop writing now.”']
+  },
+  resident_marshcamp_4:{
+    speaker:'Brann',site:'drowned_crypt',q:'What’s biting?',
+    before:['Keep off that line. It goes all the way under the chapel.','Nothing. But I can feel someone knocking on the other end. Three taps, then two. I’ve been knocking back.'],
+    after:['Got my line back. Look at the state of it.','Dain came by with three good hooks and a length of silk. Said the feel of me tapping at this end kept him awake.']
+  },
+  resident_marshcamp_5:{
+    speaker:'dreams',site:'spawn_pools',q:'Are you building a boat?',
+    before:['Watch your feet. I’ve sorted those nails.','A little one. Pell said he’d show me how to bend the ribs. He went to the pools for wood and left me with the nails.'],
+    after:['Pell let me paint the eyes!','We put eyes on both sides so she can see through the fog. When we tried her in the shallows she went straight to him.']
+  },
+  resident_marshcamp_6:{
+    speaker:'fear',site:'hollow_reeds',q:'Who’s the blanket for?',
+    before:['Hold this corner for me.','There’s a woman out in the reeds with a new baby. I keep thinking how cold he’ll be. I can still think it, at least.'],
+    after:['Shh. He’s just gone down.','He took hold of my finger. I was frightened I’d wake him if I moved. Frightened. Can you imagine? I stood there smiling like a fool.']
+  },
+  resident_marshcamp_7:{
+    speaker:'Tovan',site:'ritual_site',q:'Do you know the hymn?',
+    before:['A copper if you can finish this tune.','We sang it at my wedding. I can get as far as the bit about the willow tree. Rue always took the high part after that.'],
+    after:['Keep your copper. I’ve got it now.','Rue sang the missing verse at supper. My wife was laughing by the second line. We’d sung a drinking song at our wedding.']
+  },
+  resident_khalcamp_3:{
+    speaker:'Hadi',site:'desert_wastes',q:'How deep is the dig?',
+    before:['Pass the bucket along, will you?','Six men standing on each other’s shoulders. We’ve uncovered a canal, lined with blue tiles. Now if only we knew which way the water went.'],
+    after:['There’s a wet patch at the foot of the cut.','We followed the channel you found back to the villages. A day with a shovel and I think we could get the water running home.']
+  },
+  resident_khalcamp_4:{
+    speaker:'Zara',site:'underground_market',q:'Can you read those marks?',
+    before:['Careful with the paper. It’s older than the camp.','The top row gives the price of barley. Then dates, then salt. What did people buy by the name?'],
+    after:['I found the buyers’ copies.','Water. They sold their names for water. Children’s names went cheap. I’d like to stop translating for today.']
+  },
+  resident_khalcamp_5:{
+    speaker:'Imren',site:'shard_flats',q:'Why the dark glass?',
+    before:['You’ll want a pair of these at the quarry.','You can see the seam through smoked glass. The cutters wore these day and night. Then the orders suddenly stopped.'],
+    after:['I’ve been cleaning the lenses you found.','Each pair has a name scratched inside the frame. I used to fit them myself. Give me a moment, would you?']
+  },
+  resident_khalcamp_6:{
+    speaker:'Samir',site:'khal_palace',q:'What can you see from here?',
+    before:['Stand a little to the left. There.','See that glint above the palace? The sentries used to flash their orders down to the gate. Now we get the same signal all day. Wait. Wait. Wait.'],
+    after:['I saw your signal from the palace.','For a moment every mirror on the road caught the light. Even the one on my shield. First new orders I’ve had in a year.']
+  },
+  resident_khalcamp_7:{
+    speaker:'Laleh',site:'tomb_sanctum',q:'What game is this?',
+    before:['You can be the king. You’ll need both hands.','You take a stone from everyone who passes. My brother found the rules on a wall in the tomb. I don’t like being the king.'],
+    after:['We changed the rules.','We found out the stones were years. So when the king gets to ten, he has to give them all back. You should see how fast I can run now.']
+  }
+};
+
+// Only the latest applicable conversation leads. Earlier historical topics
+// stay available, including testimony needed by a quest in progress.
+DATA.CAMP_NEWS = {
+  bryn:[
+    {when:'homecoming',greet:'She’s right there by the fire. I’ve checked twice already.',q:'Did you keep the wagon book?',a:'It’s back on the shelf. She put her name in first. Then we sat here till dawn, filling in the rest.'},
+    {when:'ending',greet:'Five carts still out there. I haven’t given up on them.',q:'Where do we start looking?',a:'At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.'},
+    {when:'q9',greet:'I know that book. That’s my hand on the cover.',q:'Why send six carts?',a:'We only had five. Halla took the wheels off my field kitchen and built a sixth. That’s the one you brought back.'}
+  ],
+  oris:[
+    {when:'q12',greet:'I’ve put my brother’s name on the stern.',q:'What did you call him?',a:'Little Tom. Six foot four in his stocking feet. Once, when the ice was thick, he carried this boat halfway home.'},
+    {when:'weeping_marsh',greet:'Nell’s home. I can take the boat down the old channel again.',q:'Where does the channel go?',a:'Under the monastery. Head back to Nell’s bell in the marsh. I can slip you past the cantors on the next tide.'}
+  ],
+  edran:[
+    {when:'q17',greet:'I went back to the bakery. There’s only a bare wall now.',q:'Did you hear Talla again?',a:'No. I sat outside on the step until it got dark. I can still remember her laugh. That much of her is mine.'},
+    {when:'q16',greet:'I wrote her name down before I went to sleep.',q:'Who was Talla?',a:'My best friend. We ate the heels of the loaves before her father could sell them. I thought I was the only one left who knew that.'},
+    {when:'q14',greet:'Ilyan’s asleep on top of his notes. I’ve left him there.',q:'How did he survive?',a:'He kept an account of each day. Every morning he would start a fresh page and put his name at the top.'}
+  ]
+};
+DATA.conversation = (npc,state) => {
+  const art=npc.spriteOpts?.npcArt, tale=DATA.RESIDENT_TALES[art], flags=state.flags||{};
+  if(tale&&!npc.ferryId){
+    const [greeting,a]=flags.regions?.[tale.site]?.done?tale.after:tale.before;
+    const {speaker,q}=tale;
+    return {...npc.def,greet:[greeting],speaker,talk:[...(DATA.STORY_TOPICS[art]||[]),{speaker,q,a,silent:speaker==='narrator'}]};
+  }
+  const news=DATA.CAMP_NEWS[npc.id]?.find(({when})=>when==='homecoming'?
+    state.npcs?.some(n=>n.id==='halla'):when==='ending'?flags.ending:
+    state.quests?.[when]?.state==='done'||flags.regions?.[when]?.done);
+  if(!news)return npc.def;
+  const talk=(npc.def.talk||[]).filter(t=>!(npc.id==='bryn'&&state.quests?.q8?.state==='done'&&t.q==="What's in the mines?"));
+  return {...npc.def,greet:[news.greet],talk:[{q:news.q,a:news.a},...talk]};
+};
+
+DATA.ATLAS_GUIDE = ['Bryn','Halla’s still out there with our wounded. We’ve had sightings as far as the quarry. Mark the roads that still join up. I’ll see that a copy of your map gets to every gate.'];
+
+// Bryn answers the first expedition to bring back all fifteen field notes.
+// Keep a neutral lead for heroes whose ending predates the choice record.
+DATA.ATLAS_LETTER = {
+  destroy:'The sky split again last night. Half the watch ran for the wall. The rest went out with lanterns.',
+  seal:'Another letter from the vault. They want more guards. Edran swears he never signed it. This morning, I got better news.',
+  give:'Her shadow came back last night. It stood at the south gate, pointing up the road. So I went to look.',
+  legacy:'I sent a copy of your chart to every guardhouse. Last night the south watch spotted a light on the pass.',
+  wagon:'At dawn a wagon came through the gate. The driver had your map on her knees. She asked me for a pen.',
+  name:'It was Halla. I showed her the old ledger, and she wrote her name back in.'
+};
+
+// A field note for the first fully marked chart of each place, retained in the Atlas.
+DATA.ATLAS_ENTRIES = {
+  north_wild:['The smoke trail', 'Smoke rises from the old watch post again. Someone has stacked a week’s worth of split wood by the door.'],
+  mines:['The copper line', 'A white ribbon runs along the tunnel at waist height. Even in the dark, a hand can follow it out.'],
+  shardpeak_shrine:['The pass of bells', 'Little bells hang from the guide rope. In a whiteout, each answers the one below it.'],
+  weeping_marsh:['The lantern islands', 'Each landing keeps a light for the next. From the hill you can see the whole river bend.'],
+  drowned_crypt:['The lower cistern', 'The monks’ old flood marks are still legible. Today the water fell below the lowest one.'],
+  hollow_reeds:['The reed beds', 'A child has cut a whistle from a reed. Three wrong notes, a pause, and then three more.'],
+  desert_wastes:['The drowned road', 'Water has found the old canal. The first boat to reach the desert carries apple trees.'],
+  sand_tombs:['The unsealed stairs', 'Someone has propped the prison door open with the bronze head of a king.'],
+  shard_flats:['The dawn line', 'At sunrise the cutters turn a hundred mirrors east. The light reaches the bottom of the quarry.'],
+  cathedral1:['The singers’ walk', 'The choir stalls are full of sleeping travelers. The night porter knows them all by name.'],
+  cathedral_cinderwatch:['The lamp district', 'From the street, every window seems to hold a star. Inside, each one is a candle on a saucer.'],
+  cathedral_bastion:['The supper path', 'Twelve bowls on a table made from an old gate. A thirteenth waits by the fire.'],
+  ash_wastes:['The charcoal road', 'The first green shoot on the plain has a little fence around it. There are fresh footprints on both sides.'],
+  cinder_bastion:['The broken foundry', 'They’ve taken down the furnace doors. A smith is hammering the hinges into horseshoes.'],
+  mask_court:['The open theatre', 'For the first time the actor steps out without a mask. For a long moment the audience simply looks at him.']
+};
+DATA.CATHEDRAL_WHISPERS = {nave:'Three voices echo in the chapels.',bastion:'Our watch never ended. Find the town that burned.',karrhal:'The mountain remembers a sword breaking.',cinderwatch:'They took our names to the market square.'};

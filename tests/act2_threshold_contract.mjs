@@ -26,7 +26,7 @@ const hash=m=>crypto.createHash('sha256').update(JSON.stringify(m)??'undefined')
 let checks=0,endpoints=0;const ok=(a,msg)=>{checks++;assert.ok(a,msg);};
 for(const zone of (process.argv.includes('--isolation')?[]:zones))for(const seed of (process.argv.includes('--smoke')?[12345]:seeds)){
  const m=now.M.generate(zone,seed),b=before.M.generate(zone,seed),label=zone+'/'+seed;
- ok(m.w===b.w&&m.h===b.h,label+' dimensions');
+ ok(zone==='marshcamp'?m.w===44&&m.h===36:m.w===b.w&&m.h===b.h,label+' dimensions');
  ok(hash(m.exits.filter(e=>!e.bossEntrance).map(e=>[e.target,e.spawnKey,e.label]))===hash(b.exits.map(e=>[e.target,e.spawnKey,e.label])),label+' travel graph');
  ok(hash(m.thresholds)===hash(now.M.generate(zone,seed).thresholds),label+' determinism');
  for(const t of m.thresholds||[]){
@@ -46,7 +46,13 @@ for(const zone of (process.argv.includes('--isolation')?[]:zones))for(const seed
   for(const ro of m.act2.routes)for(let i=1;i<ro.points.length;i++)ok(now.N.segment(m,ro.points[i-1].x,ro.points[i-1].y,ro.points[i].x,ro.points[i].y,.36),label+' blocked route');
   for(const a of m.act2.reserved.filter(a=>a.kind==='arena'||a.kind==='combat'))for(let y=Math.ceil(a.y0);y<a.y1;y++)for(let x=Math.ceil(a.x0);x<a.x1;x++)ok(!m.blocked[x+y*m.w],label+' protected court');
   for(let i=0;i<m.act2.water.length;i++)if(m.act2.water[i])ok(!m.hazard[i],label+' scenic water damage');
- }else for(const key of ['npcs','settlement','shrine'])ok(hash(m[key])===hash(b[key]),label+' changed services '+key);
+ }else{
+  const services=m=>m.props.filter(p=>p.interact&&p.interact!=='district').map(p=>p.interact).sort();
+  ok(hash(services(m))===hash(services(b)),label+' missing services');
+  ok(hash(m.npcs.map(n=>n.id))===hash(b.npcs.map(n=>n.id)),label+' changed residents');
+  ok(m.settlement.deck&&m.props.some(p=>p.interact==='district'),label+' missing ferry landing');
+  for(const p of [...m.npcs,m.shrine])ok(now.N.findPath(m,m.spawns.default,p,{radius:.36,speed:4.5}),label+' unreachable resident or waypoint');
+ }
 }
 const isolated=fixture('../',true);
 for(const zone of ['frosthaven','north_wild','mines','khalcamp','desert_wastes','sand_tombs','cathedral1','ash_wastes']){

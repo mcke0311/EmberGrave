@@ -151,7 +151,7 @@ const CoopUI=(()=>{
     if(!e.id||receivedFilms.has(e.id))return;
     if(activeFilm)cinematicEnded(activeFilm);
     receivedFilms.add(e.id);activeFilm=e.id;
-    const scene=partyScenes[e.src];
+    const scene=e.scene||partyScenes[e.src];
     if(!scene){UI.playVideo(e.src,()=>finishFilm(e.id),true);return;}
     if(e.waitForParty&&e.worldId===Game.state?.map?.id)areaFilm=e.id;
     if(dialog?.open)close();
