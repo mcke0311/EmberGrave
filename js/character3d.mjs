@@ -328,7 +328,7 @@ export function createCharacter(classId='emberwitch') {
       root.updateMatrixWorld(true);
     }
     const film=pose.ex?.cinematic;
-    if(film&&sample.cinematic?.stow){
+    if(film&&(sample.cinematic?.stow||film.conversation)){
       for(const object of [weapon,...(attachments.get('off')?.objects||[])].filter(Boolean)){
         object.userData.cinematicHome||={parent:object.parent,position:object.position.clone(),rotation:object.quaternion.clone()};
         chest.add(object);object.position.set(object===weapon ? .13 : -.16,.04,-.19);object.rotation.set(.15,0,object===weapon?-.55:.25);
@@ -339,6 +339,20 @@ export function createCharacter(classId='emberwitch') {
         solveArm('R',root.worldToLocal(target),new THREE.Quaternion(),[-1,-.1,-.4]);
       }
       if(['examine','offer','ward'].includes(film.clip))solveArm('L',new THREE.Vector3(-.20,1.06,.38),new THREE.Quaternion(),[1,-.2,-.3]);
+      if(film.conversation){
+        // Release both grips after the equipment solver. Leave the hands at
+        // rest while listening and turn one palm up as the hero asks a question.
+        const g=film.gesture, beat=Math.sin(film.time*3.6);
+        joints.UpperArmL.rotation.set(-.02,0,.20);
+        joints.ForearmL.rotation.set(-.19,0,-.04);
+        joints.HandL.rotation.set(0,0,0);
+        joints.UpperArmR.rotation.set(-.05-.24*g,0,-.2-.13*g);
+        joints.ForearmR.rotation.set(-.17-g*(.87+.09*beat),-.1*g,.04);
+        joints.HandR.rotation.set(-.07*g,-1.12*g,.05*g);
+        joints.Head.rotation.x+=.035*beat*g;
+        bareHands[0].children[0].morphTargetInfluences[0]=.12;
+        bareHands[1].children[0].morphTargetInfluences[0]=.12-.1*g;
+      }
     }
     // Pauldrons hinge over the sleeve instead of swinging through the head.
     for(const object of attachments.get('chest')?.objects||[])object.traverse(part=>{if(part.userData.armorPauldron)part.quaternion.copy(object.parent.quaternion).invert().slerp(neutralRotation,.32);});

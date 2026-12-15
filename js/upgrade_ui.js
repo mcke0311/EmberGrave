@@ -3,10 +3,20 @@ const UpgradeUI=(()=>{
   let dialog=null,notice='',pending=false,refreshEcho=false;
   const coop=()=>typeof Coop!=='undefined'&&Coop.active;
   const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
-  function close(){Sfx.stopVoice?.('road');dialog?.close();dialog?.remove();dialog=null;}
+  function close(){
+    if(dialog?.classList.contains('conversation'))Conversation.end(dialog);
+    Sfx.stopVoice?.('road');dialog?.close();dialog?.remove();dialog=null;
+  }
   function panel(title,text){
     close();UI.closeAll();UI.closeEsc();Game.cancelMenuInput();
     dialog=node('dialog',null,'upgrade-dialog');dialog.setAttribute('aria-labelledby','upgradeHeading');
+    // Escape belongs to the native dialog. If it reaches the game as well,
+    // the pause menu opens behind the departing passenger.
+    dialog.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key.toLowerCase()==='r'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)
+        dialog.querySelector('.road-listen')?.click();
+    });
     const h=node('h2',title);h.id='upgradeHeading';dialog.append(h,node('p',text));
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);dialog.showModal();return dialog;
   }

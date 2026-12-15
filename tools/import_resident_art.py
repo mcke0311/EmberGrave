@@ -4,6 +4,7 @@ Connected alpha islands preserve weapons crossing the sheet's nominal gutters.
 Only cutout isolation, uniform resizing and foot-anchor registration happen here.
 """
 from pathlib import Path
+import argparse
 import hashlib
 import json
 from PIL import Image, ImageFilter, ImageChops
@@ -51,7 +52,39 @@ def cutouts(sheet, count):
     assert [n for n,_,_ in islands] == list(range(count))
     return islands
 
+def speakers(check):
+    """Pack the same islands for dialogue before the walking-sprite reduction."""
+    target = ROOT / 'assets/ui/speakers'
+    if not check:
+        target.mkdir(parents=True, exist_ok=True)
+    roster = json.loads((AUTH/'sources.json').read_text(encoding='utf-8'))['rosters']
+    packed = json.loads((ART/'gameplay_art_v1.json').read_text(encoding='utf-8'))['descriptors']
+    seen = set()
+    for zone, people in roster.items():
+        source = AUTH/(zone+'.png')
+        sha = digest(source)
+        for index, cut, bounds in cutouts(Image.open(source).convert('RGBA'), len(people)):
+            key = people[index]['art']
+            origin = packed['npc:'+key]['provenance']
+            assert origin['sourceSha256'] == sha and origin['parameters']['bounds'] == list(bounds), key
+            dest = target/(key+'.webp')
+            if not check:
+                cut.save(dest, quality=92, method=6)
+            with Image.open(dest) as im:
+                assert im.size == cut.size and im.getchannel('A').tobytes() == cut.getchannel('A').tobytes(), key
+            seen.add(dest)
+    assert seen == set(target.glob('*.webp'))
+    print('Verified',len(seen),'full-resolution dialogue sprites against the town sources.')
+
+
 def main():
+    flags = argparse.ArgumentParser()
+    group = flags.add_mutually_exclusive_group()
+    group.add_argument('--speakers-only', action='store_true')
+    group.add_argument('--check-speakers', action='store_true')
+    mode = flags.parse_args()
+    if mode.speakers_only or mode.check_speakers:
+        return speakers(mode.check_speakers)
     setup = json.loads((AUTH/'sources.json').read_text())
     path = ART/'gameplay_art_v1.json'
     payload = json.loads(path.read_text())

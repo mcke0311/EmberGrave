@@ -11,11 +11,11 @@ window.TitleScreen=(()=>{
     veilranger:[82.3, 'A huntress of the border fens, she strikes from the shadows with arrows and snares.']
   };
   const THEMES={
-    vanguard:{color:'#d9b571',rgb:'217,181,113',title:'The last line of steel',role:'Melee · Defense · Warcries',quote:'Let the darkness break against you.',trees:['Master the blade','Rally and overwhelm','Break the enemy line'],crest:'M18 9 32 4 46 9v19c0 12-14 23-14 23S18 40 18 28Z M32 13v29 M25 23h14 M29 16l3-4 3 4'},
-    emberwitch:{color:'#f2a578',rgb:'242,165,120',title:'Mistress of the elements',role:'Spells · Area damage · Control',quote:'Even a dying world can burn.',trees:['Wield living fire','Command killing frost','Unleash the storm'],crest:'M33 5c8 14-7 17 3 25 4-3 6-7 5-12 18 19 11 35-9 37C9 51 10 35 23 21c-2 12 4 14 6 12-8-12 2-19 4-28Z M32 38c-12 11-4 17 1 17 8-4 8-10-1-17Z'},
-    gravebinder:{color:'#a5d8b6',rgb:'165,216,182',title:'Shepherd of the unquiet',role:'Summons · Curses · Decay',quote:'Death is only the beginning of service.',trees:['Raise an undead host','Bind the living in curses','Turn decay into power'],crest:'M17 29C8 7 53 0 49 28l-6 9v11H21V37Z M21 24l8 3-6 5Z M43 24l-8 3 6 5Z M32 31l-3 7h6Z M27 42v10 M37 42v10 M13 53l8-5 M43 48l8 5'},
-    wildkeeper:{color:'#c0ce8b',rgb:'192,206,139',title:'Wrath of the ancient wild',role:'Beasts · Storms · Shapeshifting',quote:'The old forest remembers its teeth.',trees:['Call the wild to your side','Channel primal storms','Become the predator'],crest:'M28 29 17 20 10 9 M17 20 7 19 5 14 M17 20 20 9 M36 29 47 20 54 9 M47 20 57 19 59 14 M47 20 44 9 M22 30l10-5 10 5-3 15-7 10-7-10Z M25 35l4 3 M39 35l-4 3 M29 46h6'},
-    veilranger:{color:'#b6b4ee',rgb:'182,180,238',title:'The arrow in the dark',role:'Ranged · Traps · Evasion',quote:'They will never hear the final arrow.',trees:['Make every arrow count','Turn the field into a trap','Vanish beyond their reach'],crest:'M17 7c30 6 30 44 0 50l8-25Z M25 32h31 M49 26l7 6-7 6 M8 26l6 6-6 6 M14 32h11'}
+    vanguard:{color:'#d9b571',rgb:'217,181,113',title:'The last line of steel',role:'Melee · Defense · Warcries',quote:'Let the darkness break against you.',trees:['Master the blade','Rally and overwhelm','Break the enemy line']},
+    emberwitch:{color:'#f2a578',rgb:'242,165,120',title:'Mistress of the elements',role:'Spells · Area damage · Control',quote:'Even a dying world can burn.',trees:['Wield living fire','Command killing frost','Unleash the storm']},
+    gravebinder:{color:'#a5d8b6',rgb:'165,216,182',title:'Shepherd of the unquiet',role:'Summons · Curses · Decay',quote:'Death is only the beginning of service.',trees:['Raise an undead host','Bind the living in curses','Turn decay into power']},
+    wildkeeper:{color:'#c0ce8b',rgb:'192,206,139',title:'Wrath of the ancient wild',role:'Beasts · Storms · Shapeshifting',quote:'The old forest remembers its teeth.',trees:['Call the wild to your side','Channel primal storms','Become the predator']},
+    veilranger:{color:'#b6b4ee',rgb:'182,180,238',title:'The arrow in the dark',role:'Ranged · Traps · Evasion',quote:'They will never hear the final arrow.',trees:['Make every arrow count','Turn the field into a trap','Vanish beyond their reach']}
   };
   let cleanup=()=>{},background=null;
   const obscured=new Map();
@@ -159,7 +159,12 @@ window.TitleScreen=(()=>{
       canvas.width=1;canvas.height=1;
     }};
   }
-  function crest(id){const wrap=el('span','class-crest');wrap.setAttribute('aria-hidden','true');wrap.innerHTML=`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${(THEMES[id]||THEMES.vanguard).crest}"/></svg>`;return wrap;}
+  function crest(id){
+    const wrap=el('span','class-crest');
+    wrap.dataset.crest=id;
+    wrap.setAttribute('aria-hidden','true');
+    return wrap;
+  }
   function button(text,cls,fn){const b=el('button',cls,text);b.type='button';if(text)b.setAttribute('aria-label',text);b.addEventListener('click',()=>{Sfx.init();fn();});return b;}
   function theme(id){const t=THEMES[id]||THEMES.vanguard;root().style.setProperty('--class-color',t.color);root().style.setProperty('--class-rgb',t.rgb);root().dataset.class=id;}
   function reset(screen){
@@ -372,7 +377,7 @@ window.TitleScreen=(()=>{
       tabs.forEach((b,key)=>{
         b.setAttribute('aria-selected',String(key===id));b.tabIndex=key===id?0:-1;
       });
-      heading.textContent=cls.name;summary.textContent=CAMP[id][1];
+      heading.replaceChildren(crest(id),cls.name);summary.textContent=CAMP[id][1];
       if(scene.hidden)return;
       info.replaceChildren(el('span','title-kicker',t.title),el('p','class-role',t.role),el('p','class-quote',t.quote),el('p','class-description',cls.desc));
       const disciplines=el('div','class-disciplines');disciplines.setAttribute('aria-label','Skill disciplines');

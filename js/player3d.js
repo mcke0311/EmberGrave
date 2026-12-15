@@ -6,7 +6,7 @@ window.Player3D=(()=>{
   async function init(){
     if(!pending)pending=(async()=>{
       if(new URL(document.baseURI).protocol==='file:')throw new Error('3D characters need the local server. Run python serve.py, then open http://localhost:8741/index.html');
-      const [module,definitions,shapes]=await Promise.all([import('./character3d.mjs?v=bow-draw-1'),import('./character_catalog3d.mjs?v=forged-1'),import('./character_forms3d.mjs?v=bow-draw-1')]);
+      const [module,definitions,shapes]=await Promise.all([import('./character3d.mjs?v=bow-draw-1&bindings=1'),import('./character_catalog3d.mjs?v=forged-1'),import('./character_forms3d.mjs?v=bow-draw-1')]);
       catalog=definitions;forms=shapes.FORM_STYLES;rendererFactory=module.createCharacterRenderer;controllerFactory=module.createAnimationController;shiftFactory=module.createWildshapeController;loadUniquePainting=module.loadUniquePainting;view=rendererFactory();
     })();
     return pending;

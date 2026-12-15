@@ -1,5 +1,5 @@
 {
-  "assetCount": 1220,
+  "assetCount": 1240,
   "backdrops": [
     "default",
     "desert",
@@ -167,6 +167,7 @@
     "wraith"
   ],
   "npcs": [
+    "anwen",
     "brom",
     "bryn",
     "captain",
@@ -176,13 +177,21 @@
     "fisher",
     "freed",
     "guard",
+    "halla",
     "hask",
     "healer",
     "hewn",
     "korrin",
     "lysa",
     "maesa",
+    "opening_iven",
+    "opening_mara",
     "oris",
+    "passenger_ada",
+    "passenger_dain",
+    "passenger_nell",
+    "passenger_pell",
+    "passenger_rue",
     "pip",
     "resident_frosthaven_0",
     "resident_frosthaven_1",

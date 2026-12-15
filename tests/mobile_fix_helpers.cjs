@@ -19,6 +19,14 @@ async function setup({manual=false,engine='chromium'}={}){
       const cam=camera(),r=canvas.getBoundingClientRect();
       return {x:r.left+(U.isoX(obj.x,obj.y)-cam.x)*cam.zoom*r.width/canvas.width,
         y:r.top+(U.isoY(obj.x,obj.y)-cam.y-surfaceLift(obj.x,obj.y,obj.surfaceId??0)+dy)*cam.zoom*r.height/canvas.height};
+    },arenaFrame(){
+      // Settle only the camera after rotation. Keep the encounter at this pose.
+      updateCamera(1);render();
+      const cam=camera(),g=monsterGeometry(state.bossBar,cam),p=state.player;
+      const x=U.isoX(p.x,p.y)-cam.x,y=U.isoY(p.x,p.y)-cam.y-surfaceLift(p.x,p.y,p.surfaceId);
+      const point=screenToWorld(x,y);
+      return {top:g.top*cam.zoom,left:g.left*cam.zoom,right:g.right*cam.zoom,feet:y*cam.zoom,
+        width:canvas.width,height:canvas.height,aligned:!!point&&U.dist(point.x,point.y,p.x,p.y)<.1};
     }},\n    init, newGame, loadGame,`);
   await route.fulfill({contentType:'text/javascript',body:source});
  });

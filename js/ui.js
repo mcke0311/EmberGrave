@@ -74,6 +74,7 @@ const UI = (() => {
   }
 
   function updateMapControls(visible) {
+    if (visible) els.skillPick.classList.add('hidden');
     for (const button of document.querySelectorAll('#mapToggle, #mobileControls [data-action="map"]')) {
       button.setAttribute("aria-pressed", String(visible));
     }
@@ -81,6 +82,7 @@ const UI = (() => {
     if (label) label.textContent = visible ? "Close map" : "Map";
   }
   function init() {
+    Sfx.setWorldCaption?.(worldCaption);
     $("mapToggle").addEventListener("click", () => Game.touchAction("map"));
     $("hudMenu").addEventListener("click", () => {
       if (Game.state?.player && !Game.state.player.dead && !cinematicActive()) openEsc();
@@ -108,7 +110,7 @@ const UI = (() => {
     els = {
       hud: $("hud"), orbHp: $("orbHp"), orbMp: $("orbMp"), hpText: $("hpText"), mpText: $("mpText"),
       xpfill: $("xpfill"), beltBar: $("beltBar"), skillL: $("skillL"), skillR: $("skillR"),
-      quickbar: $("quickbar"), buffs: $("buffs"),
+      quickbar: $("quickbar"), buffs: $("buffs"), combatReadout: $("combatReadout"),
       panelLeft: $("panelLeft"), panelRight: $("panelRight"), panelCenter: $("panelCenter"),
       tooltip: $("tooltip"), tooltipCmp: $("tooltipCmp"), cursorItem: $("cursorItem"),
       msglog: $("msglog"), centerMsg: $("centerMsg"), skillPick: $("skillPick"),
@@ -229,22 +231,74 @@ const UI = (() => {
     ctx.restore();
   }
 
+  // Use the existing combat label so changing classes and building charges
+  // never moves an input. Read only the local player's effects in a party.
+  const shapes={fang:'Wolf form',brute:'Bear form',stone:'Stone form',apex:'Wrath'};
+  function combatReadout(p,world){
+    switch(p.classId){
+      case 'vanguard':
+        if(p.tempo>0&&p.tempoUntil>world.time)return 'Tempo '+p.tempo+'/'+(3+(p.stats.tempoCapBonus||0));
+        break;
+      case 'emberwitch':
+        if(p.staticChg>0)return 'Static '+p.staticChg+'/20';
+        break;
+      case 'gravebinder':
+        if(p.boneWard?.hp>0&&p.boneWard.until>world.time)return 'Ward '+Math.ceil(p.boneWard.hp);
+        break;
+      case 'wildkeeper':
+        if(shapes[p.form])return shapes[p.form];
+        break;
+      case 'veilranger': {
+        if(p.drawing?.maxDraw)return 'Draw '+Math.min(100,Math.floor(p.drawing.t*100/p.drawing.maxDraw))+'%';
+        let count=0;
+        for(const trap of world.traps)if(trap.owner===p&&trap.ttl>0)count++;
+        if(count)return 'Traps '+count+'/'+(4+(p.stats.trapCap||0));
+        break;
+      }
+    }
+    if((p.classId==='gravebinder'||p.classId==='wildkeeper')&&world.minions.length){
+      const count=p.maintainedCompanions().length;
+      if(count)return count+(count===1?' summon':' summons');
+    }
+    return '';
+  }
   function refreshHUD() {
     const p = Game.state && Game.state.player;
     if (!p) return;
+    if (document.body.dataset.hero !== p.classId) document.body.dataset.hero = p.classId;
     refreshQuestTracker();
+    tickEffects(p);
     drawOrb(els.orbHp, U.clamp(p.hp / p.stats.maxHp, 0, 1), ["#da3c37", "#680d1c"], "#1a0606");
     drawOrb(els.orbMp, U.clamp(p.mana / p.stats.maxMana, 0, 1), ["#356fda", "#14265f"], "#060a1a");
     els.hpText.textContent = `${Math.ceil(p.hp)} / ${p.stats.maxHp}`;
     els.mpText.textContent = `${Math.ceil(p.mana)} / ${p.stats.maxMana}`;
     let upkeep=document.getElementById("companionUpkeep");
     if(!upkeep){upkeep=document.createElement("span");upkeep.id="companionUpkeep";els.mpText.parentElement.appendChild(upkeep);}
-    const drain=p.companionUpkeep(), company=p.skills.recruit_shieldguard ? p.companySoldiers() : null;
-    upkeep.hidden=!drain && !company;
-    const counts=company ? ["shieldguard","bowman","standard_bearer"].map(role=>company.filter(m=>m.kindId===role).length) : null;
-    upkeep.textContent=company ? `${counts[0]} guards · ${counts[1]} bows · ${counts[2]} banner · −${Number(drain.toFixed(2))}/s` : `−${Number(drain.toFixed(2))}/s companions`;
+    const drain=p.companionUpkeep(), company=p.skills.recruit_shieldguard ? p.companySoldiers() : [];
+    upkeep.hidden=!drain && !company.length;
+    const cost=drain?'−'+Number(drain.toFixed(2))+'/s':'';
+    let upkeepLine=cost?cost+' companions':'';
+    if(company.length){
+      const parts=[];
+      for(const [id,role] of [['shieldguard','guard'],['bowman','archer'],['standard_bearer','banner']]){
+        const count=company.filter(m=>m.kindId===id).length;
+        if(count)parts.push(count+' '+role+(count===1?'':'s'));
+      }
+      if(cost)parts.push(cost);
+      upkeepLine=parts.join(' · ');
+    }
+    if(upkeep.textContent!==upkeepLine)upkeep.textContent=upkeepLine;
+    const status=combatReadout(p,Game.state);
+    if(els.combatReadout.textContent!==(status||'Combat')){
+      els.combatReadout.textContent=status||'Combat';
+      els.combatReadout.classList.toggle('active',!!status);
+    }
     const mobileCompany=document.getElementById("mobileCompany");
-    if (mobileCompany) { mobileCompany.hidden=!company; if(company) mobileCompany.textContent=upkeep.textContent; }
+    if (mobileCompany) {
+      const line=company.length?upkeepLine:status;
+      mobileCompany.hidden=!line;
+      if(mobileCompany.textContent!==line)mobileCompany.textContent=line;
+    }
     upkeep.title="Companion upkeep before regeneration. Companions die when aether reaches zero.";
     const need = DATA.xpForLevel(p.lvl);
     const xpPct = p.lvl >= DATA.MAX_LEVEL ? 100 : U.clamp(p.xp / need * 100, 0, 100);
@@ -426,18 +480,38 @@ const UI = (() => {
     if (b.retal) lines.push(`Melee attackers take ${b.retal} cold + chill`);
     return lines;
   }
+  let effectTick=-1;
+  const effectTime=b=>b.infinite || b.until===Infinity || b.id?.startsWith('stance_')
+    ? '∞' : Math.max(0,Math.ceil(b.until-Game.state.time))+'s';
+  function tickEffects(p){
+    // Reuse the emblems as the timer runs. Solo pause also stops this clock.
+    const tick=Math.floor(Game.state.time*5);
+    if(effectTick===tick)return;
+    effectTick=tick;
+    const icons=els.buffs.children;
+    if(icons.length!==p.buffs.length)return refreshBuffs();
+    for(let i=0;i<icons.length;i++){
+      const icon=icons[i],b=p.buffs[i];
+      if(icon.dataset.effect!==String(b.id))return refreshBuffs();
+      const remain=effectTime(b),counter=icon.lastElementChild;
+      if(counter.textContent!==remain)counter.textContent=remain;
+    }
+  }
   function refreshBuffs() {
     const p = Game.state.player;
     els.buffs.innerHTML = "";
     for (const b of p.buffs) {
       const d = document.createElement("div"); d.className = "buffico";
-      const remain = b.until === Infinity || b.infinite ? "∞" : Math.ceil(b.until - Game.state.time) + "s";
-      d.innerHTML = `${b.emoji || "✦"}<span class="bt">${remain}</span>`;
+      d.dataset.effect=b.id;
+      d.setAttribute('role','img');
+      d.setAttribute('aria-label',b.label||'Active effect');
+      d.append(SkillIcons.effect(b),textNode('span','bt',effectTime(b)));
       d.addEventListener("mouseenter", () => {
         hideTooltip();
         const r = d.getBoundingClientRect();
         const lines = buffEffectLines(b);
-        const html = `<div class="tt-head">${b.label}${b.until === Infinity || b.infinite ? "  ·  permanent" : "  ·  " + remain}</div>`
+        const remain=effectTime(b);
+        const html = `<div class="tt-head">${b.label||'Active effect'}  ·  ${remain==='∞'?'permanent':remain}</div>`
           + (lines.length ? lines.map(l => `<div class="tt-base">${l}</div>`).join("") : `<div class="tt-base">An ongoing effect.</div>`);
         els.tooltip.innerHTML = html; els.tooltip.classList.remove("hidden");
         positionTip(els.tooltip, r.left + r.width / 2, r.bottom + 8);
@@ -607,6 +681,7 @@ const UI = (() => {
   function panelEl(side) { return side === "left" ? els.panelLeft : side === "right" ? els.panelRight : els.panelCenter; }
   function closePanel(side) {
     if(side==='center'&&openPanels.center==='dialog')Sfx.stopVoice?.('dialog');
+    if(side==='center'&&els.panelCenter.classList.contains('conversation'))Conversation.end(els.panelCenter);
     if(side==='left'&&openPanels.left==='quest')Sfx.stopVoice?.('journal');
     phoneInspection=null;
     if(typeof MobileViews!=='undefined')MobileViews.release(panelEl(side),true);
@@ -665,6 +740,7 @@ const UI = (() => {
     }
   }
   function header(el, title, side) {
+    if (title!=='CONVERSATION' && el.classList.contains('conversation')) Conversation.end(el);
     if(typeof MobileViews!=='undefined')MobileViews.release(el);
     el.classList.remove("talent-panel");
     const kind = openPanels[side]; el.dataset.kind = kind || "dialog";
@@ -1307,8 +1383,8 @@ const UI = (() => {
       const ids=new Map();
       for(const b of p.buffs){
         const base=b.id||b.label||"effect", n=ids.get(base)||0;ids.set(base,n+1);
-        const effects=buffEffectLines(b).join(", "), time=b.until===Infinity||b.infinite?"Permanent":Math.max(0,Math.ceil(b.until-Game.state.time))+"s";
-        add("effect-"+base+"-"+n,"stat",(b.emoji||"✦")+" "+(b.label||"Active effect"),{value:time,help:effects||"An ongoing skill or equipment effect. Its active stat bonuses are already included in the sheet."});
+        const effects=buffEffectLines(b).join(", "), remain=effectTime(b), time=remain==='∞'?'Permanent':remain;
+        add("effect-"+base+"-"+n,"stat",b.label||"Active effect",{value:time,help:effects||"An ongoing skill or equipment effect. Its active stat bonuses are already included in the sheet."});
       }
     }
     return entries;
@@ -1319,6 +1395,8 @@ const UI = (() => {
     let body=el.querySelector(".character-sheet");
     if(!body){
       el.classList.remove("hidden"); header(el,"Character","left");
+      const portrait=Conversation.face('hero_'+p.classId,'sheet-portrait');
+      if (portrait) el.appendChild(portrait);
       body=textNode("div","character-sheet"); body.id="characterSheet"; el.appendChild(body);
       body.addEventListener("keydown",e=>{
         if([" ","Enter"].includes(e.key)&&!e.target.closest("button"))e.stopPropagation();
@@ -1634,9 +1712,11 @@ const UI = (() => {
   function questReceipt(title,response,received){
     const card=$("questReceipt");if(!card||!received)return;
     clearTimeout(receiptTimer);
-    card.replaceChildren(textNode("strong","",title),textNode("p","",response),textNode("span","",received.join(" · ")));
     const q=DATA.QUESTS.find(q=>q.name===title);
     const speaker=q?.giver==='board'?'narrator':q?.giver;
+    const name=speaker==='narrator'?'Notice board':DATA.NPCS[speaker]?.name;
+    card.replaceChildren(textNode("strong","",name?title+' · '+name:title),textNode("p","",response),textNode("span","",received.join(" · ")));
+    Conversation.caption(card,speaker);
     if(speaker)Sfx.voice?.(speaker,response,'receipt');
     receiptTimer=setTimeout(clearQuestReceipt,Math.max(8500,1000*(Sfx.voiceDuration?.(speaker,response)||0)+800));
   }
@@ -1676,6 +1756,7 @@ const UI = (() => {
     el.appendChild(tabs);
 
     const ah = document.createElement("div"); ah.className = "qacthead";
+    ah.classList.add("realm-view"); ah.dataset.realm=act.rn;
     ah.textContent = (act.optional ? "" : "Act " + act.rn + " · ") + act.name;
     el.appendChild(ah);
 
@@ -1705,8 +1786,14 @@ const UI = (() => {
 
     /* detail of the selected quest */
     const sel = qById[questUiSel];
+    const selected = qs[questUiSel];
+    const reply = sel && selected ? DATA.questText(sel,selected,selected.state==="done") : "";
+    // A quest update can also redraw the journal. Keep reading only if
+    // the same passage is still on the page.
+    const reading=Sfx.speaking;
+    if(reading?.scope==="journal"&&reading.text!==reply)Sfx.stopVoice('journal');
     if (sel) {
-      const st = qs[sel.id], info = questState(sel, st), locked = info.key === "locked";
+      const st = selected, info = questState(sel, st), locked = info.key === "locked";
       const det=textNode("div","qdetail");
       det.appendChild(textNode("h3","",locked?"Sealed Trial":sel.name));
       if(locked)det.appendChild(textNode("p","","Further travels will reveal this quest."));
@@ -1732,8 +1819,9 @@ const UI = (() => {
             det.appendChild(goals);
           }
         }
-        const reply=DATA.questText(sel,st,done),speaker=sel.giver==='board'?'narrator':sel.giver;
+        const speaker=sel.giver==='board'?'narrator':sel.giver;
         const passage=textNode("p","quest-brief",reply);
+        Conversation.caption(passage,speaker);
         if(Sfx.voiceDuration?.(speaker,reply)){
           const audio=actionButton("Listen again",()=>Sfx.voice(speaker,reply,'journal'),"voice-replay");
           audio.setAttribute("aria-label","Listen to "+sel.name);
@@ -1765,7 +1853,12 @@ const UI = (() => {
   function renderVendor() {
     const v = vendorCtx; if (!v) return;
     const p = Game.state.player, el = els.panelLeft;
-    el.classList.remove("hidden"); header(el, DATA.NPCS[v.npcId].name, "left");
+    const oldList=el.querySelector('.shop-list'), scroll=oldList?.scrollTop||0;
+    const restoreFocus=oldList?.contains(document.activeElement);
+    const merchant = Game.state.npcs.find(n=>n.id===v.npcId);
+    el.classList.remove("hidden"); header(el, merchant?.name || DATA.NPCS[v.npcId].name, "left");
+    const portrait=Conversation.face(merchant || v.npcId,'vendor-portrait');
+    if(portrait)el.querySelector('.ptitle').prepend(portrait);
     if(typeof MobileViews!=='undefined')MobileViews.vendorContext(el,v.npcId,v.filter,v.resetView);
     v.resetView=false;
     el.appendChild(textNode("div","manage-eyebrow","Weapons, wares & provisions"));
@@ -1784,6 +1877,10 @@ const UI = (() => {
       row.append(labels,textNode("span",p.gold<Items.value(it)?"shop-price unaffordable":"shop-price",Items.value(it)+" g"));list.appendChild(row);
     }
     if(!items.length)list.appendChild(textNode("p","manage-empty","No items in this category."));el.appendChild(list);
+    if(!document.body.classList.contains('phone-layout')){
+      list.scrollTop=scroll;
+      if(restoreFocus)list.querySelector('.selected')?.focus({preventScroll:true});
+    }
     const selected=v.selected;
     if(selected){
       const detail=textNode("div","shop-detail");
@@ -1954,43 +2051,73 @@ const UI = (() => {
   }
   function dialogOptions(el, opts) {
     const choices = textNode("div", "dlgchoices"); choices.setAttribute("aria-label", "Conversation choices");
-    for (const o of opts) choices.appendChild(actionButton(o.label, o.fn, "dlgopt" + (o.primary ? " dlgprimary" : "")));
+    for (const [i,o] of opts.entries()) {
+      const button=actionButton(o.label,o.fn,"dlgopt"+(o.primary?" dlgprimary":""));
+      if (el.classList.contains('dlg-body') && i<9) {
+        button.dataset.ordinal=String(i+1);
+        button.setAttribute('aria-label',o.label);
+        button.setAttribute('aria-keyshortcuts',button.dataset.ordinal);
+      }
+      choices.appendChild(button);
+    }
     el.appendChild(choices);
     choices.querySelector("button")?.focus({ preventScroll: true });
   }
-  function openDialog(npc) { if (vendorCtx) closePanel("left"); renderDialog(npc, { type: "greet" }); }
+  function openDialog(npc) { renderDialog(npc, { type: "greet" }); }
   function openOpeningDialog(npc) { renderDialog(npc, { type:"opening" }); }
   function renderDialog(npc, view) {
-    const el = els.panelCenter;
-    if (openPanels.center === "forge") closePanel("center");
+    const panel = els.panelCenter;
+    if (!panel.classList.contains('conversation')) {
+      Game.cancelMenuInput();
+      if(anyOpen())closeAll();
+      hideTooltip();
+    }
+    Sfx.stopVoice?.('dialog');
     openPanels.center = "dialog";
-    el.classList.remove("hidden");
-    header(el, "CONVERSATION", "center");
+    panel.classList.remove("hidden");
+    if (Conversation.current?.root!==panel || Conversation.current.npc!==npc)
+      header(panel, "CONVERSATION", "center");
     const def = DATA.conversation(npc,Game.state);
     const name = document.createElement("div"); name.className = "dlgname"; name.textContent = def.name;
-    el.appendChild(name);
+    const el = Conversation.identify(panel,npc,name);
     const text = document.createElement("div"); text.className = "dlgtext";
+    text.setAttribute('role','status');
     el.appendChild(text);
     const opts = [];
     const hero='hero_'+Game.state.player.classId;
+    const heroLine=line=>{
+      const prompt=textNode('p','dlg-question',Game.state.player.name+'  ·  '+line);
+      const portrait=Conversation.face(hero,'dlg-hero');
+      if (portrait) prompt.prepend(portrait);
+      return prompt;
+    };
     const reply=line=>{closePanel('center');Sfx.voice?.(hero,line,'reply');};
+    const back=()=>renderDialog(npc,{type:'greet',quiet:true,greeting:view.greeting});
     const say = line => {
       text.textContent = line;
       const speaker=view.topic?.silent||line===DATA.DIALOGUE.sella||line===DATA.DIALOGUE.reed?'narrator':
         npc.reedCutter?'anwen':view.topic?.speaker||view.topic?.id||def.speaker||npc.id;
-      const question=view.topic?.q||view.answer;
+      const question=view.topic?.q;
+      let prompt;
       if(question){
-        const prompt=textNode('p','dlg-question',Game.state.player.name+'  ·  '+question);
+        prompt=heroLine(question);
         el.insertBefore(prompt,text);
       }
-      const play=()=>question&&Sfx.exchange?Sfx.exchange(hero,question,speaker,line):Sfx.voice?.(speaker,line,'dialog');
+      const highlight=who=>{
+        prompt?.classList.toggle('speaking',who===hero);
+        text.classList.toggle('speaking',who===speaker);
+      };
+      const play=()=>question&&Sfx.exchange?Sfx.exchange(hero,question,speaker,line,highlight):
+        Sfx.voice?.(speaker,line,'dialog',0,null,highlight);
       if(speaker==='narrator')name.textContent+=' · Read aloud';
       if(Sfx.voiceDuration?.(speaker,line)){
         const replay=actionButton('Listen again',play,'voice-replay');
         replay.setAttribute('aria-label','Listen again to '+def.name);
+        replay.setAttribute('aria-keyshortcuts','R');
+        replay.title='Listen again (R)';
         name.appendChild(replay);
       }
-      play();
+      if(!view.quiet)play();
     };
 
     if (view.type === "opening") {
@@ -1998,28 +2125,33 @@ const UI = (() => {
       const q = DATA.QUESTS.find(q=>q.id === "q7");
       dialogQuestSummary(el,q);
       opts.push({label:"I’ll find what walks the North",primary:true,fn:()=>reply("I’ll find what walks the North.")});
-      opts.push({label:"Ask about the light",fn:()=>renderDialog(npc,{type:"greet",quiet:true})});
+      opts.push({label:"Ask about the light",fn:()=>renderDialog(npc,{type:"topic",topic:def.talk[0],greeting:DATA.DIALOGUE.hearth})});
     } else if (view.type === "topic") {
       if(view.topic.silent)text.classList.add("written-testimony");
       say(view.topic.a);
       if(view.topic.id)Game.storyTopic(npc,view.topic);
-      opts.push({ label: "Ask about something else", fn: () => renderDialog(npc, { type: "greet", quiet: true }) });
+      opts.push({ label: "Ask about something else", fn: back });
       opts.push({ label: "Farewell", fn: () => reply("Farewell.") });
     } else if (view.type === "progress") {
-      name.textContent=def.name+" · "+view.quest.name;
-      say(DATA.legacyQuest(view.quest,Game.state.quests[view.quest.id])?
-        DATA.questText(view.quest,Game.state.quests[view.quest.id]):view.quest.reminder);
+      say(DATA.questReminder(view.quest,Game.state));
       dialogQuestSummary(el,view.quest);
-      opts.push({label:"Back",fn:()=>renderDialog(npc,{type:"greet",quiet:true})});
+      opts.push({label:"Back",fn:back});
     } else if (view.type === "quest") {
       const q = view.quest;
       say(DATA.questText(q,Game.state.quests[q.id]));
       dialogQuestSummary(el, q);
-      opts.push({ label: "✦ Take the task", primary: true, fn: () => { Game.acceptQuest(q.id); closePanel("center"); } });
-      opts.push({ label: "Not now", fn: () => renderDialog(npc, { type: "greet", quiet: true, answer:"Not now." }) });
+      const safe=q.type==="rescue"&&Game.state.quests[q.id]?.rescued?.length>=q.target;
+      opts.push({ label: safe?"✦ Report the rescue":"✦ Take the task", primary: true, fn: () => { Game.acceptQuest(q.id); closePanel("center"); } });
+      opts.push({ label: "Not now", fn: () => renderDialog(npc,{type:'greet',quiet:true,greeting:view.greeting,declined:true}) });
     } else {
-      const line = U.pick(def.greet);
+      const line = view.greeting||U.pick(def.greet);
+      const show=next=>renderDialog(npc,{...next,greeting:line});
       say(line);
+      if(view.declined){
+        const declined=heroLine('Not now.');
+        el.appendChild(declined);
+        Sfx.voice?.(hero,"Not now.",'dialog',0,null,who=>declined.classList.toggle('speaking',who===hero));
+      }
       /* quests this person has to give or reward */
       for (const q of DATA.QUESTS) {
         if (q.giver !== npc.id) continue;
@@ -2032,16 +2164,16 @@ const UI = (() => {
             closePanel("center");
           } });
         } else if (st && st.state === "offered") {
-          opts.push({ label: `✦ ${q.name}`, primary: true, fn: () => renderDialog(npc, { type: "quest", quest: q }) });
+          opts.push({ label: `✦ ${q.name}`, primary: true, fn: () => show({ type: "quest", quest: q }) });
         } else if (st?.state==="active") {
-          opts.push({label:q.name+" — next step",fn:()=>renderDialog(npc,{type:"progress",quest:q})});
+          opts.push({label:q.name+" — next step",fn:()=>show({type:"progress",quest:q})});
         }
       }
       if(npc.id==='halla'&&!Atlas.run(Game.state))
         opts.push({label:'Choose a starting road',primary:true,fn:()=>{closePanel('center');AtlasUI.driver();}});
       /* conversation topics */
       for (const topic of def.talk || []) {
-        opts.push({ label: topic.q, fn: () => renderDialog(npc, { type: "topic", topic }) });
+        opts.push({ label: topic.q, fn: () => show({ type: "topic", topic }) });
       }
       if (Game.canTradeWith(npc)) opts.push({ label: "Trade", fn: () => { closePanel("center"); openVendor(npc.id); } });
       opts.push({ label: "Farewell", fn: () => reply("Farewell.") });
@@ -2056,8 +2188,8 @@ const UI = (() => {
     openPanels.center = "dialog";
     el.classList.remove("hidden");
     header(el, "NOTICE BOARD", "center");
-    const text = document.createElement("div"); text.className = "dlgtext";
-    el.appendChild(text);
+    const notice=textNode("div","board-notice"),text=textNode("div","dlgtext");
+    notice.appendChild(text); el.appendChild(notice);
     const opts = [];
     let headline=DATA.DIALOGUE.board.idle;
     for (const q of DATA.QUESTS) {
@@ -2078,6 +2210,7 @@ const UI = (() => {
       }
     }
     text.textContent = headline;
+    if(headline===DATA.DIALOGUE.board.idle)notice.appendChild(textNode('p','board-status','No new work. Check back as you follow the main quest.'));
     if(Sfx.voiceDuration?.('narrator',headline))Sfx.voice('narrator',headline,'dialog');
     opts.push({ label: "Step away", fn: () => closePanel("center") });
     dialogOptions(el, opts);
@@ -2146,7 +2279,9 @@ const UI = (() => {
         more.setAttribute('aria-expanded',String(showAll));list.appendChild(more);
       }
       const z=DATA.ZONES[selected] || DATA.ZONES[group.zones[0]],detail=textNode("section","wp-detail");body.appendChild(detail);
-      detail.appendChild(textNode("div","wp-sigil","◇"));detail.appendChild(textNode("p","wp-eyebrow",group.name));detail.appendChild(textNode("h2","",z.name));
+      const vista=textNode("div","wp-sigil realm-view");
+      vista.dataset.realm=group.rn;vista.setAttribute("aria-hidden","true");
+      detail.append(vista,textNode("p","wp-eyebrow",group.name),textNode("h2","",z.name));
       const types={camp:"Safe haven",town:"Safe haven",wild:"Wilderness",dungeon:"Dungeon"};
       detail.appendChild(textNode("p","wp-facts",`${types[z.kind]||"Frontier"} · Recommended level ${DATA.effectiveLevel(z.lvl,Game.state.difficulty)}`));
       detail.appendChild(textNode("p","wp-description",selected===here?"You stand beside this waystone.":DATA.ROADS.lock(Game.state,selected)||(attuned(selected)?"This stone knows your touch. The road is open.":"Find and attune this waystone in the world to unlock travel.")));
@@ -2170,15 +2305,36 @@ const UI = (() => {
     pick.dataset.which = which;
     pick.innerHTML = "";
     hideTooltip();
+    const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    const current=which[0]==='Q'?p.quickSlots[+which.slice(1)]:p['skill'+which];
+    const opener=()=>which==='L'?els.skillL:which==='R'?els.skillR:els.quickbar.children[+which.slice(1)]||els.quickbar;
+    const closePick=()=>{
+      pick.classList.add('hidden');hideTooltip();
+      if(phone)MobileWorkspace.pickerClosed();else opener().focus({preventScroll:true});
+    };
+    const options=learnedActives(p);
     const caption = document.createElement("div"); caption.className = "picker-heading";
     caption.innerHTML = `<span>ASSIGN ${typeof MobileControls!=="undefined"&&MobileControls.enabled?(which==="L"?"ATTACK":which==="R"?"SECONDARY SKILL":"QUICK SKILL "+(+which.slice(1)+1)):which === "L" ? "LEFT MOUSE" : which === "R" ? "RIGHT MOUSE" : "F" + (+which.slice(1) + 1)}</span><small>Select a learned skill</small>`; pick.appendChild(caption);
-    for (const id of learnedActives(p)) {
+    if(options.length===1){
+      caption.querySelector('small').textContent='Learn active skills in Talents to assign them here.';
+      const talents=actionButton('Open Talents',()=>{
+        pick.classList.add('hidden');hideTooltip();
+        if(phone)MobileWorkspace.open('skills');
+        else{
+          if(openPanels.left!=='skills')togglePanel('skills');
+          els.panelLeft.querySelector('.talent-node[aria-pressed=true]')?.focus();
+        }
+      },'picker-talents');
+      pick.append(talents);
+    }
+    for (const id of options) {
       const sk = DATA.skillById(id);
       const d = document.createElement("button"); d.type = "button"; d.className = "pickopt";
       const ic = SkillIcons.create(sk, 40, p.equip.main?.cat);
       d.appendChild(ic);
       const name = document.createElement("span"); name.textContent = sk.name; d.appendChild(name);
       d.setAttribute("aria-label", "Assign " + sk.name);
+      d.setAttribute('aria-pressed',String(id===current));
       d.addEventListener("mouseenter", e => { const r = d.getBoundingClientRect(); showSkillTooltip(id, r.left + r.width / 2, r.top); });
       d.addEventListener("mouseleave", hideTooltip);
       d.addEventListener("click", async () => {
@@ -2186,10 +2342,7 @@ const UI = (() => {
         else if (which === "L") p.skillL = id;
         else if (which === "R") p.skillR = id;
         else if (which[0] === "Q") p.quickSlots[+which.slice(1)] = id;   // assign to F-slot
-        pick.classList.add("hidden");
-        
-        hideTooltip(); refreshHUD(); renderIfOpen("skills");
-        if(typeof MobileShell!=='undefined'&&MobileShell.enabled)MobileWorkspace.pickerClosed();else (which === "L" ? els.skillL : which === "R" ? els.skillR : els.quickbar.children[+which.slice(1)]).focus();
+        refreshHUD();renderIfOpen("skills");closePick();
       });
       pick.appendChild(d);
     }
@@ -2197,19 +2350,28 @@ const UI = (() => {
     if (which[0] === "Q") {
       const clr = document.createElement("button"); clr.type = "button"; clr.className = "pickopt pickclear"; clr.textContent = "Clear slot";
       clr.title = "Clear slot";
-      clr.addEventListener("click", async () => { if(coopItems()){if(!await InventoryActions.submit({type:"bind",slot:+which.slice(1),skill:null}))return;}else p.quickSlots[+which.slice(1)] = null; pick.classList.add("hidden"); hideTooltip(); refreshHUD(); renderIfOpen("skills");if(typeof MobileShell!=='undefined'&&MobileShell.enabled)MobileWorkspace.pickerClosed(); });
+      clr.addEventListener("click", async () => { if(coopItems()){if(!await InventoryActions.submit({type:"bind",slot:+which.slice(1),skill:null}))return;}else p.quickSlots[+which.slice(1)] = null; refreshHUD(); renderIfOpen("skills");closePick(); });
       pick.appendChild(clr);
     }
-    const back=actionButton("Back",()=>{pick.classList.add("hidden");hideTooltip();if(typeof MobileWorkspace!=='undefined')MobileWorkspace.pickerClosed();});back.classList.add('phone-picker-back');pick.prepend(back);
+    const back=actionButton(phone?'Back':'×',closePick,'phone-picker-back');
+    if(!phone)back.setAttribute('aria-label','Close skill selection');
+    pick.prepend(back);
     pick.classList.remove("hidden");
-    let btn = which === "L" ? els.skillL : which === "R" ? els.skillR
-            : els.quickbar.children[+which.slice(1)] || els.quickbar;
-    const r = btn.getBoundingClientRect();
+    pick.scrollTop=0;
+    const r = opener().getBoundingClientRect();
     const pr = pick.getBoundingClientRect();
     pick.style.left = U.clamp(r.left + r.width / 2 - pr.width / 2, 8, innerWidth - pr.width - 8) + "px";
     pick.style.top = Math.max(8, r.top - pr.height - 14) + "px";
-    pick.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); pick.classList.add("hidden"); hideTooltip(); btn.focus(); } };
-    pick.querySelector("button").focus();
+    pick.onkeydown = e => {
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();closePick();return;}
+      const stride={ArrowDown:2,ArrowUp:-2,ArrowLeft:-1,ArrowRight:1};
+      if(!stride[e.key]&&!['Home','End'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      const nodes=[...pick.querySelectorAll('.pickopt,.picker-talents')],i=nodes.indexOf(document.activeElement);
+      const target=e.key==='Home'?0:e.key==='End'?nodes.length-1:U.clamp(i+stride[e.key],0,nodes.length-1);
+      nodes[target]?.focus();
+    };
+    pick.querySelector('.picker-talents,.pickopt')?.focus({preventScroll:true});
   }
 
   /* ================================================== escape menu */
@@ -2277,6 +2439,8 @@ const UI = (() => {
     const inParty=typeof Coop!=="undefined" && Coop.active;
     const box = menuShell("pause-menu", inParty ? "Game menu" : "Paused",
       inParty ? "Your party is still playing." : hero && `${hero.name} · Level ${hero.lvl} ${hero.cls.name}`);
+    const portrait=hero&&Conversation.face('hero_'+hero.classId,'pause-portrait');
+    if(portrait)box.querySelector('.menu-header').prepend(portrait);
     const actions = textNode("div", "pause-actions"); box.append(actions);
     const mk = (label, fn) => {
       const b = actionButton(label, fn, "menu-button"); b.dataset.menuAction = label; actions.append(b); return b;
@@ -2529,6 +2693,7 @@ const UI = (() => {
     clearTitleMusicGesture();
   }
   function showTitle() {
+    delete document.body.dataset.hero;
     setCursorItem(null);forgeSlots=[null,null,null,null];managementHero=null;managementSignature="";
     hideOpening();
     hideDeath();
@@ -2569,6 +2734,27 @@ const UI = (() => {
   let cinTimers = [];
   function clearCin() { cinTimers.forEach(t => clearTimeout(t)); cinTimers = []; }
 
+  // Keep off-screen speakers identifiable, even on phones without a
+  // message log. A disguise keeps its displayed name until the reveal.
+  let spokenCaption;
+  function worldCaption(speaker,line) {
+    spokenCaption?.remove();
+    spokenCaption=null;
+    // A landmark can also show this exact sentence below its title.
+    // Leave that fallback in place if speech is muted or fails to start.
+    const sub=els.centerMsg?.querySelector('.sub');
+    if(sub?.textContent===line)sub.hidden=!!speaker&&!openingEls;
+    if(!speaker||openingEls||!Game.state?.player)return;
+    const name=speaker.startsWith('hero_')?Game.state.player.name:
+      DATA.NPCS[speaker]?.name||DATA.ENEMIES[speaker]?.name.split(',')[0]||
+      (speaker==='anwen'?'Anwen':speaker==='narrator'?'Narrator':speaker);
+    spokenCaption=textNode('div','opening-caption visible world-caption');
+    spokenCaption.setAttribute('role','status');
+    spokenCaption.append(textNode('span','opening-speaker',name),textNode('span','opening-line',line));
+    Conversation.caption(spokenCaption,speaker,line);
+    $('game').append(spokenCaption);
+  }
+
   /* Nonmodal opening UI. Its clock follows gameplay, including the pause menu. */
   let openingEls = null, captionTime = 0, arrivalTime = 0;
   function showOpening(fade = false) {
@@ -2595,11 +2781,19 @@ const UI = (() => {
     if(openingEls.goal.textContent!==goal)openingEls.goal.textContent=goal;
     if(openingEls.hint.textContent!==hint)openingEls.hint.textContent=hint;
   }
-  function openingCaption(speaker,line,seconds=6) {
+  function openingCaption(speaker,line,seconds=6,transition=false) {
     if(!openingEls)return;
+    // Clear old directions at checkpoints. Timed events must be heard as
+    // they happen, and a fallen captain can no longer call for a charge.
+    if(transition)openingEls.pending.length=0;
+    if(transition==='awakening'||transition==='bossIntro'||
+       transition==='gate'&&Sfx.speaking?.speaker==='The Rimebound Captain'){
+      Sfx.stopVoice?.('opening');
+    }
     if(speaker&&Sfx.speaking?.scope==='opening'){
       const queue=openingEls.pending;
-      if(openingEls.line.textContent===line||queue.some(c=>c[1]===line))return;
+      if(openingEls.speaker.textContent===speaker&&openingEls.line.textContent===line||
+         queue.some(c=>c[0]===speaker&&c[1]===line))return;
       // Keep the spoken exchange and its subtitles in sync if the player
       // reaches the next marker before the current line has finished.
       if(queue.length===2)queue.pop();
@@ -2607,14 +2801,20 @@ const UI = (() => {
     }
     if(speaker)Sfx.voice?.(speaker,line,'opening');
     openingEls.speaker.textContent=speaker;
+    Conversation.caption(openingEls.caption,speaker);
     openingEls.line.textContent=line;
-    openingEls.caption.classList.add("visible");captionTime=seconds;
+    openingEls.caption.classList.add("visible");
+    captionTime=Math.max(seconds,(Sfx.voiceDuration?.(speaker,line)||0)+.45);
   }
   function openingArrival() { if(openingEls){openingEls.arrival.hidden=false;arrivalTime=5;} }
   function tickOpening(dt) {
     if(!openingEls)return;
     if(openingEls.pending.length&&!Sfx.speaking)openingCaption(...openingEls.pending.shift());
-    if(captionTime>0 && (captionTime-=dt)<=0)openingEls.caption.classList.remove("visible");
+    if(captionTime>0){
+      captionTime-=dt;
+      if(Sfx.speaking?.scope==='opening')captionTime=Math.max(.45,captionTime);
+      if(captionTime<=0)openingEls.caption.classList.remove("visible");
+    }
     if(arrivalTime>0 && (arrivalTime-=dt)<=0)openingEls.arrival.hidden=true;
   }
 

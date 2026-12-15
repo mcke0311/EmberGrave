@@ -19,6 +19,38 @@ const {assert,setup,touchDriver,out}=require('./mobile_fix_helpers.cjs');
      s.flags.sagaComplete=true;s.characterFlags.echoesUnlocked=true;
      for(const id of ['q9','q10','q11','q12','q13','q14','q15','q16','q17'])s.quests[id]={state:'done'};
    });
+   // The phone hides the message log. The current speaker must remain
+   // readable between the controls, including before a mask is revealed.
+   const disguise=await page.evaluate(()=>{
+     const e=DATA.ENEMIES.vethriss;
+     Sfx.voice(e.aggroSpeakers[0],e.aggroLines[0],'combat');
+     return {name:e.aggroSpeakers[0],line:e.aggroLines[0]};
+   });
+   const speech=page.locator('.world-caption');
+   await speech.waitFor();
+   assert.equal(await speech.locator('.opening-speaker').textContent(),disguise.name);
+   assert.equal(await speech.locator('.opening-line').textContent(),disguise.line);
+   assert.ok(await speech.evaluate(el=>{
+     const r=el.getBoundingClientRect();
+     return el.scrollWidth<=el.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight&&
+       [...document.querySelectorAll('#mobileControls button')].every(b=>{
+         const t=b.getBoundingClientRect();
+         return !t.width||t.right<=r.left||t.left>=r.right||t.bottom<=r.top||t.top>=r.bottom;
+       });
+   }),'combat caption overlaps a touch button');
+   await snap('combat');
+   const question=await page.evaluate(()=>{
+     const npc=Game.state.npcs.find(n=>n.id==='sera');
+     UI.openDialog(npc);return npc.def.talk[0].q;
+   });
+   assert.equal(await speech.count(),0);
+   await tap(question);await page.locator('.dlg-question.speaking').waitFor();
+   await snap('question');
+   await page.locator('.dlgtext.speaking').waitFor();
+   await snap('answer');
+   await tap('Ask about something else');
+   assert.equal(await page.evaluate(()=>Sfx.speaking),null);
+   await page.evaluate(()=>UI.closeAll());
    const visit=async(zone,kind,index=0)=>{
      const target=await page.evaluate(async({zone,kind,index})=>{
        const s=Game.state;UI.closeAll();UpgradeUI.close();UI.closeEsc();

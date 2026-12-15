@@ -19,6 +19,7 @@ const RoadUI=(()=>{
   function say(d,line,autoplay=true){
     const [speaker,text]=line;
     const box=node('div',null,'road-speech');
+    Conversation.caption(box,speaker);
     const b=node('button','Listen again','road-listen');
     b.type='button';b.onclick=()=>Sfx.voice(speaker,text,'road');
     box.append(b,node('strong',DATA.NPCS[speaker]?.name||(speaker==='narrator'?'Narrator':speaker)),node('p',text));
@@ -68,6 +69,7 @@ const RoadUI=(()=>{
     if(post.ferryId){
       const site=DATA.REGIONS[2].sites[post.ferryId];
       const d=page(2,site.name,'Rescued at '+DATA.ZONES[post.ferryId].name,'Greywater Landing');
+      Conversation.begin(d,post);
       say(d,site.lines[1]);footer(d,'Farewell');return true;
     }
     if(!Regions.local(s,post))return false;

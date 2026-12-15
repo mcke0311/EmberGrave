@@ -153,18 +153,118 @@ const SkillIcons = (() => {
     const [element, description] = themes[classId][tree];
     return { color: palette[element], description, element };
   }
+  // Each sheet has four columns and six rows. Keep the order independent
+  // of unlock levels, saved skill ranks and the current language.
+  const art=new Map();
+  function sheet(name,ids){
+    ids.forEach((id,i)=>{if(id)art.set(id,{name,i});});
+  }
+  sheet('arms',[
+    'attack_sword','attack_axe','attack_mace','attack_dagger',
+    'attack_spear','attack_bow','attack_crossbow','attack_wand',
+    'attack_staff','ev_bless0','ev_bless1','ev_bless2',
+    'ev_bless3','shieldwall_drill',null,'field_logistics',
+    'coordinated_assault','field_orders','banner_aura','soul_charge',
+    'smoke_evasion','serrated'
+  ]);
+  sheet('vanguard',[
+    'vanguard_0_0','vanguard_0_1','vanguard_0_2','vanguard_0_3',
+    'vanguard_0_4','vanguard_0_5','vanguard_0_6','vanguard_2_0',
+    'vanguard_2_1','vanguard_2_2','vanguard_2_3','ground_slam',
+    'vanguard_2_5','vanguard_2_6','vanguard_1_0','terrifying_bellow',
+    'vanguard_1_2','vanguard_1_3','vanguard_1_4','vanguard_1_5',
+    'recruit_shieldguard','recruit_bowman','recruit_standard_bearer','volley_drill'
+  ]);
+  sheet('emberwitch',[
+    'emberwitch_0_0','emberwitch_0_1','emberwitch_0_2','emberwitch_0_3',
+    'emberwitch_0_4','emberwitch_0_5','emberwitch_0_6','emberwitch_1_0',
+    'emberwitch_1_1','emberwitch_1_2','emberwitch_1_3','emberwitch_1_4',
+    'rimeguard','emberwitch_1_6','spark','stormshell',
+    'emberwitch_2_2','emberwitch_2_3','emberwitch_2_4','emberwitch_2_5',
+    'emberwitch_2_6'
+  ]);
+  sheet('gravebinder',[
+    'raise_dead','raise_plaguemage','gravebinder_0_2','gravebinder_0_3',
+    'gravebinder_0_4','gravebinder_0_5','dread_muster','gravebinder_0_7',
+    'mark_of_frailty','withering_hex','gravebinder_1_2','gravebinder_1_3',
+    'gravebinder_1_4','gravebinder_1_5','gravebinder_1_6','gravebinder_1_7',
+    'venom_spit','gravebinder_2_1','gravebinder_2_2','gravebinder_2_3',
+    'gravebinder_2_4','corpse_burst','gravebinder_2_6','gravebinder_2_7'
+  ]);
+  sheet('wildkeeper',[
+    'call_wolf','thornback_boar','wildkeeper_0_2','wildkeeper_0_3',
+    'kinship','feral_howl','wildkeeper_0_6','wildkeeper_1_0',
+    'totem_mastery','ground_fissure','wildkeeper_1_3','wildkeeper_1_4',
+    'wildkeeper_1_5','wildkeeper_1_6','fangform','stoneform',
+    'wildkeeper_2_2','primal_surge','rabies','fire_claw',
+    'wildkeeper_2_6'
+  ]);
+  sheet('veilranger',[
+    'veilranger_0_0','veilranger_0_1','veilranger_0_2','veilranger_0_3',
+    'veilranger_0_4','veilranger_0_5','veilranger_0_6','veilranger_1_0',
+    'veilranger_1_1','veilranger_1_2','veilranger_1_3','veilranger_1_4',
+    'veilranger_1_5','veilranger_1_6','veilranger_2_0','veilranger_2_1',
+    'veilranger_2_2','veilranger_2_3','veilranger_2_4','veilranger_2_5',
+    'veilranger_2_6'
+  ]);
+  function paint(svg,id,weapon){
+    const cell=id==='basic' ? art.get('attack_'+weapon)||art.get('attack_sword') : art.get(id);
+    if(!cell)return;
+    const {name,i}=cell;
+    // A nested viewport clips to just this tile. The semantic glyph beneath
+    // stays legible while the local painting loads, or if it cannot be read.
+    const x=i%4*100+3,y=Math.floor(i/4)*100+3;
+    const path=new URL('assets/ui/arts/'+name+'.webp',document.baseURI).href;
+    svg.dataset.sheet=name;
+    svg.dataset.cell=i;
+    const tile=document.createElementNS(NS,'svg');
+    tile.setAttribute('x',4);tile.setAttribute('y',4);
+    tile.setAttribute('width',56);tile.setAttribute('height',56);
+    tile.setAttribute('viewBox',[x,y,94,94].join(' '));
+    tile.setAttribute('overflow','hidden');
+    const image=document.createElementNS(NS,'image');
+    image.setAttribute('href',path);
+    image.setAttribute('width',400);image.setAttribute('height',600);
+    image.setAttribute('preserveAspectRatio','none');
+    tile.appendChild(image);svg.appendChild(tile);
+    const rim=document.createElementNS(NS,'path');
+    rim.setAttribute('class','art-rim');
+    rim.setAttribute('d','M4 4H60V60H4Z');
+    rim.setAttribute('fill','none');rim.setAttribute('stroke','currentColor');
+    rim.setAttribute('stroke-opacity','.5');svg.appendChild(rim);
+  }
   function create(skill, size = 48, weapon) {
-    const info = describe(skill, weapon), svg = document.createElementNS(NS, "svg");
+    return emblem(skill.id,describe(skill,weapon),size,weapon);
+  }
+  const effectSkills = {
+    form_fang:'fangform',form_brute:'stoneform',form_stone:'wildkeeper_2_2',form_apex:'wildkeeper_2_6',
+    stance_riposte:'vanguard_0_2',stance_berserk:'vanguard_0_4',stance_bulwark:'vanguard_0_5',
+    fireclaw:'fire_claw',rally_run:'vanguard_1_0',thunderstorm:'emberwitch_2_5'
+  };
+  const blessings = {
+    ev_bless0:['sword','blood'],ev_bless1:['boot','storm'],ev_bless2:['shield','steel'],ev_bless3:['leaf','nature'],
+    rally_run:['horn','gold'],banner_aura:['banner','gold'],soul_charge:['heart','hex'],smoke_evasion:['cloud','hex'],
+    serrated:['dagger','blood'],thunderstorm:['field','storm']
+  };
+  function effect(buff,size=42){
+    const id=buff.sourceSkill||effectSkills[buff.id]||buff.id;
+    if(Object.hasOwn(assignments,id))return create({id},size);
+    const [glyph,element]=blessings[buff.id]||['shield','gold'];
+    return emblem(buff.id,{glyph,element,color:palette[element]},size);
+  }
+  function emblem(id,info,size,weapon) {
+    const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("width", size); svg.setAttribute("height", size);
     svg.setAttribute("class", "skill-emblem"); svg.setAttribute("aria-hidden", "true");
-    svg.dataset.skill = skill.id; svg.dataset.motif = [info.glyph, info.element, info.badge].filter(Boolean).join("/");
+    svg.dataset.skill = id; svg.dataset.motif = [info.glyph, info.element, info.badge].filter(Boolean).join("/");
     svg.style.color = info.color;
     svg.innerHTML = `<path d="M9 2H55L62 9V55L55 62H9L2 55V9Z" fill="#0c1016" stroke="currentColor" stroke-opacity=".3"/>
       <path d="M10 5H54L59 10V54L54 59H10L5 54V10Z" fill="currentColor" fill-opacity=".07"/>
       <path d="M7 19V10L10 7H19 M45 7H54L57 10V19 M7 45V54L10 57H19 M45 57H54L57 54V45" fill="none" stroke="currentColor" stroke-opacity=".5"/>
       <g fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 4) scale(.875)">${glyphs[info.glyph]}</g>
       ${info.badge ? `<g fill="#fae3b7" stroke="#fae3b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${badges[info.badge]}</g>` : ""}`;
+    paint(svg,id,weapon);
     return svg;
   }
-  return { create, describe, theme, assignments };
+  return { create, effect, describe, theme, assignments };
 })();

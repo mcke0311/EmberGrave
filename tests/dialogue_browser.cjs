@@ -22,15 +22,27 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
       const l=Sfx.speaking;return l?.playing&&l.speaker===who&&l.scope===where;
     },[speaker,scope],{timeout:8000});
     await playing('sera');
+    const highlighted=()=>page.evaluate(()=>[
+      document.querySelector('.dlg-question')?.classList.contains('speaking')||false,
+      document.querySelector('.dlgtext')?.classList.contains('speaking')||false
+    ]);
+    assert.deepEqual(await highlighted(),[false,true]);
+    const greeting=await page.locator('.dlgtext').innerText();
     const topic=await page.evaluate(()=>qaSpeaker.def.talk[0]);
     await page.getByRole('button',{name:topic.q,exact:true}).click();
     await playing('hero_vanguard');
+    assert.deepEqual(await highlighted(),[true,false],'hero is asking');
     assert.ok((await page.locator('.dlg-question').innerText()).includes(topic.q));
     assert.equal(await page.locator('.dlgtext').innerText(),topic.a);
     await playing('sera');
+    assert.deepEqual(await highlighted(),[false,true],'resident is answering');
     const active=await page.evaluate(()=>Sfx.speaking.id===VoiceCatalog['sera\n'+qaSpeaker.def.talk[0].a][0]);
     assert.ok(active,'correct spoken answer');
     if(process.env.SAGA_SHOTS)await page.screenshot({path:'tmp/dialogue-conversation.jpg'});
+    await page.getByRole('button',{name:'Ask about something else',exact:true}).click();
+    assert.equal(await page.locator('.dlgtext').innerText(),greeting,'back keeps the original greeting');
+    assert.equal(await page.evaluate(()=>Sfx.speaking),null,'back does not choose and speak a random greeting');
+    await page.getByRole('button',{name:topic.q,exact:true}).click();
     await page.locator('.voice-replay').click();await playing('hero_vanguard');
     const question=await page.evaluate(()=>{
       const d=Sfx.voiceDuration('hero_vanguard',qaSpeaker.def.talk[0].q);
@@ -38,6 +50,45 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     });
     await page.waitForTimeout(question*1000+180);
     assert.equal(await page.evaluate(()=>Sfx.speaking),null,'late answer after closing the conversation');
+    // A declined quest gets just the player reply. Cancelling the offer
+    // must also retire any pending decode of its long introduction.
+    const offered=await page.evaluate(()=>{
+      const q=DATA.QUESTS.find(q=>q.id==='q7');
+      window.savedOffer=Game.state.quests.q7;
+      Game.state.quests.q7={state:'offered'};
+      UI.openDialog(qaSpeaker);
+      return q.name;
+    });
+    await page.getByRole('button',{name:'✦ '+offered,exact:true}).click();
+    await playing('sera');
+    await page.getByRole('button',{name:'Not now',exact:true}).click();
+    await playing('hero_vanguard');
+    await page.waitForFunction(()=>!Sfx.speaking,null,{timeout:8000});
+    await page.evaluate(()=>{Game.state.quests.q7=savedOffer;UI.closeAll();});
+    // All three may already be safe on the first visit to the quest giver.
+    const rescued=await page.evaluate(()=>{
+      const s=Game.state,q=DATA.QUESTS.find(q=>q.id==='q8');
+      window.savedRescue=s.quests.q8;
+      s.quests.q8={state:'offered',count:3,rescued:['mines_surv_0','mines_surv_1','mines_surv_2']};
+      UI.openDialog(s.npcs.find(n=>n.id==='bryn'));
+      return {title:q.name,line:q.rescueBrief[3]};
+    });
+    assert.equal(await page.getByRole('button',{name:"What's in the mines?",exact:true}).count(),0);
+    await page.getByRole('button',{name:'✦ '+rescued.title,exact:true}).click();
+    await playing('bryn');
+    assert.equal(await page.locator('.dlgtext').innerText(),rescued.line);
+    assert.ok(await page.getByRole('button',{name:'✦ Report the rescue',exact:true}).isVisible());
+    assert.ok(await page.evaluate(line=>Sfx.speaking.id===VoiceCatalog['bryn\n'+line][0],rescued.line));
+    await page.evaluate(()=>{
+      if(savedRescue)Game.state.quests.q8=savedRescue;
+      else delete Game.state.quests.q8;
+      UI.closeAll();
+    });
+    await page.evaluate(()=>UI.openOpeningDialog(qaSpeaker));
+    await page.getByRole('button',{name:'Ask about the light',exact:true}).click();
+    await playing('hero_vanguard');
+    assert.ok((await page.locator('.dlg-question').innerText()).includes('What was that light?'));
+    await page.evaluate(()=>UI.closeAll());
     await page.evaluate(()=>{UI.openDialog(qaSpeaker);});
     await page.getByRole('button',{name:'Farewell',exact:true}).click();await playing('hero_vanguard','reply');
     assert.ok(await page.evaluate(()=>{
@@ -46,9 +97,18 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
       const silent=quiet&&!Sfx.speaking;Sfx.setVol('master',.01);UI.closeAll();return silent;
     }),'master and voice mutes');
     await page.evaluate(()=>{Game.pinQuest('q7');UI.togglePanel('quest');});
-    await page.locator('.qrow').filter({hasText:await page.evaluate(()=>DATA.QUESTS.find(q=>q.id==='q7').name)}).first().click();
+    const quest=await page.evaluate(()=>DATA.QUESTS.find(q=>q.id==='q7'));
+    const entry=page.locator('.qrow').filter({hasText:quest.name}).first();
+    await entry.click();
     await page.locator('.quest-brief .voice-replay').click();
-    await playing(await page.evaluate(()=>DATA.QUESTS.find(q=>q.id==='q7').giver),'journal');
+    await playing(quest.giver,'journal');
+    await page.evaluate(()=>UI.renderIfOpen('quest'));
+    assert.equal(await page.evaluate(()=>Sfx.speaking?.scope),'journal','a refresh keeps the same passage playing');
+    await page.locator('.qrow:not(.sel)').first().click();
+    assert.equal(await page.evaluate(()=>Sfx.speaking),null,'changing journal entry cancels the previous reading');
+    await entry.click();
+    await page.locator('.quest-brief .voice-replay').click();
+    await playing(quest.giver,'journal');
     await page.evaluate(()=>UI.closeAll());
     assert.equal(await page.evaluate(()=>Sfx.speaking),null,'closing the journal stops the line');
     await page.evaluate(()=>{Cinematics.request('cathedral',{replay:true});});
@@ -79,6 +139,97 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     });
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(()=>Sfx.speaking),null,'cancellation retires queued combat lines');
+    await page.evaluate(()=>{
+      const e=DATA.ENEMIES.vethriss;
+      Sfx.voice(e.aggroSpeakers[0],e.aggroLines[0],'combat');
+      for(const id of ['barb_axe','barb_sword'])Sfx.voice(id,DATA.ENEMIES[id].aggroLines[0],'combat');
+    });
+    await playing('Seraneth, Wounded','combat');
+    const subtitle=page.locator('.world-caption');
+    assert.equal(await subtitle.locator('.opening-speaker').textContent(),'Seraneth, Wounded');
+    assert.equal(await subtitle.locator('.portrait').getAttribute('data-sheet'),'frosthaven');
+    assert.equal(await subtitle.locator('.opening-line').textContent(),await page.evaluate(()=>DATA.ENEMIES.vethriss.aggroLines[0]));
+    if(process.env.SAGA_SHOTS)await page.screenshot({path:'tmp/dialogue-combat.jpg'});
+    await page.evaluate(()=>{
+      Sfx.stopCombatVoice('barb_axe');
+      Sfx.stopCombatVoice('Seraneth, Wounded');
+    });
+    await playing('barb_sword','combat');
+    assert.equal(await subtitle.locator('.opening-speaker').textContent(),'Sigrun');
+    assert.equal(await subtitle.locator('.portrait').getAttribute('data-sheet'),'adversaries');
+    assert.equal(await subtitle.locator('.portrait').getAttribute('data-cell'),'3');
+    await page.evaluate(()=>{
+      Sfx.stopCombatVoice('barb_sword');
+      Sfx.voice('vethriss',DATA.ENEMIES.vethriss.aggroLines[1],'combat');
+    });
+    await playing('vethriss','combat');
+    assert.equal(await subtitle.locator('.opening-speaker').textContent(),'Vethriss');
+    assert.equal(await subtitle.locator('.portrait.serpent').count(),1);
+    await page.evaluate(()=>Sfx.stopVoice());
+    assert.equal(await subtitle.count(),0);
+    await page.evaluate(()=>{
+      const e=DATA.ENEMIES.barb_axe;
+      Sfx.voice('barb_axe',e.aggroLines[0],'combat');
+      const clue=DATA.DIALOGUE.road.hamlet;
+      UI.centerMsg('Hamlet',clue);
+      Sfx.voice('narrator',clue,'story');
+    });
+    await playing('barb_axe','combat');
+    assert.ok(await page.locator('#centerMsg .sub').isVisible());
+    await page.evaluate(()=>Sfx.stopCombatVoice('barb_axe'));
+    await playing('narrator','story');
+    assert.equal(await subtitle.locator('.opening-line').textContent(),await page.evaluate(()=>DATA.DIALOGUE.road.hamlet));
+    assert.ok(await page.locator('#centerMsg .sub').isHidden(),'the same caption only appears once');
+    await page.evaluate(()=>Sfx.stopVoice());
+    await page.evaluate(()=>{
+      const q=DATA.QUESTS.find(q=>q.id==='opt_cinders_2');
+      Sfx.voice(q.giver,q.done,'receipt');
+      const room=DATA.CATHEDRAL_WHISPERS;
+      Sfx.voice('narrator',room.nave,'story');
+      Sfx.voice('narrator',room.bastion,'story');
+    });
+    await playing('vael','receipt');
+    await playing('narrator','story');
+    assert.equal(await subtitle.locator('.opening-line').textContent(),
+      await page.evaluate(()=>DATA.CATHEDRAL_WHISPERS.bastion),'only the current location gets a voice');
+    await page.evaluate(()=>Sfx.setVol('voice',0));
+    assert.equal(await subtitle.count(),0,'voice mute retires the speaker caption');
+    await page.evaluate(()=>Sfx.setVol('voice',1));
+    const pending=await page.evaluate(()=>{
+      const q=DATA.QUESTS.find(q=>q.id==='q8b');
+      window.savedBeacons=Game.state.quests.q8b;
+      Game.state.quests.q8b={state:'active',beacons:3,trioSpawned:true};
+      UI.openDialog(new Npc(q.giver,0,0));
+      return q.name+' — next step';
+    });
+    await page.getByRole('button',{name:pending,exact:true}).click();
+    await playing('freed');
+    assert.equal(await page.locator('.dlgtext').innerText(),await page.evaluate(()=>DATA.QUEST_REMINDERS.q8b.trio));
+    await page.getByRole('button',{name:'Back',exact:true}).click();
+    const beacon=await page.evaluate(()=>DATA.NPCS.freed.talk.find(t=>t.after?.when==='beacons'));
+    await page.getByRole('button',{name:beacon.q,exact:true}).click();
+    await playing('hero_vanguard');await playing('freed');
+    assert.equal(await page.locator('.dlgtext').innerText(),beacon.after.a);
+    await page.evaluate(()=>{
+      Game.state.quests.q8b.state='reward';
+      UI.openDialog(new Npc('freed',0,0));
+    });
+    assert.equal(await page.getByRole('button',{name:beacon.q,exact:true}).count(),0);
+    await page.evaluate(()=>{
+      if(savedBeacons)Game.state.quests.q8b=savedBeacons;
+      else delete Game.state.quests.q8b;
+      UI.closeAll();
+    });
+    // Two people sharing the same base villager sprite can speak in
+    // succession even when a previous greeting hasn't finished loading.
+    for(const who of ['Elin','Nils','Asta','Mira']){
+      await page.evaluate(who=>{
+        const r=Object.values(DATA.TOWN_RESIDENTS).flat().find(r=>DATA.RESIDENT_DIALOGUE[r.art]?.speaker===who);
+        UI.openDialog(new Npc(r.id,0,0,{npcArt:r.art,displayName:r.name}));
+      },who);
+      await playing(who);
+      assert.ok((await page.locator('.dlgname').innerText()).includes(who));
+    }
     // Named residents share rigs but keep their own voices and respond to
     // the specific site the player changed. Sella's testimony stays available.
     const local=async(art,done)=>page.evaluate(([art,done])=>{

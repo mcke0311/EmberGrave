@@ -292,6 +292,7 @@ const BossEncounters = (() => {
       this.owned.length=0;
     }
     reset() {
+      this.stopSpeech();
       this.clearAttacks();this.clearOwned();this.debris.length=0;
       this.resetDevices();this.seal(false);this.sector=0;this.lifecycle='ready';
       this.armorSouls=0;this.floodPending=false;this.heartExposedUntil=0;this.dryPlatform=null;this.illusionCast=0;
@@ -312,6 +313,7 @@ const BossEncounters = (() => {
       this.setArt();
     }
     finish() {
+      this.stopSpeech();
       this.clearAttacks();this.clearOwned();this.resetDevices();this.seal(false);this.lifecycle='victory';this.active=false;this.stage="dead";this.pose="death";this.setArt();
       this.floodPending=false;this.heartExposedUntil=0;this.dryPlatform=null;
       this.armorSouls=0;this.mon.def.armor=this.base.armor;this.illusionCast=0;this.sector=0;this.debris.length=0;
@@ -336,13 +338,20 @@ const BossEncounters = (() => {
       return true;
     }
     canDamage() { return Game.state===this.world && this.prepare(this.world.player,Game.state.map); }
+    stopSpeech() {
+      const m=this.mon;
+      if(m.spoke)Sfx.stopCombatVoice?.(m.def.aggroSpeakers?.[this.phase]||m.defId);
+    }
     speak(index) {
       const m=this.mon, line=m.def.aggroLines?.[index];
       if(!line)return;
-      Game.msg(m.name+': “'+line+'”',this.config.color);
-      Sfx.voice?.(m.defId,line,'combat');
+      const disguise=m.def.aggroSpeakers?.[index];
+      Game.msg((disguise||m.name)+': “'+line+'”',this.config.color);
+      Sfx.voice?.(disguise||m.defId,line,'combat');
     }
     phaseChange(index) {
+      // A discarded disguise must not plead for help in the new form.
+      if(this.mon.def.aggroSpeakers?.[this.phase])this.stopSpeech();
       this.clearAttacks();this.phase=index;this.mon.phaseIdx=index;this.rotation=0;
       this.pressureTracks.clear();
       const m=this.mon,s=m.def.phases[index-1]?.set||{};
@@ -357,7 +366,8 @@ const BossEncounters = (() => {
       m.radius=this.baseRadius*(m.defId==="vethriss"&&index===2?1.3:1);m.spriteOpts.scale=m.scale;
       this.pose="recovery";this.stage="transition";this.timer=1.5;this.label=this.config.phases[index];this.setArt();
       const msg=m.def.phases[index-1]?.msg;
-      if(msg)Game.msg(msg.filter(Boolean).join(" — "),this.config.color);Sfx.play("vox_boss");
+      if(msg)Game.msg(msg.filter(Boolean).join(" — "),this.config.color);
+      if(!m.def.aggroLines?.[index]||!Sfx.vol?.voice)Sfx.play("vox_boss");
       this.speak(index);
       if(m.defId==="korvath"&&index===1)this.wave(["barb_guard","barb_guard"]);
       if(m.defId==="mire_mother")this.wave(["drowned_dead","drowned_dead"]);
@@ -843,12 +853,28 @@ const BossEncounters = (() => {
     ctx.closePath();
     if(s.kind==="ring"){for(let i=0;i<=48;i++){const a=TAU-i*TAU/48;point(s.x+Math.cos(a)*s.inner,s.y+Math.sin(a)*s.inner,i===0);}ctx.closePath();}
   }
+  function arenaHint(ctx,cam,point,text,lift,tint='#fff6dc',pin=false) {
+    const zoom=cam.zoom||1,w=ctx.canvas.width,h=ctx.canvas.height;
+    const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    let x=(U.isoX(point.x,point.y)-cam.x)*zoom,y=(U.isoY(point.x,point.y)-cam.y)*zoom-lift;
+    ctx.save();ctx.scale(1/zoom,1/zoom);
+    ctx.font=phone?'13px Georgia, serif':'14px Georgia, serif';
+    const width=ctx.measureText(text).width+16;
+    if(pin){
+      x=U.clamp(x,width/2+10,w-width/2-10);
+      y=U.clamp(y,phone?94:140,h-(phone?96:175));
+    }
+    ctx.textAlign='center';ctx.globalAlpha=1;
+    ctx.fillStyle='#140c08ee';ctx.fillRect(x-width/2,y-14,width,22);
+    ctx.fillStyle=tint;ctx.fillText(text,x,y+2);
+    ctx.restore();
+  }
   function draw(ctx,cam) {
     const world=Game.state,a=world.map.bossArena;
     if(a?.dedicated){
       const e=world.monsters.find(m=>m.encounter&&!m.dead)?.encounter;
       ctx.save();
-      if(a.sealed&&a.bossId==='vethriss'){
+      if(a.sealed){
         // The chain seals the same seven tiles as the combat gate.
         ctx.save();ctx.translate(U.isoX(a.cx,a.y1+.6)-cam.x,U.isoY(a.cx,a.y1+.6)-cam.y);
         ctx.rotate(Math.atan2(16,32));
@@ -859,7 +885,8 @@ const BossEncounters = (() => {
           ctx.strokeStyle=i%2?'#bf743b':'#ffbc61';ctx.lineWidth=2;ctx.stroke();
         }
         ctx.restore();
-      }else if(a.sealed){trace(ctx,{kind:'line',x:a.cx-3.5,y:a.y1+.6,angle:0,length:7,width:.5},cam);ctx.fillStyle='#dba574';ctx.globalAlpha=.65;ctx.fill();}
+      }
+      const labels=[];
       for(const d of a.devices){
         if(d.arenaRole==='scenery')continue;
         const bright=d.required?'#fff1b0':DATA.BOSS_ARENAS[a.bossId].color;
@@ -871,13 +898,33 @@ const BossEncounters = (() => {
           ctx.globalAlpha=.9;ctx.strokeStyle=d.orientation===2?'#fff6ce':'#ffd979';ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
         }
         if(d.required||e?.active&&d.arenaRole==='chargeTarget'){
-          const rawX=U.isoX(d.x,d.y)-cam.x,rawY=U.isoY(d.x,d.y)-cam.y-100;
-          const sx=U.clamp(rawX,100,ctx.canvas.width/(cam.zoom||1)-100),sy=U.clamp(rawY,150,ctx.canvas.height/(cam.zoom||1)-175);
+          // Keep the lettering at reading size when the arena is zoomed out.
+          const zoom=cam.zoom||1,w=ctx.canvas.width,h=ctx.canvas.height;
+          const rawX=(U.isoX(d.x,d.y)-cam.x)*zoom,rawY=(U.isoY(d.x,d.y)-cam.y-100)*zoom;
+          ctx.save();ctx.scale(1/zoom,1/zoom);
+          const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+          const compact=phone||w<820,edge=compact?10:24;
+          const top=phone?94:Math.min(150,h*.32);
+          const suffix=d.cooldown>0?' · '+Math.ceil(d.cooldown)+'s':' · bait charge';
+          const description=d.required?'Turn · '+d.label+' · '+(d.orientation===2?'aligned':((d.orientation||0)+1)+'/3'):
+            compact?'Oath target'+(d.cooldown>0?suffix:''):d.label+suffix;
+          ctx.font=(compact?'13':'14')+'px Georgia, serif';ctx.textAlign='center';
+          const width=Math.min(compact?180:240,ctx.measureText('→ '+description).width+18);
+          const sx=U.clamp(rawX,edge+width/2,w-edge-width/2);
+          const bottom=Math.max(top+28,h-(phone?sx+width/2>w-190?192:115:175));
+          const sy=U.clamp(rawY,top,bottom);
           const arrow=rawX<sx-10?'← ':rawX>sx+10?'→ ':rawY<sy-10?'↑ ':rawY>sy+10?'↓ ':'';
-          const label=d.required?arrow+'TURN · '+d.label+' · '+(d.orientation===2?'aligned':((d.orientation||0)+1)+'/3'):arrow+d.label+(d.cooldown>0?' · '+Math.ceil(d.cooldown)+'s':' · bait charge');
-          ctx.font='14px Georgia, serif';ctx.textAlign='center';const width=Math.min(240,ctx.measureText(label).width+18);
-          ctx.globalAlpha=.92;ctx.fillStyle='#0b1018';ctx.fillRect(sx-width/2,sy-14,width,23);
-          ctx.globalAlpha=1;ctx.fillStyle=bright;ctx.fillText(label,sx,sy+2,width-10);
+          // Two targets on the same edge still need separate directions.
+          let y=sy;
+          for(let i=0;i<=labels.length*2;i++){
+            const slot=sy+Math.ceil(i/2)*(i%2?26:-26);
+            if(slot>=top&&slot<=bottom&&!labels.some(p=>Math.abs(slot-p.y)<25&&Math.abs(sx-p.x)<(p.width+width)/2+4)){y=slot;break;}
+          }
+          labels.push({x:sx,y,width});
+          ctx.globalAlpha=.92;ctx.fillStyle='#170e08';ctx.fillRect(sx-width/2,y-14,width,22);
+          ctx.fillStyle='#a78045';ctx.fillRect(sx-width/2,y+8,width,1);
+          ctx.globalAlpha=1;ctx.fillStyle=d.required?bright:'#f4d69f';ctx.fillText(arrow+description,sx,y+2,width-10);
+          ctx.restore();
         }
       }
       if(e?.mechanic?.blocksDamage){trace(ctx,{kind:'circle',x:e.mon?.x??a.cx,y:e.mon?.y??a.cy,radius:2.2},cam);ctx.globalAlpha=.7;ctx.strokeStyle=e.config.color;ctx.setLineDash([7,5]);ctx.lineWidth=3;ctx.stroke();}
@@ -898,7 +945,7 @@ const BossEncounters = (() => {
       for(const p of e.pools){trace(ctx,p,cam);ctx.globalAlpha=.3;ctx.fill();ctx.setLineDash([3,4]);ctx.globalAlpha=.85;ctx.stroke();ctx.setLineDash([]);}
       if(e.dryPlatform&&(e.attack?.id==='flood'||e.pools.some(p=>p.kind==='cone'))){
         trace(ctx,{kind:'circle',...e.dryPlatform,radius:2},cam);ctx.globalAlpha=.85;ctx.strokeStyle='#f5efd2';ctx.stroke();
-        ctx.font='14px Georgia, serif';ctx.fillStyle='#fff6dc';ctx.textAlign='center';ctx.fillText('DRY PLATFORM',U.isoX(e.dryPlatform.x,e.dryPlatform.y)-cam.x,U.isoY(e.dryPlatform.x,e.dryPlatform.y)-cam.y-20);
+        arenaHint(ctx,cam,e.dryPlatform,'Dry platform',Math.max(35,50*(cam.zoom||1)));
       }
       for(const soul of e.owned)if(!soul.dead&&soul.encounterKind==='boundSoul'){
         ctx.globalAlpha=.85;ctx.strokeStyle='#dfbfff';ctx.setLineDash([6,4]);ctx.beginPath();
@@ -911,22 +958,14 @@ const BossEncounters = (() => {
         if(actor===m)ctx.fill();else ctx.stroke();
       }
       for(const portal of e.owned)if(!portal.dead&&portal.encounterKind==="portal") {
-        const x=U.isoX(portal.x,portal.y)-cam.x,y=U.isoY(portal.x,portal.y)-cam.y+40;
         const full=e.owned.filter(m=>!m.dead&&m.encounterKind!=="portal").length>=e.config.cap;
         const label=portal.portalSpawns>0?(portal.portalTimer===0&&full?"Waiting":portal.portalTimer.toFixed(1)+"s")+" · "+portal.portalSpawns+" left":"Spent portal";
-        ctx.globalAlpha=1;ctx.fillStyle="rgba(8,7,5,.9)";ctx.fillRect(x-63,y-12,126,19);
-        ctx.fillStyle=e.config.color;ctx.font="12px Exocet, Georgia, serif";ctx.textAlign="center";ctx.fillText(label,x,y+2);ctx.textAlign="left";
+        arenaHint(ctx,cam,portal,label,-40*(cam.zoom||1),e.config.color);
       }
       const attack=e.attack;
       for(const p of world.players||[world.player])if(p.bossPull?.owner===m){
         ctx.globalAlpha=.9;ctx.strokeStyle=e.config.color;ctx.setLineDash([6,4]);ctx.lineWidth=3;ctx.beginPath();
         ctx.moveTo(U.isoX(m.x,m.y)-cam.x,U.isoY(m.x,m.y)-cam.y-55);ctx.lineTo(U.isoX(p.x,p.y)-cam.x,U.isoY(p.x,p.y)-cam.y-25);ctx.stroke();ctx.setLineDash([]);
-      }
-      if(attack?.pressure&&e.stage==='windup'){
-        const point=attack.shapes[attack.shapes.length-1];
-        const x=U.clamp(U.isoX(point.x,point.y)-cam.x,100,ctx.canvas.width/(cam.zoom||1)-100),y=U.clamp(U.isoY(point.x,point.y)-cam.y-20,150,ctx.canvas.height/(cam.zoom||1)-175);
-        ctx.globalAlpha=1;ctx.font='14px Georgia, serif';ctx.textAlign='center';ctx.fillStyle='#fff6dc';
-        ctx.fillText((attack.control==='pull'?'CHAIN PULL':attack.control==='slow'?'GRASP':'INTERCEPT')+' · MOVE',x,y);
       }
       if(attack&&(e.stage==="windup"||e.stage==="execute"))for(const shape of attack.shapes) {
         const advance=attack.march&&e.stage==='execute'?Math.min(1,attack.age/attack.duration):0;
@@ -963,6 +1002,10 @@ const BossEncounters = (() => {
           trace(ctx,{...s,angle:attack.startAngle+Math.min(1,progress+.22/.9)*.9*attack.sweepDirection},cam);
           ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.globalAlpha=.65;ctx.stroke();ctx.setLineDash([]);
         }
+      }
+      if(attack?.pressure&&e.stage==='windup'){
+        const action=attack.control==='pull'?'Chain pull':attack.control==='slow'?'Grasp':'Intercept';
+        arenaHint(ctx,cam,attack.shapes.at(-1),action+' · Move',Math.max(52,97*(cam.zoom||1)),'#fff6dc',true);
       }
       ctx.restore();
     }

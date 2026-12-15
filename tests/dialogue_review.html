@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voices of Embergrave</title>
+<link rel="icon" href="../assets/world/landmarks/bell.png">
+<style>
+:root {color-scheme:dark;--gold:#edca89;--ink:#0f141b;--line:#a69d8844;--muted:#acb6c0;--paper:#fff2da;--ui:system-ui,sans-serif}
+* {box-sizing:border-box}
+body {margin:auto;max-width:1350px;padding:3vh 4vw 26px;background:radial-gradient(ellipse at top left,#222e3d,transparent 60%),#0c1015;color:var(--paper);font:16px/1.45 Georgia,serif;min-height:100vh}
+header,footer,nav,.transport,.meta,.filters {display:flex;align-items:center;gap:14px}
+header,footer,.meta {justify-content:space-between}
+header {padding:10px 0 22px;border-bottom:1px solid var(--line)}
+h1,h2,p {margin:0;font-weight:400}
+h1 {font-size:clamp(25px,3vw,40px);line-height:1.2}
+h1 em {color:var(--gold);font-style:normal}
+small,label,.meta,nav,footer {font:13px/1.5 var(--ui);color:var(--muted)}
+.kicker,#who {color:var(--gold);font:600 11px/1.5 var(--ui);letter-spacing:.19em;text-transform:uppercase}
+.kicker {display:block;margin-bottom:5px}
+button,input,select {color:inherit;font:inherit;accent-color:var(--gold)}
+button,select {cursor:pointer}
+button {border:0;background:transparent;padding:0;touch-action:manipulation}
+button:disabled {opacity:.35;cursor:default}
+button:hover:not(:disabled),a {color:var(--gold)}
+:focus-visible {outline:2px solid var(--gold);outline-offset:-2px}
+nav {gap:22px;flex-wrap:wrap;margin:12px 0 21px;font-weight:500;font-size:15px}
+nav button {border-bottom:2px solid transparent;padding:10px 0}
+nav [aria-pressed=true] {color:var(--gold);border-color:currentColor}
+nav small {margin-left:auto}
+main {display:grid;grid-template-columns:1.16fr 1fr;align-items:start;gap:3vw}
+section,aside {min-width:0}
+section {position:relative;border:1px solid #b197694d;background:var(--ink);overflow:hidden;border-radius:7px}
+figure {margin:0;position:relative;display:flex;flex-direction:column;justify-content:end;min-height:clamp(305px,33vw,454px);padding:clamp(18px,2vw,34px);isolation:isolate;overflow:hidden}
+figure:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0f141b 0%,#0f141bdd 24%,#08121a16 78%)}
+img {position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+img.lineup {left:50%;top:30%;width:380%;height:auto}
+figure:has(.lineup)::after {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0f141be0,transparent 31% 69%,#0f141be0)}
+#who {text-shadow:0 1px 8px #000}
+#quote {font-size:clamp(20px,1.85vw,28px);line-height:1.35;margin-top:10px;text-shadow:0 1px 6px #000}
+#quote.long {font-size:clamp(17px,1.44vw,22px)}
+.transport {padding:0 20px 12px;gap:12px}
+.transport button {width:30px;height:44px;flex:none;font:23px Georgia,serif}
+audio {width:100%;min-width:0;height:42px}
+.options {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:13px 22px}
+label {display:flex;align-items:center;gap:7px}
+input[type=checkbox] {width:16px;height:16px;margin:0}
+h2 {font-size:22px}
+.filters {margin-bottom:15px;gap:8px}
+input[type=search],select {width:100%;min-width:0;padding:10px 12px;border:1px solid #777974;background:#181f29;border-radius:4px;color:var(--paper);font:14px var(--ui);height:44px;text-overflow:ellipsis}
+select:only-child {width:100%}
+.meta {margin-bottom:9px}
+#list {overflow-y:auto;max-height:clamp(325px,60vh,620px);scrollbar-width:thin;scrollbar-color:#655e4f #141a21;border-top:1px solid var(--line)}
+#list button {width:100%;padding:13px 11px;display:grid;grid-template-columns:25px 1fr auto;gap:8px;align-items:center;text-align:left;border-bottom:1px solid var(--line);font-size:16px}
+#list button span:nth-child(2) {min-width:0;overflow-wrap:anywhere}
+#list button[aria-current] {background:#a78c5421;box-shadow:inset 3px 0 var(--gold)}
+#list button[aria-current] small {color:var(--gold)}
+#list strong {display:block;margin-bottom:3px;color:var(--gold);font:600 13px var(--ui)}
+#list small,#count {font-variant-numeric:tabular-nums}
+footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-wrap:wrap}
+[hidden] {display:none!important}
+@media(max-width:800px){
+  body {padding:14px 4vw}
+  header {padding-bottom:13px}
+  header small {display:none}
+  nav small {width:100%;font-size:12px}
+  nav {gap:16px;margin:4px 0 14px;font-size:14px}
+  main {display:block}
+  aside {margin-top:21px}
+  figure {min-height:225px}
+  .transport {padding:0 8px 10px;gap:4px}
+  .options {padding:11px}
+  #list {max-height:55vh}
+  input[type=search],select {font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><span class="kicker">Dialogue collection</span><h1>Voices of <em>Embergrave</em></h1></div>
+  <small id="total"></small>
+</header>
+<nav aria-label="Collection">
+  <button data-mode="road">Opening</button>
+  <button data-mode="heroes">Five heroes</button>
+  <button data-mode="scenes">Scenes</button>
+  <button data-mode="all">All lines</button>
+  <small>Scenes and all lines include spoilers</small>
+</nav>
+<main>
+  <section aria-label="Listen">
+    <figure>
+      <img id="art" alt="">
+      <div aria-live="polite" aria-atomic="true"><p id="who"></p><p id="quote"></p></div>
+    </figure>
+    <div class="transport">
+      <button id="prev" aria-label="Previous line">←</button>
+      <audio controls preload="metadata" aria-label="Current line"></audio>
+      <button id="next" aria-label="Next line">→</button>
+    </div>
+    <div class="options">
+      <label><input type="checkbox" id="through" checked> Play through</label>
+      <small id="position"></small>
+    </div>
+  </section>
+  <aside aria-label="Recordings">
+    <div class="filters" id="filters"></div>
+    <div class="meta"><h2 id="title"></h2><span id="count"></span></div>
+    <div id="list"></div>
+  </aside>
+</main>
+<footer>
+  <span>In-game recordings · Synthetic English voices · No save required</span>
+  <a href="../docs/roads/index.html">Explore the scene gallery ↗</a>
+</footer>
+<script src="../js/data.js?voices=2"></script>
+<script src="../js/cinematic_scenes.js?voices=2"></script>
+<script src="../js/voice_catalog.js?voices=2"></script>
+<script>
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id),el=tag=>document.createElement(tag);
+  const audio=document.querySelector('audio'),list=$('list'),filters=$('filters');
+  const titles={dreams:'Olli',fear:'Ysra',anwen:'Anwen',narrator:'Narrator',bryn:'Bryn',sera:'Seraneth',edran:'Edran Vael',oris:'Oris'};
+  const name=id=>id.startsWith('hero_')?DATA.CLASSES[id.slice(5)].name:
+    titles[id]||DATA.NPCS[id]?.name||DATA.ENEMIES[id]?.name.split(',')[0]||id;
+  const entries=Object.entries(VoiceCatalog).map(([key,[file,duration]])=>{
+    const cut=key.indexOf('\n'),id=key.slice(0,cut);
+    return {id,speaker:name(id),text:key.slice(cut+1),duration,file};
+  });
+  const byKey=new Map(entries.map(e=>[e.id+'\n'+e.text,e]));
+  const take=(id,text)=>byKey.get(id+'\n'+text);
+  const heroes=Object.values(DATA.CLASSES).filter(c=>c.playable);
+  // Face centres in the character-select painting, in percent.
+  const faces={hero_vanguard:[18.5,23.5],hero_emberwitch:[34,28],hero_gravebinder:[50.4,25.5],
+    hero_wildkeeper:[66.6,26.5],hero_veilranger:[82.3,29.5]};
+  function portrait(t){
+    const art=$('art'),face=faces[t?.id];
+    const src=face?'../assets/ui/title/campfire.webp':art.dataset.scene;
+    if(art.getAttribute('src')!==src)art.src=src;
+    art.classList.toggle('lineup',!!face);
+    art.style.transform=face?'translate(-'+face[0]+'%,-'+face[1]+'%)':'';
+  }
+  const number=n=>n.toLocaleString('en-US');
+  $('total').textContent=number(entries.length)+' recordings   ·   '+Math.round(entries.reduce((s,e)=>s+e.duration,0)/60)+' minutes';
+  let tracks=[],index=0;
+  function select(i,play=false){
+    audio.pause();
+    list.children[index]?.removeAttribute('aria-current');
+    index=i;
+    const t=tracks[i],row=list.children[i];
+    portrait(t);
+    $('prev').disabled=i===0;
+    $('next').disabled=i>=tracks.length-1;
+    $('position').textContent=t?number(i+1)+' of '+number(tracks.length):'';
+    $('who').textContent=t?.speaker||'No matches';
+    $('quote').textContent=t?.text||'Try another name or phrase.';
+    $('quote').classList.toggle('long',!!t&&t.text.length>105);
+    if(!t){audio.removeAttribute('src');audio.load();return;}
+    row.setAttribute('aria-current','true');
+    const box=row.getBoundingClientRect(),frame=list.getBoundingClientRect();
+    if(box.bottom>frame.bottom||box.top<frame.top)list.scrollTop+=box.top-frame.top;
+    audio.src='../assets/voices/'+t.file+'.mp3';
+    if(play)audio.play().catch(e=>{if(e.name!=='AbortError')$('position').textContent='Press play to listen';});
+  }
+  $('prev').onclick=()=>select(index-1,true);
+  $('next').onclick=()=>select(index+1,true);
+  audio.onended=()=>{if($('through').checked&&index+1<tracks.length)select(index+1,true);};
+  audio.onerror=()=>{if(audio.hasAttribute('src'))$('position').textContent='Recording unavailable';};
+  function render(title,rows,art='north'){
+    $('title').textContent=title;
+    $('art').dataset.scene='../assets/cinematics/visions/'+art+'.png';
+    $('count').textContent=number(rows.length)+(rows.length===1?' line':' lines');
+    tracks=rows;
+    list.replaceChildren(...tracks.map((t,i)=>{
+      const b=el('button'),num=el('small'),body=el('span'),who=el('strong'),time=el('small');
+      num.textContent=String(i+1).padStart(2,'0');
+      who.textContent=t.speaker;
+      body.append(who,t.text);
+      time.textContent=t.duration.toFixed(1)+' s';
+      b.append(num,body,time);
+      b.onclick=()=>select(i,true);
+      return b;
+    }));
+    list.scrollTop=0;
+    select(0);
+  }
+  function picker(label,options){
+    const p=el('select');p.setAttribute('aria-label',label);
+    for(const [id,text] of options)p.add(new Option(text,id));
+    filters.append(p);
+    return p;
+  }
+  function show(mode){
+    for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+    filters.replaceChildren();filters.hidden=mode==='road';
+    if(mode==='road'){
+      const a=DATA.DIALOGUE,o=a.opening;
+      const lines=[o.arrival,o.awakening,o.guard,o.road,o.rescue,o.rescueTalk,o.escort,
+        ...a.ambient.filter(row=>row[1]==='escort').map(row=>row.slice(3)),
+        o.combat,o.provision,o.bossIntro,o.boss,o.gate,o.hearth];
+      render('The last warm wall',lines.map(line=>take(...line)));
+    }else if(mode==='heroes'){
+      const p=picker('Compare a line',entries.filter(e=>e.id==='hero_vanguard').map(e=>[e.text,e.text]));
+      p.value=DATA.NPCS.sera.talk[0].q;
+      p.onchange=()=>render('One line, five voices',heroes.map(h=>take('hero_'+h.id,p.value)));
+      p.onchange();
+    }else if(mode==='scenes'){
+      const scenes=[...CinematicScenes.all].sort((a,b)=>a.act-b.act||Number(a.id.startsWith('ending_'))-Number(b.id.startsWith('ending_')));
+      const p=picker('Select a scene',scenes.map(s=>[s.id,'Act '+s.act+'  ·  '+s.title]));
+      p.value='quieting';
+      p.onchange=()=>{
+        const scene=CinematicScenes.get(p.value);
+        render(scene.title,scene.captions.map(c=>take(c.speaker,c.text)),scene.vision[0]);
+      };
+      p.onchange();
+    }else{
+      const speakers=[...new Set(entries.map(t=>t.speaker))].sort((a,b)=>a.localeCompare(b));
+      const p=picker('Filter by speaker',[['','All speakers'],...speakers.map(s=>[s,s])]);
+      const search=el('input');search.type='search';search.placeholder='Find a line';search.setAttribute('aria-label','Find a line');
+      filters.append(search);
+      const normal=s=>s.toLowerCase().replaceAll('’',"'");
+      p.onchange=search.oninput=()=>{
+        const query=normal(search.value.trim());
+        render('All lines',entries.filter(e=>(!p.value||e.speaker===p.value)&&normal(e.speaker+' '+e.text).includes(query)));
+      };
+      p.onchange();
+    }
+  }
+  for(const button of document.querySelectorAll('nav button'))button.onclick=()=>show(button.dataset.mode);
+  show('road');
+})();
+</script>
+</body>
+</html>

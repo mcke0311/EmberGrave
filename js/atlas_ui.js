@@ -26,11 +26,10 @@ const AtlasUI=(()=>{
     const copy=lines.map(line=>node('p',line,'atlas-paragraph'));
     d.append(...copy);
     function read(i){
-      if(!d.isConnected)return;
-      for(const row of copy)row.classList.remove('reading');
-      if(i>=lines.length)return;
-      if(Sfx.vol.master&&Sfx.vol.voice)copy[i].classList.add('reading');
-      Sfx.voice('Bryn',lines[i],'road',0,()=>read(i+1));
+      if(!d.isConnected||i>=lines.length)return;
+      Sfx.voice('Bryn',lines[i],'road',0,()=>read(i+1),speaker=>{
+        copy[i].classList.toggle('reading',!!speaker);
+      });
     }
     d.append(node('div','Halla is with Bryn in Frosthaven. You can now choose any first road.','atlas-warning'));
     const actions=node('div',null,'atlas-actions');d.append(actions);

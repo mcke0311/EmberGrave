@@ -111,7 +111,13 @@ const MobileWorkspace=(()=>{
       if(picker)heading='Assign '+(document.getElementById('skillPick').dataset.which==='L'?'Attack':'skill '+(Number(document.getElementById('skillPick').dataset.which?.slice(1))+1));
       if(detail)heading=document.getElementById('touchItemMenu').dataset.title||'Item details';
       if(panel&&MobileViews.isDetail(panel)&&!esc&&!picker&&!detail)heading=panel.dataset.kind==='skills'?'Skill details':panel.dataset.kind==='quest'?'Quest details':'Item details';
+      const shop=heading===labels.vendor && service?.el;
+      if(shop)heading+=' · '+shop.getAttribute('aria-label');
       if(title.textContent!==heading)title.textContent=heading;
+      if(shop && !title.firstElementChild){
+        const face=shop.querySelector('.vendor-portrait');
+        if(face)title.prepend(face.cloneNode(true));
+      }
       backButton.hidden=!(picker||detail||(esc&&!document.querySelector('#escmenu .pause-menu'))||(!esc&&panel&&MobileViews.isDetail(panel)));
       const nested=!backButton.hidden;
       tabs.hidden=!!(nested||service||['shrine','dialog'].includes(panel?.dataset.kind));

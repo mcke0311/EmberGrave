@@ -314,12 +314,33 @@ const Game = (() => {
     function begin() {
       reset();state.flags.opening={v:2,stage:"arrival",defeated:[],hints:{},barks:{},waves:[],rescued:false,supply:false};
     }
-    function caption(speaker,text,seconds=7) {
-      UI.openingCaption(speaker,text,seconds);if(runtime)runtime.caption=seconds;
+    function caption(speaker,text,seconds=7,transition=false) {
+      UI.openingCaption(speaker,text,seconds,transition);
+      if(runtime)runtime.caption=Math.max(seconds,(Sfx.voiceDuration?.(speaker,text)||0)+.45);
+    }
+    function stageLine(s) {
+      // Saves from the original approach can skip the wagon rescue.
+      if(record().rescueBypassed && (s==="road"||s==="combat"))
+        return ["Bryn",DATA.DIALOGUE.bryn[s==="road"?"alone":"cover"]];
+      return lines[s];
+    }
+    function brynHint() {
+      const s=record().stage,h=DATA.DIALOGUE.bryn;
+      if(s==="hearth")return h.hearth;
+      if(s==="gate")return h.enter;
+      if(s==="rescueTalk")return h.safe;
+      if(s==="rescue"||s==="road"&&!record().rescueBypassed)return h.rescue;
+      if(s==="escort")return h.escort;
+      if(s==="road")return h.alone;
+      if(s==="provision")return record().supply?h.courtyard:h.supplies;
+      if(s==="bossIntro"||s==="boss")return h.captain;
+      if(s==="guard"||s==="combat")return h.road;
+      return h.finish;
     }
     function stage(next) {
       record().stage=next;if(runtime)runtime.stageTime=0;
-      if(lines[next])caption(...lines[next]);
+      const cue=stageLine(next);
+      if(cue)caption(...cue,7,next);
       if(state.map?.id===zone)state.map.exits[0].label=next==="gate"?"Enter Frosthaven":"Frosthaven — finish the last watch";
       saveGame();
     }
@@ -340,9 +361,7 @@ const Game = (() => {
       const s=record().stage;
       if(zoneId===zone&&s!=="hearth")return true;
       if(zoneId==="frosthaven"&&(s==="hearth"||(s==="gate"&&mode==="gate")))return true;
-      const line=s==="hearth"?DATA.DIALOGUE.bryn.hearth:
-        ["provision","bossIntro","boss"].includes(s)?DATA.DIALOGUE.bryn.captain:
-        ["rescue","rescueTalk","road"].includes(s)?DATA.DIALOGUE.bryn.rescue:DATA.DIALOGUE.bryn.finish;
+      const line=brynHint();
       UI.openingCaption("Bryn",line);msg(line,"#d8b880");return false;
     }
     function phaseBoss(m,phase) {
@@ -403,7 +422,8 @@ const Game = (() => {
       const cache=state.map.props.find(p=>p.interact==="opening_supply");
       if(cache){cache.opened=!!o.supply;cache.label=o.supply?"Watch supplies — empty":"Watch supplies — two healing draughts";}
       state.map.exits[0].label=s==="gate"?"Enter Frosthaven":"Frosthaven — finish the last watch";
-      if(lines[s])caption(...lines[s]);
+      const cue=stageLine(s);
+      if(cue)caption(...cue);
     }
     function arrived(mode) {
       migrate();townTravelers();
@@ -464,8 +484,9 @@ const Game = (() => {
       const ratio=m.hp/m.maxHp;
       if(ratio<=.5&&!o.bossPhase) {
         o.bossPhase=1;phaseBoss(m,1);
-        caption("The Rimebound Captain",DATA.DIALOGUE.charge,8);
-        Sfx.play("vox_boss");addNova(m.x,m.y,2.5,"#a8e5ff");saveGame();
+        caption("The Rimebound Captain",DATA.DIALOGUE.charge,8,true);
+        if(!Sfx.vol?.voice)Sfx.play("vox_boss");
+        addNova(m.x,m.y,2.5,"#a8e5ff");saveGame();
       }
       const living=state.monsters.filter(n=>!n.dead&&n.openingId?.startsWith("retinue"));
       if(living.length)return;
@@ -476,10 +497,19 @@ const Game = (() => {
       saveGame();
     }
     function ambientLines() {
-      if(runtime.caption>0)return;
+      if(Sfx.speaking?.scope==='opening')return;
       const o=record(),p=state.player;
       const cues=DATA.DIALOGUE.ambient;
-      for(const [id,s,pos,speaker,line] of cues)if(o.stage===s&&!o.barks[id]&&U.dist(p.x,p.y,pos.x,pos.y)<9){o.barks[id]=true;caption(speaker,line);break;}
+      for(const [id,s,pos,speaker,line] of cues){
+        if(o.stage!==s||o.barks[id])continue;
+        // Answer Mara when she finishes, even if the player stops to listen.
+        // Never deliver half the exchange just for walking past a marker.
+        if(id==='answer'){
+          if(!runtime.heardMara||runtime.caption>3.5)continue;
+        }else if(runtime.caption>0||U.dist(p.x,p.y,pos.x,pos.y)>=9)continue;
+        if(id==='hearth')runtime.heardMara=true;
+        o.barks[id]=true;caption(speaker,line);break;
+      }
     }
     function update(dt) {
       if(!active()||!runtime||state.player.dead)return;
@@ -545,7 +575,7 @@ const Game = (() => {
         else caption(npc.name,o.rescued?DATA.DIALOGUE.follow:DATA.DIALOGUE.help);
         return true;
       }
-      if(onRoad()&&npc.id==="bryn"){caption(...(lines[o.stage]||lines.escort));return true;}
+      if(onRoad()&&npc.id==="bryn"){caption("Bryn",brynHint());return true;}
       if(o.stage==="hearth"&&npc.id==="sera"){complete();saveGame();UI.openOpeningDialog(npc);return true;}
       return false;
     }
@@ -584,7 +614,7 @@ const Game = (() => {
       light.addColorStop(0,stage==='bossIntro'?'#8acaff88':stage==='hearth'?'#ffb66588':'#f7a08088');light.addColorStop(1,'#00000000');
       ctx.fillStyle=light;ctx.fillRect(-57,-57,114,114);ctx.restore();
     }
-    return {begin,reset,active,onRoad,checkpoint,allowsTravel,arrived,kill,update,interact,captureLoot,restoreLoot,cameraTarget,drawFocus,
+    return {begin,reset,active,onRoad,checkpoint,allowsTravel,brynHint,arrived,kill,update,interact,captureLoot,restoreLoot,cameraTarget,drawFocus,
       get actor(){return onRoad()?runtime?.guard:null;},get ready(){return record()?.stage==="gate";}};
   })();
 
@@ -653,8 +683,8 @@ const Game = (() => {
     if(typeof Cinematics!=='undefined')Cinematics.cancel('travel');
     if(typeof PropInteractions!=='undefined')PropInteractions.cancel(state);
     if(openingMode === "gate" && !opening.ready) {
-      const s=state.flags.opening?.stage;
-      UI.openingCaption("Bryn",["provision","bossIntro","boss"].includes(s)?DATA.DIALOGUE.bryn.captain:["rescue","rescueTalk","road"].includes(s)?DATA.DIALOGUE.bryn.rescue:DATA.DIALOGUE.bryn.road); return false;
+      if(opening.active())UI.openingCaption("Bryn",opening.brynHint());
+      return false;
     }
     const enteringState=state, transition=++mapTransitionSeq;
     resetTouch();
@@ -1272,7 +1302,7 @@ const Game = (() => {
       let cutter=state.npcs.find(n=>n.reedCutter);
       if(!cutter&&props[0]){
         const pos=MapGen.recoveryPoint(map,{x:props[0].x-2,y:props[0].y+1});
-        cutter=new Npc('surv_woman',pos.x,pos.y,{displayName:'A silent reed-cutter'});
+        cutter=new Npc('surv_woman',pos.x,pos.y,{displayName:'A silent reed-cutter',npcArt:'anwen'});
         cutter.reedCutter=true;state.npcs.push(cutter);
       }
       if(cutter){
@@ -2653,6 +2683,11 @@ const Game = (() => {
      INPUT
      ===================================================================== */
   function setMapOverlay(visible) {
+    if (visible && !headless) {
+      if (UI.anyOpen()) UI.closeAll();
+      if (!mapOverlay && typeof MobileShell!=='undefined' && MobileShell.enabled) cancelMenuInput();
+      FieldChart.prepare();
+    } else if (mapOverlay && !headless) FieldChart.release();
     mapOverlay = visible;
     if(visible)mmRebuildT=0;
     if (!headless) UI.updateMapControls(visible);
@@ -2663,7 +2698,7 @@ const Game = (() => {
     canvas.addEventListener("mousedown", e => {
       if (e.sourceCapabilities?.firesTouchEvents) return;
       if (!running || !state) return;
-      if (UI.escOpen() || UI.cinematicActive()) return;
+      if (UI.escOpen() || UI.cinematicActive() || talking()) return;
       if (mapOverlay) { setMapOverlay(false); return; }
       Sfx.init();
       updateMouse(e);
@@ -2686,6 +2721,7 @@ const Game = (() => {
       if (UI.escOpen()) return;
       if (!running || !state || state.player.dead) return;
       if(UI.cinematicActive()&&k!=='escape')return;
+      if(talking() && Conversation.keydown(e))return;
       if(typeof MobileShell!=='undefined'&&MobileShell.enabled&&(MobileShell.blocked||MobileWorkspace.paused))return;
       if (e.key === "Shift") { cancelGroundHold(); mouse.shift = true; }
       if (e.key === "Alt") { mouse.alt = true; e.preventDefault(); }
@@ -2727,6 +2763,102 @@ const Game = (() => {
   }
 
   let camPos = null, shakeOx = 0, shakeOy = 0;
+  const talking = () => typeof Conversation!=='undefined' && Conversation.current;
+  let conversationView = null, pausedWeatherTime = 0;
+
+  // Pick the nearest clear floor for the composition once, when the
+  // conversation begins. Projected roofs and braziers can cover free tiles.
+  function conversationFloor(cx,cy,gap,rise) {
+    const map=state.map,offset={x:0,y:0};
+    if(!map.settlement||location.protocol==='file:')return offset;
+    const props=[];
+    for(const pr of map.props){
+      if(pr.hidden)continue;
+      const x=pr.x+(pr.mooring||0);
+      const sx=U.isoX(x,pr.y)-cx,sy=U.isoY(x,pr.y)-cy-elevLift(pr.x,pr.y,pr.surfaceId);
+      if(Math.abs(sx)>380||sy< -105||sy>450)continue;
+      const frame=propSpriteFrame(pr),flip=propFlip(pr),scale=propScale(pr);
+      props.push({frame,flip,scale,sx,sy,box:PropInteractions.bounds(frame,sx,sy,flip,scale)});
+    }
+    let best=Infinity;
+    const shifts=[0,12,-12,24,-24,36,-36,48,-48,60,-60,72,-72,84,-84,96,-96];
+    for(const y of shifts)for(const x of shifts){
+      let cost=x*x+y*y*2;
+      if(cost>=best)continue;
+      for(const side of [-1,1]){
+        const sx=x+side*gap,sy=y+side*rise;
+        const tx=Math.floor(U.unisoX(cx+sx,cy+sy)),ty=Math.floor(U.unisoY(cx+sx,cy+sy));
+        if(tx<0||ty<0||tx>=map.w||ty>=map.h||map.blocked[ty*map.w+tx])cost+=16000;
+        for(const pr of props){
+          const b=pr.box;
+          if(sx+18<b.x||sx-18>b.x+b.w||sy+14<b.y||sy-36>b.y+b.h)continue;
+          // The corners of a roof or the space under an arch can be clear.
+          const px=(sx-pr.sx)*(pr.flip?-1:1)/pr.scale,py=(sy-pr.sy)/pr.scale;
+          if(architectureCovers(pr.frame,px,py-9/pr.scale,pr.scale))cost+=32000;
+          if(architectureCovers(pr.frame,px,py-33/pr.scale,pr.scale))cost+=2800;
+        }
+      }
+      if(cost===0)return offset;
+      if(cost<best){offset.x=x;offset.y=y;best=cost;}
+    }
+    return offset;
+  }
+
+  function bystanderVisibility(x,y) {
+    const v=conversationView;
+    if(!v)return 1;
+    const distance=(x0,y0)=>Math.hypot((x-x0)*1.25,y-y0);
+    const nearest=Math.min(distance(v.heroX,v.heroY),distance(v.npcX,v.npcY));
+    return 1-v.k*U.clamp((94-nearest)/18,0,1);
+  }
+
+  // Keep the normal camera running underneath. Fit both feet and heads in
+  // the visible space and separate overlapping silhouettes for this shot
+  // only. No changes to actor positions, directions, navigation or saves.
+  function frameConversation(dt,baseZoom) {
+    const person=talking(), p=state.player;
+    if(!person && !conversationView)return;
+    if(!p || p.dead || conversationView && conversationView.map!==state.map){conversationView=null;return;}
+    const npc=person?.npc;
+    const live=npc && state.npcs.includes(npc) && Math.hypot(p.x-npc.x,p.y-npc.y)<8;
+    if(live){
+      if(mapOverlay)setMapOverlay(false);
+      if(conversationView?.npc!==npc){
+        const side=U.isoX(npc.x,npc.y)<U.isoX(p.x,p.y)?-1:1;
+        // Tovan, Dain and Pell were originally painted looking screen-left.
+        const reverse=['resident_marshcamp_7','passenger_dain','passenger_pell'].includes(npc.spriteOpts?.npcArt);
+        conversationView={map:state.map,npc,side,npcFacing:reverse?side:-side,
+          speakerArt:person.speakerArt,t:0,gesture:0,clock:performance.now()};
+      }
+      conversationView.roomX=person.width;
+      conversationView.roomY=person.height;
+    }
+    const v=conversationView;
+    if(!v)return;
+    const now=performance.now(),elapsed=Math.max(dt,(now-v.clock)/1000);
+    v.clock=now;
+    v.t=reducedMotion?.matches?(live?1:0):U.clamp(v.t+elapsed*(live?3.2:-5),0,1);
+    const speaking=!reducedMotion?.matches && Sfx.speaking?.speaker==='hero_'+p.classId;
+    v.gesture+=((speaking?1:0)-v.gesture)*(1-Math.exp(-elapsed*7));
+    if(!v.t || !state.npcs.includes(v.npc)){conversationView=null;return;}
+    const a=renderPosition(p),b=renderPosition(v.npc);
+    const ax=U.isoX(a.x,a.y),ay=U.isoY(a.x,a.y)-surfaceLift(a.x,a.y,a.surfaceId);
+    const bx=U.isoX(b.x,b.y),by=U.isoY(b.x,b.y)-surfaceLift(b.x,b.y,b.surfaceId);
+    const cx=(ax+bx)/2,cy=(ay+by)/2;
+    const k=v.t*v.t*(3-2*v.t), w=canvas.width,h=canvas.height;
+    const gap=v.side*U.clamp(Math.abs(bx-ax),72,86)/2,rise=U.clamp(by-ay,-15,15)/2;
+    v.floor ||= conversationFloor(cx,cy,gap,rise);
+    const fit=U.clamp(Math.min(w*v.roomX/194,h*v.roomY/165),.85,2.55);
+    const zoom=baseZoom+(fit-baseZoom)*k;
+    const focusX=camPos.x+w/(2*baseZoom),focusY=camPos.y+h/(2*baseZoom);
+    v.x=focusX+(cx+v.floor.x-focusX)*k-w*(1+(v.roomX-1)*k)/(2*zoom);
+    v.y=focusY+(cy+v.floor.y-33-focusY)*k-h*(1+(v.roomY-1)*k)/(2*zoom);
+    v.zoom=zoom;
+    v.k=k;
+    const dx=(gap-(bx-ax)/2)*k,dy=(rise-(by-ay)/2)*k;
+    v.heroX=ax-v.x-dx+v.floor.x*k; v.heroY=ay-v.y-dy+v.floor.y*k;
+    v.npcX=bx-v.x+dx+v.floor.x*k; v.npcY=by-v.y+dy+v.floor.y*k;
+  }
   const replicaViews=new WeakMap();
   function renderPosition(actor) {
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)actor=Cinematics.actorView(actor);
@@ -2742,13 +2874,15 @@ const Game = (() => {
   // visible in landscape. Cursor coordinates stay in unscaled world pixels.
   function playZoom(){
     if(typeof MobileShell==='undefined'||!MobileShell.enabled||!state?.map||!canvas||
-      !(DATA.CINDERS.battlefields.includes(state.map.id)||state.map.id==='arena_vethriss')||
+      !(state.map.bossArena?.dedicated||DATA.CINDERS.battlefields.includes(state.map.id))||
       typeof Cinematics!=='undefined'&&Cinematics.playing||snapshotFrame)return 1;
-    const depth=state.map.id==='arena_vethriss'?704:540;
-    return U.clamp(canvas.height/depth,.45,1);
+    if(!state.map.bossArena?.dedicated)return U.clamp(canvas.height/540,.45,1);
+    // At the gate the tallest pose and the approach need about 480 world
+    // pixels between the encounter strip and belt, even on a short phone.
+    return U.clamp(Math.min(canvas.height/704,(canvas.height-136)/480),.39,1);
   }
   function pointMouse(clientX,clientY){
-    const rect=canvas.getBoundingClientRect(),zoom=playZoom();
+    const rect=canvas.getBoundingClientRect(),zoom=conversationView?.zoom||playZoom();
     mouse.x=(clientX-rect.left)*canvas.width/(rect.width*zoom);
     mouse.y=(clientY-rect.top)*canvas.height/(rect.height*zoom);
   }
@@ -2756,6 +2890,7 @@ const Game = (() => {
     if (!state) return;
     const film=snapshotFrame||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.());
     if(film){
+      conversationView=null;
       camPos={x:U.isoX(film.x,film.y)-canvas.width/film.zoom*film.anchorX,
         y:U.isoY(film.x,film.y)-surfaceLift(film.x,film.y,film.surfaceId)-film.lift-canvas.height/film.zoom*film.anchorY};
       shakeOx=shakeOy=0;return;
@@ -2767,15 +2902,18 @@ const Game = (() => {
     // On a landscape phone the throne can be above the screen even in melee.
     // Bias the normal camera toward the fight while keeping the hero off the belt.
     const b=state.bossBar;
-    if(b&&!reducedMotion?.matches&&DATA.CINDERS.route.includes(state.map.id)){
-      const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    if(b&&!reducedMotion?.matches&&(DATA.CINDERS.route.includes(state.map.id)||phone&&state.map.bossArena?.dedicated)){
       const dy=U.isoY(b.x,b.y)-surfaceLift(b.x,b.y,b.surfaceId)-ty-h/2;
       const unveiled=b.defId==='vethriss'&&b.encounter?.phase===2;
       if(phone){
         const dx=U.isoX(b.x,b.y)-tx-w/2;
         tx+=Math.sign(dx)*U.clamp((Math.abs(dx)-w*.21)*.58,0,w*.14);
-        const bias=unveiled?Math.min((dy-106)*.55,dy+h/2-308-62/zoom):(dy-106)*.55;
-        ty+=U.clamp(bias,-U.clamp(h/2-20-74/zoom,0,h*.24),h*.14);
+        // Leave space for the tallest pose throughout a phase. Following the
+        // individual frames here would make the camera bob with each attack.
+        const headroom=unveiled?308:state.map.bossArena?.dedicated?108*(b.scale||b.def.big||1):0;
+        const bias=headroom?Math.min((dy-106)*.55,dy+h/2-headroom-64/zoom):(dy-106)*.55;
+        ty+=U.clamp(bias,-U.clamp(h/2-20-70/zoom,0,h*.26),h*.14);
       }else if(unveiled){
         // The last form rises higher than the throne. Leave room for the HUD.
         ty+=U.clamp(dy+h/2-442,-U.clamp(h/2-215,0,h*.2),0);
@@ -2785,12 +2923,14 @@ const Game = (() => {
     const k = 1 - Math.exp(-dt * 8);            // gentle ease toward the player
     camPos.x += (tx - camPos.x) * k;
     camPos.y += (ty - camPos.y) * k;
+    frameConversation(dt,zoom);
     if (fx.shake > 0 && options.screenShake) {
       shakeOx = U.rf(-fx.shake, fx.shake); shakeOy = U.rf(-fx.shake, fx.shake);
     } else { shakeOx = 0; shakeOy = 0; }
   }
   function camera() {
     if (!camPos) updateCamera(0.016);
+    if(conversationView)return conversationView;
     return { x: camPos.x + shakeOx, y: camPos.y + shakeOy,zoom:snapshotFrame?.zoom||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.()?.zoom)||playZoom() };
   }
   function screenToWorld(sx, sy) {
@@ -2821,6 +2961,7 @@ const Game = (() => {
 
   // Dismissing a menu must not replay a held gesture or release a charged shot.
   function cancelMenuInput() {
+    if (mapOverlay) setMapOverlay(false);
     if(typeof Coop!=="undefined"&&Coop.active&&!Coop.loading)Coop.submit({type:"stop"});
     resetTouch(); cancelGroundHold();
     heldTarget = null; mouse.l = mouse.r = mouse.shift = mouse.alt = false;
@@ -3158,6 +3299,7 @@ const Game = (() => {
   /* hover detection (screen-space) */
   function updateHover() {
     hoverMon = null; hoverLabel = null; hoverProp = null; hoverNpc = null; hoverPortal = null; hoverExit = null;
+    if(talking())return;
     const cam = camera();
     const terrainHit=state.map.surfaceVersion ? TerrainSurface.pick(state.map,mouse.x+cam.x,mouse.y+cam.y,state.player.surfaceId) : null;
     const hidden=(x,y)=>terrainHit&&terrainHit.depth>x+y+1e-7&&terrainHit.z>TerrainNavigation.height(state.map,x,y,state.player.surfaceId)+1e-7&&
@@ -4267,10 +4409,12 @@ const Game = (() => {
       draws.push({ d: tr.x + tr.y - 0.4, kind: "trap", sx, sy, tr });
     }
     for (const n of state.npcs) {
+      if(n===conversationView?.npc)continue;
       const point=renderPosition(n),sx = U.isoX(point.x, point.y) - cam.x, sy = U.isoY(point.x, point.y) - cam.y;
       draws.push({ d: point.x + point.y, kind: "npc", sx, sy, n });
     }
     for(const hero of state.players||[p]){
+      if(conversationView && hero===p)continue;
       const point=renderPosition(hero),sx=U.isoX(point.x,point.y)-cam.x,sy=U.isoY(point.x,point.y)-cam.y;
       draws.push({d:point.x+point.y,kind:"player",sx,sy,hero});
     }
@@ -4445,6 +4589,11 @@ const Game = (() => {
         }
         case "minion": {
           const mi = d.mi;
+          if(conversationView){
+            const alpha=bystanderVisibility(d.sx,d.sy-elevLift(mi.x,mi.y,mi.surfaceId));
+            if(alpha>0)drawEntity(mi,d.sx,d.sy,false,alpha);
+            break;
+          }
           drawEntity(mi, d.sx, d.sy, bannerAllies?.has(mi));
           if(typeof Cinematics!=='undefined'&&Cinematics.playing)break;
           d.sy-=surfaceLift(mi.x,mi.y,mi.surfaceId);
@@ -4493,8 +4642,12 @@ const Game = (() => {
         }
         case "npc": {
           // Soul bindings supply their own figure; retain the NPC's interaction and marker.
-          if (!(m.cathedral && d.n.storyId?.startsWith('trapped_soul_'))) drawEntity(d.n, d.sx, d.sy);
-          if(typeof Cinematics!=='undefined'&&Cinematics.playing)break;
+          if (!(m.cathedral && d.n.storyId?.startsWith('trapped_soul_'))) {
+            // Let the person speaking stand out even in a crowded market.
+            const visibility=conversationView?bystanderVisibility(d.sx,d.sy-elevLift(d.n.x,d.n.y,d.n.surfaceId)):1;
+            if(visibility>0)drawEntity(d.n,d.sx,d.sy,false,visibility);
+          }
+          if(conversationView || typeof Cinematics!=='undefined'&&Cinematics.playing)break;
           d.sy-=surfaceLift(d.n.x,d.n.y);
           const trade=canTradeWith(d.n);
           if (d.n === hoverNpc) nameplate(d.n.name + (d.n.survivor ? " — click to rescue" : trade ? " — Trade available" : ""), d.sx, d.sy - 58, d.n.survivor ? "#ffe6a0" : "#9fdf9f");
@@ -4510,8 +4663,13 @@ const Game = (() => {
           const p=renderPosition(d.hero||state.player);
           if(p.cinematicAlpha===0)break;
           const point=renderPosition(p);
-          if(!p.cinematicView&&typeof Coop!=="undefined"&&Coop.active)nameplate(p.name+(p.dead?" — fallen":""),d.sx,d.sy-88,p===state.player?"#e4ce91":"#97cbd4");
           const y=d.sy-(point.jumpZ||0)-elevLift(point.x,point.y,point.surfaceId);
+          if(conversationView){
+            const alpha=bystanderVisibility(d.sx,y);
+            if(alpha>0)drawLiveActor(playerModelOpts(p),p.pose(),d.sx,y,false,alpha,null,point);
+            break;
+          }
+          if(!p.cinematicView&&typeof Coop!=="undefined"&&Coop.active)nameplate(p.name+(p.dead?" — fallen":""),d.sx,d.sy-88,p===state.player?"#e4ce91":"#97cbd4");
           if(p===state.player&&!p.dead&&!p.cinematicView&&(m.act5Environment||m.id==='arena_vethriss')&&
               typeof Act5EnemyAnimation!=='undefined'&&!(typeof Cinematics!=='undefined'&&Cinematics.playing)){
             heroFeet={x:d.sx,y};
@@ -4721,7 +4879,14 @@ const Game = (() => {
     /* ---- per-biome weather (snow / rain / sand / ash / fog by zone theme) ---- */
     const wk = WEATHER[m.zone.theme];
     const atmosphereClock=(typeof Cinematics!=='undefined'?Cinematics.renderClock:null)??state.time;
-    if (wk) drawWeather(wk, W, H,atmosphereClock);
+    if (wk) {
+      // Keep individual flakes at screen size throughout a conversation.
+      const closeUp=!!conversationView;
+      const clock=typeof Cinematics!=='undefined'&&Cinematics.playing?atmosphereClock:atmosphereClock+pausedWeatherTime;
+      if(closeUp){ctx.save();ctx.scale(1/zoom,1/zoom);}
+      drawWeather(wk,closeUp?canvas.width:W,closeUp?canvas.height:H,clock);
+      if(closeUp)ctx.restore();
+    }
 
     /* ---- lighting overlay ---- */
     renderLighting(cam);
@@ -4734,6 +4899,12 @@ const Game = (() => {
     renderScreenGrade(m.zone.theme, W, H);
     if(typeof Cinematics!=='undefined')Cinematics.atmosphere(ctx,cam,W,H);
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)return; // Scene captions replace gameplay markers and HUD.
+    if(conversationView){
+      drawConversation(conversationView,W,H);
+      labelRects.length=0;
+      UI.refreshHUD();
+      return;
+    }
 
     /* ---- loot name labels: on top of geometry + lighting so they're always legible ---- */
     drawLootLabels(cam);
@@ -4810,7 +4981,7 @@ const Game = (() => {
       if(door){
         if(door.right<0||door.left>W||door.bottom<0||door.top-40>H)continue;
         if(lock)drawRoadSeal(door,ex);
-        if(door.showLabel)nameplate(lock?lock:'→ '+(ex.label||'Travel')+(state.map.bossArena?.sealed?' (sealed)':''),door.x,door.labelY,lock?'#ffcf86':ex===hoverExit?'#fff0c5':'#d5d2ba');
+        if(door.showLabel&&(!m.bossArena?.sealed||ex===hoverExit))nameplate(lock?lock:'→ '+(ex.label||'Travel')+(m.bossArena?.sealed?' (sealed)':''),door.x,door.labelY,lock?'#ffcf86':ex===hoverExit?'#fff0c5':'#d5d2ba');
         continue;
       }
       const th=state.map.thresholds?.find(t=>t.id===ex.thresholdId);
@@ -4878,7 +5049,7 @@ const Game = (() => {
     for (const d of draws) {
       if (d.kind !== "mon" || d.mon.dead || d.mon === hoverMon || !(d.mon.healthBarUntil > state.time)) continue;
       const g = d.geometry, mon = d.mon, x = (g.left + g.right) / 2, bottom = g.top - 8;
-      if(mon===state.bossBar&&bottom<140&&(m.act5Environment||m.id==='arena_vethriss'))continue;
+      if(mon===state.bossBar&&bottom<140)continue;
       if (mon.beacon) {
         nameplate(mon.name || "Corrupted Beacon", x, bottom, "#bfeaff", mon.hp / mon.maxHp, null, null, true);
         continue;
@@ -4901,50 +5072,41 @@ const Game = (() => {
     }
     /* ---- boss bar ---- */
     if(zoom!==1)ctx.scale(1/zoom,1/zoom);
-    if (state.bossBar&&(m.act5Environment||m.id==='arena_vethriss')&&typeof MobileShell!=='undefined'&&MobileShell.enabled) {
-      drawCindersPhoneBar(state.bossBar,canvas.width);
+    if (state.bossBar&&typeof MobileShell!=='undefined'&&MobileShell.enabled) {
+      drawPhoneBoss(state.bossBar,canvas.width);
     } else if (state.bossBar) {
       const b = state.bossBar;
-      const bw = Math.min(520, W * 0.5);
-      const bossCenter=opening.onRoad()&&W<1150?(W-250)/2:W/2;
-      const bx = bossCenter - bw / 2, by = b.encounter ? 74 : 46;
-      if(m.act5Environment||m.id==='arena_vethriss'){
-        ctx.fillStyle='rgba(9,5,8,.76)';ctx.fillRect(bx-5,by-23,bw+10,b.encounter?79:54);
-      }
-      ctx.fillStyle = "rgba(5,4,3,.8)"; ctx.fillRect(bx - 2, by - 2, bw + 4, 18);
-      ctx.fillStyle = "#3a1010"; ctx.fillRect(bx, by, bw, 14);
-      ctx.fillStyle = "#a02020"; ctx.fillRect(bx, by, bw * U.clamp(b.hp / b.maxHp, 0, 1), 14);
-      ctx.strokeStyle = "#6a5530"; ctx.strokeRect(bx - 2, by - 2, bw + 4, 18);
-      if(b.encounter)for(const phase of b.def.phases||[]) {
-        const marker=bx+bw*phase.at;
-        ctx.fillStyle=b.hp/b.maxHp>phase.at?"#efcf92":"#6a5530";ctx.fillRect(marker-1,by,2,14);
-      }
-      ctx.font = "600 14px system-ui"; ctx.textAlign = "center";
-      ctx.fillStyle = "#e8d8a8";
+      const available=W<1060?W-252:W;
+      const bw=Math.min(520,W*.5,Math.max(210,available-48));
+      const bossCenter=available/2;
+      const bx = bossCenter - bw / 2, by = 45;
+      const action=b.enemySkills?.statusText?.();
+      drawBossHealth(b,bx,by,bw,12,b.encounter||action?58:35);
+      ctx.font = "bold 16px Georgia, serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffe6b0";
       const disguised=b.defId==="vethriss"&&b.encounter?.phase===0;
       ctx.fillText(b.name + (!disguised&&b.def.title ? " — " + b.def.title : ""), bossCenter, by - 8, Math.max(180,bw));
       const bt = DATA.ENEMY_TYPES[b.type] || DATA.ENEMY_TYPES.humanoid;
-      ctx.font = "600 11px system-ui"; ctx.fillStyle = bt.color;
+      ctx.font = "12px Exocet, Georgia, serif"; ctx.fillStyle = bt.color;
       const backing=DATA.CINDERS.rulerStatus(state,b.defId);
-      ctx.fillText((backing?bt.name+' · '+backing:bt.name).toUpperCase(), bossCenter, by + 25);
+      ctx.fillText((backing?bt.name+' · '+backing:bt.name).toUpperCase(), bossCenter, by + 28,bw);
       if(b.encounter){
         ctx.fillStyle=b.encounter.attack?.color||b.encounter.config.color;ctx.font="14px Georgia, serif";
         const e=b.encounter;
         const phase=e.config.phases[e.phase],status=typeof e.statusText==='function'?e.statusText():e.statusLabel||phase;
-        ctx.fillText(e.mechanic?status:status.startsWith(phase)?status:phase+" · "+status,bossCenter,by+43,Math.min(W-40,bw+180));
+        ctx.fillText(e.mechanic?status:status.startsWith(phase)?status:phase+" · "+status,bossCenter,by+45,bw+12);
         if(e.stage==="windup"||e.stage==="recovery") {
           const progress=e.stage==="windup"?1-e.timer/e.attack.windup:e.timer/e.recoveryDuration;
-          ctx.fillStyle="rgba(5,4,3,.85)";ctx.fillRect(bx,by+49,bw,4);
-          ctx.fillStyle=e.stage==="recovery"?"#b9dfae":e.attack?.color||e.config.color;ctx.fillRect(bx,by+49,bw*U.clamp(progress,0,1),4);
+          ctx.fillStyle="rgba(5,4,3,.85)";ctx.fillRect(bx,by+51,bw,3);
+          ctx.fillStyle=e.stage==="recovery"?"#b9dfae":e.attack?.color||e.config.color;ctx.fillRect(bx,by+51,bw*U.clamp(progress,0,1),3);
         }
       }
-      if(!b.encounter&&b.enemySkills?.statusText?.()){
-        const a=b.enemySkills.active,label=b.enemySkills.statusText();
+      if(!b.encounter&&action){
+        const a=b.enemySkills.active;
         const t=U.clamp(a.remaining/a.duration,0,1);
-        ctx.fillStyle='rgba(10,5,6,.76)';ctx.fillRect(bx,by+31,bw,26);
-        ctx.fillStyle=a.exposed?'#ffdf82':a.color;ctx.font='600 14px system-ui';
-        ctx.fillText(label+' · '+a.remaining.toFixed(1)+'s',bossCenter,by+48,bw-8);
-        ctx.fillRect(bx,by+54,bw*(a.exposed?t:1-t),3);
+        ctx.fillStyle=a.exposed?'#ffdf82':a.color;ctx.font='bold 14px Georgia, serif';
+        ctx.fillText(action+' · '+a.remaining.toFixed(1)+'s',bossCenter,by+45,bw-8);
+        ctx.fillRect(bx,by+51,bw*(a.exposed?t:1-t),3);
       }
       ctx.textAlign = "left";
     }
@@ -4958,11 +5120,38 @@ const Game = (() => {
     }
   }
 
+  // A single inset ruby gauge preserves phase marks and the timing strip
+  // against snow, lava and other bright ground at either interface scale.
+  function drawBossHealth(b,x,y,width,height,depth){
+    const small=height<10,pad=small?6:14,top=y-(small?20:26);
+    const ratio=U.clamp(b.hp/b.maxHp,0,1);
+    ctx.save();
+    ctx.fillStyle='#140c08e8';ctx.fillRect(x-pad,top,width+2*pad,y+depth-top);
+    ctx.strokeStyle='#795634';ctx.lineWidth=1;
+    ctx.strokeRect(x-pad+.5,top+.5,width+2*pad-1,y+depth-top-1);
+    ctx.fillStyle='#39100f';ctx.fillRect(x,y,width,height);
+    const red=ctx.createLinearGradient(0,y,0,y+height);
+    red.addColorStop(0,'#fa7253');red.addColorStop(.28,'#bf3024');red.addColorStop(1,'#741018');
+    ctx.fillStyle=red;ctx.fillRect(x,y,width*ratio,height);
+    ctx.strokeStyle='#c89b58';ctx.strokeRect(x-.5,y-.5,width+1,height+1);
+    if(b.encounter)for(const phase of b.def.phases||[]){
+      ctx.fillStyle=ratio>phase.at?'#ffe49a':'#815735';
+      ctx.fillRect(x+width*phase.at-1,y,2,height);
+    }
+    for(const end of [x,x+width]){
+      ctx.save();ctx.translate(end,y+height/2);ctx.rotate(Math.PI/4);
+      const r=small?3:5;
+      ctx.fillStyle='#5a2016';ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   // During fights the phone's tracker hides. Reuse its space above the hero.
-  function drawCindersPhoneBar(b,W){
+  function drawPhoneBoss(b,W){
     const e=b.encounter,a=b.enemySkills?.active;
     const width=Math.min(420,W<540?W-108:W-404),x=(W-width)/2,y=W<540?78:25;
-    const action=e?.statusText()||b.enemySkills?.statusText?.();
+    const action=e?.statusText?.()||e?.statusLabel||b.enemySkills?.statusText?.();
     const tint=e?.attack?.color||e?.config.color||(a?.exposed?'#ffdf82':a?.color);
     const progress=e?(e.stage==='windup'?1-e.timer/e.attack.windup:e.stage==='recovery'?e.timer/e.recoveryDuration:0)
       :!action?0:a?.exposed?a.remaining/a.duration:a?1-a.remaining/a.duration:0;
@@ -4973,14 +5162,9 @@ const Game = (() => {
       title=b.name.split(',')[0]+time;
       hint=hint.replace(/ · [\d.]+s$/,'').replace(/ · \d+\/\d+$/,'').split(' · ').at(-1);
     }
-    ctx.save();ctx.textAlign='center';ctx.font='600 13px system-ui';
-    ctx.fillStyle='rgba(9,5,8,.84)';ctx.fillRect(x-5,y-20,width+10,hint?52:33);
+    ctx.save();ctx.textAlign='center';ctx.font='bold 13px Georgia, serif';
+    drawBossHealth(b,x,y,width,7,hint?34:13);
     ctx.fillStyle='#f3dfb7';ctx.fillText(title,W/2,y-5,width);
-    ctx.fillStyle='#4d1515';ctx.fillRect(x,y,width,7);
-    ctx.fillStyle='#cd3d32';ctx.fillRect(x,y,width*U.clamp(b.hp/b.maxHp,0,1),7);
-    if(e)for(const phase of b.def.phases||[]){
-      ctx.fillStyle='#efcf92';ctx.fillRect(x+width*phase.at-1,y,2,7);
-    }
     if(hint){
       ctx.fillStyle=tint||'#e8c997';
       ctx.fillText(hint,W/2,y+23,width);
@@ -4997,6 +5181,25 @@ const Game = (() => {
       p._playerVisualSignature = signature;
     }
     return Player3D.drawOptions(p);
+  }
+
+  function drawConversation(v,w,h) {
+    // Draw after foreground roofs, passers-by and particle effects. An
+    // approaching player can otherwise hide the person they just selected.
+    const x=(v.heroX+v.npcX)/2, y=(v.heroY+v.npcY)/2-33;
+    const light=ctx.createRadialGradient(x,y,20,x,y,Math.max(w*v.roomX,h*v.roomY)*.63);
+    light.addColorStop(0,'rgba(20,10,4,.04)');
+    light.addColorStop(.55,'rgba(20,10,4,.31)');
+    light.addColorStop(1,'rgba(7,4,2,.8)');
+    ctx.save();
+    ctx.globalAlpha=v.k;
+    ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+    ctx.restore();
+    const p=state.player, n=v.npc, time=reducedMotion?.matches?0:performance.now()/1000;
+    const idle=(side,t,ex)=>({state:'idle',t,ang:side>0 ? .28 : Math.PI-.28,ex});
+    const cinematic={clip:'watch',u:0,time,conversation:true,gesture:v.gesture};
+    drawLiveActor(n.spriteOpts,idle(v.npcFacing,time+.9,{conversation:true,speakerArt:v.speakerArt}),v.npcX,v.npcY+2,false,1,null,null);
+    drawLiveActor(playerModelOpts(p),idle(v.side,time,{cinematic}),v.heroX,v.heroY,false,1,null,null);
   }
 
   /* Depth-ordered actors: live 3D players and authored world sprites. */
@@ -5030,7 +5233,7 @@ const Game = (() => {
     /* Contact shadows share the same ground anchor for models and sprites. */
     ctx.save();
     const lift=ground?.jumpZ||0,shadowY=sy+3+(opts.threePlayer||state.map.surfaceVersion?lift:0);
-    if(opts.threePlayer){ctx.globalAlpha=alpha;drawHeroShadow(sx,shadowY,footprint,lift);}
+    if(opts.threePlayer||pose.ex?.conversation){ctx.globalAlpha=alpha;drawHeroShadow(sx,shadowY,footprint,lift);}
     else{
       ctx.globalAlpha=.3*alpha;ctx.fillStyle='#000';ctx.beginPath();
       ctx.ellipse(sx+2,shadowY,16*footprint,6.5*footprint,0,0,Math.PI*2);ctx.fill();
@@ -5082,13 +5285,13 @@ const Game = (() => {
     ctx.globalAlpha = 1;
     ctx.restore();
   }
-  function drawEntity(e, sx, sy, bannerAura=false) {
+  function drawEntity(e, sx, sy, bannerAura=false, visibility=1) {
     if(typeof Cinematics!=='undefined'&&Cinematics.hideEntity?.(e)&&!e.cinematicView)return;
     e=renderPosition(e);
     if (e.husk) return;         // bodiless corpse husk: a logical corpse source, not a drawable figure
     const point=renderPosition(e);
     sy -= elevLift(point.x, point.y,point.surfaceId);   // stand on top of raised terrain
-    let alpha = e.cinematicAlpha??1;
+    let alpha = (e.cinematicAlpha??1)*visibility;
     if(e.defId==='dune_shade'&&!e.dead&&e.imperialCombat?.withdrawUntil>state.time&&e.moving)alpha*=.48;
     sy-=e.cinematicZ||0;
     if(typeof Cinematics!=='undefined'&&Cinematics.drawActor?.(ctx,e,sx,sy))return;
@@ -5154,6 +5357,7 @@ const Game = (() => {
   }
 
   function nameplate(text, sx, sy, color, hpFrac, typeInfo, subLine, above = false) {
+    if(conversationView)return;
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)return;
     const zoom=playZoom();
     if(zoom!==1){ctx.save();ctx.scale(1/zoom,1/zoom);sx*=zoom;sy*=zoom;}
@@ -5513,7 +5717,7 @@ const Game = (() => {
     if (mmRebuildT <= 0) { mmRebuildT = 20; rebuildMm(); }
     const m = state.map, p = state.player;
     mmCtx.clearRect(0, 0, 220, 160);
-    mmCtx.fillStyle = "rgba(8,15,21,.48)";
+    mmCtx.fillStyle = "rgba(22,14,8,.45)";
     mmCtx.fillRect(0, 0, 220, 160);
     const sc = 5;
     mmCtx.imageSmoothingEnabled = false;
@@ -5553,34 +5757,24 @@ const Game = (() => {
     const m = state.map, p = state.player;
     const W = canvas.width, H = canvas.height;
     const phone = typeof MobileShell !== 'undefined' && MobileShell.enabled;
-    const top = phone ? 84 : 76, bottom = phone ? 66 : 198;
-    const sc = Math.min(16, (W - 56) / m.w, Math.max(90,H - top - bottom) / m.h);
+    const compact=phone || H<500;
+    const top = compact ? 62 : 76, bottom = compact ? 47 : 218;
+    const chartHeight = compact ? H : H-166;
+    const sc = Math.min(20, (W - 56) / m.w, Math.max(90,H - top - bottom) / m.h);
     const ox = (W - m.w * sc) / 2, oy = (H + top - bottom - m.h * sc) / 2;
     ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = "#060504";
-    ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = false;
-    if(m.layers&&p.surfaceId)ctx.globalAlpha=.3;
-    ctx.drawImage(mmCanvas, ox, oy, m.w * sc, m.h * sc);
-    ctx.globalAlpha=1;
-    ctx.imageSmoothingEnabled = true;
+    FieldChart.draw(ctx,m,mmCanvas,mmExplored,ox,oy,sc,chartHeight,m.layers&&p.surfaceId);
+    const mark=(obj,kind,r,color)=>FieldChart.mark(ctx,ox+obj.x*sc,oy+obj.y*sc,kind,r,color);
     const dot = (wx, wy, col, s) => { ctx.fillStyle = col; ctx.fillRect(ox + wx * sc - s / 2, oy + wy * sc - s / 2, s, s); };
     if(m.layers){
       for(const b of m.act3.architecture.bridges)for(let x=b.lo;x<b.hi;x++)for(let y=b.y0;y<b.y1;y++)if(m.explored[x+y*m.w])dot(x+.5,y+.5,p.surfaceId?'#dac894':'#554f43',sc);
       for(const link of m.surfaceLinks)dot(link.x,link.y,'#ead5a0',6);
     }
-    for (const ex of m.exits) {
-      dot((ex.x0 + ex.x1) / 2, (ex.y0 + ex.y1) / 2, "#d8b860", 8);
-      ctx.font = "600 12px system-ui"; ctx.fillStyle = "#d8b860";
-      const labelX = ox + (ex.x0 + ex.x1) / 2 * sc;
-      const alignLeft = labelX + ctx.measureText(ex.label).width + 14 < W;
-      ctx.textAlign = alignLeft ? "left" : "right";
-      ctx.fillText(ex.label, labelX + (alignLeft ? 8 : -8), oy + (ex.y0 + ex.y1) / 2 * sc + 4);
-    }
-    if (m.shrine) dot(m.shrine.x, m.shrine.y, "#8fd8ff", 6);
-    for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) dot(mon.x, mon.y, !TerrainLayers.same(p,mon)?'#564747':mon.isBoss ? "#ff5030" : "#c03030", 3);
-    for (const n of state.npcs) dot(n.x, n.y, "#50c050", 5);
+    FieldChart.exits(ctx,m,p,ox,oy,sc,compact);
+    ctx.lineWidth=1;
+    if (m.shrine) mark(m.shrine,3,7);
+    for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) mark(mon,2,mon.isBoss?6:3,!TerrainLayers.same(p,mon)?'#796464':mon.isBoss?'#ff5030':undefined);
+    for (const n of state.npcs) mark(n,1,3.5);
     if(DATA.CINDERS.whispers[m.id]&&sc>=2.5){
       ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='center';
       ctx.lineWidth=3;ctx.strokeStyle='#0f0807';ctx.fillStyle='#edc999';
@@ -5592,21 +5786,16 @@ const Game = (() => {
       ctx.restore();
     }
     if(typeof RoadUI!=='undefined')RoadUI.mapMarks(state,dot,{ctx,ox,oy,sc});
-    dot(p.x, p.y, "#ffffff", 6);
     for(const t of pinTargets())pinDiamond(ctx,ox+t.x*sc,oy+t.y*sc);
-    ctx.strokeStyle="#fff4c1";ctx.beginPath();ctx.arc(ox+p.x*sc,oy+p.y*sc,8,0,Math.PI*2);ctx.stroke();
-    ctx.font = "600 16px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe5af";
+    mark(p,0,4.5);
+    ctx.font = compact ? "17px Exocet, Georgia, serif" : "24px Exocet, Georgia, serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe5af";
     const name=m.zone.name+(m.layers?(p.surfaceId?' · Upper gallery':' · Lower passage'):'');
-    ctx.fillText(name,W/2,phone?73:30,W-48);
-    if(!phone) {
-      ctx.font="13px system-ui";ctx.fillStyle="#dde3e4";
-      ctx.fillText("Click the map or press M or Esc to close",W/2,52);
-      const key=[["#fff4c1","You"],["#50c050","Allies"],["#ef5959","Enemies"],["#8fd8ff","Waystone"],["#d8b860","Exit"]];
-      key.forEach(([color,text],index)=>{
-        const x=W/2+(index-2)*Math.min(90,W/5);
-        ctx.fillStyle=color;ctx.fillText("◆ "+text,x,H-bottom+18);
-      });
+    ctx.fillText(name,phone?W/2+44:W/2,36,phone?Math.max(100,W-320):Math.max(W*.46,W-310));
+    if(!compact) {
+      ctx.font="14px Georgia, serif";ctx.fillStyle="#e1cfb1";
+      ctx.fillText("Click the map or press M or Esc to close",W/2,58,W-48);
     }
+    FieldChart.legend(ctx,W,H-bottom+(compact?24:19));
     ctx.restore();
   }
 
@@ -5648,21 +5837,27 @@ const Game = (() => {
      ===================================================================== */
   function tick(t) {
     requestAnimationFrame(tick);
-    const dtRaw = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    const elapsed = (t - lastT) / 1000 || 0.016;
+    const dtRaw = Math.min(0.05, elapsed);
     lastT = t;
     if (typeof MobileControls !== "undefined") MobileControls.sync();
     if (!running || !state) return;
     if(typeof Coop!=="undefined"&&Coop.active&&Coop.loading)return;
     const phoneBlocked=typeof MobileShell!=='undefined'&&MobileShell.blocked;
-    if(typeof Cinematics!=='undefined')Cinematics.tick(dtRaw);
+    // Keep speech and its captions together below 20 fps. The combat
+    // simulation still uses its own smaller time step.
+    if(typeof Cinematics!=='undefined')Cinematics.tick(Math.min(.25,elapsed));
     if(typeof SkillAudio!=='undefined')SkillAudio.setPaused(UI.escOpen()||UI.cinematicActive()||phoneBlocked);
     let dt = dtRaw;
     if (fx.hitPause > 0) { fx.hitPause -= dtRaw; dt *= 0.12; }
     try {
       if(typeof Coop!=="undefined"&&Coop.active){updateHover();if(!phoneBlocked&&!UI.escOpen()&&!UI.cinematicActive()&&!UI.anyOpen())heldUpdate();Coop.frame(dtRaw);}
-      else if (!phoneBlocked && !UI.escOpen() && !UI.cinematicActive() &&
+      else if (!phoneBlocked && !UI.escOpen() && !UI.cinematicActive() && !talking() &&
         !(typeof MobileWorkspace!=='undefined' && MobileWorkspace.paused)) update(dt);
-      else cancelGroundHold();
+      else {
+        if(talking()&&!phoneBlocked&&!reducedMotion?.matches)pausedWeatherTime+=dtRaw;
+        cancelGroundHold();
+      }
       const preview=typeof Cinematics!=='undefined'&&Cinematics.presentationWorld;
       if(preview)renderCinematicWorld(preview,dtRaw);
       else {
@@ -5894,6 +6089,7 @@ const Game = (() => {
   }
   function coopVisual(e){
     if(e.effect==='voice'&&Sfx.voiceDuration?.(e.speaker,e.line))Sfx.voice(e.speaker,e.line,e.scope==='story'?'story':'combat');
+    if(e.effect==='silenceCombatant')Sfx.stopCombatVoice?.(e.speaker);
     if(e.effect==='sweep' && typeof SkillVFX!=='undefined')SkillVFX.sweep(e);
     if(e.effect==='questBeat'){Sfx.play(e.sound);centerMsg(e.title,e.line);}
     if(e.effect==='float'&&(e.hurt||(e.minion?options.minionDamage:options.dmgNumbers||typeof e.text!=='number')))floats.push({...e,text:String(e.text),t:0});

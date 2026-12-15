@@ -1465,7 +1465,8 @@ DATA.ENEMIES = {
     speed:2.2, atkRate:0.9, range:1.6, sight:30, boss:"act", big:2.0, sprite:"boss",
     pal:{ bone:"#e8e4d0", trim:"#9088b0", eye:"#80e0ff", armor:"#c8c4b8" },
     voice:{ pitch:120, formant:820, rate:6 },
-    aggroLines:["Give me the shards. I can still save you.","I wondered when you’d notice.","Malthoron gathered the shards. You brought me the last one.","A core that obeys me. Kings who whisper my words. Why invade a world that will rule itself for me?"],
+    aggroSpeakers:["Seraneth, Wounded"],
+    aggroLines:["Give me the shards. I can still save you.","You saw my shadow, didn’t you?","Malthoron brought me the shards. With this core, I’ll speak through your kings."],
     /* phase 1: false Seraneth (low aggression). 2: serpent + illusions. 3: shadow copying act bosses */
     phases:[ { at:0.7, msg:["THE LIE FALLS AWAY","Vethriss coils into something serpentine"], set:{ speedMul:1.6, atkMul:1.5, tint:"#80ffd0", scale:1.05, weapon:"none", sprite:"serpent", name:"Vethriss, the Veiled Lord", pal:{ bone:"#2a6a5a", armor:"#1e4a40" }, summons:{ id:["dune_shade","memory_wraith"], count:3, cd:9 } } },
              { at:0.35, msg:["THE VEILED LORD UNVEILED","it wears the shape of everything you killed"], set:{ speedMul:1.2, atkMul:1.3, dmgMul:1.3, scale:1.65, tint:"#c080ff", sprite:"wraith", copyBosses:true, pal:{ bone:"#1a1620", armor:"#1a1620" }, slam:{ cd:5, radius:4, mult:1.7 }, volley:{ cd:5, count:7, spread:1.1 }, summons:{ id:["malthoron_echo","korvath_echo","azram_echo"], count:2, cd:16 } } } ],
@@ -1865,15 +1866,15 @@ DATA.QUESTS = [
     done:"The nights are quieter. My ears thank you, dear, and so does whatever's still buried out there.",
     reward:{ gold:350, glyph:true } },
   { id:"q5", name:"Roots That Remember", giver:"board",
-    brief:"A scrap nailed to the board reads, ‘My brother wore a red cloak the day the Blackbough took him. Look for it on the monastery road. If you find his brass clasp, bring it home. — H.’",
+    brief:"A scrap nailed to the board reads, ‘My brother wore a red cloak the day the Blackbough took him. Look for it on the monastery road. If you find his brass clasp, bring it home.’",
     type:"kills", target:12, zone:"forest",
-    done:"A fresh note covers the old bounty. ‘When we were small I used to fasten that clasp for him. Thank you for bringing part of him home. — H.’",
+    done:"A fresh note covers the old bounty. ‘When we were small, I used to fasten that clasp for him. Thank you for bringing part of him home.’",
     reward:{ gold:400, item:{ rarity:"rare", ilvl:7 } } },
   { id:"q6", name:"The Unshepherd", giver:"vessa",
     reminder:"Vellath sealed the monastery from the inside. Find a way up the hill.",
     brief:"Every road of rot leads up the hill to the Greymonastery. Its abbot, Vellath, closed the gates from inside years ago. Open them. End him.",
     type:"killBoss", target:"vellath", zone:"monastery2",
-    done:"I can send a rider north again. If Frosthaven is still standing, they’ll know we owe them a hand.",
+    done:"I can send a rider north again. I wonder how long it’s been since the watch at Frosthaven got any good news.",
     reward:{ gold:900, item:{ rarity:"unique", ilvl:9 }, skillPts:1 } },
 
   /* ===== ACT I — The Fallen North (opening) ===== */
@@ -1886,26 +1887,31 @@ DATA.QUESTS = [
   { id:"q8", name:"Those Who Hid", giver:"bryn",
     reminder:"Call out when you reach the mine. They’re hiding in the deep cuts.",
     brief:"Three people went down into the Abandoned Mines to hide. I promised I’d come for them. I can barely stand. Will you go in my place?",
+    rescueBrief:{
+      1:"One of the three made it back. Said you led the way. Can you go back for the other two?",
+      2:"Two people came in from the mines. They lost sight of the third in the dark. Will you go back and look?",
+      3:"I promised I’d bring those three home. You kept my word for me. Come sit with us."
+    },
     type:"rescue", target:3, zone:"mines",
     done:"Three bowls. Three spoons. Tonight we’ll have to find another bench. Take this, while I still have a hand free.",
     reward:{ gold:200, item:{ rarity:"rare", ilvl:4 }, glyph:true } },
   { id:"q8b", name:"The Oathsworn Beacons", giver:"freed",
     reminder:"Break all three beacons. His guards will come when the last one falls.",
-    brief:"I saw Korvath in the Shattered Temple. He’s been dead ten years. Three beacons feed the light around him. Break them out in the Fallen North. Then put his three guards to rest.",
+    brief:"I saw Korvath in the Shattered Temple. He’s been dead ten years. Three beacons in the Fallen North keep that barrier around him. Smash them. Then put his three guards to rest.",
     type:"beacons", zone:"north_wild",
-    done:"I used to stand beside those men. I’d like to think they knew who opened the road for us.",
+    done:"I stood watch beside those three. I’d like to think they knew who opened the road for us.",
     reward:{ gold:250, item:{ rarity:"rare", ilvl:5 }, glyph:true } },
   { id:"q9", name:"The Oathbreaker", giver:"sera",
     reminder:"The temple is open. Bring back the wagon book if you can.",
     brief:"Korvath thinks we’re demons wearing the faces of his friends. End his watch in the Shattered Temple and bring me his wagon book. Halla led six carts out for the wounded. Only yours came back.",
     type:"killBoss", target:"korvath", zone:"shattered_temple",
-    done:"Show the ledger to Oris at Greywater Landing. He knows every boat that carried those shards south.",
+    done:"They used our wagons to carry the shards south. Show the ledger to Oris at Greywater Landing. He’ll know who took them across the marsh.",
     reward:{ gold:400, item:{ rarity:"unique", ilvl:5 }, skillPts:1 } },
 
   /* ===== ACT II — The Weeping Marsh ===== */
   { id:"q10", name:"The Quiet Ones", giver:"oris",
     reminder:"Sella writes on sailcloth now. Be patient with her. Olli and Ysra can still speak.",
-    brief:"I count every passenger on my ferry. Six went missing this week, in water shallow enough to stand in. Ask Sella, Olli and Ysra what happened. Come back before the tide turns.",
+    brief:"Six people walked off my ferry this week and vanished in knee-deep water. Ask Sella, Olli and Ysra what they saw. Come back before the tide turns.",
     type:"story", zone:"marshcamp",
     done:"Sella lost her voice. Olli lost his dreams. Ysra watched her husband drown and felt no fear. The Quieting started the night the Choir brought that shard ashore.",
     objectives:[
@@ -1924,7 +1930,7 @@ DATA.QUESTS = [
     reminder:"When the Mother falls, pull the shard from her chest. Don’t leave it for the Choir.",
     brief:"Three keepers guard the last dry ground at the ritual site. Get past them and follow the procession into the Drowned Heart. Kill the Mother. Please bring that shard back here.",
     type:"killBoss", target:"mire_mother", zone:"ritual_site",
-    done:"He tried to swim? I thought he’d gone willingly. Thank you for telling me. Take the gate plans to Edran at the dig. He can read the rest.",
+    done:"That was my brother you heard. All this time I thought he’d gone willingly. Thank you. Take those plans to Edran at the dig. He’ll know where the gate is.",
     objectives:[{ kind:"quest", target:"q11", label:"Complete Below the Black Water for Oris" }, { kind:"interact", target:"mire_shard", zone:"ritual_site", label:"Recover the shard from the Mire Mother’s remains" }],
     reward:{ gold:1000, item:{ rarity:"unique", ilvl:13 }, skillPts:1 } },
 
@@ -1957,15 +1963,15 @@ DATA.QUESTS = [
 
   /* ===== ACT IV — The Shattered Cathedral ===== */
   { id:"q16", name:"The Empty Archangel", giver:"edran",
-    reminder:"Find Jory’s two mirrors in Cinderwatch. If he remembers the way home, he can lead the lost souls out.",
-    brief:"Three voices are calling from the chapels. Hear them out. Then go through the Cinderwatch gate and free the town. Release the other two souls from the walls. Only then can we reach the belfry.",
+    reminder:"Free the souls in the three chapels. If you get lost in Cinderwatch, look for Jory’s mirrors.",
+    brief:"Three souls are trapped in the chapel walls. Follow their voices. Start at the chapel of Cinderwatch. And be careful in the belfry. The angel up there speaks with Seraneth’s voice.",
     type:"killBoss", target:"empty_archangel", zone:"cathedral1",
     done:"I heard Seraneth in there. She left that armor behind when the stone broke. It learned her voice from us. We’re giving this place everything it needs.",
     objectives:[{kind:"interact",target:"cinder_oath",zone:"cathedral_cinderwatch",label:"Release Cinderwatch in the captain’s square"},...[0,1,2].map(i => ({ kind:"interact", target:"trapped_soul_"+i, zone:"cathedral1", label:"Free the soul in the "+["Cinderwatch","Last Bastion","Mount Karrhal"][i]+" chapel" }))],
     reward:{ gold:1300, item:{ rarity:"rare", ilvl:18 }, glyph:true } },
   { id:"q17", name:"The Hollow King", giver:"edran",
-    reminder:"Take all three pieces to the Bastion. Find the cook’s mirrors there. He remembers a way out of the barracks.",
-    brief:"Each of the three priests in the Heart keeps a piece of Seraneth’s sword under seal. Break the seals and take the pieces to the Last Bastion. Defeat the marshal there. Only the reforged blade can cut Malthoron’s bonds.",
+    reminder:"Take the three pieces to the Last Bastion. Look for the cook’s mirrors if you need a way past the barracks.",
+    brief:"Three priests guard the pieces of Seraneth’s sword in the Heart. Kill the priests and break their seals. Reforge the blade at the Last Bastion. You’ll need it to face Malthoron.",
     type:"killBoss", target:"malthoron", zone:"cathedral2",
     done:"Malthoron gathered the shards for someone in Hell. His death has drawn them together. The portal at his throne is still open.",
     objectives:[
@@ -1980,7 +1986,7 @@ DATA.QUESTS = [
   /* ===== ACT V — The Throne of Cinders ===== */
   { id:"q18", name:"The Veiled Lord", giver:"vael",
     reminder:"Take the engine. Beyond the Bastion, follow the river to the Court of Masks.",
-    brief:"Vethriss tricked Malthoron into gathering the shards. With a core he controls, he can cross at will and rule through anyone we trust. Turn the siege engine on the Bastion. Cross the river. Find him beyond the Court of Masks.",
+    brief:"Vethriss tricked Malthoron into gathering the shards. Once he controls the core, he can rule through anyone we trust. Turn the siege engine on the Bastion. Cross the river and find him beyond the Court of Masks.",
     type:"killBoss", target:"vethriss", zone:"throne",
     objectives:[
       {kind:"interact",zone:"ash_wastes",target:"siege_crank",label:"Turn the siege engine on the Bastion"},
@@ -2040,8 +2046,8 @@ DATA.QUESTS = [
     done:"Talla, the baker’s girl. She saved me the heel of every loaf. This time I’ll write her name first.",
     reward:{ gold:850, item:{ rarity:"rare", ilvl:18 } } },
   { id:"opt_cathedral_2", name:"Sound the Relief", giver:"edran", optional:true, pre:"q16", preDone:true,
-    reminder:"Sound the muster bell and light the beacon at the fallen banners.",
-    brief:"Vael’s watch has waited centuries for its relief. In the Bastion’s echo, ring the bell at the abandoned muster and light the beacon in the fallen banner court. Either signal can come first. Once both answer, the Standard-Bearers can no longer rally the watch.",
+    reminder:"Light the beacon by the fallen banners. The watch will see it from the far rampart.",
+    brief:"Vael’s watch has waited centuries for relief. Ring the muster bell and light the beacon by the fallen banners. Once both signals sound, the Standard-Bearers can’t call them back.",
     type:"interact", zone:"cathedral_bastion",
     objectives:[
       {kind:"interact",zone:"cathedral_bastion",target:"bastion_beacon",label:"Light the beacon in the fallen banner court"},
@@ -2050,8 +2056,8 @@ DATA.QUESTS = [
     done:"Relieved at dawn. That was the whole order. The courier died on the bridge.",
     reward:{ gold:950, item:{ rarity:"rare", ilvl:20 }, glyph:true } },
   {id:"opt_cinders_1",name:"Cold Iron",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"cinder_bastion",
-    reminder:"Drown both bellows in slag.",
-    brief:"Two bellows drive the walking kiln. One feeds the furnace gallery, the other draws air from the battlement. Drown them in slag. Each one you silence takes a blast out of the Tyrant’s eruption.",
+    reminder:"Get into the furnace gallery and flood the intake. That’ll stop the bellows.",
+    brief:"Two bellows feed the kiln. Flood the one in the furnace gallery. Choke the flue on the battlement. Each one you stop weakens the Tyrant’s eruption.",
     objectives:[
       {kind:"interact",zone:"cinder_bastion",target:"forge_intake",label:"Flood the furnace intake"},
       {kind:"interact",zone:"cinder_bastion",target:"forge_exhaust",label:"Choke the battlement flue"}
@@ -2060,7 +2066,7 @@ DATA.QUESTS = [
     reward:{gold:1200,item:{rarity:"rare",ilvl:23},glyph:true}},
   {id:"opt_cinders_2",name:"The Price of Passage",giver:"vael",optional:true,pre:"q18",type:"interact",zone:"teeth_river",
     reminder:"Take the ledger and finish the ferryman.",
-    brief:"My watch paid Ossian to take them home. Their names are still in his ledger. Steal it from the counting house and kill the ferryman. Either deed buys you passage. Do both and my watch can cross with you.",
+    brief:"Ossian took our fare and left my watch stranded. Steal his ledger or kill him and you can cross. Do both, and my watch can cross with you.",
     objectives:[
       {kind:"interact",zone:"teeth_river",target:"tithe_book",label:"Steal the ledger in the counting house"},
       {kind:"kill",zone:"teeth_river",target:"tithe_keeper",label:"Kill Ossian on the toll island"}
@@ -2074,7 +2080,7 @@ DATA.QUESTS = [
       {kind:"interact",zone:"mask_court",target:"fear_glass",label:"Shatter the mirror of fear"},
       {kind:"interact",zone:"mask_court",target:"mercy_glass",label:"Shatter the mirror of mercy"}
     ],
-    done:"For a moment, I saw her. She was laughing with her mouth full of bread. That’s the face I remember.",
+    done:"For a moment I saw my wife again, laughing with her mouth full of bread. That’s the face I want to remember.",
     reward:{gold:1650,item:{rarity:"rare",ilvl:25},skillPts:1}},
 ];
 
@@ -2082,12 +2088,86 @@ DATA.QUESTS = [
 DATA.QUEST_JOURNEYS = {
   q1:{finish:"bell_quiet", legacy:"Thin the dead beyond Cinderwatch's gate.", legacyDone:"The fields breathe a little easier. Cinderwatch owes you this."},
   q5:{finish:"keepsake", legacy:"Cut down the creatures hunting along the Blackbough road.", legacyDone:"Beneath the notice, a purse and a bundle are pinned beside one word. PAID."},
-  opt_north_1:{finish:"summit_lit", legacy:"Silence the corrupted sentries on Shardpeak.", legacyDone:"The pilgrims have a safer road. Bryn brings you a bundle from the stores."},
-  opt_marsh_1:{finish:"shrine_herald", legacy:"Cut down the half-changed in the Hollow Reeds.", legacyDone:"The boardwalks are quieter. Oris thanks you for giving the landing a little room to breathe."},
-  opt_desert_1:{finish:"quarry_captain", legacy:"Thin the shard-touched guardians in the Shard Flats.", legacyDone:"The dig is safe for now. Edran hands over the expedition's reward."}
+  opt_north_1:{finish:"summit_lit", legacy:"Silence the corrupted sentries on Shardpeak.", legacyDone:"The pilgrims can travel safely now. Here, I put this aside for you."},
+  opt_marsh_1:{finish:"shrine_herald", legacy:"Cut down the half-changed in the Hollow Reeds.", legacyDone:"Listen. You can hear the boards creak again. You’ve given us room to breathe."},
+  opt_desert_1:{finish:"quarry_captain", legacy:"Thin the shard-touched guardians in the Shard Flats.", legacyDone:"My crew can get back to the dig. They asked me to give you this."}
 };
 DATA.legacyQuest = (q, record) => !!DATA.QUEST_JOURNEYS[q.id] && !!record && record.state!=="offered" && !record.journey;
-DATA.questText = (q,record,done=false) => DATA.legacyQuest(q,record) ? DATA.QUEST_JOURNEYS[q.id][done?"legacyDone":"legacy"] : q[done?"done":"brief"];
+DATA.questText = (q,record,done=false) => {
+  if(DATA.legacyQuest(q,record))return DATA.QUEST_JOURNEYS[q.id][done?"legacyDone":"legacy"];
+  if(done)return q.done;
+  return q.rescueBrief?.[record?.rescued?.length??record?.count]||q.brief;
+};
+// A question about the next step uses the same target as the journal pin.
+// A player can return to camp between opening a passage and facing its guardian.
+DATA.QUEST_REMINDERS = {
+  q1:{'site:watch_bell':"Look for the watch bell beside the road in the Ashen Fields. Ring it and stay close."},
+  q8b:{trio:"The beacons are dark. His guards will be waiting where the last one fell."},
+  q10:{
+    'talk:dreams':"Talk to Olli. Ask him what happens when he falls asleep.",
+    'talk:fear':"Ysra was right there at the water’s edge. Ask her what she saw."
+  },
+  q11:{
+    'landmark:hamlet':"Find the empty stilt houses in the marsh. You’ll hear the bell from there.",
+    'boss:drowned_ritual':"The way down is open. Look for the Ritual Heart in the flooded nave.",
+    'boss:choirmaster':"You broke the Heart. Now find Vorthel in the nave. I want to see his orders."
+  },
+  q12:{'interact:mire_shard':"Go back to where she fell. The shard is still in her chest."},
+  q13:{
+    'landmark:caravan':"Start in the caravan court. The old road runs right under the sand.",
+    'interact:market_relay':"The guards are down. Go to the relay they were protecting and shut it off."
+  },
+  q14:{'interact:imprisoned_scholar':"The wardens are gone. Get Ilyan out of that cell."},
+  q15:{
+    'kill:azram':"The way to the throne is clear. Find Azram before he opens another gate.",
+    'interact:fortress_map':"Go back to the throne room. We need Azram’s map."
+  },
+  q16:{
+    'interact:cinder_oath':"The captain’s post is in the square. Go there and set Cinderwatch free.",
+    'interact:trapped_soul':"Listen at the chapel walls. Each voice you hear is a soul you can still set free.",
+    'kill:empty_archangel':"The chapels are quiet. Go up to the belfry. Whatever it says, that’s not Seraneth."
+  },
+  q17:{
+    'guards:quieting_seal':"Each seal has a priest to guard it. You have to silence him first.",
+    'interact:quieting_seal':"Break the seal the priest was guarding. There’s a piece of the sword underneath.",
+    'interact:sword_piece':"Look where you broke the seal. Don’t leave a piece of the blade behind.",
+    'interact:bastion_oath':"Take the pieces to the shrine in the Last Bastion. Make her sword whole again.",
+    'kill:malthoron':"Take the blade to the Soul-Forge. Malthoron is waiting for you."
+  },
+  q18:{
+    'kill:kiln_tyrant':"Get inside the Bastion. Kharos holds the casting hall.",
+    'ferry:passage':"Ossian keeps his ledger in the counting house. Take it, or take his life.",
+    'interact:ferry_chain':"Get to the far landing and lower the chain.",
+    'kill:mask_weaver':"Irix is in the robing room, beyond the galleries.",
+    'guards:veil_guard':"His guards hold the causeway. Break through to the veil.",
+    'interact:last_veil':"Tear down the veil on the causeway. You’ll see the throne beyond it.",
+    'boss:vethriss':"When you reach the throne, look at the shadow. That’s how you’ll know it’s him."
+  },
+  opt_desert_1:{'actor:quarry_captain':"His ward is down. Go after the captain at the quarry."},
+  opt_cathedral_1:{'interact:cinder_roll':"Look in the courtyard passage. The watch kept the roll there."},
+  opt_cathedral_2:{'interact:bastion_bell':"Ring the bell at the abandoned muster. Let them hear it."},
+  opt_cinders_1:{'interact:forge_exhaust':"One more flue. Block it up on the battlement."},
+  opt_cinders_2:{
+    'guards:book_guard':"Ossian’s collectors guard the counting house. Get past them and take the ledger.",
+    'interact:tithe_book':"Look for the ledger in the counting house. We need those names.",
+    'kill:tithe_keeper':"You have his ledger. Now go back for Ossian on the toll island."
+  },
+  opt_cinders_3:{
+    'interact:fear_glass':"Find the mirror in the Gallery of Fear. Break the glass.",
+    'interact:mercy_glass':"There’s still a mirror in the Gallery of Mercy. Shatter it."
+  }
+};
+DATA.questReminder = (q,state) => {
+  const record=state.quests[q.id];
+  if(DATA.legacyQuest(q,record)||q.rescueBrief&&record?.rescued?.length)return DATA.questText(q,record);
+  const guide=DATA.questGuide(state,q);
+  const target=guide.target?.replace(/_\d+$/,'');
+  // An optional objective may be behind a locked passage. Follow the
+  // journal to the prerequisite, keeping the person in front of us.
+  const task=guide.prerequisite&&DATA.QUESTS.find(p=>p.id===guide.prerequisite&&p.giver===q.giver)||q;
+  if(target==='actor:quarry_captain'&&!DATA.CAMPAIGN.site(state,'quarry_left')&&!DATA.CAMPAIGN.site(state,'quarry_right'))return q.reminder;
+  return DATA.QUEST_REMINDERS[task.id]?.[target]||task.reminder;
+};
 DATA.questXP = (q,level) => q.reward.xp || Math.floor(DATA.xpForLevel(level) * ({killBoss:.7,ritual:.6,beacons:.55}[q.type] || .4));
 DATA.questRewardLines = function(reward){
   const lines=[];
@@ -2118,19 +2198,19 @@ DATA.NPCS = {
   vessa: { id:"vessa", name:"Captain Vessa Marn", role:"quest",
     pal:{ armor:"#5a5040", trim:"#8a6a30", skin:"#c0987a", cloth:"#4a3028", hair:"#6a5848" },
     voice:{ pitch: 185, formant: 1050, rate: 9 },
-    greet:["The gate holds. Barely.","Another sword still standing. Good.","Make it quick — the watch changes at dusk."],
+    greet:["The gate holds. Barely.","Still on your feet? Good.","Make it quick — the watch changes at dusk."],
     talk:[
       { q:"What happened to the Marches?", a:"Ten years back the graves stopped staying shut. We pulled everyone behind the palisade and called it a town. Before that, Cinderwatch was just a toll gate with ambitions." },
       { q:"Who's left to fight?", a:"Me, Brom, and whoever the road washes up. You, apparently. The legions went south the year the bells started — none came back to say why." },
-      { q:"Any advice?", a:"Touch every waystone you pass. Drink a potion before you think you need one. And never trust a quiet graveyard." },
+      { q:"Any advice?", a:"Touch every waystone you pass. Keep a healing draught on your belt. And never trust a quiet graveyard." },
     ] },
   korrin: { id:"korrin", name:"Korrin the Smith", role:"vendor", stock:"arms",
     pal:{ armor:"#6a5a48", trim:"#3a3a3a", skin:"#a8826a", cloth:"#3a3430", hair:"#1a1410" },
     voice:{ pitch: 92, formant: 620, rate: 6.5 },
     greet:["Steel doesn't lie. People do.","Buying, selling, or wasting my coal?","Forge is hot. Talk fast."],
     talk:[
-      { q:"Tell me about the Forge Altar.", a:"Older than the town, older than me, and I apprenticed under a glacier. Lay your materials on it and strike — glyphs answer to it. Three of a kind makes something new. There are reckonings written on it I still can't read." },
-      { q:"What about glyphs?", a:"Little carved promises. Seat one in a socketed blade and it burns or bites or bleeds for you. Seat the right ones in the right ORDER, and the whole piece wakes up with a name of its own." },
+      { q:"Tell me about the Forge Altar.", a:"That anvil was here when my grandfather learned the trade. Try it with three matching glyphs. Lay them down, strike once, and see what you get." },
+      { q:"What about glyphs?", a:"Fit one in a socket and you can put fire on a blade. Fit a whole set in the right order and the blade earns a name of its own." },
       { q:"Where did you learn the trade?", a:"North, where the iron comes out of the ground angry. Down here the ore's lazy but the customers are motivated." },
     ] },
   maesa: { id:"maesa", name:"Old Maesa", role:"vendor", stock:"herbs",
@@ -2138,8 +2218,9 @@ DATA.NPCS = {
     voice:{ pitch: 235, formant: 1300, rate: 7 },
     greet:["Drink slowly. Or don't, the way things are going.","I can smell the crypt on you, dear.","Potions, scrolls, and unwanted advice."],
     talk:[
-      { q:"What do you hear at night?", a:"Singing, dear. From the south, where the old chapel fell. The dead don't sing, you understand — something sings TO them. That's worse." },
-      { q:"How do your draughts work?", a:"Honestly? Half herbcraft, half stubbornness. The red ones knit flesh, the blue ones feed whatever it is you casters burn. The Cinder Tonic does both, and asks no questions." },
+      { q:"What do you hear at night?", a:"Singing, dear. Down south, by the old chapel. The dead don’t sing, you understand. Something sings to them. That’s worse.",
+        after:{when:"q4",a:"Rain on the shutters. A cat on the roof. Last night I heard Brom snoring up on the wall. Lovely, all of it."} },
+      { q:"How do your draughts work?", a:"Red for your wounds. Blue for aether. If you need both, take a Cinder Tonic. Tastes like the bottom of a kettle, but it works." },
       { q:"Were you born here?", a:"Born? No. Stranded, married, widowed, and rooted — in that order. The Marches keep whoever stops walking." },
     ] },
   /* ---- townsfolk ---- */
@@ -2162,17 +2243,17 @@ DATA.NPCS = {
   pip: { id:"pip", name:"Pip", role:"villager", wander:true,
     pal:{ armor:"#5a4a34", trim:"#8a6a3a", skin:"#caa183", cloth:"#46382a", hair:"#7a4a22" },
     voice:{ pitch: 330, formant: 1600, rate: 11 },
-    greet:["Are you the one who fights things?! Can I see the sword?!","I found a coin in the well. Then I put it back. It looked at me.","Maesa says I'm not allowed near your potions anymore."],
+    greet:["Did you really fight the dead? What did they smell like?","I dropped that coin back in the well. It looked at me!","Maesa says I'm not allowed near your potions anymore."],
     talk:[
-      { q:"Shouldn't you be indoors?", a:"Indoors is BORING. Anyway I'm the lookout. Brom said if I see anything with too many arms I should scream. I have a really good scream." },
-      { q:"What did the coin look like?", a:"Old. Green. It had a face on it, and the face was the wrong way up no matter how you turned it. Brom threw it over the wall and now he won't talk about it." },
+      { q:"Shouldn't you be indoors?", a:"But I’m on watch! Brom says to scream if I see anything with too many arms. Want to hear me practice?" },
+      { q:"What was wrong with the coin?", a:"It had a little green face. I turned it over to see the other side, and the eyes followed me." },
     ] },
   hask: { id:"hask", name:"Drover Hask", role:"villager",
     pal:{ armor:"#56503e", trim:"#4a3a2a", skin:"#a8886a", cloth:"#3c362c", hair:"#5a5248" },
     voice:{ pitch: 135, formant: 800, rate: 6.5 },
     greet:["Cart's not for hire. Cart's not moving. Cart stays.","Roads used to go somewhere, you know.","If you're headed north, take a second pair of boots."],
     talk:[
-      { q:"What happened to your ox?", a:"Ate something in the Blackbough that didn't agree with him. Then he didn't agree with ME, and now there's a cart and no ox and we don't talk about Henrik." },
+      { q:"What happened to your ox?", a:"Henrik ate something in the Blackbough. First he broke the yoke. Then he chased me up a tree. That’s the last I saw of him." },
       { q:"Where did the roads go?", a:"South to the river ports, east to the abbey towns. Now? The fields road ends at a crypt and the north road ends at a monastery that locked its own doors. Make of that what you will." },
     ] },
   /* the notice board "speaks" in pinned parchment */
@@ -2183,7 +2264,7 @@ DATA.NPCS = {
     pal:{ armor:"#46504a", trim:"#6a7a5a", skin:"#bfa088", cloth:"#3a4a3e", hair:"#4a4238" },
     voice:{ pitch: 150, formant: 880, rate: 6.5 },
     greet:["Nets come up empty. Water's too still.","Caught nothing but a boot and a bad feeling.","Mind the reeds — some nights they grab back."],
-    talk:[{ q:"How's the fishing?", a:"Used to be eels thick as my arm. Now the lines come up cut clean, like something down there's tidy about it." }] },
+    talk:[{ q:"How’s the fishing?", a:"Used to be eels thick as my arm. Now the lines come up cut clean, like something down there’s tidy about it." }] },
   villager_smith: { id:"villager_smith", name:"a smith's hand", role:"villager", wander:true,
     pal:{ armor:"#5a4a3a", trim:"#3a3a3a", skin:"#a8826a", cloth:"#33302c", hair:"#2a1f18" },
     voice:{ pitch: 105, formant: 680, rate: 6 },
@@ -2192,7 +2273,7 @@ DATA.NPCS = {
   villager_refugee: { id:"villager_refugee", name:"a refugee", role:"villager", wander:true,
     pal:{ armor:"#4a4038", trim:"#6a5a48", skin:"#c0a088", cloth:"#3c342c", hair:"#3a3028" },
     voice:{ pitch: 195, formant: 1080, rate: 7 },
-    greet:["We walked here from somewhere worse.","Spare nothing? That's alright. Most don't.","The walls hold. That's enough for today."],
+    greet:["We walked here from somewhere worse.","Can you spare a little food?","The walls hold. That's enough for today."],
     talk:[{ q:"Where are you from?", a:"A village with no name left worth saying. We followed the road till it found walls. Now we wait, and we're good at it." }] },
   villager_digger: { id:"villager_digger", name:"a digger", role:"villager", wander:true,
     pal:{ armor:"#6a5a3e", trim:"#8a6a3a", skin:"#b8906a", cloth:"#4a3c28", hair:"#5a4630" },
@@ -2203,37 +2284,39 @@ DATA.NPCS = {
     pal:{ armor:"#4e4a42", trim:"#7a3a30", skin:"#b08a6a", cloth:"#33302a", hair:"#3a2e22" },
     voice:{ pitch: 118, formant: 720, rate: 6 },
     greet:["At ease. I'm off the wall till dawn.","You fight? Good. We're short.","Sharpen it twice. You'll forget the second time when it counts."],
-    talk:[{ q:"How's the watch?", a:"Quiet, which is the worst kind. Quiet means they're deciding something. I'd rather they just came." }] },
+    talk:[{ q:"How’s the watch?", a:"Quiet, which is the worst kind. Quiet means they’re deciding something. I’d rather they just came." }] },
   villager_child: { id:"villager_child", name:"a camp child", role:"villager", wander:true,
     pal:{ armor:"#5a4a34", trim:"#8a6a3a", skin:"#caa183", cloth:"#46382a", hair:"#7a4a22" },
     voice:{ pitch: 320, formant: 1580, rate: 11 },
-    greet:["Are you a HERO? You LOOK like one. Mostly.","I'm not s'posed to go past the well.","I saw a ghost. Maybe. It was a goat. But MAYBE."],
-    talk:[{ q:"Shouldn't you be inside?", a:"Inside is where the boring is. Out here I'm the lookout. I've got a really loud whistle and everything." }] },
+    greet:["Are you a hero? You look like one. Mostly.","I’m supposed to stay near the well.","I saw a ghost! Well, it might have been a goat."],
+    talk:[{ q:"Shouldn't you be inside?", a:"I’m the lookout! See my whistle? If I see a ghost, everyone will know." }] },
 
   /* ---- ACT I: Frosthaven ---- */
   sera: { id:"sera", name:"Warden-Aspect Seraneth", role:"quest",
     pal:{ armor:"#c8c4b8", trim:"#80a0c0", skin:"#d0c0b0", cloth:"#5a6878", hair:"#e8e4d0" },
     voice:{ pitch: 165, formant: 980, rate: 8 },
-    greet:["You came through the light and lived. Few did.","I am... less than I was. The Sunderstone took something.","Keep moving. The North is not done with you."],
+    greet:["You came through the light and lived. Few did.","Sometimes I reach for my sword. I still expect it to be there.","Come by the fire. What have you seen?"],
     talk:[
-      { q:"What happened beneath the mountain?", a:"The Render fell beneath Mount Karrhal. Then the Sunderstone broke. We thought the war was over. You have seen what followed." },
+      { q:"What was that light?", a:"You saw the Sunderstone break. I shattered it beneath Mount Karrhal to stop the Render. For one bright moment, I thought the war was over." },
       { q:"What was the Sunderstone?", a:"For three hundred years I stood guard over it. As long as it held, nothing in Hell could open a road into our world. Then the Render found a way to turn it against us." },
       { q:"What are the Embershards?", a:"Splinters of the stone, raining down still. Where they land, the dead dream of their old lives and the living forget theirs. Someone is gathering the largest of them and carrying them south." },
       { q:"What happened to you?", a:"I threw my sword into the stone to stop the Render. The light went straight through me. I can still feel the weight of the armor I left behind. I wonder what it remembers." },
-      { q:"Your blade?", a:"It broke in three. The Choir carried the pieces south in separate boxes. I made that blade to cut a soul free of the stone. Someone wants those souls to stay put." },
+      { q:"What happened to your sword?", a:"It broke in three. The Choir carried each piece south in a separate box. That blade could cut a soul free of the stone. Someone wants those souls to stay put." },
     ] },
   bryn: { id:"bryn", name:"Bryn the Survivor", role:"quest",
     pal:{ armor:"#5a5246", trim:"#7a5a30", skin:"#c0987a", cloth:"#3a342a", hair:"#3a2a1a" },
     voice:{ pitch: 130, formant: 760, rate: 7 },
-    greet:["They came back. Our own dead — begging us to end them.","The mines took half of Frosthaven.","Don't listen to what hums beneath the mountain. I did. Once."],
+    greet:["Our own dead came back. They begged us to put them down.","You’re back. Come sit by the fire.","You hear that humming under the mountain? Don’t listen too long."],
     talk:[
       { q:"What happened here?", a:"The Render's invasion killed our warriors. Then the stone broke, and they... got up. But they're not mindless. My brother knew my name. Asked me to let him go. So I did." },
-      { q:"What's in the mines?", a:"Survivors, if any are left. They went down to hide and the shards followed them. Bring back who you can. Don't bring back what isn't them." },
+      { q:"What's in the mines?", a:"Three people went down there to hide. The shards fell right through the roof. If you hear someone calling, make sure they’re still alive.", until:"q8" },
     ] },
   opening_mara: { id:"opening_mara", name:"Mara", role:"resident", pal:{cloth:"#657780",skin:"#c0987a"},
     greet:["We would still be out there without you."], talk:[{q:"Are you both all right?",a:"Iven can feel his hands again. That is enough for tonight."}] },
   opening_iven: { id:"opening_iven", name:"Iven", role:"resident", pal:{cloth:"#725c4b",skin:"#b58c70"},
-    greet:["A roof. A fire. I had forgotten what hope looked like."], talk:[{q:"What happened to your caravan?",a:"Halla cut our cart loose. Told us to follow the ruts back to the wall. Last I saw of her was that old red coat, up on the box."}] },
+    greet:["A roof. A fire. I can feel my hands again."],
+    talk:[{q:"What happened to your caravan?",a:"Halla cut our cart loose. Told us to follow the ruts back to the wall. Last I saw of her was that old red coat, up on the box.",
+      after:{when:"homecoming",a:"Halla cut us loose so we could get back to the wall. I finally got to thank her. She made me promise to mend the harness."}}] },
   halla: { id:"halla", name:"Halla", role:"resident", pal:{cloth:"#a34d32",skin:"#bb8566"},
     greet:["You’re the one who drew that map. Come here. Let me get a good look at you."],
     talk:[
@@ -2244,17 +2327,17 @@ DATA.NPCS = {
   hewn: { id:"hewn", name:"Hewn the Frostsmith", role:"vendor", stock:"arms",
     pal:{ armor:"#5a5a5e", trim:"#3a3a3e", skin:"#a88468", cloth:"#2e2e30", hair:"#1a1410" },
     voice:{ pitch: 96, formant: 640, rate: 6 },
-    greet:["Steel's the only thing the cold doesn't ruin.","Buying? My forge runs whether you do or not.","Frosthaven's got two exports left: me, and trouble."],
+    greet:["Steel's the only thing the cold doesn't ruin.","Buying? My forge runs whether you do or not.","Know what Frosthaven still exports? Me and trouble."],
     talk:[
-      { q:"Can you mend my gear?", a:"I sell, I socket, I don't do charity. Bring coin and a broken edge and we'll talk. The altar behind me does the strange work — glyphs, reforging. I just keep it lit." },
-      { q:"How bad is it out there?", a:"Worse weekly. The dead used to stay buried under Karrhal. Now they get up remembering their own names. A man shouldn't have to kill his own sergeant twice." },
+      { q:"What can you do for my gear?", a:"I’ve got steel for sale. For glyphs and reforging, use the altar. Mind the coals. Took me all morning to get them lit." },
+      { q:"How bad is it out there?", a:"Worse every week. The dead used to stay buried under Karrhal. A man shouldn’t have to kill his own sergeant twice." },
     ] },
   wenna: { id:"wenna", name:"Quartermaster Wenna", role:"vendor", stock:"herbs",
     pal:{ armor:"#4a4a40", trim:"#7a6a40", skin:"#c0a080", cloth:"#3a3830", hair:"#8a8276" },
     voice:{ pitch: 210, formant: 1180, rate: 8 },
-    greet:["Draughts, scrolls, and what's left of the larder.","Drink before the fight, not after. After is for the lucky.","Take a scroll of passage. Frosthaven's worth coming back to. Barely."],
+    greet:["Draughts, scrolls, and what's left of the larder.","Don’t wait till you can barely stand to reach for a bottle.","Take a scroll of passage. Frosthaven's worth coming back to. Barely."],
     talk:[
-      { q:"What do you have?", a:"Healing and aether draughts, scrolls of passage and insight. Ration tonics when the hunters bring something down. It's not much, but it's kept this camp breathing." },
+      { q:"What do you have?", a:"Healing draughts and aether. Scrolls of passage and insight. I get the odd Cinder Tonic, but they go fast." },
       { q:"Who's the pale one by the fire?", a:"Calls herself Seraneth. Walked out of the light the day the mountain broke and hasn't been quite solid since. Listen to her anyway. She knows things none of us should." },
     ] },
   /* ---- ACT II: Greywater Landing ---- */
@@ -2273,7 +2356,7 @@ DATA.NPCS = {
     voice:{ pitch: 122, formant: 820, rate: 6 },
     greet:["Come into the shade. Let me see what you found.","I had a courtyard here yesterday. Mind the edge.","Hear that ticking? It started again at dawn."],
     talk:[
-      { q:"What is this place?", a:"Khal-Zahir. I learned the names of its kings from a potter’s bill. The official histories skip three centuries. See that black line on the wall? That’s how high the sand came the day they opened a door to Hell." },
+      { q:"What is this place?", a:"Khal-Zahir. Three centuries missing from the histories, and I found the names of its kings on a potter’s bill. See that black line? That’s how deep the city was buried." },
       { q:"What do the symbols mean?", a:"The little circles stand for people. I know because I found one beside my own name. The long lines show where a gate can take you. That one leads to the street where I grew up." },
       { q:"Do you know a woman called Halla?", a:"She brought a whole camp of people through the quarry. Then the road folded back on itself. She came past us three times that day. On the third pass, she didn’t recognize me." },
       { q:"Who is gathering the shards?", a:"The bills bear Malthoron’s seal. There’s a second hand in the margins, correcting his sums. I’d like to meet the man who can tell a king he’s wrong." },
@@ -2281,14 +2364,14 @@ DATA.NPCS = {
   /* ---- ACT V: The Breach ---- */
   vael: { id:"vael", name:"The Last Watchman", role:"quest",
     pal:{ armor:"#5a3a34", trim:"#a05030", skin:"#b08a72", cloth:"#3a221c", hair:"#2a1a14" },
-    voice:{ pitch: 116, formant: 740, rate: 6 },
+    voice:{ pitch: 162, formant: 940, rate: 6 },
     greet:["Mind that gate behind you. Something followed you in.","The demons here fight each other as often as us. Small mercies.","I know whose voice you heard on the other side."],
     talk:[
-      { q:"How did the Watch survive here?", a:"Each pack holds a soul. Finish the pack to free it and recover life and aether. Strike an exposed foe for another breath. We left draughts by the siege engine and at every gate the rulers hold." },
+      { q:"How did the Watch survive here?", a:"Each band of demons holds a soul. Free it and you’ll feel your strength return. We left draughts by the siege engine and at the gates." },
       { q:"Why are there three idols here?", a:"My watch took one from each of the three rulers. Look close. You can see how each will fight. When a ruler falls, we light the broken idol to guide our dead home." },
-      { q:"How do I cross Hell?", a:"Take the engine from the horned rams. The Bastion falls to its own iron. Beyond it, you can steal passage from the ferryman or kill him. In the court, break the mirrors if you want to fight just one Irix." },
+      { q:"How do I cross Hell?", a:"Turn the siege engine on the Bastion. At the river, steal the ledger or kill the ferryman. In the court, break the mirrors unless you fancy fighting three of Irix." },
       { q:"Where are we?", a:"The Breach. We built this outpost on the Hell side of the gate. Look down at the ash. All those tracks lead toward our world." },
-      { q:"Who's really behind this?", a:"Vethriss. He came to me in my wife’s face. He knew our wedding song. He even got the wrong words in the right places. But I could see his shadow on the tent." },
+      { q:"How did you recognize Vethriss?", a:"He wore my wife’s face. He sang our wedding song, even got the words wrong where she used to. Then I saw his shadow on the tent." },
     ] },
   /* ---- the war-caravan: travelling vendors who follow the front into every camp ---- */
   sutler_smith: { id:"sutler_smith", name:"Sutler Vannick", role:"vendor", stock:"arms",
@@ -2297,25 +2380,25 @@ DATA.NPCS = {
     greet:["The caravan goes where the dying do. Good for business, bad for sleep.","Steel, sockets, and no questions. What'll it be?","Bought this stock off three dead armies. They won't mind."],
     talk:[
       { q:"You follow the fighting?", a:"Where else? A smith needs broken men and full purses, and your war provides both. The altar travels with me — glyphs, reforging, the strange work. Lay your goods on it and strike." },
-      { q:"How's trade?", a:"Grim as the weather and twice as steady. Every camp you light, I set up shop. Keep clearing the road and we'll both get rich or dead." },
+      { q:"How’s trade?", a:"Grim as the weather and twice as steady. Every camp you reach, I set up shop. Keep clearing the road and we’ll both get rich or dead." },
     ] },
   sutler_quarter: { id:"sutler_quarter", name:"Sutler Maud", role:"vendor", stock:"herbs",
     pal:{ armor:"#4a4a40", trim:"#7a6a40", skin:"#c0a080", cloth:"#3a3830", hair:"#9a9286" },
     voice:{ pitch: 206, formant: 1160, rate: 8 },
-    greet:["Draughts and scrolls, love. Drink before, not after.","I've buried more customers than I've kept. Don't be one.","Passage scrolls in stock — always keep a way home.","Stock's thin this far out, but it's real."],
+    greet:["Draughts and scrolls, love. What are you short of?","I’ve buried enough customers this week. Take care of yourself.","Passage scrolls in stock — always keep a way home.","Stock's thin this far out, but it's real."],
     talk:[
-      { q:"What have you got?", a:"Healing and aether by the bottle, scrolls of passage and insight, a tonic if the hunters brought one down. Same wares, every camp — I just charge more the deeper we go. Hazard pay." },
+      { q:"What have you got?", a:"Healing and aether by the bottle. Scrolls of passage to get you home, and a scroll of insight if you’ve found something strange." },
       { q:"You're not afraid out here?", a:"Terrified, dear. That's why I sell the potions instead of needing them. Now — buying, or just keeping an old woman company?" },
     ] },
   /* ---- rescuable survivors (the Abandoned Mines) — click to free them ---- */
-  surv_miner: { id:"surv_miner", name:"Trapped Miner", role:"survivor",
+  surv_miner: { id:"surv_miner", name:"Halvar, Trapped Miner", role:"survivor",
     pal:{ armor:"#5a4a38", trim:"#3a2e22", skin:"#b89070", cloth:"#4a3c2c", hair:"#3a2c1c" },
     voice:{ pitch: 128, formant: 760, rate: 7 },
-    rescue:["You came — gods, someone actually came. I'll run for the surface; don't let them follow!","I thought I'd die in the dark down here. Bless you, stranger.","The light — you brought the light. I can make the gate from here. Go, go!"] },
+    rescue:["You came! Gods, someone actually came. I'll run for the surface. Don't let them follow!","I thought I'd die in the dark down here. Bless you, stranger.","The light — you brought the light. I can make the gate from here. Go, go!"] },
   surv_woman: { id:"surv_woman", name:"Frightened Townswoman", role:"survivor",
     pal:{ armor:"#4a3e44", trim:"#7a6a78", skin:"#c8a088", cloth:"#3a3038", hair:"#2a2024" },
     voice:{ pitch: 218, formant: 1180, rate: 8 },
-    rescue:["Is it — are you real? Not one of them?  ...Then take me up, please, please.","My children made it to the camp. I stayed to hold the door. Now I can finally let go of it.","I won't look back at the dark. I won't. Lead and I'll follow."] },
+    rescue:["Are you real? Oh, thank the gods. Please, get me out of here.","My children made it to camp. I stayed to hold the door. I can let go now.","I won’t look back. I won’t. Just show me the way."] },
   surv_watch: { id:"surv_watch", name:"Wounded Watchman", role:"survivor",
     pal:{ armor:"#4e4a42", trim:"#6a5a30", skin:"#a8826a", cloth:"#33302a", hair:"#4a3a28" },
     voice:{ pitch: 110, formant: 700, rate: 6 },
@@ -2328,11 +2411,12 @@ DATA.NPCS = {
   freed: { id:"freed", name:"Halvar, Freed from the Mines", role:"quest",
     pal:{ armor:"#5a4a38", trim:"#7a5a30", skin:"#b89070", cloth:"#3a342c", hair:"#4a3a26" },
     voice:{ pitch: 134, formant: 770, rate: 7 },
-    greet:["You got me out. So listen — please, listen.","I saw him. Down where the rock glows. Korvath. He's UP.","Don't go to the temple yet. You'll die at the light."],
+    greet:["You got me out. Now let me return the favor.","I saw Korvath down there. He’s walking again.","Stay clear of the temple until the barrier falls."],
     talk:[
-      { q:"What did you see down there?", a:"Korvath, the Oathbreaker — our own war-commander, dead these ten years. A shard's got him, and he thinks every living soul's a demon wearing skin. He's sealed himself in the Shattered Temple behind a wall of light. No blade touches it." },
-      { q:"How do I lower the barrier?", a:"Three beacons. Out in the North, pulsing that same sick green. They feed the wall. Smash all three — but they'll keep spitting up the dead the whole time. And when the last one dies... his Oathsworn will come. Three of them. Champions, in life. Worse, now." },
-      { q:"The Oathsworn?", a:"His honor-guard. One hurls axes faster than you can flinch. One drops from the sky with a polearm. One swings a sword the length of a man and spins through whole shield-walls. Kill all three and the temple opens. Don't kill all three and... well. Don't lose." },
+      { q:"What did you see down there?", a:"Our old commander, Korvath. I helped bury him ten years ago. When I saw him in the temple, I called his name. He called me a demon." },
+      { q:"How do I lower the barrier?", a:"Find the three green beacons in the Fallen North. They feed the barrier and call up the dead. Smash the last one and his Oathsworn will come for you.", until:"q8b",
+        after:{when:"beacons",a:"You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds."} },
+      { q:"Who are the Oathsworn?", a:"Korvath’s three best guards. Brokkar throws axes. Vandil leaps at you with a spear. When Sigrun starts spinning, stay clear of her blade. Put all three to rest and the temple opens.", until:"q8b" },
     ] },
 };
 DATA.SURVIVOR_IDS = ["surv_miner", "surv_woman", "surv_watch", "surv_elder"];
@@ -4299,38 +4383,43 @@ DATA.DIALOGUE = {
     chapels:"The three voices open the ember gate in Cinderwatch chapel."
   },
   opening:{
-      arrival:["Bryn","You’re breathing. Good. Stay with me. The wall is still standing."],
+      arrival:["Bryn","There you are. Easy now. Can you walk? We’ve got to reach the wall."],
       awakening:["Bryn","We buried him yesterday!"],
-      guard:["Bryn","That’s no longer one of ours. Keep him back!"],
-      road:["Bryn","Someone’s calling from the old caravan. They’re still alive."],
-      rescue:["Mara","Here! Behind the wagon! Don’t let them through!"],
-      rescueTalk:["Mara","Is it over? Please—my brother can barely stand."],
-      escort:["Bryn","Keep behind us. We’re getting both of you to the hearth."],
-      combat:["Bryn","Risen at the gate. I’ll keep the travelers under cover."],
-      provision:["Bryn","The watch left draughts by the fire. Take them. There’s something inside the courtyard."],
-      bossIntro:["Bryn","Captain? We brought them home. Open the gate!"],
-      boss:["The Rimebound Captain","None shall pass. Not while I keep the watch."],
-      gate:["Bryn","His watch is over. Come on—all of us. Seraneth is by the hearth."],
+      guard:["Bryn","He can’t hear me. Keep him back!"],
+      road:["Bryn","Listen. Someone’s calling from that wreck up ahead."],
+      rescue:["Mara","Over here! Behind the wagon! Help us!"],
+      rescueTalk:["Mara","Is it safe? My brother can barely stand."],
+      escort:["Bryn","Lean on me, Iven. We’ll get you both inside."],
+      combat:["Bryn","Risen at the gate! I’ll get these two under cover."],
+      provision:["Bryn","The watch left draughts by the fire. Take them before we go in."],
+      bossIntro:["Bryn","Captain! Open the gate!"],
+      boss:["The Rimebound Captain","The gate stays shut. I have my orders."],
+      gate:["Bryn","Rest now, Captain. Come on. Seraneth’s waiting by the fire."],
       hearth:["Seraneth","Come closer. Let me see what the light left behind."]
     },
   ambient:[
         ["carts","arrival",{x:32,y:71},"Bryn","We sent six wagons down this road. Yours was the last."],
         ["captain","arrival",{x:59,y:73},"Bryn","The captain promised to hold the gate until everyone was inside."],
         ["graves","road",{x:50,y:48},"Bryn","They can still remember their names. That’s the worst of it."],
-        ["thanks","escort",{x:11,y:32},"Iven","He told us to run to the wall. Then he turned his sword on us."],
+        ["thanks","escort",{x:11,y:32},"Iven","The captain told us to run. When we reached the gate, he drew his sword on us."],
         ["hearth","escort",{x:25,y:18},"Mara","Tell me the hearth is still burning."],
-        ["answer","escort",{x:49,y:22},"Bryn","It is. You’ll see it with your own eyes."]
+        ["answer","escort",{x:49,y:22},"Bryn","The fire’s still burning, Mara. We’re nearly there."]
       ],
   bryn:{
-    "hearth": "Speak with Seraneth by the hearth before continuing your journey.",
+    "hearth": "Seraneth wants a word. You’ll find her by the fire.",
     "captain": "The captain still holds the gate. We have to end his watch.",
     "rescue": "There are people stranded on the road. We can’t leave them here.",
-    "finish": "Finish the last watch, then bring everyone through the gate.",
+    "finish": "Stay with me. We’ve got to get everyone inside the wall.",
+    "escort": "Help me get these two back to the gate.",
+    "safe": "They’re safe now. Go and see if they can walk.",
+    "enter": "Through the gate. We’re going home.",
+    "alone": "Follow the road to the gate. I’ll be right behind you.",
+    "cover": "Risen ahead! I’ll stay back.",
     "road": "The risen are still on the road. Clear them first.",
     "supplies": "Two draughts. Keep them close. Watch his blade, and move when the frost gathers.",
-    "courtyard": "The supplies are spent. The way forward is through the courtyard."
+    "courtyard": "That’s the last of it. The courtyard’s just ahead."
 },
-  charge:"To the wall! The watch does not end in death.",
+  charge:"To the wall! Our watch does not end in death!",
   help:"Please, clear them away from the wagon!",
   follow:"We’re right behind you.",
   hearth:"The light spared you. It did not spare them.",
@@ -4339,13 +4428,13 @@ DATA.DIALOGUE = {
   anwen:"Anwen. My name is Anwen. I remember the way home.",
   firstWords:"Anwen. My name is Anwen.",
   story:{
-    last_veil:["Seraneth, Wounded","I am wounded."],
+    last_veil:["Seraneth, Wounded","Please. I’m hurt. Can you hear me?"],
     imprisoned_scholar:["Ilyan","Tell Edran the Render cut these marks. Azram put the shard in his heart."],
     cinder_oath:["Talla","It was taking my name. You remembered me."],
     cinder_memorial:["Talla","Here!"],
     trapped_soul_0:["Talla","It was taking my name. You remembered me."],
-    trapped_soul_1:["vael","The Choir’s priests keep the Quieting alive below."],
-    trapped_soul_2:["surv_elder","Find the Warden’s broken sword. Do not trust her empty armor."]
+    trapped_soul_1:["Bastion sentry","The Choir’s priests keep the Quieting alive below."],
+    trapped_soul_2:["Keeper of Karrhal","Find the Warden’s broken sword. Do not trust her empty armor."]
   }
 };
 DATA.STORY_TOPICS = {
@@ -4378,9 +4467,9 @@ DATA.STORY_OBJECTS = {
   ],
   throne:[
     {id:'last_veil',room:'causeway',guard:'veil_guard',type:'veil_dais',label:'Tear the last veil',title:'A familiar voice',
-      hint:'Enter the Last Veil. Watch where the real serpent lands.',text:'“I am wounded.” Seraneth’s voice comes from the throne. You heard the same words in the glass.',sound:'portal'}
+      hint:'Enter the Last Veil. Watch where the real serpent lands.',text:'Seraneth’s voice comes from the throne. “Please. I’m hurt. Can you hear me?”',sound:'portal'}
   ],
-  ritual_site: [{ id:"mire_shard", type:"embershard", label:"Recover the Mire Mother’s shard", requireKill:"mire_mother", text:"You pull the Embershard from the Mire Mother’s chest. The Choir’s plans wrapped around its setting describe a gateway beneath the buried city of Khal-Zahir." }],
+  ritual_site: [{ id:"mire_shard", type:"embershard", label:"Recover the Mire Mother’s shard", requireKill:"mire_mother", text:"A drowned man whispers, ‘Tell my brother I tried to swim.’ Wrapped around the shard are plans for a gate beneath Khal-Zahir." }],
   underground_market: [0,1,2].map(i => ({ id:"market_relay_"+i, type:"embershard", label:"Disable shard relay "+(i+1), guards:["gilt_construct","gilt_construct"], text:"The relay cracks. Sunderstone energy drains from the ancient market machines." })),
   sand_tombs: [{ id:"imprisoned_scholar", npc:"edran", art:"resident_khalcamp_0", label:"Scholar Ilyan — break the bindings", text:"Ilyan staggers free. ‘Tell Edran the Render cut these marks. Azram put the shard in his heart.’" }],
   khal_palace: [{ id:"fortress_map", type:"board", label:"Recover the fortress map", requireKill:"azram", text:"Azram’s map shows a ruined cathedral hanging between our world and Hell. You take the map and the shard from his heart." }],
@@ -4540,7 +4629,7 @@ DATA.CINDERS = (() => {
   const whispers={
     ash_wastes:{
       crossing:'Let the Legion and the Brood clash. Finishing a pack frees a soul and restores life and aether.',
-      kennels:'The jackals scatter after a bite. Follow one and the others have your back.',
+      kennels:'The jackals scatter after a bite. Chase one and the others will circle behind you.',
       siege:'Dodge the charge. Strike an exposed Ironhorn to recover life and aether.',
       monument:'Half the names on these stakes were hammered over older names.'
     },
@@ -4771,7 +4860,11 @@ DATA.questGuide = function(state,q) {
     }
   }
   if(q.type==="kills")return step((q.id==="q7"?"Drive back eight attackers beyond Frosthaven's wall":"Defeat enemies in "+zone)+" · "+(st?.count||0)+"/"+q.target,"zone:"+q.zone);
-  if(q.type==="rescue")return step("Free the three survivors in the mine refuges · "+(st?.count||0)+"/3","survivor");
+  if(q.type==="rescue"){
+    const safe=st?.rescued?.length??st?.count??0;
+    if(safe>=q.target)return step("All three are safe. Report to "+giver+".","giver:"+q.giver,[],"frosthaven");
+    return step("Free the three survivors in the mine refuges · "+safe+"/"+q.target,"survivor");
+  }
   if(q.type==="beacons")return st?.trioSpawned?step("Defeat the Oathsworn at the fallen beacon · "+(st.trioKilled||[]).length+"/3","trio"):
     step("Shatter the beacons in the Fallen North · "+(st?.beacons||0)+"/3","beacon");
   if(q.type==="ritual")return st?.siteDestroyed?step("Defeat Vorthel in the flooded nave.","boss:choirmaster"):step("Shatter the ritual heart in the flooded nave.","boss:drowned_ritual");
@@ -4785,7 +4878,7 @@ DATA.questGuide = function(state,q) {
     if(!next)return step(q.optional?'Return to the Last Watchman in the Breach.':'Choose the fate of the Cinder-Core.',q.optional?'giver:vael':'core',rows,q.optional?'hellgate':'arena_vethriss');
     if(q.optional&&DATA.CINDERS.lock(state,q.zone)){
       const main=DATA.questGuide(state,DATA.QUESTS.find(p=>p.id==='q18'));
-      return step(main.next,main.target,rows,main.zone);
+      return {...step(main.next,main.target,rows,main.zone),prerequisite:"q18"};
     }
     return step(next.label+(foe?'':' · '+DATA.ZONES[next.zone].name),next.target,rows,next.zone);
   }
@@ -4827,7 +4920,7 @@ DATA.questGuide = function(state,q) {
     if(next&&memory?.memoryQuest&&q.optional&&DATA.ROADS.lock(state,next.zone)){
       const main=DATA.QUESTS.find(p=>p.id===memory.memoryQuest);
       const guide=DATA.questGuide(state,main);
-      return step(guide.next,guide.target,rows,guide.zone);
+      return {...step(guide.next,guide.target,rows,guide.zone),prerequisite:main.id};
     }
     if(memory?.gateHint&&state.map?.id===memory.memoryParent)
       return step(memory.gateHint,'zone:'+next.zone,rows,next.zone);
@@ -4839,7 +4932,7 @@ DATA.questGuide = function(state,q) {
     }
     if(next?.target.startsWith("quest:")){
       const prerequisite=DATA.QUESTS.find(p=>p.id===next.target.slice(6)),guide=DATA.questGuide(state,prerequisite);
-      return step(prerequisite.name+" · "+guide.next,guide.target,rows,guide.zone);
+      return {...step(prerequisite.name+" · "+guide.next,guide.target,rows,guide.zone),prerequisite:prerequisite.id};
     }
     const dest=next?.zone||q.zone;
     return step(next?next.label+" · "+DATA.ZONES[dest].name:"Report to "+giver+".",next?.target||"giver:"+q.giver,rows,dest);
@@ -4868,7 +4961,7 @@ DATA.REGIONS = {
       hollow_reeds:{art:'passenger_ada',name:'Ada, the midwife',rooms:['landing'],dock:[23.5,17.5],resident:7,
         waves:[['marsh_wretch','marsh_serpent'],['marsh_wretch','song_thrall','marsh_wretch']],
         warning:'The serpent strikes first. Listen for the singer in the reeds.',
-        lines:[['Ada','The baby started crying and I could hear myself think again. Keep ringing. He’s fallen asleep.'],
+        lines:[['Ada','When the baby cried, I stopped hearing the Choir. He’s asleep now. Please, keep that bell ringing.'],
           ['Ada','His mother named him Reed. He’s got a good pair of lungs. The whole landing knows it.']]},
       spawn_pools:{art:'passenger_pell',name:'Pell, the boatwright',rooms:['landing'],dock:[27.5,21.5],resident:4,
         waves:[['marsh_larvae','marsh_larvae','marsh_larvae','marsh_larvae'],['marsh_larvae','bog_bloat','marsh_larvae']],
@@ -4892,7 +4985,7 @@ DATA.REGIONS = {
       underground_market:{name:'The night market',rooms:['survey','bazaar'],
         lines:[['edran','The price of a name, right here on a bill of sale. Two measures of drinking water.']]},
       sand_tombs:{name:'The prisoner’s measure',rooms:['survey','burial'],
-        lines:[['Ilyan','I scratched a mark into the brass for every day I spent down here. See where I ran out of room?']]},
+        lines:[['Ilyan','Those scratches in the brass? One for each day they kept me here. Then I ran out of room.']]},
       shard_flats:{name:'The glass cutters',rooms:['survey','basin'],
         lines:[['edran','Those dark lenses kept the glare out of the cutters’ eyes. Someone took them all off at once.']]},
       tomb_sanctum:{name:'The royal accountant',rooms:['survey','procession'],
@@ -4923,6 +5016,114 @@ DATA.REGIONS = {
 };
 // Residents share animation rigs. Their voices and experiences belong to the
 // people in those places. The second version follows a specific rescue or road.
+// A trade or animation rig isn't a speaker. The two Maras, two Dains and
+// two Jorys are different people. Keep their names on screen and use
+// separate recording keys. Generic NPC lines remain available on old maps.
+DATA.RESIDENT_DIALOGUE = {
+  resident_town_7:{
+    speaker:'Iona', greet:['There’s room on this bench.','We walked here with just this blanket.'],
+    talk:[{q:'Where are you from?',a:'A little place on the river. I’d tell you the name, but people here only know it as the ford.'}]
+  },
+  resident_town_8:{
+    speaker:'Tamsin', greet:['Pip says he’s on watch. I’m watching Pip.','Do ghosts know when you’re pretending to sleep?'],
+    talk:[{q:'Who’s that you’re holding?',a:'That’s Bess. I made her a coat out of my mitten. I’ve still got one for when it snows.'}]
+  },
+  resident_town_9:{
+    speaker:'Jory the apprentice', greet:['Mind the tongs. Still hot.','Korrin’s letting me work the bellows today.'],
+    talk:[{q:'Busy at the forge?',a:'All week I made nails for coffins. Today I’m making hinges for somebody’s front door. Feels good.'}]
+  },
+  resident_town_10:{
+    speaker:'Rafe', greet:['Off watch till dusk. Finally.','If you hear the bell, fetch me.'],
+    talk:[{q:'How’s the watch?',a:'Brom counts the graves. I count the men on the wall. So far we’ve both got the same numbers we started with.'}]
+  },
+  resident_town_11:{
+    speaker:'Merrit', greet:['Caught a boot this morning. Almost got the pair.','You can smell the rain on the river.'],
+    talk:[{q:'How’s the fishing?',a:'Used to be eels as thick as my arm. Now I haul up empty lines. Something down there knows how to untie a knot.'}]
+  },
+  resident_frosthaven_4:{
+    speaker:'Elin', greet:['Come warm your hands, dear.','Would you mind the end of my blanket?'],
+    talk:[{q:'Where are you from?',a:'See that chimney beyond the wall? That was my house. On a clear day I can still see my washing on the line.'}]
+  },
+  resident_frosthaven_5:{
+    speaker:'Nils', greet:['Just getting the feeling back in my toes.','Need a hand with that pack?'],
+    talk:[{q:'How did you get here?',a:'I followed the wagon tracks. Every time I lost them in the snow, I’d find another horseshoe print.'}]
+  },
+  resident_frosthaven_6:{
+    speaker:'Mira', greet:['I’m saving this spot for my dad.','Is it snowing on the other side of the wall too?'],
+    talk:[{q:'What’s in your mittens?',a:'Two hot stones. Dad warms them by the fire before he goes on watch. This one’s still a little bit warm.'}]
+  },
+  resident_frosthaven_7:{
+    speaker:'Torvald', greet:['Shut that gate tight behind you.','Give us a minute. My beard’s frozen to my collar.'],
+    talk:[{q:'How’s the watch?',a:'At night the dead give the old password. We change it every morning. By sundown they know the new one.'}]
+  },
+  resident_frosthaven_8:{
+    speaker:'Asta', greet:['See that steam? That was a whole bucket of snow.','Keep clear of the sparks.'],
+    talk:[{q:'Busy at the forge?',a:'Hewn makes the blades. I make the hinges. Guess which one the captain wants replaced first when the dead start pushing.'}]
+  },
+  resident_marshcamp_1:{
+    speaker:'Greywater Smith', greet:['Got something that needs an edge?','Oil your steel. The marsh air eats through it.'],
+    talk:[
+      {q:'How’s trade?',a:'I used to make fishhooks by the hundred. Now half the landing wants iron rings to tie themselves to at night.'},
+      {q:'Where’s the altar?',a:'Look for the anvil by the forge. You can work your glyphs there. Keep them dry.'}
+    ]
+  },
+  resident_marshcamp_2:{
+    speaker:'Greywater Quartermaster', greet:['Dry scrolls, fresh draughts. Come in.','One moment. I’m counting the bottles.'],
+    talk:[
+      {q:'What have you got?',a:'Healing draughts, aether, and scrolls. Take a scroll of passage with you. You can’t always count on the ferry.'},
+      {q:'How’s trade?',a:'Most people pay me in fish. My wife says if I bring home one more eel, I’m sleeping out on the dock.'}
+    ]
+  },
+  resident_khalcamp_1:{
+    speaker:'Expedition Smith', greet:['Sand in the hinges again?','Let’s see what you’re carrying.'],
+    talk:[
+      {q:'How’s trade?',a:'Every time the ground shakes, somebody breaks a pick. I’ve got work enough for three smiths.'},
+      {q:'Where’s the altar?',a:'At the forge. Brush the grit out of the grooves before you set your glyphs down.'}
+    ]
+  },
+  resident_khalcamp_2:{
+    speaker:'Expedition Quartermaster', greet:['Water’s rationed. Draughts are for sale.','Tell me what you need for the dig.'],
+    talk:[
+      {q:'What have you got?',a:'Healing and aether draughts, scrolls of passage and insight. I keep the scrolls in waxed cloth. The sand gets into everything.'},
+      {q:'How’s trade?',a:'Good, if the expedition ever pays me. The archivist offered me a coin from a kingdom that’s been buried for three hundred years.'}
+    ]
+  },
+  resident_hellgate_1:{
+    speaker:'Breach Smith', greet:['Plenty of heat for the forge down here.','I’ve got steel. Have you got coin?'],
+    talk:[
+      {q:'How’s trade?',a:'The watch brings me scrap off the battlefield. Some of it’s still hot enough to hammer when it gets here.'},
+      {q:'Where’s the altar?',a:'By the forge. Make good use of it. You’ll want every glyph you can fit before you cross that gate.'}
+    ]
+  },
+  resident_hellgate_2:{
+    speaker:'Breach Quartermaster', greet:['Last supply post before the ash fields.','Check your belt before you leave.'],
+    talk:[
+      {q:'What have you got?',a:'Draughts and scrolls. If you go out there, carry a scroll of passage. I like seeing my customers again.'},
+      {q:'How’s trade?',a:'I keep a tally of the bottles I sell. When someone brings an empty one back, I get to cross a name off my list.'}
+    ]
+  },
+  resident_hellgate_3:{
+    speaker:'Garran', greet:['Another pair of hands. Good.','Keep your back to the wall.'],
+    talk:[{q:'How’s the watch?',a:'I’ve patched this shield so often there’s nothing left of the first one. Still got my arm, though.'}]
+  },
+  resident_hellgate_4:{
+    speaker:'Siv', greet:['Hear that? Rams on the move.','Stay down if you see sparks on the ridge.'],
+    talk:[{q:'How’s the watch?',a:'The Legion and the Brood are fighting over that engine. As long as they’re busy with each other, we’ve got a chance.'}]
+  },
+  resident_hellgate_5:{
+    speaker:'Mara of the Breach', greet:['Soup’s nearly ready.','Here. Sit where the ash won’t blow in.'],
+    talk:[{q:'Who are you cooking for?',a:'Anyone who comes in off the wall. I learned to keep the pot warm. Sometimes the last one takes a while.'}]
+  },
+  resident_hellgate_6:{
+    speaker:'Dain the forge hand', greet:['Hot iron coming through!','Let me set these down.'],
+    talk:[{q:'Busy at the forge?',a:'See those teeth on the gate? I made the bottom row. Took me two tries to get them to close together.'}]
+  },
+  resident_hellgate_7:{
+    speaker:'Oren', greet:['A little slower, friend. Let me catch my breath.','I still know the road home.'],
+    talk:[{q:'Where are you from?',a:'Frosthaven. I used to curse the snow every morning. What I wouldn’t give to feel it on my face again.'}]
+  }
+};
+
 DATA.RESIDENT_TALES = {
   resident_marshcamp_3:{
     speaker:'narrator',site:'weeping_marsh',q:'What are you writing?',
@@ -4930,19 +5131,19 @@ DATA.RESIDENT_TALES = {
     after:['Sella dips a new pen in the inkpot and writes.','Sella pushes the ferry book across the table. Under her sister’s name, in a different hand, you read, “I’m here. You can stop writing now.”']
   },
   resident_marshcamp_4:{
-    speaker:'Brann',site:'drowned_crypt',q:'What’s biting?',
-    before:['Keep off that line. It goes all the way under the chapel.','Nothing. But I can feel someone knocking on the other end. Three taps, then two. I’ve been knocking back.'],
+    speaker:'Brann',site:'drowned_crypt',q:'What happened to your line?',
+    before:['Keep off that line. It goes all the way under the chapel.','Someone’s tapping on the other end. Three taps, then two. I’ve been tapping back.'],
     after:['Got my line back. Look at the state of it.','Dain came by with three good hooks and a length of silk. Said the feel of me tapping at this end kept him awake.']
   },
   resident_marshcamp_5:{
     speaker:'dreams',site:'spawn_pools',q:'Are you building a boat?',
     before:['Watch your feet. I’ve sorted those nails.','A little one. Pell said he’d show me how to bend the ribs. He went to the pools for wood and left me with the nails.'],
-    after:['Pell let me paint the eyes!','We put eyes on both sides so she can see through the fog. When we tried her in the shallows she went straight to him.']
+    after:['Pell let me paint the eyes!','We finished it! She’s got eyes on both sides so she can see through the fog. She sailed straight to Pell.']
   },
   resident_marshcamp_6:{
     speaker:'fear',site:'hollow_reeds',q:'Who’s the blanket for?',
-    before:['Hold this corner for me.','There’s a woman out in the reeds with a new baby. I keep thinking how cold he’ll be. I can still think it, at least.'],
-    after:['Shh. He’s just gone down.','He took hold of my finger. I was frightened I’d wake him if I moved. Frightened. Can you imagine? I stood there smiling like a fool.']
+    before:['Hold this corner for me.','There’s a baby out in the reeds. I know he must be cold. I ought to be worried about him. I just feel empty.'],
+    after:['Shh. He’s just gone to sleep.','The baby took my finger. I was frightened I’d wake him if I moved. Frightened! I stood there smiling like a fool.']
   },
   resident_marshcamp_7:{
     speaker:'Tovan',site:'ritual_site',q:'Do you know the hymn?',
@@ -4952,21 +5153,21 @@ DATA.RESIDENT_TALES = {
   resident_khalcamp_3:{
     speaker:'Hadi',site:'desert_wastes',q:'How deep is the dig?',
     before:['Pass the bucket along, will you?','Six men standing on each other’s shoulders. We’ve uncovered a canal, lined with blue tiles. Now if only we knew which way the water went.'],
-    after:['There’s a wet patch at the foot of the cut.','We followed the channel you found back to the villages. A day with a shovel and I think we could get the water running home.']
+    after:['Look down there. Water!','Six men deep, and we’ve hit water. That channel you found runs all the way to the villages. We can get it flowing again.']
   },
   resident_khalcamp_4:{
     speaker:'Zara',site:'underground_market',q:'Can you read those marks?',
-    before:['Careful with the paper. It’s older than the camp.','The top row gives the price of barley. Then dates, then salt. What did people buy by the name?'],
-    after:['I found the buyers’ copies.','Water. They sold their names for water. Children’s names went cheap. I’d like to stop translating for today.']
+    before:['Careful with the paper. It’s older than the camp.','That’s the price of barley. Then dates, then salt. But this last column lists people’s names. What were they selling?'],
+    after:['I found the buyers’ copies.','I can read it now. They sold their names for water. Children’s names went cheap. I’d like to stop translating for today.']
   },
   resident_khalcamp_5:{
     speaker:'Imren',site:'shard_flats',q:'Why the dark glass?',
-    before:['You’ll want a pair of these at the quarry.','You can see the seam through smoked glass. The cutters wore these day and night. Then the orders suddenly stopped.'],
-    after:['I’ve been cleaning the lenses you found.','Each pair has a name scratched inside the frame. I used to fit them myself. Give me a moment, would you?']
+    before:['Heading to the quarry? Take these.','You can see the seam through smoked glass. The cutters wore these day and night. Then the orders suddenly stopped.'],
+    after:['I’ve been cleaning the lenses you found.','It cuts the glare. I fitted these for the cutters myself. Their names are still here, inside the frames. Give me a moment, would you?']
   },
   resident_khalcamp_6:{
     speaker:'Samir',site:'khal_palace',q:'What can you see from here?',
-    before:['Stand a little to the left. There.','See that glint above the palace? The sentries used to flash their orders down to the gate. Now we get the same signal all day. Wait. Wait. Wait.'],
+    before:['Stand a little to the left. There.','See that glint above the palace? The sentries flash their orders down to the gate. For a year now, just one word. Wait.'],
     after:['I saw your signal from the palace.','For a moment every mirror on the road caught the light. Even the one on my shield. First new orders I’ve had in a year.']
   },
   resident_khalcamp_7:{
@@ -4980,9 +5181,10 @@ DATA.RESIDENT_TALES = {
 // stay available, including testimony needed by a quest in progress.
 DATA.CAMP_NEWS = {
   bryn:[
-    {when:'homecoming',greet:'She’s right there by the fire. I’ve checked twice already.',q:'Did you keep the wagon book?',a:'It’s back on the shelf. She put her name in first. Then we sat here till dawn, filling in the rest.'},
+    {when:'homecoming',greet:'Halla’s right there by the fire. I’ve checked twice already.',q:'Did you keep the wagon book?',a:'It’s back on the shelf. She put her name in first. Then we sat here till dawn, filling in the rest.'},
     {when:'ending',greet:'Five carts still out there. I haven’t given up on them.',q:'Where do we start looking?',a:'At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.'},
-    {when:'q9',greet:'I know that book. That’s my hand on the cover.',q:'Why send six carts?',a:'We only had five. Halla took the wheels off my field kitchen and built a sixth. That’s the one you brought back.'}
+    {when:'q9',greet:'I know that book. That’s my hand on the cover.',q:'Why send six carts?',a:'We needed every seat for the wounded. We only had five carts, so Halla built a sixth out of my field kitchen. That’s the one you brought back.'},
+    {when:'q8',greet:'I keep counting heads. All three are here.',q:'How are the survivors?',a:'Two of them slept right through the supper bell. Halvar sat up all night, watching the road to the temple.'}
   ],
   oris:[
     {when:'q12',greet:'I’ve put my brother’s name on the stern.',q:'What did you call him?',a:'Little Tom. Six foot four in his stocking feet. Once, when the ice was thick, he carried this boat halfway home.'},
@@ -4996,16 +5198,26 @@ DATA.CAMP_NEWS = {
 };
 DATA.conversation = (npc,state) => {
   const art=npc.spriteOpts?.npcArt, tale=DATA.RESIDENT_TALES[art], flags=state.flags||{};
+  const local=DATA.RESIDENT_DIALOGUE[art];
+  if(local&&!npc.ferryId)return {...npc.def,...local};
   if(tale&&!npc.ferryId){
     const [greeting,a]=flags.regions?.[tale.site]?.done?tale.after:tale.before;
     const {speaker,q}=tale;
     return {...npc.def,greet:[greeting],speaker,talk:[...(DATA.STORY_TOPICS[art]||[]),{speaker,q,a,silent:speaker==='narrator'}]};
   }
-  const news=DATA.CAMP_NEWS[npc.id]?.find(({when})=>when==='homecoming'?
-    state.npcs?.some(n=>n.id==='halla'):when==='ending'?flags.ending:
+  const homecoming=state.npcs?.some(n=>n.id==='halla');
+  const news=DATA.CAMP_NEWS[npc.id]?.find(({when})=>when==='homecoming'?homecoming:when==='ending'?flags.ending:
     state.quests?.[when]?.state==='done'||flags.regions?.[when]?.done);
-  if(!news)return npc.def;
-  const talk=(npc.def.talk||[]).filter(t=>!(npc.id==='bryn'&&state.quests?.q8?.state==='done'&&t.q==="What's in the mines?"));
+  // The world changes before the player collects the reward. A player can
+  // even rescue everyone before asking Bryn about the missing miners.
+  const happened=when=>when==='homecoming'?homecoming:
+    when==='beacons'?state.quests?.q8b?.trioSpawned:
+    ['reward','done'].includes(state.quests?.[when]?.state)||
+    when==='q8'&&state.quests?.q8?.rescued?.length>=3;
+  const talk=(npc.def.talk||[]).filter(t=>!t.until||!happened(t.until))
+    .map(t=>t.after&&happened(t.after.when)?{...t,a:t.after.a}:t);
+  if(npc.id==='freed'&&happened('q8b'))return {...npc.def,greet:[npc.def.greet[0]],talk};
+  if(!news)return {...npc.def,talk};
   return {...npc.def,greet:[news.greet],talk:[{q:news.q,a:news.a},...talk]};
 };
 

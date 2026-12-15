@@ -11,10 +11,23 @@ MIT-licensed Three.js renderer by default when the game is served over HTTP.
 **[Watch Acts II–IV](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
 
 Follow the missing carts from Frosthaven to the ferry at Greywater, the
-survey court of Khal-Zahir and four linked cathedral memories. The game
-includes [English synthetic voice performances](assets/voices/README.md) for
-the cast and all five playable classes. **Settings → Audio → Voice** previews
-the dialogue channel. Each strongbox holds 240 cells across four pages.
+survey court of Khal-Zahir and four linked cathedral memories. Listen to
+the opening or [compare all five heroes](tests/dialogue_review.html) without
+starting a game. The [English voice cast](assets/voices/README.md) uses 96
+synthetic voices. In **Settings → Audio**, adjust **Voices** or select **Voice**
+to hear Bryn. **Listen again** replays a question and its answer.
+
+Each class has its own crest, colors, orb frames and illustrated abilities.
+Choose a hero or load a save to see the matching interface. The controls stay
+in place when you switch classes. [Interface artwork and references](assets/ui/bindings/sources.json)
+cover all five heroes and their encounters.
+
+Conversations bring both characters into view. Solo play pauses while you
+talk. In a party, the world stays live. Pick a numbered reply with **1–9**,
+or use **↑ / ↓** and **Enter**. Press **R** to replay the exchange and
+**Esc** to leave. On a phone, swipe up inside the conversation for more choices.
+
+Each strongbox holds 240 cells across four pages.
 Open a cache to scatter its rewards, then pick up what you want.
 
 After choosing an ending, open a camp waystone for **The Lost Atlas** or go
@@ -263,6 +276,13 @@ movement, targeting, multitouch ownership and interruption regressions.
 With the local server, Playwright and Chrome available, run
 `node tests/mobile_controls_browser.cjs` for trusted multitouch, combat, potion,
 inventory and layout checks. Screenshots are written to `tmp/mobile-controls/`.
+
+Run `npm run test:interface` against the local review server on port 8741
+to check class themes, portraits, dialogue framing, keyboard controls, map
+interaction and small phone layouts. Set `INTERFACE_SHOTS=1` to save
+screenshots in `tmp/interface/`. Run `npm run test:interface -- --webkit`
+with Playwright WebKit installed to repeat the phone layout and touch checks.
+The Windows WebKit test skips audio when the engine lacks Web Audio.
 
 ## Towns
 Cinderwatch, Frosthaven, Greywater Landing, the Khal-Zahir dig camp and

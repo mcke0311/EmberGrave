@@ -11,8 +11,14 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
     UI.closeAll();UI.closeEsc();Game.state.mapsCache={};Game.state.seed=320040388;
     const zone=type==='oathsworn'?'north_wild':'drowned_crypt';
     if(type==='oathsworn'){Game.state.quests.q8b={state:'active',beacons:0};delete Game.state.flags.fn_temple_open;}
-    else Game.state.quests.q11={state:'active',siteDestroyed:false,bossDead:false};
-    await Game.enterMap(zone,'default');const s=Game.state;
+    else {
+      Game.state.quests.q10={state:'done'};
+      Game.state.quests.q11={state:'active',siteDestroyed:false,bossDead:false};
+      DATA.CAMPAIGN.markSite(Game.state,'road_hamlet');
+      for(const key of DATA.ROADS.ids('bell'))DATA.CAMPAIGN.markSite(Game.state,'guard_'+key);
+    }
+    if(!await Game.enterMap(zone,'default'))throw Error('Could not enter '+zone+': '+DATA.ROADS.lock(Game.state,zone));
+    const s=Game.state;
     if(type==='oathsworn'){const q=s.quests.q8b;q.destroyedBeaconIds=s.monsters.filter(m=>m.beacon).slice(0,2).map(m=>m.beaconId);q.beacons=2;Game.__mobileTest.setupBeaconQuest(s.map);}
     const mon=s.monsters.find(m=>type==='oathsworn'?m.beacon:m.defId===DATA.QUESTS.find(q=>q.id==='q11').target);
     if(!mon)throw Error('Missing quest target '+type);

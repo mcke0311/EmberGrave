@@ -5,9 +5,13 @@ globalThis.window={matchMedia:()=>({matches:true})};
 globalThis.Player3D={assets:{},update(){}};
 const nothing=()=>{};
 globalThis.UI=new Proxy({msg:message=>CoopRuntime.event('message',{message}),centerMsg:(title,message)=>CoopRuntime.event('message',{message:title+' '+(message||'')}),escOpen:()=>false,cinematicActive:()=>false,playVideo:(src,done,_local,anchor)=>CoopRuntime.cinematic(src,done,anchor)},{get:(target,key)=>target[key]||nothing});
-globalThis.Sfx=new Proxy({vol:{},voice:(speaker,line,scope)=>CoopRuntime.visual('voice',{speaker,line,scope}),playSkill:(skill,phase,detail={})=>{if(detail.owner)CoopRuntime.visual('skill',{skill,phase,ownerId:detail.owner._coopId});}},{get:(target,key)=>target[key]||nothing});
+globalThis.Sfx=new Proxy({vol:{},voice:(speaker,line,scope)=>CoopRuntime.visual('voice',{speaker,line,scope}),
+  stopCombatVoice:speaker=>CoopRuntime.visual('silenceCombatant',{speaker}),
+  playSkill:(skill,phase,detail={})=>{if(detail.owner)CoopRuntime.visual('skill',{skill,phase,ownerId:detail.owner._coopId});}},{get:(target,key)=>target[key]||nothing});
 importScripts(...['utils.js','data.js','unique_powers.js','data_overrides.js','combat_refinements.js','adventure_upgrades.js','regions.js','boss_vfx.js','boss_encounters.js','skill_perks.js','sprite_manifest.js','act1_animation_catalog.js','prop_interactions.js','mapgen.js','navigation.js','items.js','lootfilter.js','enemy_skills.js','act2_enemy_combat.js','act2_enemy_animation.js','act3_enemy_animation.js','act1_enemy_animation.js','act4_enemy_animation.js','act5_enemy_animation.js','entities.js','management.js','coop_protocol.js','coop_store.js','coop_codec.js','coop_replication.js','coop_commands.js','game.js','coop_runtime.js'].map(path=>path+'?v=embergrave-coop-14'+(['game.js','coop_runtime.js'].includes(path)?'&patch=cinematics-4':path==='coop_commands.js'?'&patch=item-persistence-1':['items.js','entities.js'].includes(path)?'&patch=mobile-inventory-1':'')+(['data.js','sprite_manifest.js','prop_interactions.js','mapgen.js','entities.js','coop_codec.js','game.js','coop_runtime.js'].includes(path)?'&quests=1':'')+(['mapgen.js','coop_codec.js','game.js'].includes(path)?'&layout=6&art=passages-1':'')+
   (['data.js','skill_perks.js','entities.js','coop_commands.js','game.js'].includes(path)?'&tempo=1':'')+'&command=1'+
+  (['data.js','boss_encounters.js','entities.js','game.js'].includes(path)?'&voices=2':'')+
+  (['game.js','boss_encounters.js','sprite_manifest.js'].includes(path)?'&bindings=1':'')+
   (path==='mapgen.js'?'&snowbanks=1':['entities.js','game.js'].includes(path)?'&banner-aura=1':'')));
 if(CoopProtocol.BUILD!=='embergrave-coop-14')throw Error('Mixed co-op worker build. Reload the game.');
 const Coop=CoopRuntime;

@@ -1040,7 +1040,12 @@ const SpriteAssets = (() => {
   function drawStaticActor(ctx, assetId, pose, opts) {
     const frame = getFrame(assetId, 0), m = staticActorTransform(pose, opts || {});
     ctx.save(); ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    drawFrame(ctx, frame, 0, 0);
+    const detail=pose.ex?.speakerArt;
+    if(detail?.complete && detail.naturalWidth){
+      // Both images share the same cutout, proportions and foot anchor.
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(detail,-frame.anchorX,-frame.anchorY,frame.sw,frame.sh);
+    }else drawFrame(ctx, frame, 0, 0);
     ctx.restore(); return true;
   }
 

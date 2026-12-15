@@ -35,6 +35,12 @@ def register(entries, maps):
     # pivot at the boots and use the same scale for rendering and picking.
     # name, left, top, right, bottom, height in the game world
     for sheet, cast in {
+        'rescues': [
+            ('anwen', 83, 126, 365, 813, 62),
+            ('surv_woman', 426, 128, 660, 811, 62),
+            ('surv_watch', 740, 117, 1003, 813, 64),
+            ('surv_elder', 1051, 144, 1328, 807, 59),
+            ('surv_miner', 1411, 118, 1717, 814, 63)],
         'passengers': [
             ('passenger_nell', 100, 158, 327, 752, 61),
             ('passenger_dain', 419, 144, 667, 754, 66),
@@ -45,7 +51,9 @@ def register(entries, maps):
             ('opening_mara', 57, 73, 532, 1211, 60),
             ('opening_iven', 698, 70, 1172, 1215, 63)]
     }.items():
-        src = f'assets/world/landmarks/{sheet}.png'
+        extension = 'webp' if sheet == 'rescues' else 'png'
+        src = f'assets/world/landmarks/{sheet}.{extension}'
+        bundle = {'passengers': 'zone:marshcamp', 'travelers': 'zone:frosthaven', 'rescues': 'zone:mines'}[sheet]
         file = ROOT / src
         with Image.open(file) as im:
             assert 'A' in im.mode
@@ -58,7 +66,7 @@ def register(entries, maps):
             key = 'actor.npc.' + name
             entries[key] = dict(anchor=[w//2, round((bottom-top)*.963)+pad], cell=[w, h],
                                 rect=[left-pad, top-pad, w, h], kind='static',
-                                bundle='zone:marshcamp' if sheet == 'passengers' else 'zone:frosthaven',
+                                bundle='zone:hollow_reeds' if name == 'anwen' else bundle,
                                 src=src, actorScale=2*size/(bottom-top), revision=revision)
             maps['npcs'][name] = key
 
@@ -87,3 +95,7 @@ if __name__ == '__main__':
     data = json.loads(payload.strip().removesuffix(';'))
     register(data['entries'], data['maps'])
     target.write_text(header + 'DATA.SPRITE_MANIFEST = ' + json.dumps(data, indent=2, sort_keys=True) + ';\n', encoding='utf8')
+    path = ROOT / 'assets/sprites/coverage.json'
+    coverage = json.loads(path.read_text(encoding='utf8'))
+    coverage.update(assetCount=len(data['entries']), npcs=sorted(data['maps']['npcs']))
+    path.write_text(json.dumps(coverage, indent=2)+'\n',encoding='utf8')

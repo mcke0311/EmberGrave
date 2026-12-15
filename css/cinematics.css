@@ -67,6 +67,9 @@
 .voice-replay:hover,.voice-replay:focus-visible { color:#fff1ca; border-color:currentColor; }
 
 .dlg-question { margin:8px 0 4px; padding:4px 10px; border-left:2px solid #857451; color:#d0bf99; font:italic 15px/1.35 Georgia,serif; }
+.dlg-question.speaking { color:#ffdf98; border-left-color:currentColor; background:#d29b3a14; }
+#panelCenter[data-kind=dialog] .dlgtext.speaking:not(.written-testimony) { color:#fff3d8; box-shadow:-3px 0 #d3aa60; }
+#panelCenter .dlgtext.speaking.written-testimony { border-left-color:#573514; }
 
 #cinematic:has(.cine-epilogue) { background-size:cover; background-position:center; }
 #cinematic .cine-epilogue { box-sizing:border-box; max-height:100%; padding:22px; overflow-y:auto; color:#ede2c7; font:clamp(15px,2vw,19px)/1.4 Georgia,serif; }

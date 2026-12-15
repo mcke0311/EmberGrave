@@ -1,0 +1,758 @@
+{
+  "Korvath": {
+    "Watchmen! To your posts!": 2
+  },
+  "First Oathsworn": {
+    "Did the last cart get through?": 7
+  },
+  "Seraneth": {
+    "These are the wagons Bryn sent for the wounded.": 8,
+    "If you break it, the breach will never heal.": 1,
+    "I can hear them all.": 6,
+    "They’ve been waiting for us.": 1,
+    "Come closer. Let me see what the light left behind.": 1
+  },
+  "Oris": {
+    "I used to pull them out with my boat hook.": 11
+  },
+  "A drowned man": {
+    "Tell my brother I tried to swim.": 4
+  },
+  "Ilyan": {
+    "The Render made those marks. I’ve seen his notes.": 1,
+    "The king put a shard in his own heart.": 1,
+    "See the names beside the roads?": 1,
+    "The roads are made of their memories.": 2,
+    "They lead to Malthoron.": 2
+  },
+  "Edran Vael": {
+    "They tore it down forty years ago.": 1,
+    "Talla? But I was at your funeral.": 1,
+    "That gate opens into Hell. Go while it holds.": 3,
+    "Three of us knew the road into that vault.": 14,
+    "For nine years they sent the old watch home.": 9,
+    "This spring the gate was barred from the inside.": 2
+  },
+  "Malthoron": {
+    "I was promised a kingdom without grief.": 18,
+    "Why can I still hear every one of them?": 14,
+    "He said he could take the pain away.": 1,
+    "The man on the other side. He wore my son’s face.": 6
+  },
+  "The Last Watchman": {
+    "Keep low. They’re fighting over the engine.": 20,
+    "The Legion wants the wall down. So do we.": 15,
+    "The Brood will tear that crew apart.": 11,
+    "We need that engine intact.": 19
+  },
+  "Seraneth, Wounded": {
+    "What are you looking at?": 1,
+    "Please. I’m hurt. Can you hear me?": 2,
+    "Give me the shards. I can still save you.": 2
+  },
+  "Bryn": {
+    "Then we’ll have to keep watch.": 7,
+    "For the first time in years, the dead stayed buried.": 14,
+    "The sky still opens some nights.": 11,
+    "We take turns at the gate now. Everyone gets a morning free.": 12,
+    "She took the stone beyond the breach.": 6,
+    "That night, her shadow came to the gate alone.": 19,
+    "Listen. Someone’s calling from that wreck up ahead.": 2,
+    "Lean on me, Iven. We’ll get you both inside.": 20,
+    "Risen at the gate! I’ll get these two under cover.": 6,
+    "The watch left draughts by the fire. Take them before we go in.": 13,
+    "Rest now, Captain. Come on. Seraneth’s waiting by the fire.": 1,
+    "The captain promised to hold the gate until everyone was inside.": 20,
+    "They can still remember their names. That’s the worst of it.": 20,
+    "The fire’s still burning, Mara. We’re nearly there.": 11,
+    "Seraneth wants a word. You’ll find her by the fire.": 1,
+    "There are people stranded on the road. We can’t leave them here.": 1,
+    "They’re safe now. Go and see if they can walk.": 1,
+    "Through the gate. We’re going home.": 1,
+    "Follow the road to the gate. I’ll be right behind you.": 4,
+    "Risen ahead! I’ll stay back.": 1,
+    "Halla’s still out there with our wounded. We’ve had sightings as far as the quarry. Mark the roads that still join up. I’ll see that a copy of your map gets to every gate.": 15,
+    "The sky split again last night. Half the watch ran for the wall. The rest went out with lanterns.": 10,
+    "Another letter from the vault. They want more guards. Edran swears he never signed it. This morning, I got better news.": 12,
+    "I sent a copy of your chart to every guardhouse. Last night the south watch spotted a light on the pass.": 1,
+    "At dawn a wagon came through the gate. The driver had your map on her knees. She asked me for a pen.": 1,
+    "It was Halla. I showed her the old ledger, and she wrote her name back in.": 17
+  },
+  "Mara": {
+    "Over here! Behind the wagon! Help us!": 3,
+    "Tell me the hearth is still burning.": 13,
+    "We’re right behind you.": 1,
+    "Please, clear them away from the wagon!": 1
+  },
+  "Iven": {
+    "The captain told us to run. When we reached the gate, he drew his sword on us.": 4,
+    "Please, clear them away from the wagon!": 1
+  },
+  "vael": {
+    "Who do you trust with the core?": 1,
+    "The demons here fight each other as often as us. Small mercies.": 2,
+    "My watch took one from each of the three rulers. Look close. You can see how each will fight. When a ruler falls, we light the broken idol to guide our dead home.": 1,
+    "Turn the siege engine on the Bastion. At the river, steal the ledger or kill the ferryman. In the court, break the mirrors unless you fancy fighting three of Irix.": 1,
+    "The Breach. We built this outpost on the Hell side of the gate. Look down at the ash. All those tracks lead toward our world.": 16,
+    "Take the ledger and finish the ferryman.": 11,
+    "For a moment I saw my wife again, laughing with her mouth full of bread. That’s the face I want to remember.": 11,
+    "Get inside the Bastion. Kharos holds the casting hall.": 2,
+    "Get to the far landing and lower the chain.": 10,
+    "Tear down the veil on the causeway. You’ll see the throne beyond it.": 1,
+    "When you reach the throne, look at the shadow. That’s how you’ll know it’s him.": 3,
+    "One more flue. Block it up on the battlement.": 6,
+    "Ossian’s collectors guard the counting house. Get past them and take the ledger.": 2,
+    "You have his ledger. Now go back for Ossian on the toll island.": 1,
+    "Find the mirror in the Gallery of Fear. Break the glass.": 9,
+    "There’s still a mirror in the Gallery of Mercy. Shatter it.": 4
+  },
+  "narrator": {
+    "You recover the point of Seraneth’s shattered sword. Its light survives the cathedral’s lies.": 2,
+    "A drowned man whispers, ‘Tell my brother I tried to swim.’ Wrapped around the shard are plans for a gate beneath Khal-Zahir.": 1,
+    "Sella dips a new pen in the inkpot and writes.": 2,
+    "A scrap nailed to the board reads, ‘My brother wore a red cloak the day the Blackbough took him. Look for it on the monastery road. If you find his brass clasp, bring it home.’": 10,
+    "A white ribbon runs along the tunnel at waist height. Even in the dark, a hand can follow it out.": 4,
+    "The monks’ old flood marks are still legible. Today the water fell below the lowest one.": 9,
+    "A child has cut a whistle from a reed. Three wrong notes, a pause, and then three more.": 11,
+    "Someone has propped the prison door open with the bronze head of a king.": 2,
+    "For the first time the actor steps out without a mask. For a long moment the audience simply looks at him.": 2,
+    "They took our names to the market square.": 16,
+    "Each coin bears the face of the soldier it bought.": 4,
+    "Someone has left pairs of boots in a neat row by the fire.": 1,
+    "The Galleries of Fear and Mercy each hold a mirror. Break one to take a beam away from Irix.": 11,
+    "In the glass, a woman breaks a loaf of bread in two.": 10,
+    "On the last hook hangs a mask with the face of the Watchman.": 10,
+    "The helm has split. The soldiers at the gate are warming their hands.": 2
+  },
+  "anwen": {
+    "Anwen. My name is Anwen.": 20,
+    "Anwen. My name is Anwen. I remember the way home.": 8
+  },
+  "Talla": {
+    "It was taking my name. You remembered me.": 11,
+    "Here!": 19
+  },
+  "Fen": {
+    "Every cook knows a way past the watch. I’ll get them out through the kitchen.": 1,
+    "I found the children under the stairs by the smell of the soup. They’d taken the whole pot down there.": 10
+  },
+  "vessa": {
+    "The gate holds. Barely.": 10,
+    "Ten years back the graves stopped staying shut. We pulled everyone behind the palisade and called it a town. Before that, Cinderwatch was just a toll gate with ambitions.": 10,
+    "Me, Brom, and whoever the road washes up. You, apparently. The legions went south the year the bells started — none came back to say why.": 10,
+    "Touch every waystone you pass. Keep a healing draught on your belt. And never trust a quiet graveyard.": 4,
+    "Ring the bell on the Ashen Fields road. I used to call the farmhands in with it. Now the dead come running. Hold that ground until the road is clear.": 10,
+    "I saw your lantern from the gate. A family can sleep on that road tonight. Did you hear a second bell, under the burial ground?": 2,
+    "Stay near the watch bell. Let them come to you.": 10,
+    "Thin the dead beyond Cinderwatch's gate.": 2,
+    "The fields breathe a little easier. Cinderwatch owes you this.": 2,
+    "A voice has been singing the dead out of their graves. Find the Sunken Crypt beneath the burial ground and silence Gravecaller Hesh.": 10,
+    "Follow the singing down into the Sunken Crypt.": 2,
+    "Hesh answered to something older. Descend to the Sunken Vigil and destroy Morthul, the Grave-Warden.": 10,
+    "It's over — for this stretch of the Marches, at least. Cinderwatch owes you a debt it can't pay. Here's what it can.": 10,
+    "Every road of rot leads up the hill to the Greymonastery. Its abbot, Vellath, closed the gates from inside years ago. Open them. End him.": 2,
+    "I can send a rider north again. I wonder how long it’s been since the watch at Frosthaven got any good news.": 10,
+    "Look for the watch bell beside the road in the Ashen Fields. Ring it and stay close.": 1
+  },
+  "korrin": {
+    "Fit one in a socket and you can put fire on a blade. Fit a whole set in the right order and the blade earns a name of its own.": 13
+  },
+  "maesa": {
+    "Drink slowly. Or don't, the way things are going.": 10,
+    "I can smell the crypt on you, dear.": 10,
+    "I hear singing every night from the Ruined Chapel, south of the fields. I knew Vicar Thessaly in life. Please, dear, lay her to rest.": 2,
+    "The nights are quieter. My ears thank you, dear, and so does whatever's still buried out there.": 2,
+    "Find the vicar in the Ruined Chapel.": 10,
+    "Rain on the shutters. A cat on the roof. Last night I heard Brom snoring up on the wall. Lovely, all of it.": 2
+  },
+  "brom": {
+    "Gate's behind me. Stays that way.": 2
+  },
+  "lysa": {
+    "Mind the well after dark.": 19,
+    "You walk like my Tomas did. Heavy on the left.": 11,
+    "Wall-guard, third watch. He's in the burial ground now — and thanks to people like you, he's STAYED there all winter. That's the kindest thing anyone's done for me.": 2
+  },
+  "pip": {
+    "Did you really fight the dead? What did they smell like?": 1,
+    "I dropped that coin back in the well. It looked at me!": 1,
+    "Maesa says I'm not allowed near your potions anymore.": 20,
+    "But I’m on watch! Brom says to scream if I see anything with too many arms. Want to hear me practice?": 1,
+    "It had a little green face. I turned it over to see the other side, and the eyes followed me.": 3
+  },
+  "hask": {
+    "Roads used to go somewhere, you know.": 9
+  },
+  "villager_fisher": {
+    "Caught nothing but a boot and a bad feeling.": 1
+  },
+  "villager_smith": {
+    "Watch the sparks, friend.": 1
+  },
+  "villager_soldier": {
+    "At ease. I'm off the wall till dawn.": 1,
+    "You fight? Good. We're short.": 20
+  },
+  "bryn": {
+    "Our own dead came back. They begged us to put them down.": 4,
+    "You’re back. Come sit by the fire.": 10,
+    "The Render's invasion killed our warriors. Then the stone broke, and they... got up. But they're not mindless. My brother knew my name. Asked me to let him go. So I did.": 20,
+    "Three people went down there to hide. The shards fell right through the roof. If you hear someone calling, make sure they’re still alive.": 1,
+    "Halla’s right there by the fire. I’ve checked twice already.": 19,
+    "Five carts still out there. I haven’t given up on them.": 9,
+    "At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.": 19,
+    "I keep counting heads. All three are here.": 19,
+    "Three bowls. Three spoons. Tonight we’ll have to find another bench. Take this, while I still have a hand free.": 10,
+    "Call out when you reach the mine. They’re hiding in the deep cuts.": 19,
+    "Take an ember from the last pilgrim shelter up to the frozen summit waystone. The windward ascent is a guarded shortcut. The sheltered path winds behind the ridge. Carry the fire whichever way you choose.": 1,
+    "Carry an ember from the shelter to the summit.": 21,
+    "Silence the corrupted sentries on Shardpeak.": 11,
+    "The ice over our hot spring used to melt by morning. Now even the steam freezes. Something we call Hoarfang has nested there. Drive it out of the Deepfreeze Caverns.": 10,
+    "Find Hoarfang at the frozen spring.": 1,
+    "One of the three made it back. Said you led the way. Can you go back for the other two?": 17,
+    "Two people came in from the mines. They lost sight of the third in the dark. Will you go back and look?": 2,
+    "I promised I’d bring those three home. You kept my word for me. Come sit with us.": 12
+  },
+  "opening_mara": {
+    "Iven can feel his hands again. That is enough for tonight.": 1
+  },
+  "opening_iven": {
+    "A roof. A fire. I can feel my hands again.": 1,
+    "Halla cut our cart loose. Told us to follow the ruts back to the wall. Last I saw of her was that old red coat, up on the box.": 17,
+    "Halla cut us loose so we could get back to the wall. I finally got to thank her. She made me promise to mend the harness.": 16
+  },
+  "halla": {
+    "All five drivers. Nine of the wounded. There were three we buried by the river. I’ve just been round to tell their families.": 20,
+    "Today? To bed. Tomorrow you can pick the road. With your charts I can get us to the start of any one of them.": 1
+  },
+  "wenna": {
+    "Don’t wait till you can barely stand to reach for a bottle.": 24,
+    "Take a scroll of passage. Frosthaven's worth coming back to. Barely.": 1,
+    "Healing draughts and aether. Scrolls of passage and insight. I get the odd Cinder Tonic, but they go fast.": 10
+  },
+  "oris": {
+    "First words fail you. Then dreams. Then even fear. Then one morning you walk into the marsh and you don't come back, and you're smiling the whole way. The Silent Choir calls it a mercy.": 2,
+    "They used to sing at funerals. My brother paid them to sing for our mother. Last winter they brought a shard to the monastery. I haven’t heard one of them speak since.": 2,
+    "Under the monastery. Head back to Nell’s bell in the marsh. I can slip you past the cantors on the next tide.": 19,
+    "Vorthel called her the Mire Mother. He sewed the shard into her chest. He even wrote down who went into the water first. My brother’s at the top.": 11,
+    "Get past the bell or take my ferry. Break the Ritual Heart in the nave before you face Vorthel.": 11,
+    "Cut down the half-changed in the Hollow Reeds.": 11,
+    "I can’t see the banks in this fog. Ring the bell at the landing and keep it sounding until I get there.": 10,
+    "Talk to Olli. Ask him what happens when he falls asleep.": 4,
+    "Ysra was right there at the water’s edge. Ask her what she saw.": 3,
+    "Find the empty stilt houses in the marsh. You’ll hear the bell from there.": 4,
+    "The way down is open. Look for the Ritual Heart in the flooded nave.": 2,
+    "Go back to where she fell. The shard is still in her chest.": 11
+  },
+  "edran": {
+    "Come into the shade. Let me see what you found.": 1,
+    "Hear that ticking? It started again at dawn.": 2,
+    "No. I sat outside on the step until it got dark. I can still remember her laugh. That much of her is mine.": 4,
+    "I wrote her name down before I went to sleep.": 1,
+    "Ilyan’s asleep on top of his notes. I’ve left him there.": 19,
+    "Two gilded sentries to each relay. Disable the machine as soon as they fall.": 1,
+    "Three souls are trapped in the chapel walls. Follow their voices. Start at the chapel of Cinderwatch. And be careful in the belfry. The angel up there speaks with Seraneth’s voice.": 11,
+    "Take the three pieces to the Last Bastion. Look for the cook’s mirrors if you need a way past the barracks.": 11,
+    "Those stone feet have been shaking my desk for a month. Look. I can sign my name again.": 11,
+    "My crew can get back to the dig. They asked me to give you this.": 20,
+    "I found the prison accounts. The chains cost more than the palace. They built the city to keep that thing underground.": 11,
+    "Follow the singing into the Chained Sanctum.": 9,
+    "Light the beacon by the fallen banners. The watch will see it from the far rampart.": 4,
+    "Look for the survey rings. Set each dial to the mark in its window. The old roads still open in daylight.": 11,
+    "The price of a name, right here on a bill of sale. Two measures of drinking water.": 12,
+    "One column for the years taken from the workers. One for the years added to the king. The totals agree.": 4,
+    "The guards are down. Go to the relay they were protecting and shut it off.": 1,
+    "The wardens are gone. Get Ilyan out of that cell.": 2,
+    "The captain’s post is in the square. Go there and set Cinderwatch free.": 1,
+    "Listen at the chapel walls. Each voice you hear is a soul you can still set free.": 2,
+    "Break the seal the priest was guarding. There’s a piece of the sword underneath.": 2,
+    "Look where you broke the seal. Don’t leave a piece of the blade behind.": 1,
+    "Take the pieces to the shrine in the Last Bastion. Make her sword whole again.": 4
+  },
+  "sutler_smith": {
+    "The caravan goes where the dying do. Good for business, bad for sleep.": 1,
+    "Grim as the weather and twice as steady. Every camp you reach, I set up shop. Keep clearing the road and we’ll both get rich or dead.": 1
+  },
+  "sutler_quarter": {
+    "Passage scrolls in stock — always keep a way home.": 2,
+    "Stock's thin this far out, but it's real.": 1
+  },
+  "surv_miner": {
+    "You came! Gods, someone actually came. I'll run for the surface. Don't let them follow!": 2,
+    "The light — you brought the light. I can make the gate from here. Go, go!": 11
+  },
+  "surv_woman": {
+    "My children made it to camp. I stayed to hold the door. I can let go now.": 11
+  },
+  "surv_watch": {
+    "Took an axe to the leg holding this tunnel. Worth it, if you're getting the others out too.": 2,
+    "Don't waste tears on me — just get me where I can hold a spear again.": 13
+  },
+  "freed": {
+    "You got me out. Now let me return the favor.": 16,
+    "I saw Korvath down there. He’s walking again.": 18,
+    "Our old commander, Korvath. I helped bury him ten years ago. When I saw him in the temple, I called his name. He called me a demon.": 11,
+    "I stood watch beside those three. I’d like to think they knew who opened the road for us.": 10,
+    "You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds.": 10
+  },
+  "Iona": {
+    "A little place on the river. I’d tell you the name, but people here only know it as the ford.": 9
+  },
+  "Tamsin": {
+    "That’s Bess. I made her a coat out of my mitten. I’ve still got one for when it snows.": 15
+  },
+  "Rafe": {
+    "If you hear the bell, fetch me.": 19
+  },
+  "Merrit": {
+    "You can smell the rain on the river.": 4
+  },
+  "Elin": {
+    "Would you mind the end of my blanket?": 10
+  },
+  "Nils": {
+    "Just getting the feeling back in my toes.": 15,
+    "Need a hand with that pack?": 6
+  },
+  "Mira": {
+    "Is it snowing on the other side of the wall too?": 5
+  },
+  "Torvald": {
+    "Shut that gate tight behind you.": 1
+  },
+  "Asta": {
+    "See that steam? That was a whole bucket of snow.": 12,
+    "Hewn makes the blades. I make the hinges. Guess which one the captain wants replaced first when the dead start pushing.": 9
+  },
+  "Greywater Smith": {
+    "Got something that needs an edge?": 11,
+    "I used to make fishhooks by the hundred. Now half the landing wants iron rings to tie themselves to at night.": 2,
+    "Look for the anvil by the forge. You can work your glyphs there. Keep them dry.": 14
+  },
+  "Greywater Quartermaster": {
+    "Most people pay me in fish. My wife says if I bring home one more eel, I’m sleeping out on the dock.": 1
+  },
+  "Expedition Smith": {
+    "At the forge. Brush the grit out of the grooves before you set your glyphs down.": 4
+  },
+  "Expedition Quartermaster": {
+    "Water’s rationed. Draughts are for sale.": 9,
+    "Tell me what you need for the dig.": 10,
+    "Good, if the expedition ever pays me. The archivist offered me a coin from a kingdom that’s been buried for three hundred years.": 10
+  },
+  "Breach Smith": {
+    "The watch brings me scrap off the battlefield. Some of it’s still hot enough to hammer when it gets here.": 13,
+    "By the forge. Make good use of it. You’ll want every glyph you can fit before you cross that gate.": 17
+  },
+  "Breach Quartermaster": {
+    "I keep a tally of the bottles I sell. When someone brings an empty one back, I get to cross a name off my list.": 10
+  },
+  "Garran": {
+    "Another pair of hands. Good.": 1,
+    "Keep your back to the wall.": 20
+  },
+  "Siv": {
+    "Hear that? Rams on the move.": 9,
+    "Stay down if you see sparks on the ridge.": 26,
+    "The Legion and the Brood are fighting over that engine. As long as they’re busy with each other, we’ve got a chance.": 10
+  },
+  "Dain the forge hand": {
+    "Let me set these down.": 1
+  },
+  "Oren": {
+    "A little slower, friend. Let me catch my breath.": 11,
+    "I still know the road home.": 2,
+    "Frosthaven. I used to curse the snow every morning. What I wouldn’t give to feel it on my face again.": 12
+  },
+  "Brann": {
+    "Dain came by with three good hooks and a length of silk. Said the feel of me tapping at this end kept him awake.": 4
+  },
+  "dreams": {
+    "A little one. Pell said he’d show me how to bend the ribs. He went to the pools for wood and left me with the nails.": 1,
+    "Pell let me paint the eyes!": 10,
+    "We finished it! She’s got eyes on both sides so she can see through the fog. She sailed straight to Pell.": 1
+  },
+  "fear": {
+    "Hold this corner for me.": 10
+  },
+  "Tovan": {
+    "A copper if you can finish this tune.": 16,
+    "We sang it at my wedding. I can get as far as the bit about the willow tree. Rue always took the high part after that.": 10,
+    "Rue sang the missing verse at supper. My wife was laughing by the second line. We’d sung a drinking song at our wedding.": 10
+  },
+  "Hadi": {
+    "Pass the bucket along, will you?": 12,
+    "Six men standing on each other’s shoulders. We’ve uncovered a canal, lined with blue tiles. Now if only we knew which way the water went.": 9,
+    "Look down there. Water!": 9,
+    "Six men deep, and we’ve hit water. That channel you found runs all the way to the villages. We can get it flowing again.": 7
+  },
+  "Zara": {
+    "Careful with the paper. It’s older than the camp.": 1
+  },
+  "Imren": {
+    "Heading to the quarry? Take these.": 1,
+    "I’ve been cleaning the lenses you found.": 11
+  },
+  "Laleh": {
+    "You take a stone from everyone who passes. My brother found the rules on a wall in the tomb. I don’t like being the king.": 18,
+    "We found out the stones were years. So when the king gets to ten, he has to give them all back. You should see how fast I can run now.": 19
+  },
+  "hero_vanguard": {
+    "Farewell.": 1,
+    "Who's left to fight?": 1,
+    "Any advice?": 15,
+    "Tell me about the Forge Altar.": 34,
+    "What about glyphs?": 10,
+    "Where did you learn the trade?": 4,
+    "What do you hear at night?": 13,
+    "How do your draughts work?": 4,
+    "Were you born here?": 4,
+    "Long shift?": 4,
+    "Scared?": 22,
+    "What was wrong with the coin?": 49,
+    "Where did the roads go?": 16,
+    "How’s the fishing?": 36,
+    "Busy at the forge?": 15,
+    "Where are you from?": 56,
+    "What was that light?": 4,
+    "What happened to your sword?": 34,
+    "What's in the mines?": 5,
+    "How did you find the way back?": 1,
+    "Who made it home?": 31,
+    "Where will you go next?": 16,
+    "What can you do for my gear?": 15,
+    "How bad is it out there?": 23,
+    "What do you have?": 1,
+    "Who's the pale one by the fire?": 16,
+    "Did a driver named Halla come this way?": 36,
+    "What is this place?": 17,
+    "What do the symbols mean?": 1,
+    "Do you know a woman called Halla?": 23,
+    "Who is gathering the shards?": 4,
+    "How do I cross Hell?": 15,
+    "Where are we?": 37,
+    "How did you recognize Vethriss?": 15,
+    "What have you got?": 49,
+    "You're not afraid out here?": 33,
+    "What did you see down there?": 17,
+    "Who are the Oathsworn?": 17,
+    "Who’s that you’re holding?": 52,
+    "How did you get here?": 4,
+    "Who are you cooking for?": 16,
+    "Why are people walking into the water?": 4,
+    "What are you writing?": 5,
+    "What happened to your line?": 35,
+    "Are you building a boat?": 4,
+    "Who’s the blanket for?": 16,
+    "Do you know the hymn?": 50,
+    "How deep is the dig?": 17,
+    "Can you read those marks?": 17,
+    "Why the dark glass?": 17,
+    "What can you see from here?": 7,
+    "What game is this?": 4,
+    "Did you keep the wagon book?": 15,
+    "Where do we start looking?": 1,
+    "Where does the channel go?": 1,
+    "Did you hear Talla again?": 56
+  },
+  "hero_emberwitch": {
+    "Who's left to fight?": 16,
+    "Any advice?": 4,
+    "Tell me about the Forge Altar.": 16,
+    "What about glyphs?": 16,
+    "Where did you learn the trade?": 9,
+    "What do you hear at night?": 17,
+    "How do your draughts work?": 4,
+    "Were you born here?": 1,
+    "Long shift?": 4,
+    "Scared?": 16,
+    "Who was Tomas?": 46,
+    "What was wrong with the coin?": 35,
+    "What happened to your ox?": 16,
+    "Where did the roads go?": 16,
+    "How’s the fishing?": 17,
+    "Busy at the forge?": 1,
+    "Where are you from?": 32,
+    "What are you digging for?": 16,
+    "What was that light?": 1,
+    "What happened to you?": 15,
+    "What happened to your sword?": 1,
+    "What's in the mines?": 35,
+    "Are you both all right?": 20,
+    "How did you find the way back?": 37,
+    "Who made it home?": 4,
+    "Where will you go next?": 15,
+    "What can you do for my gear?": 21,
+    "What do you have?": 12,
+    "Who's the pale one by the fire?": 1,
+    "What is the Quieting?": 16,
+    "Did a driver named Halla come this way?": 4,
+    "What is this place?": 32,
+    "What do the symbols mean?": 1,
+    "Do you know a woman called Halla?": 17,
+    "Who is gathering the shards?": 4,
+    "How did the Watch survive here?": 17,
+    "Where are we?": 17,
+    "What have you got?": 33,
+    "You're not afraid out here?": 16,
+    "What did you see down there?": 1,
+    "Who’s that you’re holding?": 4,
+    "How did you get here?": 17,
+    "Who are you cooking for?": 1,
+    "What happened to your voice?": 16,
+    "What are you writing?": 30,
+    "What happened to your line?": 4,
+    "Are you building a boat?": 16,
+    "Do you know the hymn?": 10,
+    "How deep is the dig?": 16,
+    "Can you read those marks?": 17,
+    "What can you see from here?": 1,
+    "Did you keep the wagon book?": 15,
+    "What did you call him?": 1,
+    "Where does the channel go?": 9,
+    "Did you hear Talla again?": 1,
+    "Who was Talla?": 21
+  },
+  "hero_gravebinder": {
+    "Who's left to fight?": 29,
+    "Any advice?": 15,
+    "Tell me about the Forge Altar.": 10,
+    "What about glyphs?": 16,
+    "Where did you learn the trade?": 40,
+    "What do you hear at night?": 30,
+    "Were you born here?": 35,
+    "Scared?": 2,
+    "Who was Tomas?": 2,
+    "Why stay in Cinderwatch?": 2,
+    "What was wrong with the coin?": 36,
+    "Where did the roads go?": 30,
+    "Where are you from?": 45,
+    "What are you digging for?": 30,
+    "How’s the watch?": 4,
+    "Shouldn't you be inside?": 2,
+    "What was that light?": 39,
+    "What are the Embershards?": 53,
+    "What happened to your sword?": 10,
+    "What's in the mines?": 2,
+    "Are you both all right?": 33,
+    "How did you find the way back?": 44,
+    "Who made it home?": 36,
+    "Where will you go next?": 16,
+    "What can you do for my gear?": 29,
+    "How bad is it out there?": 16,
+    "What do you have?": 43,
+    "Who's the pale one by the fire?": 15,
+    "What is the Quieting?": 1,
+    "Who are the Silent Choir?": 2,
+    "What is this place?": 37,
+    "Do you know a woman called Halla?": 27,
+    "Who is gathering the shards?": 2,
+    "Where are we?": 29,
+    "You follow the fighting?": 2,
+    "How’s trade?": 15,
+    "What have you got?": 47,
+    "What did you see down there?": 36,
+    "How do I lower the barrier?": 10,
+    "Who are the Oathsworn?": 2,
+    "Who’s that you’re holding?": 16,
+    "How did you get here?": 35,
+    "What’s in your mittens?": 56,
+    "Where’s the altar?": 4,
+    "Who are you cooking for?": 55,
+    "What happened to your voice?": 16,
+    "Do you still dream, Olli?": 16,
+    "Why are people walking into the water?": 2,
+    "What are you writing?": 10,
+    "What happened to your line?": 28,
+    "Are you building a boat?": 10,
+    "Who’s the blanket for?": 16,
+    "Do you know the hymn?": 50,
+    "How deep is the dig?": 16,
+    "Can you read those marks?": 10,
+    "Why the dark glass?": 1,
+    "What can you see from here?": 37,
+    "What game is this?": 10,
+    "Did you keep the wagon book?": 54,
+    "Why send six carts?": 16,
+    "How are the survivors?": 15,
+    "What did you call him?": 42,
+    "Where does the channel go?": 59,
+    "Did you hear Talla again?": 15,
+    "Who was Talla?": 51
+  },
+  "hero_wildkeeper": {
+    "I’ll find what walks the North.": 27,
+    "Not now.": 29,
+    "What happened to the Marches?": 54,
+    "Who's left to fight?": 4,
+    "Tell me about the Forge Altar.": 32,
+    "What do you hear at night?": 10,
+    "Were you born here?": 17,
+    "Scared?": 29,
+    "What was wrong with the coin?": 16,
+    "What happened to your ox?": 31,
+    "How’s the fishing?": 1,
+    "Busy at the forge?": 10,
+    "Where are you from?": 1,
+    "What are you digging for?": 1,
+    "How’s the watch?": 31,
+    "Shouldn't you be inside?": 1,
+    "What was the Sunderstone?": 33,
+    "What are the Embershards?": 1,
+    "What happened to you?": 10,
+    "What's in the mines?": 1,
+    "Are you both all right?": 30,
+    "What happened to your caravan?": 29,
+    "How did you find the way back?": 10,
+    "Who made it home?": 16,
+    "What can you do for my gear?": 1,
+    "How bad is it out there?": 10,
+    "What do you have?": 5,
+    "Who's the pale one by the fire?": 10,
+    "What is the Quieting?": 1,
+    "What is this place?": 1,
+    "Do you know a woman called Halla?": 28,
+    "Why are there three idols here?": 10,
+    "How do I cross Hell?": 17,
+    "You follow the fighting?": 10,
+    "How’s trade?": 27,
+    "What have you got?": 3,
+    "What did you see down there?": 47,
+    "What’s in your mittens?": 30,
+    "Who are you cooking for?": 31,
+    "Why are people walking into the water?": 1,
+    "What are you writing?": 17,
+    "Are you building a boat?": 15,
+    "Do you know the hymn?": 4,
+    "How deep is the dig?": 4,
+    "Can you read those marks?": 4,
+    "What can you see from here?": 1,
+    "What game is this?": 1,
+    "Did you keep the wagon book?": 4,
+    "Where do we start looking?": 33,
+    "How are the survivors?": 4,
+    "What did you call him?": 17,
+    "Did you hear Talla again?": 3
+  },
+  "hero_veilranger": {
+    "Not now.": 1,
+    "Any advice?": 2,
+    "Where did you learn the trade?": 17,
+    "How do your draughts work?": 17,
+    "Were you born here?": 4,
+    "Scared?": 4,
+    "Who was Tomas?": 16,
+    "Why stay in Cinderwatch?": 16,
+    "What was wrong with the coin?": 16,
+    "What happened to your ox?": 15,
+    "Where did the roads go?": 4,
+    "Busy at the forge?": 59,
+    "Where are you from?": 16,
+    "What are you digging for?": 4,
+    "Shouldn't you be inside?": 1,
+    "What was the Sunderstone?": 6,
+    "What happened to you?": 34,
+    "What's in the mines?": 1,
+    "Are you both all right?": 24,
+    "What happened to your caravan?": 16,
+    "How did you find the way back?": 5,
+    "Who made it home?": 49,
+    "Where will you go next?": 1,
+    "What can you do for my gear?": 59,
+    "How bad is it out there?": 32,
+    "What do you have?": 18,
+    "Who's the pale one by the fire?": 17,
+    "Did a driver named Halla come this way?": 16,
+    "What is this place?": 15,
+    "Do you know a woman called Halla?": 17,
+    "Why are there three idols here?": 4,
+    "Where are we?": 35,
+    "You follow the fighting?": 1,
+    "What have you got?": 16,
+    "What did you see down there?": 1,
+    "How do I lower the barrier?": 1,
+    "Who are the Oathsworn?": 1,
+    "Who’s that you’re holding?": 16,
+    "How did you get here?": 40,
+    "Where’s the altar?": 31,
+    "Who are you cooking for?": 1,
+    "What happened to your voice?": 4,
+    "What are you writing?": 1,
+    "What happened to your line?": 15,
+    "Are you building a boat?": 1,
+    "Do you know the hymn?": 8,
+    "How deep is the dig?": 4,
+    "Can you read those marks?": 17,
+    "Why the dark glass?": 15,
+    "What can you see from here?": 32,
+    "What game is this?": 16,
+    "Did you keep the wagon book?": 1,
+    "Where do we start looking?": 33,
+    "Why send six carts?": 15,
+    "What did you call him?": 1,
+    "Where does the channel go?": 16,
+    "Did you hear Talla again?": 17,
+    "Who was Talla?": 3
+  },
+  "sera": {
+    "Korvath thinks we’re demons wearing the faces of his friends. End his watch in the Shattered Temple and bring me his wagon book. Halla led six carts out for the wounded. Only yours came back.": 5,
+    "They used our wagons to carry the shards south. Show the ledger to Oris at Greywater Landing. He’ll know who took them across the marsh.": 9
+  },
+  "barb_pole": {
+    "Look up.": 4
+  },
+  "choirmaster": {
+    "You broke the song. Now learn a louder one.": 4,
+    "Kneel. Be quiet. It is the only mercy left.": 11
+  },
+  "brood_mother": {
+    "You cannot kill what the marsh keeps making.": 4
+  },
+  "chained_sovereign": {
+    "I remember being worshipped.": 12
+  },
+  "mire_mother": {
+    "I am made of everyone the marsh has kept.": 3
+  },
+  "azram": {
+    "Every soul I chained still screams. Add yours.": 11
+  },
+  "malthoron": {
+    "The Quieting comes for all. Be still.": 4
+  },
+  "tithe_keeper": {
+    "One breath to cross. All the rest to come back.": 4
+  },
+  "mask_weaver": {
+    "You’ve brought me the one face I lack.": 4
+  },
+  "vethriss": {
+    "Malthoron brought me the shards. With this core, I’ll speak through your kings.": 4
+  },
+  "Nell": {
+    "I tied a rope round my waist when the singing started. Will you give me a hand with the knot?": 10,
+    "That rope’s a handrail now. Runs all the way from the bell to the bottom step.": 1
+  },
+  "Dain": {
+    "Hear that knocking? Three of us went under the floor. I’ve been answering both of them all night.": 4
+  },
+  "Ada": {
+    "When the baby cried, I stopped hearing the Choir. He’s asleep now. Please, keep that bell ringing.": 9,
+    "His mother named him Reed. He’s got a good pair of lungs. The whole landing knows it.": 4
+  },
+  "Pell": {
+    "I’ve put a second skin on the ferry. Let them try to bite through that.": 7
+  },
+  "Rue": {
+    "I used to lead the hymn. When the others went quiet, I could still hear my part.": 10,
+    "Oris asked me to sing at supper. I got through half a verse. He finished it with me.": 10
+  },
+  "Jory": {
+    "Every lamp in the street went dark at once. I had one match left and a long way home.": 4,
+    "I lit the lamp outside our house. All night, strangers kept knocking. We let every one of them in.": 11
+  },
+  "Elian": {
+    "The king asked me to copy out a letter from his son. By morning I could do the handwriting perfectly.": 1,
+    "I left a blot beside the signature. I hoped the king would see it and know he was being lied to.": 1
+  }
+}

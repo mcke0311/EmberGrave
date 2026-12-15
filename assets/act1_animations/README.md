@@ -1,6 +1,8 @@
 # Act I enemy presentation
 
-`catalog.json` enumerates 145 reachable definitions and 54 art identities across the opening road, northern zones, side areas, every difficulty's event pools, and recursive summons. The runtime catalog maps all 361 enemy action sequences to six authored frames. Compatible later-act clips retain their original art/action mapping; new artwork is packed from native transparent PNG sources. `generated.json` records the exact generation prompts and original output paths. `import.json` records source hashes, packed entries, anchors, and picking masks.
+`catalog.json` covers 145 definitions and 54 art identities. Its zone lists follow the local enemy families, the scripted opening, dens and nests. The builder also follows summons and includes the Oathsworn. `legacy.json` preserves previously imported variants and the two northern copies of older Act IV sheets, so repacking one character keeps all 361 action sequences available. Each sequence has six frames. `generated.json` records the generation prompts and sources. `import.json` records source hashes, packed entries, anchors and picking masks.
+
+Sigrun has her own sheet with 18 frames. Repack it with `python tools/import_act1_animations.py --only sigrun`. The hound still uses the original shared sheet.
 
 `Act1EnemyAnimation` samples simulation-owned windup, release, motion, recovery, death-burst, and corpse clocks. It never rolls combat randomness or applies damage. Corpse poses persist for the existing twelve-second lifetime and disappear when consumed. Beacon and teleport anticipation samples their existing cooldowns; no spawn or teleport delay is introduced. Korvath uses separate clips for both phases.
 
@@ -8,7 +10,7 @@ The runtime catalog also supplies explicit ready poses for idle and walking, tak
 
 `DATA.resolveEnemy(id, zoneId)` applies northern element profiles without mutating shared enemy definitions. Individual skills retain their own elements, poison payloads, and elite bonuses. The compatibility id `frost_wyrm` resolves to the Frostmaw Yeti only in Act I. Its physical claws retain melee reach and base balance; its cold breath and slam use the specified locked aim, windup, recovery, range, damage, and cooldowns. Deferred attacks are canceled by interruption, death, or travel and validate terrain and line of sight on release.
 
-Enemy warning geometry and radius outlines are hidden by default, including bosses. Actual projectiles, weapon trails, fissures, flames, breath, and impact debris remain. Set `Game.debugFlags.act1Combat = true` to show diagnostic areas. The `actors:act1` bundle is loaded and its isolated frames and hit flashes prepared before northern gameplay starts. Immutable bitmap caches avoid per-attack canvas uploads.
+Strike and slam warnings remain visible along with the boss action timer. The falling projectile replaces the extra meteor ring. Set `Game.debugFlags.act1Combat = true` to show diagnostic areas. The `actors:act1` bundle is loaded and its isolated frames and hit flashes prepared before northern gameplay starts. Immutable bitmap caches avoid per-attack canvas uploads.
 
 Northern terrain occlusion caches ordered spatial-cell candidates in a bounded, geometry-owned cache. Exact actor clipping still runs at each position; rebuilding terrain or replacing its projected view discards the candidates. Other acts keep their existing lookup path.
 

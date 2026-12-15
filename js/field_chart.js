@@ -1,0 +1,130 @@
+/* Full map only. All terrain comes from the game's existing masked map.
+   Cache the pen strokes until exploration or the display scale changes. */
+'use strict';
+const FieldChart=(()=>{
+  let drawing,previous,scale,paper;
+  function prepare(){
+    if(paper)return;
+    paper=new Image();
+    paper.src='assets/ui/bindings/chart.webp';
+  }
+  function release(){
+    if(drawing)drawing.width=drawing.height=0;
+    drawing=previous=null;
+  }
+  function terrain(map,masked,explored,sc){
+    if(sc<3.5)return masked;
+    if(previous===explored&&scale===sc)return drawing;
+    previous=explored;scale=sc;
+    const {w,h,walls,settlement,blocked,floor}=map;
+    drawing ||= document.createElement('canvas');
+    drawing.width=Math.ceil(w*sc);drawing.height=Math.ceil(h*sc);
+    const c=drawing.getContext('2d');
+    c.imageSmoothingEnabled=false;
+    c.scale(drawing.width/w,drawing.height/h);
+    c.drawImage(masked,0,0);
+    // Do not outline unexplored cells or peek through the fog.
+    c.globalCompositeOperation='source-atop';
+    const edges=new Path2D(),hatch=new Path2D(),roads=new Path2D();
+    for(let i=0;i<explored.length;i++){
+      if(!explored[i])continue;
+      const x=i%w, y=Math.floor(i/w);
+      if(walls[i]||(settlement&&blocked[i])){
+        if(sc>=6){
+          hatch.moveTo(x,y+.5);hatch.lineTo(x+.5,y);
+          hatch.moveTo(x+.5,y+1);hatch.lineTo(x+1,y+.5);
+        }
+        continue;
+      }
+      if(settlement&&floor[i]===5)roads.rect(x,y,1,1);
+      if(x>0&&explored[i-1]&&(walls[i-1]||blocked[i-1])){edges.moveTo(x,y);edges.lineTo(x,y+1);}
+      if(x+1<w&&explored[i+1]&&(walls[i+1]||blocked[i+1])){edges.moveTo(x+1,y);edges.lineTo(x+1,y+1);}
+      if(y>0&&explored[i-w]&&(walls[i-w]||blocked[i-w])){edges.moveTo(x,y);edges.lineTo(x+1,y);}
+      if(y+1<h&&explored[i+w]&&(walls[i+w]||blocked[i+w])){edges.moveTo(x,y+1);edges.lineTo(x+1,y+1);}
+    }
+    c.fillStyle='#efc98c50';c.fill(roads);
+    c.lineWidth=1/sc;c.strokeStyle='#1c0e0660';c.stroke(hatch);
+    c.lineCap='round';
+    c.lineWidth=2.6/sc;c.strokeStyle='#211509d4';c.stroke(edges);
+    c.lineWidth=1/sc;c.strokeStyle='#ebc280b0';c.stroke(edges);
+    return drawing;
+  }
+  function draw(ctx,map,masked,explored,x,y,sc,chartHeight,upper){
+    const {width,height}=ctx.canvas;
+    ctx.save();
+    ctx.fillStyle='#0f0904eb';ctx.fillRect(0,0,width,height);
+    if(paper?.naturalWidth){
+      const w=Math.min(width,Math.max(1.8*chartHeight,map.w*sc+112));
+      ctx.globalAlpha=.86;
+      ctx.drawImage(paper,(width-w)/2,0,w,chartHeight);
+    }
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=upper ? .3 : .86;
+    ctx.drawImage(terrain(map,masked,explored,sc),x,y,map.w*sc,map.h*sc);
+    ctx.restore();
+  }
+  const key=[['#fff4c1','You'],['#8fda8c','Allies'],['#ff7062','Enemies'],['#9ee1ff','Waystone'],['#ffdb8c','Exit']];
+  function mark(c,x,y,kind,r,color=key[kind][0]){
+    c.beginPath();
+    switch(kind){
+      case 0: // player
+      case 1: c.arc(x,y,r,0,Math.PI*2);break;
+      case 2: c.moveTo(x-r,y+r*.8);c.lineTo(x,y-r);c.lineTo(x+r,y+r*.8);break;
+      case 3: // waystone
+        c.moveTo(x,y-r*1.2);c.lineTo(x+r*.38,y-r*.38);c.lineTo(x+r,y);
+        c.lineTo(x+r*.38,y+r*.38);c.lineTo(x,y+r*1.2);c.lineTo(x-r*.38,y+r*.38);
+        c.lineTo(x-r,y);c.lineTo(x-r*.38,y-r*.38);break;
+      case 4: c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);break;
+    }
+    c.closePath();
+    c.strokeStyle='#180e05';c.lineWidth=2;c.stroke();
+    c.fillStyle=color;c.fill();
+    if(kind===0){
+      c.beginPath();c.arc(x,y,r+3,0,Math.PI*2);c.stroke();
+      c.lineWidth=1.25;c.strokeStyle=color;c.stroke();
+    }
+    c.lineWidth=1;
+  }
+  // Prefer the side of a doorway facing away from the centre of the map.
+  // On narrow screens move a long name above or below the diamond instead
+  // of printing it across the player or the adjacent exit.
+  function exits(c,map,hero,ox,oy,sc,compact){
+    const width=c.canvas.width, places=[];
+    const protect=(x,y,r)=>places.push({l:x-r,r:x+r,t:y-r,b:y+r});
+    protect(ox+hero.x*sc,oy+hero.y*sc,9);
+    if(map.shrine)protect(ox+map.shrine.x*sc,oy+map.shrine.y*sc,9);
+    const doors=map.exits.map(e=>{
+      const x=ox+(e.x0+e.x1)*sc/2,y=oy+(e.y0+e.y1)*sc/2;
+      protect(x,y,6);
+      return {x,y,name:e.label};
+    });
+    c.save();
+    c.font=(compact?'bold 13':'bold 15')+'px Georgia, serif';
+    c.textAlign='left';
+    for(const {x,y,name} of doors){
+      const w=Math.min(width*.48,c.measureText(name).width),pad=10;
+      const outward=x>width/2?x+pad:x-pad-w;
+      const middle=Math.max(pad,Math.min(width-pad-w,x-w/2));
+      const dir=y>oy+map.h*sc/2 ? 1 : -1;
+      const positions=[[outward,y],[middle,y+dir*18],[middle,y-dir*18],[x>width/2?x-pad-w:x+pad,y]];
+      const [left,mid]=positions.find(([l,m])=>l>=pad&&l+w<=width-pad&&m>=oy-13&&m<=oy+map.h*sc+13&&
+        !places.some(b=>l<b.r&&l+w>b.l&&m-9<b.b&&m+9>b.t))||positions[1];
+      places.push({l:left-2,r:left+w+2,t:mid-10,b:mid+10});
+      mark(c,x,y,4,6);
+      c.lineWidth=3;c.strokeStyle='#1c0e05';c.fillStyle=key[4][0];
+      c.strokeText(name,left,mid+4,w);c.fillText(name,left,mid+4,w);
+    }
+    c.restore();
+  }
+  function legend(c,width,y){
+    const pitch=Math.min(104,width/5);
+    c.font=(width<480?'12':'14')+'px Georgia, serif';
+    c.textAlign='left';
+    key.forEach(([color,label],i)=>{
+      const x=width/2+(i-2)*pitch-Math.min(pitch-14,c.measureText(label).width)/2;
+      mark(c,x-6,y-4,i,i===0?3.2:5);
+      c.fillStyle=color;c.fillText(label,x+5,y,pitch-16);
+    });
+  }
+  return {prepare,release,draw,mark,exits,legend};
+})();

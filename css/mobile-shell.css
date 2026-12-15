@@ -127,7 +127,14 @@
 .phone-layout .opening-objective,.phone-layout .opening-boss .opening-objective { top:calc(8px + env(safe-area-inset-top));left:200px;width:calc(100% - 408px);min-height:44px;padding:8px;background:#101720b8;cursor:pointer; }
 .phone-layout .opening-objective :is(.opening-kicker,.opening-hint) { display:none; }
 .phone-layout .opening-goal { font:600 13px/1.35 var(--font-game);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
-.phone-layout .opening-caption { bottom:66px;max-width:calc(100% - 365px);padding:6px 8px;pointer-events:none; }
+/* Centre speech above the belt, between the stick and the wider skill pad. */
+.phone-layout .opening-caption {
+  bottom:calc(66px + env(safe-area-inset-bottom));
+  left:calc(50% - 32px + env(safe-area-inset-left)/2 - env(safe-area-inset-right)/2);
+  max-width:min(680px,calc(100% - 365px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  padding:6px 10px;pointer-events:none;background:#0c1219de;border-radius:4px;
+}
+.phone-layout .opening-speaker { font-size:11px;letter-spacing:1.2px;margin-bottom:3px; }
 .phone-layout .opening-line { font-size:14px; line-height:1.25; }
 .phone-layout #mobileControls.blocked #mobileMoveZone { display:none; }
 /* Shared menu chrome, with one naturally scrolling production panel. */
@@ -326,7 +333,8 @@
   .phone-layout #mobileControls [data-quick] { width:54px;height:54px; }
   .phone-layout .phone-move-hint { bottom:14px; }
   .phone-layout #buffs { display:none; }
-  .phone-layout .opening-caption { display:none; }
+  .phone-layout .opening-caption { padding:3px 6px;line-height:1; }
+  .phone-layout .opening-line { font-size:13px;line-height:1.2; }
   .phone-layout #title:not([data-screen=main]) .title-brand { display:none; }
   .phone-layout #title[data-screen=main] #titleInner { padding-top:6px!important;padding-bottom:6px!important; }
   .phone-layout #title[data-screen=main] .title-brand { margin-bottom:4px!important; }

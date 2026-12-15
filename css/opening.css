@@ -12,6 +12,7 @@
 .opening-speaker { display:block; font-size:12px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:#d5b47c; margin-bottom:7px; }
 .opening-speaker:empty { display:none; }
 .opening-line { font:19px/1.4 var(--font-story); }
+.world-caption { z-index:25; color:#eee0c7; font-family:var(--font-game); pointer-events:none; }
 .opening-arrival { position:absolute; top:26%; left:50%; transform:translateX(-50%); width:90%; text-align:center; text-shadow:0 3px 12px #000,0 2px 3px #000; animation:opening-arrive 1.2s ease both; }
 .opening-arrival .opening-kicker { color:#dfcbaa; }
 .opening-town { font-family:var(--font-display); font-size:clamp(28px,5vw,64px); letter-spacing:.18em; margin:10px 0; }

@@ -3442,6 +3442,7 @@ class Monster extends Entity {
     this.enemySkills?.cancel();
     if (typeof UniquePowers !== "undefined") UniquePowers.killed(this,source,uniqueContext);
     if(this.encounter)this.encounter.finish();
+    else if(this.spoke&&this.def.aggroLines)Sfx.stopCombatVoice?.(this.def.aggroSpeakers?.[this.phaseIdx||0]||this.defId);
     if(this.bossOwner?.encounter)this.bossOwner.encounter.onOwnedDeath(this);
     this.startAction("death", 0.6);
     this.act2Combat?.onDeath();
@@ -3663,6 +3664,8 @@ class Monster extends Entity {
       this.phaseIdx = this.phaseIdx || 0;
       const ph = this.def.phases[this.phaseIdx];
       if (ph && this.hp / this.maxHp <= ph.at) {
+        if(this.spoke&&this.def.aggroSpeakers?.[this.phaseIdx])
+          Sfx.stopCombatVoice?.(this.def.aggroSpeakers[this.phaseIdx]);
         this.phaseIdx++;
         const s = ph.set || {};
         if (s.speedMul) this.def.speed *= s.speedMul;
@@ -3680,7 +3683,12 @@ class Monster extends Entity {
         if (s.copyBosses) { this.def.copyBosses=true; this.copyBossCd=0; this.copyBossIndex=0; }
         if (s.scale) { this.scale *= s.scale; this.spriteOpts.scale = this.scale; this.radius *= s.scale; }
         if (ph.msg) Game.centerMsg(ph.msg[0], ph.msg[1] || "");
-        Sfx.play("vox_boss");
+        const challenge=this.spoke&&this.def.aggroLines?.[this.phaseIdx];
+        if(challenge){
+          Game.msg(`${this.name.split(",")[0]}: “${challenge}”`, "#d8a8d8");
+          Sfx.voice?.(this.def.aggroSpeakers?.[this.phaseIdx]||this.defId,challenge,'combat');
+        }
+        if(!challenge||!Sfx.vol?.voice)Sfx.play("vox_boss");
         this.attackNova(this.x, this.y, 2.4, s.tint || "#c080ff");
         Game.fx.shake = Math.max(Game.fx.shake, 5);
       }
@@ -3791,22 +3799,23 @@ class Monster extends Entity {
     const sight=this.reservePost?Math.min(this.def.sight,4.5):this.def.sight;
     if (!player.dead && !this.aggro && heroDistance < sight && U.los(walk, this.x, this.y, player.x, player.y)) {
       this.aggro = true;
-      Sfx.play("vox_" + (this.def.sounds || "bone"));
+      if(!this.def.aggroLines||!Sfx.vol?.voice)Sfx.play("vox_" + (this.def.sounds || "bone"));
       /* a boss with a first-sight cutscene plays it once, ever */
       if (this.def.cutscene) Game.firstSightCutscene(this.defId, this.def.cutscene);
       /* bosses with something to say, say it */
       if (this.def.aggroLines && !this.spoke) {
         this.spoke = true;
         const map=Game.state.map;
-        let delay=0;
-        for(const line of this.def.aggroLines){
-          Game.afterDelay(delay, () => {
-            if(this.dead||Game.state.map!==map)return;
-            Game.msg(`${this.name.split(",")[0]}: “${line}”`, "#d8a8d8");
-            Sfx.voice?.(this.defId,line,'combat');
-          });
-          delay+=Math.max(2.6,(Sfx.voiceDuration?.(this.defId,line)||line.length/12)+.35);
-        }
+        // One challenge per sighting. A list of alternatives isn't a
+        // monologue. Dedicated boss encounters cue their own phase lines.
+        const phase=this.phaseIdx||0;
+        const line=this.def.phases?this.def.aggroLines[phase]:U.pick(this.def.aggroLines);
+        const disguise=this.def.aggroSpeakers?.[phase];
+        Game.afterDelay(0, () => {
+          if(!line||this.dead||!this.aggro||(this.phaseIdx||0)!==phase||Game.state?.map!==map||Game.state.player.dead)return;
+          Game.msg(`${disguise||this.name.split(",")[0]}: “${line}”`, "#d8a8d8");
+          Sfx.voice?.(disguise||this.defId,line,'combat');
+        });
       }
       this.wakePack();
     }

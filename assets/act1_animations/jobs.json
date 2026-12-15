@@ -138,18 +138,24 @@
           "slam"
         ],
         "rowOffset": 0
-      },
+      }
+    ]
+  },
+  {
+    "id": "sigrun",
+    "rows": 3,
+    "groups": [
       {
         "id": "identity_barbarian_sword",
         "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_sword.webp",
-        "anatomy": "hulking humanoid",
+        "anatomy": "tall female oathguard with long golden hair",
         "weapon": "sword",
         "sequences": [
           "melee",
           "whirl",
           "death"
         ],
-        "rowOffset": 3
+        "rowOffset": 0
       }
     ]
   },

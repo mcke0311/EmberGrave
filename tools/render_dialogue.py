@@ -1,251 +1,409 @@
-"""Render offline English dialogue with Kokoro v1.0. The model stays out of the game.
-Usage and dependency versions are documented in assets/voices/README.md.
+"""Build English voice assets offline. See assets/voices/README.md for inputs.
+
+Keep audition references and dry performances in the build directory. Reuse
+them when only the mix changes. The game reads just the catalogue and MP3s.
 """
 import argparse
 import hashlib
+import io
 import json
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import lameenc
 import numpy as np
-import onnxruntime as ort
+import pyloudnorm as pyln
 import soundfile as sf
-from kokoro_onnx import Kokoro
 from scipy import signal
+
+from voice_direction import CAST, actor, acting, audition, check_direction, pronounce
 
 ROOT = Path(__file__).resolve().parents[1]
 BANK = ROOT / "assets/voices"
 RATE = 24000
-
-# Voice, delivery speed, transposition and room. Small blends keep the returning
-# voices related. Both impostors start from the Warden's performance.
-CAST = {
-    "hero_vanguard": ("am_michael+am_fenrir", .97, .94, .025),
-    "hero_emberwitch": ("af_kore+bf_emma", .95, 1.02, .025),
-    "hero_gravebinder": ("bm_george+bm_lewis", .94, .91, .06),
-    "hero_wildkeeper": ("am_onyx+am_liam", .96, 1, .025),
-    "hero_veilranger": ("bf_alice+af_sarah", .98, .98, .02),
-    "sera": ("bf_emma", .94, .98, .07),
-    "Seraneth, Wounded": ("bf_emma", .91, .99, .11),
-    "empty_archangel": ("bf_emma", .91, .98, .39),
-    "edran": ("bm_george", .97, .96, .02),
-    "Ilyan": ("bm_lewis", 1.03, 1.02, .12),
-    "bryn": ("am_michael", .99, .99, 0),
-    "opening_mara": ("af_heart", 1.04, 1.02, 0),
-    "opening_iven": ("am_puck", 1, 1.04, 0),
-    "The Rimebound Captain": ("am_fenrir", .94, .92, .21),
-    "First Oathsworn": ("am_eric", 1, .93, .28),
-    "korvath": ("bm_daniel", .93, .89, .17),
-    "oris": ("am_onyx", .94, .96, .01),
-    "A drowned man": ("am_echo", .92, .97, .32),
-    "mire_mother": ("af_nicole+af_kore", .91, .88, .37),
-    "azram": ("bm_fable", .96, .87, .18),
-    "Talla": ("af_sky", 1.02, 1.12, .16),
-    "malthoron": ("am_fenrir", .88, .87, .27),
-    "vael": ("bm_daniel+bm_george", 1, .96, .06),
-    "vethriss": ("am_michael+am_onyx", .95, .91, .34),
-    "narrator": ("bf_isabella", .99, .97, 0),
-    "anwen": ("af_river", .94, .99, .04),
-    "vessa": ("af_kore", .98, .95, 0),
-    "korrin": ("am_santa", .99, .94, 0),
-    "maesa": ("bf_lily", .95, .91, 0),
-    "brom": ("bm_lewis", 1.02, .95, 0),
-    "lysa": ("af_bella", .96, .96, 0),
-    "pip": ("af_sky+af_heart", 1.09, 1.12, 0),
-    "hask": ("am_echo", .97, .94, 0),
-    "villager_fisher": ("am_eric", .98, 1, 0),
-    "villager_smith": ("am_liam", 1.02, .97, 0),
-    "villager_refugee": ("af_sarah", .99, 1, 0),
-    "villager_digger": ("am_puck", 1.01, .98, 0),
-    "villager_soldier": ("bm_fable", .98, 1, 0),
-    "villager_child": ("af_nova", 1.06, 1.13, 0),
-    "Brann": ("am_santa+am_onyx", .99, .97, .015),
-    "Tovan": ("bm_daniel+bm_lewis", 1.03, 1.04, 0),
-    "Hadi": ("am_puck+am_eric", 1.05, .97, 0),
-    "Zara": ("bf_alice+bf_emma", .99, 1.03, 0),
-    "Imren": ("af_kore+af_sarah", .97, .97, 0),
-    "Samir": ("am_liam+am_onyx", .98, 1, .03),
-    "Laleh": ("af_sky+af_nova", 1.08, 1.11, 0),
-    "Nell": ("bf_lily+af_heart", .98, .99, .07),
-    "Dain": ("am_eric+am_onyx", 1, .95, .08),
-    "Ada": ("bf_emma+bf_lily", .99, .95, .07),
-    "Pell": ("bm_lewis+bm_fable", 1.04, .98, .09),
-    "Rue": ("af_nicole+af_sarah", .96, 1.02, .07),
-    "Nessa": ("af_bella+af_kore", .98, .98, .23),
-    "Jory": ("bm_fable", .99, 1.03, .21),
-    "Fen": ("bf_alice+bf_lily", .95, .93, .22),
-    "Elian": ("am_puck+am_michael", .96, 1.04, .24),
-    "halla": ("bf_lily+bf_isabella", .95, .92, .01),
-    "hewn": ("am_onyx+am_santa", .96, .92, 0),
-    "wenna": ("bf_alice", 1.02, .97, 0),
-    "sutler_smith": ("bm_fable+bm_lewis", 1.03, .95, 0),
-    "sutler_quarter": ("bf_lily+bf_emma", 1.01, .94, 0),
-    "surv_miner": ("am_eric", 1.01, .98, .11),
-    "surv_woman": ("af_bella", 1.02, 1.01, .08),
-    "surv_watch": ("am_liam", .99, .96, .08),
-    "surv_elder": ("am_santa", .96, .96, .13),
-    "freed": ("am_eric", .98, .98, 0),
-    "dreams": ("af_nova", 1.02, 1.13, 0),
-    "fear": ("af_sarah", .92, 1, 0),
-    "barb_axe": ("am_eric", 1, .93, .28),
-    "barb_pole": ("am_liam", 1, .94, .17),
-    "barb_sword": ("am_fenrir", .95, .86, .15),
-    "choirmaster": ("bm_george", .9, .92, .26),
-    "hoarfang": ("am_onyx", .9, .86, .3),
-    "brood_mother": ("af_bella", .91, .84, .32),
-    "chained_sovereign": ("bm_lewis", .92, .85, .21),
-    "kiln_tyrant": ("am_santa", .93, .82, .2),
-    "tithe_keeper": ("am_echo", .94, .9, .25),
-    "mask_weaver": ("af_nicole", .94, .97, .24),
-}
-ALIASES = {
-    "Bryn": "bryn", "Iven": "opening_iven", "Mara": "opening_mara",
-    "The Empty Archangel": "empty_archangel", "The Last Watchman": "vael",
-    "Edran Vael": "edran", "Seraneth": "sera", "Mire Mother": "mire_mother"
-}
-NAMES = {
-    "Bryn": "Brin", "Seraneth": "Seh ran eth", "Edran": "Ed ran",
-    "Embershard": "Ember shard", "Sunderstone": "Sunder stone",
-    "waystone": "way stone", "Waystone": "Way stone",
-    "Khal-Zahir": "Kahl Zaheer", "Malthoron": "Mal thaw ron",
-    "Ilyan": "Illy ann", "Korvath": "Core vath", "Karrhal": "Car hall",
-    "Azram": "Az ram", "Vethriss": "Vethriss", "Olli": "Ollie",
-    "Ysra": "Eezra", "Oathsworn": "Oath sworn", "Frosthaven": "Frost Haven",
-    "Cinderwatch": "Cinder Watch", "Vorthel": "Vor thell", "Anwen": "Ann wen",
-    "Tovan": "Toe van", "Brann": "Bran",
-    "Irix": "Eye ricks", "Aether": "Ether", "aether": "ether", "Maesa": "May sa"
-}
+STEPS = 10
+MODEL = "VoxCPM2-7936080b"
+METER = pyln.Meter(RATE)
+os.environ.setdefault("TQDM_DISABLE", "1")
 
 
-# Allow character beats time to land without stretching the released audio.
-# A vertical bar separates independently performed phrases. Recorded breaths
-# and room tone are preserved at each cut.
-PAUSES = {
-    "Talla? We buried you with it.": ("Talla?|We buried you with it.", .38),
-    "Oh. The shadow. I always forget.": ("Oh.|The shadow.|I always forget.", .30),
-    "I’m hurt. Please, put the shards in my hands.": ("I’m hurt.|Please, put the shards in my hands.", .30),
-    "If I ever ask you to kneel, remember me like this.": ("If I ever ask you to kneel…|remember me like this.", .40),
-    "They sent a letter asking for more guards. In my handwriting.": ("They sent a letter asking for more guards.|In my handwriting.", .54),
-    "That night, her shadow came to the gate alone.": ("That night…|her shadow came to the gate alone.", .32),
-    "I broke the stone once. This choice is yours.": ("I broke the stone once.|This choice is yours.", .38),
-    "They’d thank me. Sit a while. Dry their feet.": ("They’d thank me.|Sit a while.|Dry their feet.", .20),
-    "Tell me what I said next. Please.": ("Tell me what I said next.|Please.", .39),
-}
+def digest(*parts):
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-def directed(script, scene, direction):
-    if not scene:
-        return script, direction, 0
-    style, speed, pitch, room = direction
-    pace = {"oathsworn": 1, "ilyan": .96, "breach": .98, "fortress_map": .84,
-            "ending_give": .84, "ending_destroy": .86, "ending_seal": .87,
-            "vethriss": .87, "hell_portal": .89, "cathedral": .90, "core": .85,
-            "empty_archangel": .88, "malthoron": .88, "quieting": .92}.get(scene, .94)
-    text, pause = PAUSES.get(script, (script, 0))
-    return text, (style, max(.78, speed * pace), pitch, room), pause
+def script():
+    return json.loads(subprocess.check_output(["node", str(ROOT / "tools/voice_lines.cjs")]))
 
 
-def pronounce(line):
-    text = line.replace("’", "'").replace("‘", "'").replace("—", ", ").replace("…", "...")
-    for word, sound in NAMES.items():
-        text = text.replace(word, sound)
-    return re.sub(r"\b[A-Z]{2,}\b", lambda m: m[0].lower(), text)
+def word_count(text):
+    return len(re.findall(r"\w+(?:['’]\w+)*", text))
 
 
-def take(engine, script, direction, budget, pause=0):
-    style, speed, pitch, room = direction
-    voices = [engine.get_voice_style(v) for v in style.split("+")]
-    blend = voices[0] if len(voices) == 1 else .69*voices[0] + .31*voices[1]
-    lang = "en-gb" if style[0] == "b" else "en-us"
-    for _ in range(3):
-        parts = []
-        for phrase in script.split("|"):
-            track, rate = engine.create(phrase, voice=blend, speed=speed, lang=lang)
-            assert rate == RATE
-            if parts:
-                parts.append(np.zeros(round(pause * rate), dtype=np.float32))
-            parts.append(track)
-        raw = np.concatenate(parts)
-        live = np.flatnonzero(np.abs(raw) > .005)
-        if not len(live):
-            raise ValueError("Silent clip: " + script)
-        raw = raw[max(0, live[0]-800):live[-1]+1900]
-        length = len(raw)/RATE/pitch
-        if not budget or length < budget-.22:
-            break
-        speed = min(1.24, speed * (length/(budget-.23))**.9)
-    # Preserve the entire take including final consonants in short cuts.
-    if budget and length > budget-.18:
-        pitch *= length/(budget-.18)
-    x = signal.resample_poly(raw, 1000, round(1000*pitch))
-    x = signal.sosfilt(signal.butter(2, 75, 'highpass', fs=RATE, output='sos'), x)
-    if room:
-        # Early reflections, followed by a short dark diffuse tail.
-        ir = np.random.default_rng(2026).normal(size=10080)
-        ir = signal.lfilter([.3], [1, -.7], ir) * np.exp(np.linspace(0, -6, len(ir)))
-        ir[:390] = 0
-        ir /= np.linalg.norm(ir) * 1.7
-        ir[1240] += .46
-        ir[2120] += .32
-        wet = signal.fftconvolve(x, ir)
-        x = np.pad(x, (0, min(3100, len(wet)-len(x))))
-        x += room*wet[:len(x)]
-    # Gentle saturation catches peaks without making quiet speakers inaudible.
-    rms = np.mean(x*x)**.5
-    x = .94*np.tanh(x*(.158/max(.0001, rms)))
-    x[:144] *= np.linspace(0,1,144)
-    x[-360:] *= np.linspace(1,0,360)
+class Studio:
+    def __init__(self, model_dir, cache, cache_only=False):
+        self.model_dir = model_dir
+        self.cache = cache
+        self.cache_only = cache_only
+        self.model = None
+        self.references = {}
+
+    def record(self, folder, text, seed, reference=None, cfg=2.0, previous=None):
+        ref = reference and reference.stem
+        key = digest(MODEL, STEPS, cfg, seed, text, (ref, previous) if previous else ref)
+        file = self.cache / folder / (key + ".wav")
+        if file.is_file():
+            return file
+        if self.cache_only:
+            raise FileNotFoundError(f"Record the missing take first: {file} for {text}")
+        if self.model is None:
+            if not (self.model_dir / "model.safetensors").is_file():
+                raise FileNotFoundError(f"Missing local model in {self.model_dir}")
+            from voxcpm import VoxCPM
+            self.model = VoxCPM.from_pretrained(
+                str(self.model_dir), local_files_only=True, load_denoiser=False, optimize=False
+            )
+        import torch
+        torch.manual_seed(seed)
+        # The upper limit only protects against runaway synthesis. A shot's
+        # deadline never changes the pitch or cuts a performance mid-word.
+        words = word_count(text.rpartition(")")[-1])
+        limit = max(44, words * 6 + 20)
+        wav = self.model.generate(
+            text=text, reference_wav_path=str(reference) if reference else None,
+            prompt_text=previous, prompt_wav_path=str(reference) if previous else None,
+            cfg_value=cfg, inference_timesteps=STEPS, max_len=limit,
+            normalize=False, denoise=False, retry_badcase=False,
+        )
+        if not np.all(np.isfinite(wav)) or np.max(np.abs(wav)) < .001:
+            raise ValueError(f"Empty take for {text}")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        temp = file.with_suffix(".part.wav")
+        sf.write(temp, wav, self.model.tts_model.sample_rate, subtype="FLOAT")
+        temp.replace(file)
+        return file
+
+    def reference(self, role):
+        if role not in self.references:
+            seed, description = CAST[role]
+            text = f"({description}, measured natural pace, clean studio recording){audition(role)}"
+            self.references[role] = self.record("cast", text, seed)
+        return self.references[role]
+
+    def perform(self, row, take):
+        role = actor(row["speaker"])
+        text = performance(row, take)
+        seed = int(digest(role, row["text"], take)[:8], 16)
+        previous = audition(role) + " " if row["cue"] == "hero" and 27 <= take < 30 else None
+        return self.record("dry", text, seed, self.reference(role), previous=previous)
+
+
+def performance(row, take):
+    if row["cue"] == "hero" and 27 <= take < 30:
+        # A short follow-up in the same conversation as the audition can
+        # keep its natural register when a standalone question sounds forced.
+        return pronounce(row["text"], take)
+    if row["cue"] == "hero" and take >= 30:
+        delivery = ("A thoughtful question in a low voice, speaking very slowly and clearly",
+                    "Wary curiosity. Quiet, deliberate, unhurried, each word distinct",
+                    "Speaking very slowly, a patient question to a friend, with a little warmth",
+                    "Calm, gentle. A sincere question. Careful slow speech. Clear diction")[take % 4]
+        return f"({delivery}){pronounce(row['text'], take)}"
+    words = word_count(row["text"])
+    pace = "speaking slowly and clearly, natural pauses"
+    intention = acting(row)
+    if row["window"]:
+        pace = "clear, natural pace" if take % 3 == 0 else "slow deliberate speech" if take % 3 == 1 else "clear and direct, no long pauses"
+    elif take % 3 == 1:
+        pace = "very slow pace, careful enunciation, let each thought land"
+    elif take % 3 == 2 or words < 5:
+        pace = "measured conversational pace, clear diction"
+    if row["cue"] == "hero" and take >= 3:
+        # A private conversation, even for a hero with a commanding voice.
+        pace = ("quiet unhurried conversation, natural and understated",
+                "a slow sincere question in a calm speaking voice, clear words",
+                "very deliberate and gentle, pause briefly between phrases")[take % 3]
+    if take >= 9:
+        # For rapid, breathless deliveries start a fresh, quieter read.
+        # Spell out the character's age again to prevent drift on long lines.
+        role = actor(row["speaker"])
+        inflection = CAST[role][1].split(",")[0].split(".")[0]
+        intention = f"{inflection}, {intention}"
+        pace = ("soft and sincere conversation, at an unhurried pace",
+                "speaking slowly, in a low calm voice, deliberate and distinct",
+                "slow and thoughtful, clear and expressive, clean studio audio")[take % 3]
+    if take >= 15 and row["cue"] == "hero":
+        intention = {
+            "hero_vanguard": "A warm adult American man, relaxed and down to earth",
+            "hero_emberwitch": "An English woman with a warm natural voice, curious, understated",
+            "hero_veilranger": "A young woman in a quiet conversation, thoughtful and warm",
+            "hero_wildkeeper": "A man with an earthy low voice, sincere and curious",
+            "hero_gravebinder": "An older man with a quiet deep voice, curious and patient",
+        }[actor(row["speaker"])]
+        pace = ("a gentle question, an unhurried conversation with a friend",
+                "speaking naturally at a slow pace, clear words",
+                "a quiet question, curious but calm, slow and clear")[take % 3]
+    return f"({intention}, {pace}){pronounce(row['text'], take)}"
+
+
+def trim(path):
+    x, rate = sf.read(path)
+    if rate != RATE:
+        x = signal.resample_poly(x, RATE, rate)
+    x = signal.sosfilt(signal.butter(2, 58, "highpass", fs=RATE, output="sos"), x)
+    # Use 5 ms frames rather than a hard noise gate. Keep soft consonants,
+    # breaths and all internal pauses. Never chop the end to fit a caption.
+    frame = RATE // 200
+    power = np.mean(x[:len(x)//frame*frame].reshape(-1, frame)**2, axis=1)
+    live = np.flatnonzero(power > max(power.max() * .00004, 1e-10))
+    if not live.size:
+        raise ValueError(f"Silent file {path}")
+    x = x[max(0, live[0]-9)*frame:(live[-1]+15)*frame]
+    x[:120] *= np.linspace(0, 1, 120)
+    x[-240:] *= np.linspace(1, 0, 240)
     return x
 
 
-def render():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--model', default='tmp/voice-model')
-    parser.add_argument('--threads', type=int, default=4)
-    parser.add_argument('--force', action='store_true')
-    args = parser.parse_args()
-    directory = Path(args.model)
-    script = json.loads(subprocess.check_output(['node',str(ROOT/'tools/voice_lines.cjs')]))
-    BANK.mkdir(exist_ok=True, parents=True)
-    engine = None
+def settle_pace(row, x):
+    # Treat the text as an upper pace guide. Leave the quiet takes alone.
+    words = word_count(row["text"])
+    if words < 3:
+        return x
+    goal = words * 60 / (158 if words >= 5 else 174)
+    if row["window"]:
+        goal = min(goal, row["window"] - .32)
+    if len(x) / RATE >= goal:
+        return x
+
+    # Give short, already quiet breaks between sentences a little more air.
+    breaks = len(re.findall(r"[.!?]+\s+", row["text"]))
+    if breaks:
+        frame = RATE // 200
+        level = np.mean(x[:len(x)//frame*frame].reshape(-1, frame)**2, axis=1)
+        quiet = level < np.quantile(level, .9) * .0005
+        bounds = np.flatnonzero(np.diff(np.r_[0, quiet, 0])).reshape(-1, 2)
+        gaps = sorted(((b-a, (a+b)//2*frame) for a, b in bounds
+                       if a > 48 and b+48 < len(level) and 18 <= b-a <= 76), reverse=True)
+        for width, pos in sorted(gaps[:breaks], key=lambda g: -g[1]):
+            pause = min(.16, goal-len(x)/RATE, .4-width/200)
+            if pause < .03:
+                continue
+            fade = np.linspace(0, 1, 120)
+            x[pos-120:pos] *= 1-fade
+            x[pos:pos+120] *= fade
+            x = np.r_[x[:pos], np.zeros(round(pause*RATE)), x[pos:]]
+
+    # Small pitch-preserving adjustments only. Crossfade at a matching part
+    # of the waveform (WSOLA). An outlier still needs another performance.
+    ratio = min(1.10, goal * RATE / len(x))
+    if ratio <= 1.015:
+        return x
+    hop, radius = 720, 310
+    n = round(len(x) * ratio)
+    out = np.zeros(n + 2*hop)
+    out[:2*hop] = x[:2*hop]
+    src = np.pad(x, (0, 2*hop + radius))
+    fade = .5 - .5*np.cos(np.linspace(0, np.pi, hop))
+    bias = .06*np.linspace(-1, 1, 2*radius+1)**2
+    for dst in range(hop, n, hop):
+        start = round(dst/ratio) - radius
+        old = out[dst:dst+hop]
+        region = src[start:start+2*radius+hop]
+        cross = signal.correlate(region, old, mode="valid", method="direct")
+        energy = np.cumsum(np.r_[0., region*region])
+        strength = (energy[hop:]-energy[:-hop] + old@old) * .5
+        match = start + np.argmax(cross/(1e-9 + strength) - bias)
+        patch = src[match:match+2*hop]
+        old += fade*(patch[:hop]-old)
+        out[dst+hop:dst+2*hop] = patch[hop:]
+    return out[:n]
+
+
+def room_for(row):
+    role = actor(row["speaker"])
+    if row["speaker"] in ("The Empty Archangel", "empty_archangel"):
+        return .34
+    if row["speaker"] == "Seraneth, Wounded":
+        return .10
+    if role in ("A drowned man", "mire_mother", "vethriss", "hoarfang",
+                "chained_sovereign", "brood_mother", "mask_weaver"):
+        return .26
+    if role in ("azram", "malthoron", "choirmaster", "kiln_tyrant", "tithe_keeper",
+                "The Rimebound Captain", "Keeper of Karrhal", "korvath"):
+        return .17
+    if role in ("Nessa", "Jory", "Fen", "Elian", "Talla", "Ilyan") or row["cue"] == "whisper":
+        return .14
+    return .05 if role == "sera" else 0
+
+
+def mix(row, dry):
+    room = room_for(row)
+    # Give the next player or NPC their own entrance, even in an immediate
+    # question / answer pair. Finished MP3 duration includes encoder delay.
+    tail = .09 if row["window"] else .18 if row["cue"] == "hero" else .13
+    x = np.pad(dry, (0, round(tail * RATE)))
+    if room:
+        ir = np.random.default_rng(2026).normal(size=10080)
+        ir = signal.lfilter([.3], [1, -.7], ir) * np.exp(np.linspace(0, -6, len(ir)))
+        ir[:450] = 0
+        ir /= np.linalg.norm(ir) * 1.6
+        ir[1240] += .43
+        ir[2120] += .26
+        x += room * signal.fftconvolve(dry, ir)[:len(x)]
+    # Preserve differences in performance within the line. Small loudness
+    # offsets let a whisper stay intimate and a warning rise above battle.
+    # Measure even very short replies. The meter needs a 400 ms block.
+    loudness = METER.integrated_loudness(np.pad(x, (0, max(0, RATE*2//5 - len(x)))))
+    if not np.isfinite(loudness):
+        raise ValueError(f"Silent performance for {row['speaker']}: {row['text']}")
+    target = -18 if row["cue"].startswith("combat.") else -21 if row["cue"] == "whisper" else -19
+    x *= 10 ** ((target - loudness) / 20)
+    x = .91 * np.tanh(x / .91)
+    x[-540:] *= np.linspace(1, 0, 540)
+    return x
+
+
+def encode(samples):
+    encoder = lameenc.Encoder()
+    encoder.set_channels(1)
+    encoder.set_in_sample_rate(RATE)
+    encoder.set_bit_rate(64)
+    encoder.set_quality(2)
+    audio = encoder.encode((samples * 32767).astype("<i2").tobytes()) + encoder.flush()
+    seconds = round(sf.info(io.BytesIO(audio)).duration, 3)
+    return audio, seconds
+
+
+def stage(studio, row, i, take):
+    file = studio.perform(row, take)
+    dry = settle_pace(row, trim(file))
+    mixed = mix(row, dry)
+    audio, seconds = encode(mixed)
+    key = hashlib.sha256(audio).hexdigest()[:16]
+    path = studio.cache / "mix" / (key + ".mp3")
+    path.parent.mkdir(exist_ok=True, parents=True)
+    if not path.exists() or path.read_bytes() != audio:
+        path.write_bytes(audio)
+    words = word_count(row["text"])
+    return dict(i=i, s=row["speaker"], t=row["text"], w=row["window"], c=row["cue"],
+                id=key, d=seconds, n=words, r=round(words * 60 / seconds), dry=file.stem,
+                speed=round(words * 60 * RATE / len(dry)), take=take, path=str(path))
+
+
+def problem(line):
+    if line["d"] < .4 or line["speed"] > 250:
+        return "check for missing words"
+    if line["w"] and line["d"] > line["w"] - .1:
+        return "missed cue"
+    if line["r"] > 178 and line["n"] >= 5:
+        return "rushed"
+    if line["d"] > 3 + line["n"] * .75:
+        return "check timing"
+    return ""
+
+
+def publish(lines, cache):
+    problems = [(r["i"], problem(r)) for r in lines if problem(r)]
+    if problems:
+        raise ValueError(f"Review timings before publishing: {problems}")
+    ids = {r["id"] for r in lines}
+    if not lines or len(ids) != len(lines):
+        raise ValueError("Duplicate audio in the selected takes")
+    # Only retire recordings that belonged to the previous catalogue. Leave
+    # unrelated files alone. Keep the previous index alongside the old takes.
+    catalogue = ROOT / "js/voice_catalog.js"
+    retired = []
+    if catalogue.is_file():
+        old = catalogue.read_text(encoding="utf8").partition("const VoiceCatalog = ")[2]
+        for key, _ in json.loads(old.strip().removesuffix(";")).values():
+            if not re.fullmatch("[a-f0-9]{16}", key):
+                raise ValueError(f"Unexpected recording ID in {catalogue}: {key}")
+            file = BANK / (key + ".mp3")
+            if key not in ids and file.is_file() and file.resolve().parent == BANK.resolve():
+                retired.append(file)
     index = {}
-    for i, row in enumerate(script):
-        name, line = row['speaker'], row['text']
-        speaker = ALIASES.get(name, name.lower())
-        direction = CAST.get(speaker) or CAST.get(name)
-        if not direction:
-            raise ValueError(name)
-        performance, direction, pause = directed(line, row.get('scene'), direction)
-        text = pronounce(performance)
-        window = row['window']
-        signature = json.dumps([text, direction, window, 1, pause] if pause else [text, direction, window, 1]).encode()
-        key = hashlib.sha256(signature).hexdigest()[:16]
-        file = BANK/(key+'.mp3')
-        if args.force or not file.exists():
-            if engine is None:
-                options = ort.SessionOptions()
-                options.intra_op_num_threads = args.threads
-                options.inter_op_num_threads = 1
-                session = ort.InferenceSession(str(directory/'kokoro-v1.0.onnx'), options, providers=['CPUExecutionProvider'])
-                engine = Kokoro.from_session(session, str(directory/'voices-v1.0.bin'))
-            samples = take(engine, text, direction, window, pause)
-            encoder = lameenc.Encoder()
-            encoder.set_channels(1)
-            encoder.set_in_sample_rate(RATE)
-            encoder.set_bit_rate(64)
-            encoder.set_quality(2)
-            audio = encoder.encode((samples*32767).astype('<i2').tobytes()) + encoder.flush()
-            file.write_bytes(audio)
-        length = round(sf.info(file).duration, 3)
-        if i%10 == 0 or window and length > window:
-            print(i, name, length, window, text[:55],flush=True)
-        index[name+'\n'+line] = [key, length]
-    (ROOT/'js/voice_catalog.js').write_text('// Generated by tools/render_dialogue.py\nconst VoiceCatalog = '+
-        json.dumps(index,ensure_ascii=False,indent=1)+';\n',encoding='utf8')
-    print(len(index), 'lines,', round(sum(v[1] for v in index.values())), 'seconds')
+    BANK.mkdir(parents=True, exist_ok=True)
+    for r in lines:
+        source = Path(r["path"])
+        dest = BANK / source.name
+        if not dest.exists() or source.read_bytes() != dest.read_bytes():
+            shutil.copyfile(source, dest)
+        index[r["s"] + "\n" + r["t"]] = [r["id"], r["d"]]
+    text = "// Generated by tools/render_dialogue.py\nconst VoiceCatalog = "
+    text += json.dumps(index, ensure_ascii=False, indent=1) + ";\n"
+    if retired:
+        backup = Path(tempfile.mkdtemp(dir=cache, prefix="retired-"))
+        shutil.copyfile(catalogue, backup / catalogue.name)
+    staging = catalogue.with_suffix(".tmp")
+    staging.write_text(text, encoding="utf8", newline="\n")
+    staging.replace(catalogue)
+    if retired:
+        for file in set(retired):
+            shutil.move(file, backup / file.name)
+        print("Previous recordings saved in", backup)
+    print(len(index), "lines,", round(sum(v[1] for v in index.values())), "seconds")
 
 
-if __name__ == '__main__':
+def selections(rows):
+    # Key retakes by the displayed line, so reordering scenes can't silently
+    # switch performances. An edited line needs a fresh listen.
+    path = Path(__file__).with_name("voice_takes.json")
+    picks = json.loads(path.read_text(encoding="utf8"))
+    valid = {(r["speaker"], r["text"]) for r in rows}
+    for speaker, lines in picks.items():
+        for text, take in lines.items():
+            if (speaker, text) not in valid:
+                raise ValueError(f"Retired line in {path.name}: {speaker} / {text}")
+            if type(take) is not int or take < 1:
+                raise ValueError(f"Invalid take in {path.name}: {speaker} / {text}")
+    return picks
+
+
+def render():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, default=ROOT / "tmp/voice-pass/VoxCPM2")
+    parser.add_argument("--cache", type=Path, default=ROOT / "tmp/voice-pass/studio")
+    parser.add_argument("--filter", help="Match actor, speaker or cue with a regular expression")
+    parser.add_argument("--audition", action="store_true", help="Generate character references only")
+    parser.add_argument("--take", type=int, help="Audition a different take")
+    parser.add_argument("--cache-only", action="store_true", help="Remix recorded performances without loading the model")
+    parser.add_argument("--publish", action="store_true", help="Install a complete bank into the game")
+    args = parser.parse_args()
+    if args.publish and (args.filter or args.audition or args.take is not None):
+        parser.error("Can only publish the complete directed script")
+    if args.take is not None and args.take < 0:
+        parser.error("Take numbers start at zero")
+    rows = script()
+    check_direction(rows)
+    picks = selections(rows)
+    studio = Studio(args.model, args.cache, args.cache_only)
+    selected = []
+    for i, row in enumerate(rows):
+        if not args.filter or any(re.search(args.filter, s) for s in
+                                  (actor(row["speaker"]), row["speaker"], row["cue"])):
+            selected.append((i, row))
+    if not selected:
+        parser.error("Nothing matched")
+    if args.audition:
+        for role in dict.fromkeys(actor(r["speaker"]) for _, r in selected):
+            print(role, studio.reference(role), flush=True)
+        return
+    args.cache.mkdir(exist_ok=True, parents=True)
+    manifest = args.cache / ("preview.jsonl" if args.filter or args.take is not None else "selected.jsonl")
+    lines = []
+    with manifest.open("w", encoding="utf8") as f:
+        for i, row in selected:
+            take = args.take if args.take is not None else picks.get(row["speaker"], {}).get(row["text"], 0)
+            line = stage(studio, row, i, take)
+            lines.append(line)
+            print(json.dumps(line, ensure_ascii=False), file=f, flush=True)
+            print(i, line["s"], line["d"], line["r"], problem(line), line["t"][:50], flush=True)
+    if args.publish:
+        publish(lines, args.cache)
+
+
+if __name__ == "__main__":
     render()

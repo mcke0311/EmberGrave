@@ -1,0 +1,710 @@
+/* Shared materials. Use the local hero for chrome only. Item quality,
+   world warnings, party identity and resource colors stay independent. */
+body {
+  --metal:#d1a563; --edge:#886136; --lit:#ffe0a4;
+  --cloth:#654324; --lining:#3f2717; --enamel:#b67732;
+  --seal:100% 100%; --ink:#f2e4ca; --faded:#c7b699;
+  --hide:url('../assets/ui/bindings/leather.webp');
+  --cover:url('../assets/ui/bindings/binding.webp');
+  --medals:url('../assets/ui/bindings/heraldry.webp');
+  --font-inscription:var(--font-display);
+}
+body[data-hero=vanguard], [data-crest=vanguard] {
+  --metal:#e0b365; --edge:#987143; --lit:#ffe2a8;
+  --cloth:#782425; --lining:#3d1612; --enamel:#c04332; --seal:0% 0%;
+}
+body[data-hero=emberwitch], [data-crest=emberwitch] {
+  --metal:#ed9e61; --edge:#a95e35; --lit:#ffd39d;
+  --cloth:#933311; --lining:#3a160d; --enamel:#fc641b; --seal:50% 0%;
+}
+body[data-hero=gravebinder], [data-crest=gravebinder] {
+  --metal:#c3bd9b; --edge:#867a60; --lit:#f2e6c7;
+  --cloth:#215349; --lining:#102e29; --enamel:#66b998; --seal:100% 0%;
+}
+body[data-hero=wildkeeper], [data-crest=wildkeeper] {
+  --metal:#d8b378; --edge:#907445; --lit:#ffe3a4;
+  --cloth:#415725; --lining:#1f3317; --enamel:#a2b85f; --seal:0% 100%;
+}
+body[data-hero=veilranger], [data-crest=veilranger] {
+  --metal:#c6bec2; --edge:#82778b; --lit:#f3e8e7;
+  --cloth:#503468; --lining:#251938; --enamel:#a495e7; --seal:50% 100%;
+}
+body {
+  --seam:color-mix(in srgb,var(--metal) 35%,transparent);
+  --wash:color-mix(in srgb,var(--cloth) 54%,transparent);
+  --deep:#110d09;
+  --gilt:var(--metal); --parchment:var(--ink);
+  --rule:var(--seam);
+  --surface:radial-gradient(ellipse 120% 70% at 50% -10%,var(--wash),transparent 82%),
+    linear-gradient(#190f08bf,#100b08df),var(--hide) center / 420px #19110b;
+  --slate:var(--faded);
+  --rim:0 0 0 2px #100a06,0 6px 30px #060300c4,inset 0 0 22px #000b;
+  --key:linear-gradient(#2b211b,#17100b);
+  --emboss:0 1px 0 #000,inset 0 1px #ffdf9733,inset 0 -2px 4px #080604ad;
+  --cover-trim:var(--cover) 266 / var(--corner,52px) / 0 stretch;
+  /* Keep just the thin rules and shaped corner fittings above content.
+     The leather in the rest of each nine-slice would obscure the copy. */
+  --trim-mask:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,
+    7px 7px,42px 7px,42px 8px,calc(100% - 42px) 8px,
+    calc(100% - 7px) 43px,calc(100% - 7px) calc(100% - 43px),
+    calc(100% - 43px) calc(100% - 7px),43px calc(100% - 7px),
+    7px calc(100% - 43px),7px 43px,42px 7px,7px 7px);
+  --stamp:var(--medals) var(--seal) / 300% 200% no-repeat;
+}
+
+/* The belt. Its controls stay in the same order and use the same targets
+   across all five classes. Only the metalwork and heraldry change. */
+body {
+  --wings:url('../assets/ui/bindings/flourish.svg') center/contain no-repeat;
+  --frame:url('../assets/ui/bindings/rims.webp') var(--seal) / 300% 200% no-repeat;
+  --well:radial-gradient(ellipse at 50% 12%,#6946213a,#0e0906c7 84%),var(--hide) center / 260px #140e0b;
+  --strap:linear-gradient(#ffdc9010 0%,transparent 25% 65%,#0e0907ad),
+    linear-gradient(115deg,#160f09b5,var(--wash),#160f09b5),var(--hide) center / 280px #190d07;
+}
+body:not(.touch-controls) #hud { background:linear-gradient(0deg,#0c0704c4,transparent 85%); }
+body:not(.touch-controls) #hudmid {
+  border:1px solid var(--edge);
+  background:linear-gradient(90deg,#0c0703ac,transparent 14% 86%,#0c0703ac),var(--surface);
+  box-shadow:0 0 0 2px #100906,0 0 0 3px var(--edge),inset 0 0 0 2px #060400,inset 0 0 0 3px var(--seam),0 7px 27px #000;
+  border-radius:14px 14px 2px 2px; margin-inline:-7px;
+}
+body:not(.touch-controls) #hudmid::before {
+  display:block; width:min(36%,197px); height:38px; inset:-19px auto auto 50%; transform:translateX(-50%);
+  border:none; background:var(--wings); filter:drop-shadow(0 2px 1px #000);
+}
+body[data-hero=veilranger] #hudmid::before,body[data-hero=gravebinder] #hudmid::before { filter:grayscale(.82) drop-shadow(0 2px 1px #000); }
+body[data-hero=emberwitch] #hudmid::before { filter:hue-rotate(-17deg) saturate(1.5) drop-shadow(0 2px 1px #000); }
+body:not(.touch-controls) #hudmid::after {
+  width:46px; height:46px; top:-26px; left:50%; transform:translateX(-50%);
+  border-radius:50%; border:1px solid #160b05; background:var(--stamp);
+  box-shadow:0 2px 2px #090500,0 0 0 1px var(--edge);
+}
+body:not(.touch-controls) #hudIdentity {
+  font-family:var(--font-story); font-size:12px; font-weight:normal; letter-spacing:.07em; color:var(--ink); text-shadow:0 1px 2px #000;
+}
+body:not(.touch-controls) #hudLevel { border-color:var(--seam); font-size:11px; color:var(--faded); }
+body:not(.touch-controls) #hudClass { color:var(--lit); }
+#hud #xpText { color:var(--faded); }
+#hud #xpbar { background:#0b0704; border:0; box-shadow:0 0 0 1px var(--edge),inset 0 1px 1px #000; }
+#hud #xpfill { background:linear-gradient(90deg,var(--cloth),var(--enamel) 65%,var(--metal) 92%,var(--lit)); box-shadow:0 0 7px var(--enamel); }
+#hud .hud-group-label { color:var(--metal); font-weight:500; letter-spacing:.14em; text-shadow:0 1px 1px #000; }
+body:not(.touch-controls) #hudbuttons button { color:var(--ink); font-family:var(--font-story); font-weight:normal; }
+body:not(.touch-controls) #hudbuttons button:is(.active,:hover,:focus-visible) { color:var(--lit); background:linear-gradient(90deg,transparent,var(--wash),transparent); }
+#game kbd,#game :is(.beltslot,.qslot) .key,#game .skillbtn .mkey {
+  border-color:var(--edge); color:var(--lit); background:var(--key); box-shadow:var(--emboss); border-radius:2px;
+}
+#hudbuttons :is(#talentNotice,#attributeNotice) { background:var(--metal); border-radius:50%; box-shadow:0 0 0 1px #1e1308,0 0 6px var(--cloth); }
+#game #hud :is(.qslot,.beltslot),#game #hud .skillbtn {
+  background:var(--well); border:1px solid var(--edge); border-radius:3px;
+  box-shadow:inset 0 0 0 2px #0c0705,inset 0 0 0 3px #b3904f33,inset 1px 2px 10px #040200,0 1px #efcf9854,0 -1px #090704;
+}
+#game #hud .skillbtn,#game #hud .qbound { background:var(--strap); border-color:var(--metal); box-shadow:inset 0 0 0 2px #100907,inset 0 0 0 3px var(--seam),0 0 0 1px #0c0805,0 3px 6px #000; }
+#game #hud .skillbtn { border-radius:7px 7px 13px 13px; }
+#game #hud .qadd { color:var(--faded); font:normal 22px var(--font-story); text-shadow:0 1px 3px #000; }
+#game #hud .beltslot.empty::after { color:var(--seam); content:"◆"; font:12px/28px var(--font-story); }
+#game #hud .cnt { color:var(--ink); background:#170f09ba; }
+#game #hud :is(.beltslot,.qslot,.skillbtn):is(:hover,:focus-visible) { border-color:var(--lit); box-shadow:inset 0 0 13px var(--wash),0 0 6px var(--seam); }
+body:not(.touch-controls) .orbwrap {
+  --orb:156px;
+  width:var(--orb); height:var(--orb); margin-bottom:-5px; isolation:isolate; pointer-events:none;
+}
+body:not(.touch-controls) .orbwrap::before {
+  content:""; position:absolute; pointer-events:none; inset:0; z-index:1;
+  background:var(--frame); filter:drop-shadow(0 2px 1px #0b0402);
+}
+body:not(.touch-controls) .orbwrap canvas {
+  width:78%; height:78%; left:11%; top:10.2%;
+}
+body:not(.touch-controls) :is(.orblabel,.orb-foot,#companionUpkeep) { z-index:2; }
+body:not(.touch-controls) .orblabel {
+  top:47%; padding:0; color:#fff9ee; font-weight:700; letter-spacing:.02em; text-shadow:0 1px 3px #050007,0 0 5px #050008;
+}
+body:not(.touch-controls) .orb-foot { top:35%; font:11px/1.3 var(--font-story); letter-spacing:.15em; }
+body:not(.touch-controls) .orbwrap.low-life .orblabel { color:#ffc4b7; }
+#game #companionUpkeep { border-color:var(--edge); color:var(--ink); background:#130d08ed; font-weight:500; border-radius:1px; }
+@media(max-width:950px) {
+  body:not(.touch-controls) .orbwrap { --orb:118px; margin-bottom:8px; }
+  body:not(.touch-controls) .orblabel { font-size:12px; }
+  body:not(.touch-controls) .orb-foot { font-size:10px; top:33%; }
+  body:not(.touch-controls) #hudmid::before { width:140px; }
+}
+@media(max-width:820px) {
+  body:not(.touch-controls) .orbwrap { --orb:94px; }
+  body:not(.touch-controls) .orblabel { font-size:10px; }
+  body:not(.touch-controls) .orb-foot { font-size:9px; }
+  body:not(.touch-controls) #hudmid::before { width:108px; }
+  body:not(.touch-controls) #hudmid::after { width:36px; height:36px; top:-21px; }
+  body:not(.touch-controls) #hudIdentity { font-size:10px; }
+}
+@media(max-width:720px) {
+  body:not(.touch-controls) .orbwrap { --orb:78px; margin-bottom:26px; }
+  body:not(.touch-controls) .orblabel { font-size:8px; }
+  body:not(.touch-controls) .orb-foot { font-size:7px; }
+  body:not(.touch-controls) #hudmid::before { display:none; }
+  body:not(.touch-controls) #hudmid::after { top:-28px; }
+  body:not(.touch-controls) #hudLevel { font-size:9px; }
+  body:not(.touch-controls) #hudmid { margin-inline:0; }
+}
+@media(max-width:540px) {
+  body:not(.touch-controls) .orbwrap { width:40px; height:65px; margin:0 0 44px; overflow:visible; }
+  body:not(.touch-controls) .orbwrap::before { left:-12px; width:64px; }
+  body:not(.touch-controls) .orbwrap canvas { width:50px; height:50px; top:7px; left:-5px; }
+  body:not(.touch-controls) .orblabel { font-size:7px; }
+  body:not(.touch-controls) #hudmid::after { top:-33px; }
+  body:not(.touch-controls) #hudIdentity { font-size:9px; }
+}
+
+/* Miniature field chart and journal ribbon. */
+#game #minimap {
+  background:radial-gradient(ellipse,#2c2012c9,#150d08e8);
+  border:1px solid var(--edge); border-radius:2px;
+  box-shadow:0 0 0 2px #120c06,0 0 0 3px var(--seam),inset 0 0 18px #080401,0 6px 14px #0006;
+}
+#game #mapToggle[aria-pressed=false]::before {
+  content:""; position:absolute; inset:-3px; border-image:var(--cover) 266 / 34px / 0 stretch; clip-path:var(--trim-mask); pointer-events:none;
+}
+#game #mapToggle span { color:var(--ink); background:#181007db; font-family:var(--font-story); font-weight:400; }
+#game #mapToggle[aria-pressed=true] { background:var(--strap); border:1px solid var(--metal); }
+#game #mapToggle:hover span { color:var(--lit); }
+#game #questTracker,#game #questReceipt:not(:empty) {
+  border-color:var(--edge); background:linear-gradient(105deg,var(--wash),transparent 75%),#120d09e8; color:var(--ink);
+  box-shadow:inset 0 0 0 2px #1b130b8f,0 3px 10px #0b05034d;
+}
+#game #questTracker strong { color:var(--lit); font:normal 15px/1.26 var(--font-story); }
+#game #questTracker:hover { border-color:var(--lit); }
+#game #msglog div { background:linear-gradient(90deg,#100b07ed,#130c08a8); font-family:var(--font-story); }
+#game #centerMsg { background:linear-gradient(90deg,transparent,#120c08e8 16% 84%,transparent); color:var(--lit); }
+#game #zonelabel { color:var(--lit); }
+#game .opening-objective { background:linear-gradient(90deg,#100b07eb,#130c08b8); border-color:var(--metal); }
+#game .opening-goal { color:var(--ink); }
+#game .opening-kicker { color:var(--metal); }
+#game .opening-hint { color:var(--faded); }
+
+/* The phone keeps the thumb arcs and a clear center. */
+.touch-controls #game #mobileControls :is(.phone-tools,.mobile-tools) button,
+.touch-controls #game #mobileControls :is([data-action=jump],[data-quick]) {
+  border:1px solid var(--edge); background:var(--well); color:var(--ink); box-shadow:var(--emboss),0 2px 6px #0008;
+}
+.touch-controls #game #mobileControls .phone-tools button { border-radius:3px; font:14px/1.15 var(--font-story); background:var(--strap); }
+.touch-controls #game #mobileControls [data-quick] small { border-color:var(--edge); background:#1a100bf0; color:var(--ink); }
+.touch-controls #game .phone-skill-icon { color:var(--metal); }
+.touch-controls #game #mobileControls #mobileAttack {
+  background:radial-gradient(ellipse at 44% 31%,var(--cloth) 0%,var(--lining) 65%,#110905 95%); border:1px solid #120a06;
+  color:var(--lit); text-shadow:0 1px 2px #000; font:15px/1.2 var(--font-story); overflow:visible;
+  box-shadow:0 3px 14px #000b;
+}
+.touch-controls #game #mobileAttack::before { content:""; position:absolute; inset:-4px; background:var(--frame); pointer-events:none; }
+.touch-controls #game #mobileControls button:is(.pressed,:active) { filter:brightness(1.35); }
+.touch-controls #game #mobileVitals .phone-vital {
+  border-radius:2px; border:1px solid var(--edge); background:#100c08ea;
+  box-shadow:0 0 0 1px #150d08a6,0 2px 5px #06030070; color:var(--ink);
+}
+.touch-controls #game .phone-vital i { box-shadow:inset 0 3px 4px #ffebbc30,inset 0 -4px 5px #07030470; }
+.touch-controls #game .phone-move-hint { color:var(--ink); background:linear-gradient(90deg,#100d09b0,#1c1009d1,transparent); }
+@media(min-width:650px) {
+  .phone-layout #game #mobileVitals .phone-vital { padding-left:34px; }
+  .phone-layout #game #mobileVitals::before {
+    content:""; position:absolute; z-index:1; left:-4px; top:7px; width:35px; height:35px; background:var(--stamp); border-radius:50%;
+    box-shadow:0 0 0 1px #0d0602,0 1px 4px #000; pointer-events:none;
+  }
+}
+
+/* Panels open like leaves of a bound field book. Nine-slice fittings
+   retain their shape when two inventories share a workspace. */
+body {
+  --page:linear-gradient(115deg,#ffdc9414,#110c0738 65%,#0906037d),var(--hide) center / 390px #170e09;
+  --bevel:linear-gradient(180deg,#ffdfa923,transparent 34%,#130a0470),
+    linear-gradient(95deg,#352113cc,#593b20bd 50%,#352113cc),var(--hide) center / 320px;
+  --action:linear-gradient(135deg,#ebcf91,#d49f56 48%,#ecc985 78%,#c38943);
+}
+#game #mapToggle[aria-pressed=false] { padding-right:26px; }
+#game #mapToggle :is(span,kbd) { position:relative; }
+#game:has(.panel:not(.hidden),#skillPick:not(.hidden),#escmenu:not(.hidden),#mapToggle[aria-pressed=true],#mobileMap[aria-pressed=true]) .world-caption {
+  visibility:hidden;
+}
+#game :is(#panelLeft,#panelRight,#panelCenter).panel:not(.conversation),
+#game #skillPick,#game #escmenu .box,#game :is(#tooltip,#tooltipCmp),body dialog:is(.upgrade-dialog,.coop-dialog) {
+  color:var(--ink); background:var(--surface); border-color:var(--edge); border-radius:2px;
+  text-shadow:0 1px 2px #050301; box-shadow:var(--rim); scrollbar-color:var(--edge) #120c07;
+}
+body:not(.touch-controls) #game :is(#panelLeft,#panelRight,#panelCenter).panel:not(.conversation),
+body:not(.phone-layout) #game #escmenu .box,
+body:not(.phone-layout) dialog:is(.upgrade-dialog,.coop-dialog):not(.conversation) {
+  border:1px solid var(--edge); border-image:var(--cover) 266 / 28px / 3px stretch;
+}
+body:not(.touch-controls) #game .management-panel .ptitle {
+  display:flex; align-items:center; gap:12px; padding:0 36px 6px 0;
+  font:normal 20px/1.26 var(--font-display); color:var(--lit); letter-spacing:.025em;
+  background:linear-gradient(90deg,#180f09c2,var(--wash),#180f09da),var(--hide) center/360px;
+  border-bottom:1px solid var(--edge); box-shadow:0 1px #120a05;
+}
+body:not(.touch-controls) #game .management-panel .ptitle::before,
+#game #panelLeft.talent-panel .ptitle::before,#game .waypoint-panel .ptitle::before {
+  content:""; display:block; flex:none; width:38px; height:38px; border-radius:50%;
+  background:var(--stamp); box-shadow:0 2px 4px #080301;
+}
+#game #panelLeft.talent-panel .ptitle::before,#game .waypoint-panel .ptitle::before { float:left; margin-right:12px; }
+#game .waypoint-panel .ptitle::before { background-position:100% 100%; }
+#game :is(.panel:not(.conversation) .pclose,.menu-close,.lf-close) {
+  border-radius:50%; border:1px solid var(--edge); background:var(--key); color:var(--metal); box-shadow:var(--emboss);
+  display:grid; place-content:center;
+}
+#game :is(.panel .pclose,.menu-close,.lf-close):is(:hover,:focus-visible) { color:var(--lit); border-color:var(--lit); }
+#game :is(.manage-eyebrow,.qacthead,.pack-help,.manage-empty,.character-note,.shop-entry small,.talent-eyebrow,.talent-legend,.talent-footer,.perk-help,.skill-rank,.qtab small,.treetab small,.wp-intro,.wp-description,.wp-status) {
+  color:var(--faded);
+}
+#game :is(.management-panel,.talent-panel,.waypoint-panel) :is(.manage-section,.damage-assignment,.wp-region,.qacthead,.skill-facts,.skill-perks,.perk-option,.talent-footer,.quest-next,.treetab) { border-color:var(--seam); }
+#game .manage-section { color:var(--metal); font-family:var(--font-story); font-weight:normal; letter-spacing:.04em; }
+#game .manage-section small { color:var(--faded); }
+#game :is(.manage-button,.recipe-choice,.shop-entry,.attrbtn,.qtab,.qrow,.quest-pin,.skill-binding-row button,.treetab,.perk-choose,.wp-tab,.wp-destination,.pickopt,.pickclear,.dlgopt,.wprow),
+#game #escmenu :is(.menu-button,.lf-button,.lf-preset,.lf-segment button),
+body dialog:is(.upgrade-dialog,.coop-dialog) button {
+  background:var(--key); color:var(--ink); border-color:var(--seam); border-radius:2px;
+  box-shadow:var(--emboss); text-shadow:0 1px 2px #000;
+}
+#game :is(.manage-button,.recipe-choice,.shop-entry,.attrbtn,.qtab,.qrow,.quest-pin,.skill-binding-row button,.treetab,.perk-choose,.wp-tab,.wp-destination,.pickopt,.pickclear,.dlgopt,.wprow):is(:hover,:focus-visible):not(:disabled),
+#game #escmenu :is(.menu-button,.lf-button,.lf-preset,.lf-segment button):is(:hover,:focus-visible):not(:disabled),
+body dialog:is(.upgrade-dialog,.coop-dialog) button:is(:hover,:focus-visible):not(:disabled) {
+  border-color:var(--lit); color:var(--lit); background:var(--bevel);
+}
+#game :is(.manage-tabs button,.recipe-choice,.shop-entry,.wp-destination,.wp-tab,.qtab,.qrow,.skill-binding-row button,.perk-option,.quest-pin):is(.selected,.sel,.bound,[aria-pressed=true],[aria-selected=true]),
+#game #escmenu :is(.lf-preset,.lf-segment button)[aria-pressed=true],
+body dialog :is(.coop-offering.selected,.atlas-card[aria-pressed=true]) {
+  color:var(--lit); border-color:var(--metal); background:var(--strap); box-shadow:inset 2px 0 var(--metal),var(--emboss);
+}
+#game :is(.management-panel,.waypoint-panel,.talent-panel,.menu-shell,.loot-workshop) :is(input:not([type=checkbox],[type=range],[type=color],[type=radio]),select,textarea),
+body dialog:is(.coop-dialog,.upgrade-dialog) :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  background:#100b08; color:var(--ink); border-color:var(--edge); border-radius:2px;
+}
+#game :is(input,textarea)::placeholder { color:var(--faded); opacity:.9; }
+#game :is(.manage-primary,.skill-learn,.wp-travel,.lf-primary,.dlgprimary):not(:disabled),
+#game #escmenu .pause-actions .menu-button:first-child,
+body dialog:is(.upgrade-dialog,.coop-dialog) :is(.coop-primary,.upgrade-action):not(:disabled) {
+  color:#281606; background:var(--action); text-shadow:0 1px #fff3c45e; border:1px solid #e4bd81;
+  box-shadow:inset 0 0 0 2px #5839116b,inset 0 1px 3px #fff7c9b8,0 2px 3px #000;
+  font-weight:700;
+}
+#game :is(.manage-primary,.skill-learn,.wp-travel,.lf-primary):hover:not(:disabled),
+#game #escmenu .pause-actions .menu-button:first-child:hover,body dialog .upgrade-action:hover:not(:disabled) { filter:brightness(1.1); }
+#game :is(.manage-button,.manage-primary,.wp-travel,.skill-learn,.lf-primary,.perk-choose):disabled {
+  color:#af9d86; background:#1c160f; border-color:var(--seam); box-shadow:none;
+}
+#game :is(.item-grid-scroll,.shop-list,.talent-board,#skillDetail,.qdetail,.lf-body,.settings-body,.skill-perks) {
+  scrollbar-color:var(--edge) #170f09;
+}
+/* Gear sockets carry a quiet illustration of what fits. Item art stays
+   unfiltered and the original rarity outline is still the outermost edge. */
+#game #panelWorkspace #equipwrap .eqslot { border-color:var(--edge); background:var(--well); box-shadow:inset 0 0 0 2px #100905,inset 0 0 0 3px #c89d5728,0 1px #ffdf932b; }
+#game #equipwrap .eqslot::after { color:var(--faded); }
+#game #equipwrap .eqslot[data-slot=head] { --gear:0 0; }
+#game #equipwrap .eqslot[data-slot=amulet] { --gear:50% 0; }
+#game #equipwrap .eqslot[data-slot=chest] { --gear:100% 0; }
+#game #equipwrap .eqslot[data-slot=main] { --gear:0 50%; }
+#game #equipwrap .eqslot[data-slot=off] { --gear:50% 50%; }
+#game #equipwrap .eqslot[data-slot^=ring] { --gear:100% 50%; }
+#game #equipwrap .eqslot[data-slot=gloves] { --gear:0 100%; }
+#game #equipwrap .eqslot[data-slot=belt] { --gear:50% 100%; }
+#game #equipwrap .eqslot[data-slot=boots] { --gear:100% 100%; }
+body:not(.phone-layout) #game #equipwrap .eqslot:has(.ph)::before {
+  content:""; position:absolute; inset:0; margin:auto; width:30px; height:30px;
+  background:url('../assets/ui/bindings/gear.svg') var(--gear) / 300% 300% no-repeat;
+  opacity:.51; pointer-events:none;
+}
+#game .management-panel .invgrid { border-color:var(--edge); box-shadow:0 0 0 3px #0d0805,0 0 0 4px var(--seam); }
+body:not(.phone-layout) #game #panelWorkspace .invgrid { background:#281e14; }
+#game .management-panel .invcell { background:linear-gradient(140deg,#22180f,#100b08); border-color:#76512c4d; }
+#game .management-panel .invcell:hover { box-shadow:inset 0 0 0 1px var(--metal); }
+#game .management-panel :is(.shop-detail,.recipe-requirements,.recipe-outcome,.forge-status,.fslot,.damage-assignment,.damage-part) { background:var(--well); border-color:var(--seam); color:var(--ink); }
+#game .management-panel .shop-entry strong { color:var(--rarity,var(--ink)); }
+#game .management-panel .shop-entry .shop-price:not(.unaffordable),#goldrow strong { color:var(--metal); }
+#game .management-panel .statrow { border-color:#ac85492b; color:var(--ink); }
+#game .management-panel .hero-identity { color:var(--lit); font-weight:normal; }
+#game .sheet-portrait {
+  float:left; width:68px; border-radius:50%; margin:15px 18px 7px 3px; box-shadow:0 0 0 1px #130b05,0 0 0 2px var(--metal),0 3px 9px #000;
+}
+#game .sheet-portrait + .character-sheet .statrow { clear:both; }
+#game .management-panel .character-stat:is(:hover,:focus-within) { background:#daaa5422; }
+#game :is(#tooltip,#tooltipCmp) { background:var(--page); border-color:var(--edge); }
+#game :is(#tooltip,#tooltipCmp) .tt-name { font-family:var(--font-story); }
+#game .management-panel .qdetail { color:var(--ink); border-color:var(--edge); background:var(--page); }
+#game .management-panel .qdetail h3 { color:var(--lit); }
+#game .management-panel .qdetail p { color:var(--ink); }
+#game .management-panel .qdetail .quest-rewards { color:var(--metal); }
+#game .management-panel .quest-next { border-color:var(--metal); background:linear-gradient(90deg,var(--wash),transparent); }
+#game .management-panel .qrow .qn { color:var(--ink); font-family:var(--font-story); font-size:15px; }
+#game .management-panel .qrow.locked .qn { color:#b2a58d; }
+#game .management-panel .qtab { font-family:var(--font-story); }
+#game .management-panel .qrow.locked { background:#100c086e; box-shadow:none; border-color:#aa844425; }
+#game .management-panel .qrow .quest-row-state { color:var(--faded); }
+#game .management-panel .qrow.sel .qn { color:var(--lit); }
+#game .management-panel .qdetail .quest-location { color:var(--faded); }
+
+/* Carry the hero's identity from the campfire through play and pause. */
+#title .class-crest[data-crest] {
+  height:auto; aspect-ratio:1; border-radius:50%;
+  background:var(--medals) var(--seal) / 300% 200% no-repeat;
+  box-shadow:0 0 0 1px var(--edge),0 3px 9px #000;
+}
+#title .camp-name .class-crest { display:inline-block; vertical-align:-.15em; width:1.07em; margin-right:.4em; }
+#title .camp-summary { font-family:var(--font-story); font-size:clamp(14px,2.35dvh,26px); letter-spacing:.012em; line-height:1.38; }
+#title :is(.saved-hero,.discipline) { border-color:var(--seam); background:var(--well); }
+#title .saved-hero[aria-pressed=true] { border-color:var(--class-color); background:linear-gradient(100deg,rgba(var(--class-rgb),.13),transparent),var(--well); }
+#title .camp-details { color:var(--ink); }
+#title .camp-details .class-description { color:var(--faded); }
+#game .vendor-portrait,#game .pause-portrait {
+  width:42px; border-radius:50%; align-self:center;
+  box-shadow:0 0 0 1px #120a04,0 0 0 2px var(--edge),0 2px 10px #090501;
+}
+body:not(.touch-controls) #game .management-panel .ptitle:has(.vendor-portrait)::before { display:none; }
+#game .pause-portrait { width:clamp(56px,10vh,82px); }
+#game #escmenu[data-menu-origin] { background:radial-gradient(ellipse at 50% 36%,#5033183d,transparent 70%),#090603c4; }
+#game #escmenu .box.menu-shell { --menu-gold:var(--metal); --menu-text:var(--ink); --menu-muted:var(--faded); }
+#game #escmenu .menu-shell h2 { color:var(--lit); }
+#game #escmenu .menu-shell h3 { color:var(--ink); }
+#game #escmenu .menu-footer { border-color:var(--seam); background:linear-gradient(transparent,#0e0805ad); }
+#game #escmenu .pause-actions .menu-button { font:16px/1.25 var(--font-story); letter-spacing:.01em; }
+#game #escmenu .pause-actions .menu-button:first-child { text-align:center; font-weight:700; }
+#game #escmenu .pause-actions .menu-button:last-child:not(:hover) { background:transparent; color:var(--faded); box-shadow:none; border-color:transparent; }
+#game #escmenu .pause-actions .menu-button:not(:last-child,:first-child)::before {
+  content:""; width:8px; height:8px; display:inline-block; vertical-align:2px; margin-right:15px;
+  transform:rotate(45deg); border:1px solid var(--edge); box-shadow:inset 0 0 0 1px #120b06;
+  background:var(--lining);
+}
+#game #escmenu .pause-actions .menu-button:is(:hover,:focus-visible)::before { background:var(--lit); border-color:var(--lit); }
+#game #escmenu .menu-shell :is(.settings-tabs,.setting-row,.controls-group,.controls-row,.sound-previews) { border-color:var(--seam); }
+#game #escmenu .menu-shell .settings-tab { color:var(--faded); font-family:var(--font-story); }
+#game #escmenu .menu-shell .settings-tab:is([aria-selected=true],:focus-visible,:hover) { color:var(--lit); background:linear-gradient(transparent,var(--wash)); }
+#game #escmenu .settings-tab[aria-selected=true]::after { background:var(--metal); }
+#game #escmenu .menu-shell .controls-devices button[aria-pressed=true] { background:var(--strap); border-color:var(--metal); color:var(--lit); }
+#game #escmenu .menu-shell .setting-label { color:var(--ink); }
+#game #escmenu .menu-shell .setting-value { color:var(--lit); }
+#game #escmenu .menu-shell .setting-switch::before { background:#1a130d; border-color:var(--edge); box-shadow:inset 1px 2px 6px #000; }
+#game #escmenu .menu-shell .setting-switch::after { background:var(--faded); box-shadow:var(--emboss); }
+#game #escmenu .menu-shell .setting-switch:checked::before { background:var(--cloth); border-color:var(--metal); }
+#game #escmenu .menu-shell .setting-switch:checked::after { background:var(--action); }
+#game #escmenu input[type=range]::-webkit-slider-runnable-track { background:linear-gradient(to right,var(--metal) var(--level),#493422 var(--level)); }
+#game #escmenu input[type=range]::-webkit-slider-thumb { background:var(--action); border-color:var(--lit); box-shadow:0 0 0 2px #2d190b,0 2px 6px #000; }
+#game #escmenu input[type=range]::-moz-range-track { background:#493422; }
+#game #escmenu input[type=range]::-moz-range-progress { background:var(--metal); }
+#game #escmenu input[type=range]::-moz-range-thumb { background:var(--action); border-color:var(--lit); }
+@media(max-width:620px),(max-height:450px) {
+  #title .camp-name .class-crest { width:.96em; margin-right:.22em; }
+  #game .pause-portrait { width:50px; }
+}
+@media(max-width:390px) {
+  #title .camp-name .class-crest { display:none; }
+}
+
+/* Each chapter has its own miniature, shared by the journal and the stones.
+   The final strip is the mapmaker's desk for optional journeys. */
+.realm-view {
+  --scene:url('../assets/ui/bindings/realms.webp') 50% var(--chapter,99.6%) / 100% 622% no-repeat;
+}
+.realm-view[data-realm=I] { --chapter:.4%; }
+.realm-view[data-realm=II] { --chapter:20.25%; }
+.realm-view[data-realm=III] { --chapter:40.1%; }
+.realm-view[data-realm=IV] { --chapter:59.9%; }
+.realm-view[data-realm=V] { --chapter:79.75%; }
+#game .management-panel[data-kind=quest] .qacthead.realm-view {
+  position:relative; isolation:isolate; overflow:hidden;
+  padding:12px 15px; text-transform:none; letter-spacing:.03em; margin:11px 0;
+  color:var(--lit); font:18px/1.3 var(--font-story); text-shadow:0 2px 3px #000;
+  background:linear-gradient(90deg,#130d08,var(--wash)); border-block:1px solid var(--seam);
+}
+#game .qacthead.realm-view::after {
+  content:""; position:absolute; inset:0 0 0 auto; z-index:-1; width:min(64%,395px);
+  background:linear-gradient(90deg,#120e08b8,transparent 50%,#130f085c),var(--scene);
+  mask-image:linear-gradient(90deg,transparent,#000 42%); pointer-events:none;
+}
+#game .waypoint-panel .ptitle { color:var(--lit); border-color:var(--seam); }
+#game .waypoint-panel :is(.wp-tab,.wp-more,.wp-travel) { font:15px/1.25 var(--font-story); }
+#game .wp-destination-label { font:16px/1.25 var(--font-story); }
+#game .waypoint-panel :is(.wp-facts,.wp-destination-label small) { color:var(--faded); font-size:12px; }
+#game .wp-destination.locked .wp-destination-label { color:var(--faded); }
+#game .waypoint-panel :is(.wp-symbol,.wp-more,.wp-eyebrow) { color:var(--metal); }
+#game .waypoint-panel :is(.wp-region,.wp-detail h2) { color:var(--lit); }
+#game .waypoint-panel .wp-detail { border-color:var(--seam); padding-top:0; }
+#game .wp-detail h2 { font-family:var(--font-story); }
+#game .wp-detail .wp-sigil {
+  align-self:stretch; flex:none; aspect-ratio:4; background:var(--scene);
+  border:1px solid var(--edge); border-radius:1px;
+  box-shadow:0 0 0 2px #0b0704,inset 0 0 17px #000a;
+}
+#game .wp-detail .wp-travel:disabled { opacity:1; }
+#game .wp-description { margin:12px 0 18px; }
+#game .wp-status:empty { display:none; }
+#game .wp-more:hover { color:var(--lit); text-decoration:underline; }
+#game .wp-destinations { scrollbar-color:var(--edge) #160f08; }
+#game .qlegend { color:var(--faded); }
+#game .qrow.locked .qg { color:#98866b; }
+@media(min-height:850px) {
+  body:not(.phone-layout) #game .management-panel[data-kind=quest] .qacthead.realm-view { padding-block:21px; font-size:21px; }
+}
+@media(max-height:670px),(max-width:750px) {
+  #game .management-panel[data-kind=quest] .qacthead.realm-view { padding-block:8px; margin-block:7px; font-size:16px; }
+  #game .qacthead.realm-view::after { width:46%; }
+  #game .wp-detail .wp-sigil { display:none; }
+}
+@media(max-width:580px) {
+  #game .qacthead.realm-view::after { opacity:.64; }
+}
+
+/* Talent branches remain color-coded by element. The surrounding frames,
+   leaves and metal fittings follow the hero's class. */
+#game svg.skill-emblem > path:first-child { fill:#120d08; stroke:var(--metal); stroke-opacity:.55; }
+#game svg.skill-emblem > path:nth-child(2) { fill:var(--metal); fill-opacity:.075; }
+#game svg.skill-emblem > path:nth-child(3) { stroke:var(--metal); stroke-opacity:.85; }
+#game #panelLeft.talent-panel :is(.talent-class,.talent-wallet strong) { color:var(--lit); }
+#game #panelLeft.talent-panel .treetab { font-family:var(--font-story); }
+#game #panelLeft.talent-panel .treetab.on:not([aria-selected=false]) {
+  background:var(--strap); color:var(--lit); border-color:var(--metal); border-bottom-color:var(--branch-accent,var(--metal));
+}
+#game .talent-panel :is(.discipline-intro,.talent-tier,.talent-node-rank,.talent-wallet small,.skill-bindings h3,.skill-description h3) { color:var(--faded); }
+#game .talent-panel :is(.arms-path-name,.talent-tier.unlocked,.skill-perks h3) { color:var(--metal); }
+#game .talent-panel .arms-path-name { font:16px/1.2 var(--font-story); }
+#game .talent-panel :is(.talent-board,.skill-next) { border-color:var(--seam); }
+#game .talent-wires path:not(.lit) { stroke:var(--edge); opacity:.84; }
+#game .talent-panel .talent-node { background:var(--well); color:var(--ink); border:1px solid var(--seam); border-radius:3px; }
+#game .talent-node.locked { color:#beaf98; background:#160e09cc; border-color:#b98b4a20; }
+#game .talent-node.learned { background:var(--strap); border-color:var(--edge); }
+#game .talent-node.available { border-color:var(--metal); background:var(--bevel); }
+#game .talent-node:is(:hover,:focus-visible,[aria-pressed=true]) {
+  color:var(--lit); background:var(--strap); border-color:var(--lit);
+  box-shadow:0 0 0 1px #090603,0 0 0 2px var(--edge),0 2px 9px #000,inset 0 0 10px var(--wash);
+}
+#game #skillDetail { background:var(--page); color:var(--ink); border-color:var(--seam); }
+#game #skillDetail :is(.skill-description p,.perk-description,.skill-facts b) { color:var(--ink); }
+#game #skillDetail .skill-facts span { border-color:var(--seam); background:#100b08ab; color:var(--faded); }
+#game #skillDetail .skill-perk-tier { border-color:var(--seam); background:#140c08b8; }
+#game #skillDetail .skill-perk-tier.available { border-color:var(--metal); background:var(--well); }
+#game #skillDetail .skill-perk-tier.selected { border-color:#90ab77; }
+#game #skillDetail .skill-perk-tier.locked h4 { color:var(--faded); }
+#game #skillDetail .perk-option:not([aria-pressed=true]) { color:var(--ink); background:var(--key); }
+#game #skillDetail .perk-option:hover { border-color:var(--lit); }
+#game #skillDetail .perk-choose:enabled { color:var(--lit); border-color:var(--metal); background:var(--strap); }
+#game .talent-panel .skill-binding-row button { color:var(--ink); }
+#game .talent-panel .skill-binding-row button.bound { color:var(--lit); border-color:var(--metal); }
+/* Long current/next rank descriptions can push the action below the fold. */
+@media(min-height:580px) {
+  body:not(.touch-controls) #game #skillDetail { scroll-padding-bottom:54px; }
+  body:not(.touch-controls) #game #skillDetail .skill-learn:enabled {
+    position:sticky; bottom:0; z-index:1; box-shadow:0 0 0 3px #1b120b,0 -6px 11px #0b0705;
+  }
+}
+body:not(.touch-controls) #game .talent-panel .talent-tier span { font-size:9px; }
+body:not(.touch-controls) #game .talent-panel .talent-tier strong { font-size:14px; }
+body:not(.touch-controls) #game #talentBody > .talent-board { position:relative; isolation:isolate; }
+body:not(.touch-controls) #game #talentBody > .talent-board::before {
+  content:""; position:absolute; width:30%; left:calc(35% + 7px); top:56%; transform:translateY(-50%);
+  aspect-ratio:1; background:var(--stamp); opacity:.115; filter:sepia(.6); pointer-events:none; z-index:-1;
+}
+
+/* Keep the same bearings and item cues on smaller screens. */
+.phone-layout {
+  --phone-bg:#160f0a; --phone-raised:#24190f; --phone-line:var(--edge);
+  --phone-ink:var(--ink); --phone-muted:var(--faded); --phone-bronze:var(--metal);
+}
+.touch-controls #game #panelWorkspace .panel:not(.conversation) { background:var(--surface)!important; scrollbar-color:var(--edge) #130d08; }
+.touch-controls #game #panelWorkspace .invgrid { background:transparent; box-shadow:none; }
+.touch-controls #game #panelWorkspace .invgrid .invitem { background:var(--well); border-color:var(--seam); border-left-color:currentColor; border-radius:3px; box-shadow:var(--emboss); }
+.touch-controls #game #panelWorkspace .invgrid .invitem:active { background:var(--bevel); }
+.touch-controls:not(.in-conversation) #game #workspaceHeader:not([hidden]) {
+  background:var(--strap); color:var(--ink); border-bottom:1px solid var(--edge); box-shadow:0 2px 8px #0008;
+}
+.touch-controls #game #workspaceTitle { font-family:var(--font-story); color:var(--lit); letter-spacing:.015em; }
+.touch-controls #game #workspaceTitle .vendor-portrait { display:inline-block; width:33px; vertical-align:middle; margin:3px 13px 4px 2px; }
+.touch-controls #game #workspaceHeader :is(#workspacePrimaryTabs,#workspaceTabs) button { font-family:var(--font-story); color:var(--ink); border-radius:2px; }
+.touch-controls #game #workspaceHeader :is(#workspacePrimaryTabs,#workspaceTabs) :is([aria-selected=true],[aria-pressed=true]) {
+  color:var(--lit); background:linear-gradient(0deg,var(--wash),transparent 90%),#0e080787; box-shadow:inset 0 -2px var(--metal);
+}
+.touch-controls #game #workspacePrimaryTabs [aria-selected=true]::after { background:var(--metal); }
+.touch-controls:not(.in-conversation) #game #workspaceHeader :is(#workspaceClose,#workspaceBack),
+.phone-layout #game :is(.phone-belt-card,.phone-loadout,.replacement-slots) button,
+.phone-layout #game #escmenu .pause-actions button:not(.menu-button),
+.phone-layout #game #treeTabs button[aria-selected=false],
+.touch-controls #game #touchItemMenu .touch-item-actions button:not(.manage-primary),
+.touch-controls #game #skillPick .pickopt {
+  color:var(--ink); border:1px solid var(--edge); background:var(--key); box-shadow:var(--emboss); border-radius:3px;
+}
+.phone-layout #game #treeTabs button[aria-selected=true],
+.phone-layout #game #panelWorkspace .phone-subtabs button[aria-pressed=true],
+.phone-layout #game .replacement-slots button[aria-pressed=true],
+.phone-layout #game #panelWorkspace #equipwrap .eqslot.equipment-target {
+  background:var(--strap); color:var(--lit); border-color:var(--metal); box-shadow:inset 0 -2px var(--metal),var(--emboss);
+}
+.phone-layout #game #skillDetail { padding:9px; }
+.phone-layout #game :is(.phone-gear-scroll,.phone-bag-scroll,.phone-item-scroll,.shop-detail) { scrollbar-color:var(--edge) #17100b; }
+.phone-layout #game :is(.phone-equip-name strong,.comparison-profile h3,.phone-gear-pane h3) { color:var(--metal); }
+.phone-layout #game .phone-gear-pane { border-color:var(--seam); }
+.phone-layout #game #equipwrap .eqslot > .phone-equip-name {
+  padding-left:44px; position:relative;
+}
+.phone-layout #game #equipwrap .eqslot > .phone-equip-name::before {
+  content:""; position:absolute; top:50%; transform:translateY(-50%); left:0; width:31px; height:31px; opacity:.62;
+  background:url('../assets/ui/bindings/gear.svg') var(--gear) / 300% 300% no-repeat;
+}
+.touch-controls #game #touchItemMenu { color:var(--ink); background:var(--surface); border-color:var(--edge); }
+.touch-controls #game :is(.comparison-profile,.inventory-status,.touch-item-actions,.item-secondary > div) {
+  background:var(--well); color:var(--ink); border-color:var(--seam);
+}
+.touch-controls #game :is(.comparison-identity small,.comparison-stats thead,.phone-tier-label) { color:var(--faded); }
+.phone-layout #game #escmenu .pause-actions button { font:15px/1.25 var(--font-story); }
+.phone-layout #game #escmenu .pause-actions .menu-button:last-child:not(:hover) { color:var(--ink); border-color:var(--seam); }
+.phone-layout #game #mobileControls #mobileMap[aria-pressed=true] { color:var(--lit); background:var(--strap); border-color:var(--metal); }
+#game:has(#mapToggle[aria-pressed=true]) :is(#msglog,#questTracker,#questReceipt,#centerMsg,#openingUI,#zonelabel,#buffs,#minimap) { visibility:hidden; }
+/* Reading the map takes over the thumb zones. Keep life and aether visible. */
+.phone-layout #game:has(#mobileMap[aria-pressed=true]) :is(#beltBar,#mobileMoveZone,.mobile-actions,.phone-tools,#mobileCompany) {
+  visibility:hidden; pointer-events:none;
+}
+.phone-layout #game #mobileControls #mobileMap[aria-pressed=true] { right:calc(12px + env(safe-area-inset-right)); width:82px; border-radius:3px; }
+@media(max-height:499px) {
+  #game:has(#mapToggle[aria-pressed=true]) #hud { visibility:hidden; pointer-events:none; }
+}
+@media(max-width:660px) {
+  .phone-layout #game #escmenu .pause-actions .menu-button::before { display:none; }
+  .phone-layout #game #workspaceHeader #workspacePrimaryTabs button { font:14px/1.2 var(--font-game); }
+  .phone-layout #game #mobileControls #mobileAttack { font-size:13px; }
+}
+@media(min-width:741px) {
+  .phone-layout #game #workspaceHeader #workspacePrimaryTabs button { font-size:16px; }
+  .phone-layout #game #workspaceHeader #workspacePrimaryTabs::before {
+    content:""; align-self:center; width:34px; height:34px; margin-left:12px; border-radius:50%;
+    background:var(--stamp); box-shadow:0 0 0 1px #120805,0 2px 6px #0008;
+  }
+}
+
+/* Keep enough room for an actual item comparison below the stock list. */
+#game .management-panel .shop-compare { background:var(--well); border-color:var(--seam); }
+#game .management-panel .shop-compare summary { color:var(--ink); }
+#game .management-panel .shop-detail .tt-name { font-family:var(--font-story); }
+body:not(.touch-controls) #game .management-panel[data-kind=vendor] .shop-buy { bottom:0; margin-bottom:6px; }
+body:not(.touch-controls) #game .management-panel .shop-entry { min-height:58px; padding:4px 9px; }
+body:not(.touch-controls) #game .management-panel .shop-list { max-height:clamp(112px,calc(100vh - 583px),290px); }
+@media(max-height:870px) {
+  body:not(.touch-controls) #game .management-panel[data-kind=vendor] > .manage-eyebrow { display:none; }
+  body:not(.touch-controls) #game .management-panel .shop-detail { margin-block:9px; padding:10px; }
+}
+
+/* Show the chosen stop and travel button alongside the route list. */
+@media(min-width:560px) and (orientation:landscape) {
+  .phone-layout #game .waypoint-panel .wp-intro { display:none; }
+  .phone-layout #game .waypoint-panel .wp-tabs { display:flex; flex-wrap:nowrap; margin-bottom:9px; }
+  .phone-layout #game .wp-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; min-height:0; align-items:start; }
+  .phone-layout #game .wp-destinations { max-height:max(142px,calc(100dvh - var(--phone-menu-head) - 90px)); }
+  .phone-layout #game .wp-detail { padding:0 0 0 12px; border:0; border-left:1px solid var(--seam); }
+  .phone-layout #game .wp-detail h2 { font-size:22px; margin:4px 0 6px; }
+  .phone-layout #game .wp-detail .wp-eyebrow { display:none; }
+  .phone-layout #game .wp-description { margin:7px 0; }
+  .phone-layout #game .wp-facts { font-size:13px; }
+  .phone-layout #game .wp-region { font-size:14px; margin-bottom:6px; }
+  .phone-layout #game .wp-destination { padding:8px; }
+}
+@media(min-width:650px) and (min-height:375px) and (orientation:landscape) {
+  .phone-layout #game .wp-detail .wp-sigil { display:block; width:min(100%,310px); align-self:center; margin:3px 0; }
+}
+
+/* Field books, co-op and the filter workshop keep their signal colors.
+   In particular a puzzle's aligned wheels and a rule's Show / Hide badges
+   must stay distinguishable in every binding. */
+#game .management-panel .recipe-choice strong { color:var(--ink); font-family:var(--font-story); }
+#game .management-panel .recipe-choice small { color:var(--faded); font-size:12px; }
+#game .management-panel .recipe-choice.selected strong { color:var(--lit); }
+#game .management-panel .forge-status.ready { color:#b9dd95; border-color:#829954; }
+#game .management-panel .fslot { color:var(--faded); }
+#game .management-panel .shop-detail .item-preview { background:var(--well); border-color:var(--edge); }
+#game .panel[data-kind=dialog]:not(.conversation) .ptitle { color:var(--lit); font:22px/1.3 var(--font-display); text-align:left; letter-spacing:.04em; }
+#game .panel[data-kind=dialog]:not(.conversation) .dlgtext { color:var(--ink); font:18px/1.55 var(--font-story); }
+body:not(.touch-controls) #game #panelCenter[data-kind=dialog]:not(.conversation) {
+  inset-block:max(12px,calc(50% - 80px)) auto; transform:translate(-50%,-50%);
+  height:auto; max-height:max(168px,calc(100% - 205px)); padding:32px;
+}
+#panelCenter .board-notice { display:flow-root; }
+#panelCenter .board-notice::before {
+  content:""; float:right; width:112px; height:106px; margin:-2px 0 0 14px;
+  background:url('../assets/world/props/board.webp') center / contain no-repeat;
+  filter:drop-shadow(0 4px 3px #000a);
+}
+#panelCenter .board-status { color:var(--faded); font:14px/1.4 var(--font-game); }
+@media(max-height:475px) {
+  body:not(.touch-controls) #game #panelCenter[data-kind=dialog]:not(.conversation) { top:50%; max-height:92%; padding:22px; }
+  #panelCenter .board-notice::before { width:82px; height:74px; }
+}
+@media(forced-colors:active) {
+  .skill-emblem[data-sheet] > :is(svg,.art-rim) { display:none; }
+}
+#game #skillPick .picker-heading { color:var(--lit); font-family:var(--font-story); border-color:var(--seam); }
+#game #skillPick .picker-heading small { color:var(--faded); }
+#game #skillPick .pickopt[aria-pressed=true] { border-color:var(--metal); color:var(--lit); background:var(--strap); box-shadow:inset 3px 0 var(--metal); }
+#game #skillPick .picker-talents { background:var(--action); color:#271704; font:600 14px/1.2 var(--font-game); border:1px solid var(--metal); }
+body:not(.phone-layout) #game #skillPick { scrollbar-color:var(--edge) #140e09; scrollbar-width:thin; }
+body:not(.phone-layout) #game #skillPick .picker-heading { grid-row:1; padding:1px 41px 9px 1px; }
+body:not(.phone-layout) #game #skillPick .picker-heading span { color:var(--lit); font:15px/1.4 var(--font-story); letter-spacing:.05em; }
+body:not(.phone-layout) #game #skillPick .pickopt { font-size:13px; }
+body:not(.phone-layout) #game #skillPick .phone-picker-back {
+  grid-row:1; grid-column:2; place-self:start end; z-index:1; width:34px; height:34px; padding:0;
+  font:22px/1 var(--font-story); color:var(--metal); background:var(--key); border:1px solid var(--edge); border-radius:50%;
+}
+body.touch-controls:not(.phone-layout) #game #skillPick .phone-picker-back { min-width:44px; min-height:44px; }
+#game #escmenu .loot-workshop h2 { font-family:var(--font-display); color:var(--lit); }
+#game #escmenu .loot-workshop h3,#game #escmenu .lf-preset strong { font-family:var(--font-story); color:var(--ink); }
+#game #escmenu .loot-workshop :is(.lf-header,.lf-footer,.lf-rule,.lf-condition,.lf-editor,.lf-preview-stats,.lf-safety,.lf-preview-effects,.lf-empty) { border-color:var(--seam); }
+#game #escmenu :is(.lf-rule,.lf-safety,.lf-footer,.lf-label,.lf-condition,.lf-editor,.lf-appearance,.lf-transfer) { background:var(--well); color:var(--ink); }
+#game #escmenu .loot-workshop :is(.lf-muted,.lf-rule-summary,.lf-preset small,.lf-preview-stats,.lf-preview-effects) { color:var(--faded); }
+#game #escmenu .loot-workshop :is(.lf-eyebrow,.lf-number,.lf-count) { color:var(--metal); }
+#game #escmenu .loot-workshop .lf-toggle[aria-checked=true] { color:#caeac0; border-color:#769769; background:#18351e; }
+#game #escmenu .loot-workshop .lf-rule[aria-pressed=true] { border-color:var(--metal); background:var(--strap); box-shadow:inset 3px 0 var(--metal); }
+#game #escmenu .loot-workshop .lf-rule:is(:focus-visible,:hover) { border-color:var(--lit); }
+#game #escmenu .lf-button.lf-danger { color:#ffb09b; border-color:#a04f37; }
+#game #escmenu .loot-workshop .lf-primary:not(:disabled) { background:var(--action); color:#271704; text-shadow:none; }
+#game #escmenu .loot-workshop .lf-save { color:var(--faded); }
+#game #escmenu .loot-workshop :is(.lf-sample,.lf-transfer) { background:var(--well); border-color:var(--seam); }
+#game #escmenu .lf-button:not(.lf-primary,.lf-danger,.lf-toggle):is(:hover,:focus-visible) { color:var(--lit); }
+body #coopHUD,body dialog.coop-dialog { color:var(--ink); border-color:var(--edge); }
+body #coopHUD button,body dialog.coop-dialog button:not(.coop-primary) { background:var(--key); border-color:var(--seam); color:var(--ink); }
+body dialog.coop-dialog .coop-offering button.selected { background:var(--strap); color:var(--lit); border-color:var(--metal); }
+body dialog.coop-dialog :is(a,h2),body dialog.upgrade-dialog :is(h2,h3) { color:var(--lit); }
+body dialog.coop-dialog :is(button:focus-visible,a:focus-visible),body #coopHUD button:focus-visible { outline-color:var(--lit); }
+body dialog:is(.upgrade-dialog,.coop-dialog):not(.conversation)::backdrop { background:#090502bf; }
+body dialog.upgrade-dialog .road-speech { background:#130c07b3; }
+body dialog.upgrade-dialog .road-speech button { color:var(--lit); border-color:var(--edge); }
+body dialog.upgrade-dialog .road-wheels .aligned { color:#ccf2c5; background:#1a3f2d; border-color:#9fc987; }
+body dialog.upgrade-dialog .road-list li div span { color:var(--faded); }
+body dialog.upgrade-dialog .road-list .current { background:var(--wash); }
+body dialog.upgrade-dialog.road-panel.atlas-panel { background:var(--surface); }
+body dialog.upgrade-dialog .atlas-card {
+  --chapter:.4%; background:var(--well); color:var(--lit); border-color:var(--edge);
+}
+body dialog.upgrade-dialog .atlas-card[data-biome="1"] { --chapter:20.25%; }
+body dialog.upgrade-dialog .atlas-card[data-biome="2"] { --chapter:40.1%; }
+body dialog.upgrade-dialog .atlas-card[data-biome="3"] { --chapter:59.9%; }
+body dialog.upgrade-dialog .atlas-card[data-biome="4"] { --chapter:79.75%; }
+body dialog.upgrade-dialog .atlas-card::before {
+  inset:0 0 auto; height:112px; opacity:.75;
+  background:linear-gradient(#100a06b8,#130d0888 60%,#130d08c7),url('../assets/ui/bindings/realms.webp') 50% var(--chapter) / auto 622%;
+  mask-image:linear-gradient(#000 70%,transparent);
+}
+body dialog.upgrade-dialog .atlas-card:is(:hover,:focus-visible) { border-color:var(--lit); outline-color:var(--lit); }
+body dialog.upgrade-dialog .atlas-card :is(small,strong) { text-shadow:0 1px 2px #000,0 0 6px #000; }
+#game #roadGuide,body button.echo-open { background:var(--strap); border-color:var(--edge); }
+#game #roadGuide:is(:hover,:focus-visible),body button.echo-open:is(:hover,:focus-visible) { outline:1px solid var(--lit); }
+.in-conversation :is(#roadGuide,.echo-open,#coopHUD) { visibility:hidden; }
+
+/* Temporary effects use the same emblem as the skill that granted them. */
+#game #buffs .buffico {
+  width:48px; height:48px; border:1px solid var(--edge); background:var(--well);
+  box-shadow:var(--emboss),0 2px 5px #000a; border-radius:4px;
+}
+#game #buffs .buffico svg { width:95%; height:95%; }
+#game #buffs .buffico:hover { border-color:var(--lit); }
+#game #buffs .buffico .bt {
+  right:-3px; bottom:-4px; background:#160d07f2; padding:0 3px; color:var(--lit);
+  border:1px solid var(--edge); border-radius:3px; font:600 11px/1.3 var(--font-game);
+}
+#game #combatReadout { white-space:nowrap; contain:inline-size; width:100%; text-align:center; }
+#game #combatReadout.active { color:var(--lit); font-weight:700; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
+.phone-layout #game #mobileCompany:not([hidden]) {
+  display:block; margin-top:8px; width:max-content; max-width:100%; padding:3px 6px; color:var(--lit);
+  background:#110b07dc; border-left:2px solid var(--metal); font:600 12px/1.22 var(--font-game);
+}
+.phone-layout #game #buffs .buffico { width:37px; height:37px; }
+.phone-layout #game:has(#mobileCompany:not([hidden])) #buffs { top:calc(111px + env(safe-area-inset-top)); }

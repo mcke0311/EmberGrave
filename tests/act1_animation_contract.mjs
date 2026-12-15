@@ -105,18 +105,23 @@ for(const id of Object.keys(catalog.roster).filter(id=>catalog.roster[id].deathB
  eq(s.minions.length,1,'one raised minion');ok(m.exploded&&m.corpseT===0&&!m.pose().ex.act1Animation,'raised corpse disappears');
  p.action=null;ok(!p.performSkill('raise_dead',m),'spent corpse cannot be reused');
 }
-// Production warning rendering, including bosses and thrown landing markers.
+// Keep the same explicit strike cues as later acts. Only the redundant
+// meteor ring is hidden behind the authored falling projectile.
 {
  const {m}=scene(f,'korvath'),enc=m.encounter;enc.attack={label:'Cleave'};enc.timer=.7;
  for(const stage of ['windup','recovery']){
-  enc.stage=stage;ok(!enc.statusText().includes('0.7s'),'boss '+stage+' countdown hidden');
+  enc.stage=stage;ok(enc.statusText().includes('0.7s'),'boss '+stage+' countdown visible');
   f.Game.debugFlags.act1Combat=true;ok(enc.statusText().includes('0.7s'),'boss '+stage+' diagnostic countdown');f.Game.debugFlags.act1Combat=false;
  }
 }
 let strokes=0;const context=new Proxy({save(){},restore(){},stroke(){strokes++;},fill(){strokes++;}},{get:(o,k)=>o[k]||(()=>{})});f.Game.__bossTest.setContext(context);
 for(const id of ['frost_watch_captain','hoarfang','frost_wyrm','barb_pole']){
  const {m}=scene(f,id);
- for(const type of ['enemywarning','slamwarning','meteorfall']){const shape={kind:'circle',x:m.x,y:m.y,radius:3},w={type,owner:m,x:m.x,y:m.y,ttl:.6,maxTtl:.6,radius:3,col:'#fff',shape};m.slamWarning=w;strokes=0;f.Game.__bossTest.drawFx(w,{x:0,y:0});eq(strokes,0,id+' '+type+' hidden');eq(shape.radius,3,'shape retained');}
+ for(const type of ['enemywarning','slamwarning','meteorfall']){
+  const shape={kind:'circle',x:m.x,y:m.y,radius:3},w={type,owner:m,x:m.x,y:m.y,ttl:.6,maxTtl:.6,radius:3,col:'#fff',shape};
+  m.slamWarning=w;strokes=0;f.Game.__bossTest.drawFx(w,{x:0,y:0});
+  eq(strokes>0,type!=='meteorfall',id+' '+type+' warning');eq(shape.radius,3,'shape retained');
+ }
  f.Game.debugFlags.act1Combat=true;ok(A.showsAttackRadius(m),'debug opt-in');f.Game.debugFlags.act1Combat=false;
 }
 fs.writeFileSync('tests/qa/act1_animation/contract.json',JSON.stringify({checks,enemies:Object.keys(catalog.roster).length,partial:allowPartial},null,2)+'\n');

@@ -45,6 +45,14 @@ for(const seed of [0,1,123,4294967295]) {
   ok(m.exits.length===1&&m.exits[0].target==='frosthaven','one-way town gate');
 }
 
+function lastCaption(){
+  return calls.findLast(c=>c[0]==='openingCaption')?.slice(1,3);
+}
+function askBryn(hint){
+  G.interact(G.state.npcs.find(n=>n.id==='bryn'));
+  const [speaker,line]=lastCaption();
+  ok(speaker==='Bryn'&&line===D.DIALOGUE.bryn[hint],'Bryn answers in his own voice at '+stage());
+}
 for(const cls of Object.keys(D.CLASSES)) {
   await G.newGame('Opening '+cls,cls,false);
   ok(stage()==='arrival'&&G.state.map.id==='frosthaven_approach',cls+' arrival');
@@ -67,13 +75,23 @@ for(const cls of Object.keys(D.CLASSES)) {
   const xp=G.state.player.xp;
   await reload();ok(stage()==='road'&&!G.state.monsters.length&&G.state.player.xp===xp,'no duplicate kill/reward after reload');
   Object.assign(G.state.player,G.state.map.spawns.rescue);step(.1);ok(stage()==='rescue','rescue encounter');
+  ok(lastCaption()[0]==='Mara','Mara calls from the wagon');
+  askBryn('rescue');
   kill('rescue0');await reload();ok(!G.state.monsters.some(m=>m.openingId==='rescue0'),'partial rescue saved');
   kill('rescue1');step(.1);ok(G.state.monsters.some(m=>m.openingId==='rescue2'),'last rescue attacker arrives');
   kill('rescue2');ok(stage()==='rescueTalk','travelers await interaction');
   await reload();ok(stage()==='rescueTalk','rescue conversation checkpoint');
+  askBryn('safe');
   G.interact(G.state.npcs.find(n=>n.id==='opening_mara'));ok(stage()==='escort'&&G.state.flags.opening.rescued,'rescue both travelers');
   G.interact(G.state.npcs.find(n=>n.id==='opening_iven'));ok(stage()==='escort','repeated rescue is harmless');
+  ok(lastCaption()[0]==='Iven'&&lastCaption()[1]===D.DIALOGUE.follow,'traveler answers for himself');
   await reload();ok(G.state.npcs.filter(n=>n.openingTraveler).length===2,'travelers restored');
+  const ambient=id=>D.DIALOGUE.ambient.find(a=>a[0]===id);
+  Object.assign(G.state.player,ambient('answer')[2]);step(8);
+  ok(!G.state.flags.opening.barks.answer,'Bryn does not answer a question Mara never asked');
+  Object.assign(G.state.player,ambient('hearth')[2]);step(.1);
+  ok(lastCaption()[1]===ambient('hearth')[4],'Mara asks about the hearth');
+  step(4);ok(lastCaption()[1]===ambient('answer')[4],'Bryn answers if you stop to listen');
   Object.assign(G.state.player,G.state.map.opening.secondCover);step(.1);ok(stage()==='combat'&&G.state.monsters.length===2,'gate encounter');
   kill('gate0');await reload();ok(G.state.monsters.length===1&&G.state.monsters[0].openingId==='gate1','partial encounter resumes');
   kill('gate1');ok(stage()==='provision'&&!controller.ready,'gate enemies do not unlock town');
@@ -85,6 +103,8 @@ for(const cls of Object.keys(D.CLASSES)) {
   Object.assign(G.state.player,G.state.map.opening.bossTrigger);step(.1);ok(stage()==='bossIntro','captain entrance');
   checkPlayableFocus(G.state.monsters.find(m=>m.openingId==='captain'));
   step(3.1);ok(stage()==='boss','boss combat');
+  ok(lastCaption()[0]==='The Rimebound Captain','the captain answers the challenge');
+  askBryn('captain');
   const boss=()=>G.state.monsters.find(m=>m.openingId==='captain'&&!m.dead);
   const retinue=()=>G.state.monsters.filter(m=>!m.dead&&m.openingId?.startsWith('retinue'));
   ok(boss().isBoss&&boss().defId==='frost_watch_captain','dedicated low-level boss');
@@ -177,7 +197,10 @@ for(const legacy of ['arrival','awakening','guard','road','combat','gate','heart
   await reload();
   ok(G.state.flags.opening.v===2&&stage()===legacy,'migrate '+legacy+' in place');
   ok(G.state.flags.opening.rescueBypassed===['combat','gate','hearth','done'].includes(legacy),'rescue migration '+legacy);
-  if(legacy==='combat'){kill('gate0');kill('gate1');ok(stage()==='provision','old gate combat leads to new boss');}
+  if(legacy==='combat'){
+    ok(lastCaption()[1]===D.DIALOGUE.bryn.cover,'legacy route has no imaginary travelers');
+    kill('gate0');kill('gate1');ok(stage()==='provision','old gate combat leads to new boss');
+  }
   if(legacy==='gate')ok(controller.ready&&await G.enterMap('frosthaven','from_wild',{openingMode:'gate'}),'already-open old gate remains open');
 }
 

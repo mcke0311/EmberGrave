@@ -1,20 +1,18 @@
-// Enumerate real northern spawn/event pools at every difficulty, then recurse summons.
+// Keep previously authored northern variants and the two preserved Act IV sheets.
+// Regenerating a single actor must not silently retire the rest of the library.
 import fs from 'node:fs';
 import vm from 'node:vm';
 const ctx=vm.createContext({});
 for(const name of ['utils','data','data_overrides','sprite_manifest'])vm.runInContext(fs.readFileSync('js/'+name+'.js','utf8'),ctx);
-const D=vm.runInContext('DATA',ctx),ids=new Set(['frost_watch_captain','beacon','barb_axe','barb_pole','barb_sword']);
+const legacy=JSON.parse(fs.readFileSync('assets/act1_animations/legacy.json','utf8'));
+const D=vm.runInContext('DATA',ctx),ids=new Set([...legacy.enemies,'beacon','barb_axe','barb_pole','barb_sword']);
 const zones={};
 for(const zone of D.ACT1_ZONES){
-  const z=D.ZONES[zone],local=new Set([...z.spawns,...(z.boss?[z.boss]:[])]);
-  if(!z.opening)for(const difficulty of D.DIFFICULTIES){
-    const lvl=z.lvl+difficulty.lvlAdd;
-    const fams=new Set(['beast',...D.EVENTS.filter(e=>(e.minLvl||1)<=lvl+2&&e.kind==='ambush').map(e=>e.fam).filter(Boolean)]);
-    for(const fam of fams){let pool=Object.values(D.ENEMIES).filter(e=>!e.boss&&e.family===fam&&Math.abs(e.lvl-lvl)<=7);
-      if(!pool.length)pool=Object.values(D.ENEMIES).filter(e=>!e.boss&&Math.abs(e.lvl-lvl)<=7);
-      for(const e of pool)local.add(e.id);
-    }
-  }
+  // Events use the local families at all difficulties. Also cover the
+  // scripted approach, wolf dens and spider nests outside normal packs.
+  const z=D.ZONES[zone],local=new Set([...z.spawns,...Object.values(D.familyPools(zone)).flat()]);
+  if(z.boss)local.add(z.boss);
+  for(const id of z.opening?['frost_risen','frost_watch_captain']:['ice_lurker','crypt_widow'])local.add(id);
   zones[zone]=[...local].sort();for(const id of local)ids.add(id);
 }
 for(const id of ids){const d=D.resolveEnemy(id,'north_wild');
@@ -42,6 +40,14 @@ for(const id of [...ids].sort()){
 }
 for(const g of Object.values(groups)){
   for(const kind of g.sequences){
+    const original=legacy.clips[g.id]?.[kind];
+    if(original){
+      const key=original.asset.replace('actor.','actor.act1.reuse.');
+      const entry=D.SPRITE_MANIFEST.entries[key];
+      if(entry?.src!==original.source||entry.rows<=original.row||!fs.existsSync(original.source))throw Error('Missing northern clip: '+key+' '+kind);
+      g.clips[kind]=original;
+      continue;
+    }
     const s=sources.find(s=>s.art===g.id&&s.sequences.includes(kind)&&D.SPRITE_MANIFEST.entries[s.asset]);
     if(s)g.clips[kind]={asset:s.asset,row:s.sequences.indexOf(kind),source:s.source};
   }

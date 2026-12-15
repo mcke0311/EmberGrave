@@ -117,7 +117,7 @@ const CinematicScenes=(()=>{
   s(3.05,'The guard answers','warrior1',2.65,43,{frame:[.39,.48],endZoom:2.95}),s(5.7,'Three oaths','warrior2',2.15,42),
   s(7.1,'An unremembered oath','ring',1.6,0,{endZoom:1.42})
  ],[a('hero',0,2,'recoil'),a('hero',7,10,'watch')],[l(0.35,2.9,"Korvath","Watchmen! To your posts!"),
-  l(3.25,6.2,"First Oathsworn","The last cart. Did it get through?"),
+  l(3.15,6.35,"First Oathsworn","Did the last cart get through?"),
   l(6.75,9.9,"Korvath","Hold until they’re all inside.")
  ],
  [c(.3,'stone'),c(2,'armor'),c(4,'armor'),c(6,'armor')],
@@ -126,7 +126,7 @@ const CinematicScenes=(()=>{
   s(0,'The watch','bossFace',2.45,0,{frame:[.59,.47],endZoom:2.85}),s(2.65,'An old fear','hero',2.75,50,{frame:[.37,.48]}),
   s(4,'Oathfire','fireEdge',3.05,0,{frame:[.5,.47]}),s(7,'The commander','pair',1.6,10)
  ],[a('focus',2,6.5,'brace'),a('focus',6.5,7,'awaken'),a('hero',7,10,'watch')],[
-  l(0.35,4.6,"Korvath","I let a man through once. He knew my name."),
+  l(0.35,4.6,"Korvath","I let one man through. He knew my name."),
   l(5,9.8,"Korvath","By dawn, my whole watch was dead. Stay back.")
  ],[c(2,'armor'),c(4,'fire'),c(7,'bossBreath')],{boss:'korvath',music:'boss'});
  add('ledger','The Missing Passengers',1,'frosthaven',18,'ledger',[
@@ -141,7 +141,7 @@ const CinematicScenes=(()=>{
   s(0,'The watcher on the bank','pair',1.8,8),s(3.6,'Into the water','waterline',2.45,0,{frame:[.44,.48],endZoom:2.25}),
   s(9.5,'A familiar face','walker2',2.75,33,{frame:[.43,.46],endZoom:2.42}),s(14.8,'No cry','lastRipple',2.6,0,{frame:[.54,.52],endZoom:2.35})
  ],[a('hero',0,15,'watch'),a('hero',15,17,'hesitate')],[
-  l(0.5,5.4,"Oris","I used to haul them out with my boat hook."),
+  l(0.5,5.4,"Oris","I used to pull them out with my boat hook."),
   l(5.9,11.1,"Oris","They’d thank me. Sit a while. Dry their feet."),
   l(11.6,15.4,"Oris","Then they’d walk straight back in."),
   l(16.1,19.9,"Oris","My brother went that way.")
@@ -157,8 +157,8 @@ const CinematicScenes=(()=>{
   s(0,'What remains','remains',2.8,15,{endZoom:2.1,frame:[.55,.44]}),s(4,'The extraction','shard',3.5,0,{frame:[.56,.48]}),s(8,'The bound plans','document',4.1,0,{frame:[.53,.46]}),s(13,'The dig seal','document',4.9,0,{endZoom:4.55}),s(15.55,'Beneath Khal-Zahir','pair',2.25,8)
  ],[a('hero',1,4,'kneel'),a('hero',4,8,'extract'),a('hero',8,13,'examine'),a('hero',13,16,'recover')],[
   l(0.4,4.7,"A drowned man","Tell my brother I tried to swim."),
-  l(7.3,12.9,"Oris","There’s oilcloth round the shard. A plan for a gate."),
-  l(13.3,17.8,"Oris","I know that seal. The dig at Khal-Zahir.")
+  l(7.3,12.9,"Oris","There’s something wrapped around the shard. Plans for a gate."),
+  l(13.3,17.8,"Oris","I know that seal. It’s from the dig at Khal-Zahir.")
  ],[c(4,'water'),c(6.2,'crystal'),c(9,'paper')],{object:'mire_shard',contacts:[{at:6.2,id:'extract'}]});
  add('dig','What the Quakes Uncovered',3,'khalcamp',18,'excavation',[
   s(0,'The excavation','vista',1.25,20,{pan:{x:1.5,y:-1}}),s(4,'The brass heavens','focus',2.05,85,{frame:[.56,.45],endZoom:2.42}),
@@ -173,7 +173,7 @@ const CinematicScenes=(()=>{
  ],[a('hero',0,3,'unbind'),a('hero',3,6,'withdraw'),a('hero',6,12,'watch')],[
   l(0.4,3.1,"Ilyan","Careful. That chain pulls back."),
   l(3.4,7.3,"Ilyan","The Render made those marks. I’ve seen his notes."),
-  l(7.55,11.92,"Ilyan","The king put the last shard in his own heart.")
+  l(7.55,11.92,"Ilyan","The king put a shard in his own heart.")
  ],[c(1.8,'chainBreak'),c(4,'armor'),c(7,'stone')],{object:'imprisoned_scholar',bundles:['khalcamp'],contacts:[{at:1.8,id:'unbind'}]});
  add('azram','The Gilded King',3,'arena_azram',10,'boss',[
   s(0,'The king’s petition','bossFace',2.8,0,{frame:[.57,.46],endZoom:2.45}),s(2,'The chained souls','bossChest',2.5,0,{frame:[.55,.45]}),s(5,'The gilded plates','bossChest',3.15,0,{endZoom:2.6,frame:[.45,.46]}),s(7.2,'All roads','pair',1.65,8)
@@ -186,18 +186,18 @@ const CinematicScenes=(()=>{
   s(8,'The suspended fortress','projection',2.35,0,{frame:[.53,.41],endZoom:3.15}),s(14,'The road to the Hollow King','pair',2.1,12)
  ],[a('hero',0,4,'grasp'),a('hero',4,14,'examine'),a('hero',14,18,'withdraw')],[
   l(0.55,4.25,"Ilyan","See the names beside the roads?"),
-  l(4.65,9.5,"Ilyan","I thought they were the men who built them."),
-  l(9.85,14.2,"Ilyan","These roads are made of their memories."),
+  l(4.65,9.5,"Ilyan","I thought those people built the roads."),
+  l(9.85,14.2,"Ilyan","The roads are made of their memories."),
   l(14.4,17.95,"Ilyan","They lead to Malthoron.")
  ],[c(3,'paper'),c(9,'ward'),c(14,'crystal')],{object:'fortress_map',contacts:[{at:3,id:'mapRecovery'}]});
  add('cathedral','The Baker’s Daughter',4,'cathedral1',20,'assembly',[
   s(0,'The arrival bridge','hero',1.75,44),s(3.2,'Stone remembers','bridgeFront',1.22,0,{endZoom:.97,frame:[.49,.48]}),
   s(9,'A familiar reflection','mirror',2.85,0,{endZoom:4.8,frame:[.57,.46]}),s(11.3,'A child calls out','mirror',4.8,0,{frame:[.57,.46]}),s(16.5,'The empty glass','mirror',5.3,0,{endZoom:4.25,frame:[.57,.46]})
  ],[a('hero',0,20,'watch')],[
-  l(0.45,5.5,"Edran Vael","I grew up in Cinderwatch. We lived above the bakery."),
-  l(5.95,10.8,"Edran Vael","They pulled that house down forty years ago."),
+  l(0.45,5.5,"Edran Vael","That’s the bakery in Cinderwatch. I grew up above it."),
+  l(5.95,10.8,"Edran Vael","They tore it down forty years ago."),
   l(11.25,15.2,"Talla","Edran? I saved you the heel."),
-  l(15.6,19.8,"Edran Vael","Talla? We buried you with it.")
+  l(15.6,19.8,"Edran Vael","Talla? But I was at your funeral.")
  ],[c(4,'stone'),c(9,'stone'),c(12,'chains'),c(15,'ward')],{arrival:'cathedral1',music:'cathedral'});
  add('empty_archangel','The Borrowed Voice',4,'arena_empty_archangel',10,'boss',[
   s(0,'Discarded armor','focus',1.6,38,{endZoom:2.13}),s(2,'The empty visor','bossFace',3.05,0,{frame:[.55,.44]}),
@@ -228,7 +228,7 @@ const CinematicScenes=(()=>{
  ],[a('hero',0,14,'watch'),a('hero',14,18,'walk',{path:['heroStart','heroMark']})],[
   l(0.55,4.25,"The Last Watchman","Keep low. They’re fighting over the engine."),
   l(4.55,9.25,"The Last Watchman","The Legion wants the wall down. So do we."),
-  l(9.7,14.35,"The Last Watchman","The Brood will eat the crew if we let them."),
+  l(9.7,14.35,"The Last Watchman","The Brood will tear that crew apart."),
   l(14.7,17.92,"The Last Watchman","We need that engine intact.")
  ],[c(0,'wind'),c(5,'fire'),c(10.58,'distantBattle'),c(12.98,'distantBattle')],{arrival:'hellgate',music:'breach',stages:[{id:'main',at:0,zone:'hellgate'},{id:'outlook',at:4,zone:'ash_wastes'}]});
  add('vethriss','The Wounded Warden',5,'arena_vethriss',20,'boss',[
