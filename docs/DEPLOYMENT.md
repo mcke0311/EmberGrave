@@ -1,5 +1,10 @@
 # Sites deployment
 
+After a requested main-site release, verify the live build, then complete
+[the three release announcements](RELEASE_POSTS.md) before reporting back.
+Use the deployed game commit for this step even if a later commit records
+the post links. A Git push by itself does not publish the game.
+
 The local Lost Atlas build requires `embergrave-coop-14` on
 the browser, worker and relay. Check the release with
 `node tools/verify_coop_release.cjs`. The publication records below describe
@@ -12,10 +17,19 @@ and relative paths intact. The client loads voices and illustrations on demand.
 Run `npm run test:saga` before packaging, then check voice
 playback and the first painted scene on the staged build.
 
-Current website (updated 2026-10-03): https://embergravegame.com
+The current public game is at https://embergravegame.com/.
 The original address https://embergravegame.mcke0311.chatgpt.site also remains live.
-The existing Site is now public. Preserve its current audience and project ID
-when updating; the private access and earlier URL recorded below are historical.
+Preserve the public audience and project ID `appgprj_6aa420e20bfc8191b59e30227bca8a09`.
+Use the latest live Sites source for staging. Compare the previous deployed
+game commit with the new one, since there can be multiple code and release
+documentation commits between deployments. Keep the release log, drafts
+and verification records outside the static game directory.
+
+## Historical deployments
+
+Version 37 used `tmp/fallen-site-release/.sites-checkout/` with static
+output in `dist/`. The paths, access levels and versions below describe
+earlier deployments.
 
 The deployment prepared on 2026-09-11 uses the existing private Sites project
 `appgprj_6aa420e20bfc8191b59e30227bca8a09`, slug `embergrave-sunderstone-saga`.

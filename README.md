@@ -1,5 +1,7 @@
 # EMBERGRAVE — The Sunderstone Saga
 
+**[Play free in your browser](https://embergravegame.com/)** · [Read the devlog](https://embergravegame.itch.io/embergrave/devlog) · [Watch on YouTube](https://www.youtube.com/@EmbergraveGame) · [Follow on Ko-fi](https://ko-fi.com/embergrave)
+
 An original dark-fantasy, isometric, loot-driven action RPG in the spirit of classic
 late-90s dungeon crawlers. Names, lore, art, and UI are created for this project.
 The [menu and world effects](assets/sound-effects/README.md) and

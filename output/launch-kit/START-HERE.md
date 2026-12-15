@@ -1,5 +1,8 @@
 # Embergrave: get the first 25 players
 
+For new website builds, follow [release announcements](../../docs/RELEASE_POSTS.md).
+The first-week plan below is the original launch material.
+
 Prepared September 14, 2026. This is a suggested first-week target, not a traffic forecast. Start with people who enjoy classic loot-driven action RPGs and can give feedback on a short browser session.
 
 **Lead with:** Play a dark-fantasy action RPG free in your browser. Five classes, randomized loot, and a five-act world.

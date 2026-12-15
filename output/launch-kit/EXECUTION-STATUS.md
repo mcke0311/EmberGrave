@@ -1,6 +1,8 @@
 # Embergrave launch execution
 
-Updated September 14, 2026.
+The original launch was September 14, 2026. For current website releases,
+use the [release announcement checklist](../../docs/RELEASE_POSTS.md) and
+[published links](../../docs/release-posts.json).
 
 ## Public links
 
@@ -12,7 +14,9 @@ Updated September 14, 2026.
 | Full trailer | https://youtu.be/DyZW9DAuYvE — public; approximately two minutes |
 | itch.io creator | https://embergravegame.itch.io — created; email verified; profile, game emblem, and website added |
 | itch.io game | https://embergravegame.itch.io/embergrave — public, free browser play, in development |
-| Existing Ko-fi | https://ko-fi.com/embergrave — launch update awaits sign-in to the existing account |
+| Ko-fi | [Embergrave](https://ko-fi.com/embergrave) · [Pinned welcome post](https://ko-fi.com/post/Would-you-follow-the-lanterns-or-the-singing-S5Q62CHX2T) |
+| Website devlog | [A doorway you can read without the label](https://embergravegame.itch.io/embergrave/devlog/1868040/a-doorway-you-can-read-without-the-label) |
+| YouTube Short | [Which class would you pick?](https://www.youtube.com/shorts/fEaleN3d5a0) |
 
 The creator account email is embergravegame@gmail.com. No passwords or verification tokens are stored in this launch kit.
 
@@ -35,16 +39,16 @@ The itch.io page includes the short trailer, existing cover artwork, four gamepl
 
 Main website release commit: `eea84fe227e84a55f6e4de4a0ba450488a594056`. Sites deployment: `appgdep_6aa800ef58b08191b8f4b091cfbeade0`.
 
-## Remaining actions
+## Original launch follow-up
 
-1. Sign in to the existing Ko-fi account; publish the prepared update below.
+1. The December 15 Ko-fi welcome post replaced the launch draft below.
 2. Complete YouTube's verification flow to unlock custom thumbnails and clickable video-description links.
 3. For r/playmygame, use an authorized account, check current rules and posting eligibility, play other developers' games and give genuine feedback, then submit the prepared playtest request. No Reddit post has been submitted.
 4. Carry out the remaining first-week actions in START-HERE.md as feedback arrives. No recurring automation has been created.
 
 No player acquisition is claimed yet. Video views are not confirmed plays; agent QA sessions do not count toward the player target. Record real player reports in RESPONSE-LOG.md.
 
-## Ko-fi update ready to post
+## Archived Ko-fi launch draft
 
 **Embergrave is now playable on itch.io — and the trailers are live**
 
