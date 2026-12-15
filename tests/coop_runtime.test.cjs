@@ -14,6 +14,37 @@ async function session(){const f=fixture();await f.runtime.start({hostId:'host',
 async function command(f,id,command){const p=f.runtime.players.get(id);p.testSeq=(p.testSeq||0)+1;return f.runtime.receive(id,{kind:'command',seq:p.testSeq,worldId:p.worldId,generation:p.travelGeneration,command});}
 function prepared(f,id){return f.messages.filter(m=>(m.to===id||id==='host'&&m.type==='local')&&m.payload?.kind==='prepareWorld').at(-1)?.payload;}
 async function travel(f,id,zone){const p=f.runtime.players.get(id),w=f.runtime.worlds.get(p.worldId),exit=w.map.exits.find(e=>e.target===zone);assert.ok(exit,'exit exists');p.x=(exit.x0+exit.x1)/2;p.y=(exit.y0+exit.y1)/2;p.surfaceId=exit.surfaceId||0;await command(f,id,{type:'travel',zone});const m=prepared(f,id);assert.ok(m,'destination offered');await f.runtime.receive(id,{kind:'worldReady',id:m.id,ok:true});assert.equal(p.worldId,zone);}
+test('a guest can interrupt a gate approach and the host verifies the final crossing',async()=>{
+  const f=await session(),id='guest',p=f.runtime.players.get(id),town=f.runtime.worlds.get('frosthaven');
+  const gate=town.map.thresholds.find(t=>t.id===town.map.exits[0].thresholdId);
+  const click={type:'travel',via:'exit',zone:'north_wild',spawn:'shrine'};
+  Object.assign(p,gate.arrival);
+  await command(f,id,click);
+  assert.equal(p.command?.type,'interact');
+  assert.equal(p.command.obj.x,gate.approach.x);
+  assert.equal(p.command.obj.y,gate.approach.y);
+  assert.equal(prepared(f,id),undefined);
+  await command(f,id,{type:'stop'});
+  for(let i=0;i<30;i++)f.runtime.tick(1/30);
+  assert.equal(prepared(f,id),undefined);
+  await command(f,id,click);
+  for(let i=0;i<90&&!prepared(f,id);i++)f.runtime.tick(1/30);
+  const ticket=prepared(f,id);
+  assert.ok(ticket,'host did not offer travel at the gate');
+  assert.ok(Math.hypot(p.x-gate.approach.x,p.y-gate.approach.y)<.9);
+  await f.runtime.receive(id,{kind:'worldReady',id:ticket.id,ok:true});
+  const wild=f.runtime.worlds.get('north_wild').map;
+  assert.equal(p.worldId,'north_wild');
+  assert.ok(Math.hypot(p.x-wild.spawns.from_camp.x,p.y-wild.spawns.from_camp.y)<.01);
+  assert.ok(Math.cos(p.visAng-Math.atan2(16,32))>.99);
+  assert.equal(f.runtime.players.get('host').worldId,'frosthaven');
+  await command(f,id,{type:'travel',via:'exit',zone:'shattered_temple'});
+  assert.match(f.messages.at(-1).payload.message,/Abandoned Mines/);
+  town.quests.q8b={state:'active',trioSpawned:true,trioKilled:['barb_axe']};
+  await command(f,id,{type:'travel',via:'exit',zone:'shattered_temple'});
+  assert.match(f.messages.at(-1).payload.message,/Oathsworn.*1\/3/);
+  assert.equal(p.worldId,'north_wild');
+});
 test('a guest Vanguard learns one sweep and both clients receive the same arc',async()=>{
   const f=fixture(),skill='vanguard_0_0';
   await f.runtime.start({hostId:'host',hero:f.hero('Host'),seed:123});

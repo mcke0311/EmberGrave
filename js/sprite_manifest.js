@@ -53292,6 +53292,742 @@ DATA.SPRITE_MANIFEST = {
       "revision": "3303505b37d1",
       "src": "assets/sprites/packed/world/props/monasterygate.webp"
     },
+    "world.prop.passage_abbey": {
+      "anchor": [
+        229,
+        418
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        429,
+        454,
+        491,
+        466
+      ],
+      "revision": "bbbc11d30f7e",
+      "src": "assets/world/landmarks/passage_highlands.webp"
+    },
+    "world.prop.passage_abbey_bridge": {
+      "anchor": [
+        75,
+        315
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        544,
+        516
+      ],
+      "revision": "00e785f309c7",
+      "src": "assets/world/landmarks/passage_viaducts.webp"
+    },
+    "world.prop.passage_ascent": {
+      "anchor": [
+        155,
+        269
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        320,
+        320,
+        320,
+        320
+      ],
+      "revision": "628fa6a0ab6b",
+      "src": "assets/world/landmarks/passage_crypt.webp"
+    },
+    "world.prop.passage_basalt_road": {
+      "anchor": [
+        73,
+        528
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        600,
+        600
+      ],
+      "revision": "40aa6e526882",
+      "src": "assets/world/landmarks/passage_outskirts.webp"
+    },
+    "world.prop.passage_bazaar": {
+      "anchor": [
+        225,
+        450
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        487,
+        512,
+        537
+      ],
+      "revision": "510482182e7c",
+      "src": "assets/world/landmarks/passage_dunes.webp"
+    },
+    "world.prop.passage_bough": {
+      "anchor": [
+        178,
+        261
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "revision": "9eafc73e5012",
+      "src": "assets/world/landmarks/passage_roads.webp"
+    },
+    "world.prop.passage_buffer": {
+      "anchor": [
+        106,
+        137
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        208,
+        0,
+        208,
+        197
+      ],
+      "revision": "79426fdf993b",
+      "src": "assets/world/landmarks/passage_fixtures.webp"
+    },
+    "world.prop.passage_causeway": {
+      "anchor": [
+        271,
+        160
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        384,
+        377
+      ],
+      "revision": "e22bf05093f2",
+      "src": "assets/world/landmarks/passage_crossings.webp"
+    },
+    "world.prop.passage_chain": {
+      "anchor": [
+        105,
+        135
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        208,
+        197
+      ],
+      "revision": "79426fdf993b",
+      "src": "assets/world/landmarks/passage_fixtures.webp"
+    },
+    "world.prop.passage_chapel": {
+      "anchor": [
+        153,
+        305
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        384,
+        0,
+        384,
+        377
+      ],
+      "revision": "e22bf05093f2",
+      "src": "assets/world/landmarks/passage_crossings.webp"
+    },
+    "world.prop.passage_choir_bridge": {
+      "anchor": [
+        66,
+        325
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        516,
+        544,
+        572
+      ],
+      "revision": "00e785f309c7",
+      "src": "assets/world/landmarks/passage_viaducts.webp"
+    },
+    "world.prop.passage_cinder_bridge": {
+      "anchor": [
+        63,
+        316
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        544,
+        516,
+        544,
+        572
+      ],
+      "revision": "00e785f309c7",
+      "src": "assets/world/landmarks/passage_viaducts.webp"
+    },
+    "world.prop.passage_cloister": {
+      "anchor": [
+        174,
+        252
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        320,
+        0,
+        320,
+        320
+      ],
+      "revision": "628fa6a0ab6b",
+      "src": "assets/world/landmarks/passage_crypt.webp"
+    },
+    "world.prop.passage_colossi": {
+      "anchor": [
+        228,
+        441
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        512,
+        487,
+        512,
+        537
+      ],
+      "revision": "510482182e7c",
+      "src": "assets/world/landmarks/passage_dunes.webp"
+    },
+    "world.prop.passage_court": {
+      "anchor": [
+        187,
+        427
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        472,
+        464,
+        472,
+        480
+      ],
+      "revision": "54efe241663e",
+      "src": "assets/world/landmarks/passage_citadels.webp"
+    },
+    "world.prop.passage_crypt": {
+      "anchor": [
+        152,
+        240
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        320,
+        320
+      ],
+      "revision": "628fa6a0ab6b",
+      "src": "assets/world/landmarks/passage_crypt.webp"
+    },
+    "world.prop.passage_culvert": {
+      "anchor": [
+        149,
+        327
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        400,
+        0,
+        400,
+        394
+      ],
+      "revision": "78b28f841561",
+      "src": "assets/world/landmarks/passage_marsh.webp"
+    },
+    "world.prop.passage_cypresses": {
+      "anchor": [
+        79,
+        502
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        534,
+        534,
+        554,
+        554
+      ],
+      "revision": "349fc5f8e3b5",
+      "src": "assets/world/landmarks/passage_trails.webp"
+    },
+    "world.prop.passage_descent": {
+      "anchor": [
+        106,
+        253
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        320,
+        320,
+        320
+      ],
+      "revision": "628fa6a0ab6b",
+      "src": "assets/world/landmarks/passage_crypt.webp"
+    },
+    "world.prop.passage_dome": {
+      "anchor": [
+        248,
+        394
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        512,
+        0,
+        512,
+        487
+      ],
+      "revision": "510482182e7c",
+      "src": "assets/world/landmarks/passage_dunes.webp"
+    },
+    "world.prop.passage_expedition": {
+      "anchor": [
+        83,
+        475
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        544,
+        0,
+        544,
+        534
+      ],
+      "revision": "349fc5f8e3b5",
+      "src": "assets/world/landmarks/passage_trails.webp"
+    },
+    "world.prop.passage_farmland": {
+      "anchor": [
+        525,
+        120
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        600,
+        600,
+        600
+      ],
+      "revision": "40aa6e526882",
+      "src": "assets/world/landmarks/passage_outskirts.webp"
+    },
+    "world.prop.passage_fir_bank": {
+      "anchor": [
+        213,
+        424
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        454,
+        429,
+        466
+      ],
+      "revision": "bbbc11d30f7e",
+      "src": "assets/world/landmarks/passage_highlands.webp"
+    },
+    "world.prop.passage_gatehouse": {
+      "anchor": [
+        179,
+        318
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        377,
+        384,
+        391
+      ],
+      "revision": "e22bf05093f2",
+      "src": "assets/world/landmarks/passage_crossings.webp"
+    },
+    "world.prop.passage_glacier": {
+      "anchor": [
+        226,
+        375
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        452,
+        452
+      ],
+      "revision": "b1e3d1b01329",
+      "src": "assets/world/landmarks/passage_banks.webp"
+    },
+    "world.prop.passage_grove": {
+      "anchor": [
+        313,
+        490
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        600,
+        600,
+        600,
+        600
+      ],
+      "revision": "40aa6e526882",
+      "src": "assets/world/landmarks/passage_outskirts.webp"
+    },
+    "world.prop.passage_guidepost": {
+      "anchor": [
+        89,
+        188
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        197,
+        208,
+        219
+      ],
+      "revision": "79426fdf993b",
+      "src": "assets/world/landmarks/passage_fixtures.webp"
+    },
+    "world.prop.passage_keep": {
+      "anchor": [
+        184,
+        413
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        472,
+        0,
+        472,
+        464
+      ],
+      "revision": "54efe241663e",
+      "src": "assets/world/landmarks/passage_citadels.webp"
+    },
+    "world.prop.passage_oaks": {
+      "anchor": [
+        92,
+        491
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        544,
+        534
+      ],
+      "revision": "349fc5f8e3b5",
+      "src": "assets/world/landmarks/passage_trails.webp"
+    },
+    "world.prop.passage_oasis": {
+      "anchor": [
+        225,
+        386
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        452,
+        452,
+        452,
+        452
+      ],
+      "revision": "b1e3d1b01329",
+      "src": "assets/world/landmarks/passage_banks.webp"
+    },
+    "world.prop.passage_old_town": {
+      "anchor": [
+        77,
+        524
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        600,
+        0,
+        600,
+        600
+      ],
+      "revision": "40aa6e526882",
+      "src": "assets/world/landmarks/passage_outskirts.webp"
+    },
+    "world.prop.passage_outpost": {
+      "anchor": [
+        218,
+        413
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        472,
+        464
+      ],
+      "revision": "54efe241663e",
+      "src": "assets/world/landmarks/passage_citadels.webp"
+    },
+    "world.prop.passage_plank": {
+      "anchor": [
+        94,
+        120
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        208,
+        197,
+        208,
+        219
+      ],
+      "revision": "79426fdf993b",
+      "src": "assets/world/landmarks/passage_fixtures.webp"
+    },
+    "world.prop.passage_pyramid": {
+      "anchor": [
+        229,
+        383
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        512,
+        487
+      ],
+      "revision": "510482182e7c",
+      "src": "assets/world/landmarks/passage_dunes.webp"
+    },
+    "world.prop.passage_quarry": {
+      "anchor": [
+        236,
+        380
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        452,
+        0,
+        452,
+        452
+      ],
+      "revision": "b1e3d1b01329",
+      "src": "assets/world/landmarks/passage_banks.webp"
+    },
+    "world.prop.passage_ravine": {
+      "anchor": [
+        73,
+        485
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        534,
+        534,
+        554
+      ],
+      "revision": "349fc5f8e3b5",
+      "src": "assets/world/landmarks/passage_trails.webp"
+    },
+    "world.prop.passage_reeds": {
+      "anchor": [
+        196,
+        307
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        384,
+        384,
+        384
+      ],
+      "revision": "9eafc73e5012",
+      "src": "assets/world/landmarks/passage_roads.webp"
+    },
+    "world.prop.passage_ritual": {
+      "anchor": [
+        178,
+        313
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        384,
+        377,
+        384,
+        391
+      ],
+      "revision": "e22bf05093f2",
+      "src": "assets/world/landmarks/passage_crossings.webp"
+    },
+    "world.prop.passage_ruined_nave": {
+      "anchor": [
+        138,
+        327
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        400,
+        394
+      ],
+      "revision": "78b28f841561",
+      "src": "assets/world/landmarks/passage_marsh.webp"
+    },
+    "world.prop.passage_summit": {
+      "anchor": [
+        204,
+        298
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        384,
+        384,
+        384,
+        384
+      ],
+      "revision": "9eafc73e5012",
+      "src": "assets/world/landmarks/passage_roads.webp"
+    },
+    "world.prop.passage_sun_bridge": {
+      "anchor": [
+        75,
+        305
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        544,
+        0,
+        544,
+        516
+      ],
+      "revision": "00e785f309c7",
+      "src": "assets/world/landmarks/passage_viaducts.webp"
+    },
+    "world.prop.passage_thicket": {
+      "anchor": [
+        222,
+        381
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        452,
+        452,
+        452
+      ],
+      "revision": "b1e3d1b01329",
+      "src": "assets/world/landmarks/passage_banks.webp"
+    },
+    "world.prop.passage_village": {
+      "anchor": [
+        227,
+        404
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        0,
+        460,
+        454
+      ],
+      "revision": "bbbc11d30f7e",
+      "src": "assets/world/landmarks/passage_highlands.webp"
+    },
+    "world.prop.passage_watch": {
+      "anchor": [
+        189,
+        276
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        384,
+        0,
+        384,
+        384
+      ],
+      "revision": "9eafc73e5012",
+      "src": "assets/world/landmarks/passage_roads.webp"
+    },
+    "world.prop.passage_watchtower": {
+      "anchor": [
+        235,
+        406
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        460,
+        0,
+        460,
+        454
+      ],
+      "revision": "bbbc11d30f7e",
+      "src": "assets/world/landmarks/passage_highlands.webp"
+    },
+    "world.prop.passage_winch": {
+      "anchor": [
+        206,
+        429
+      ],
+      "bundle": "world",
+      "kind": "static",
+      "rect": [
+        0,
+        464,
+        472,
+        480
+      ],
+      "revision": "54efe241663e",
+      "src": "assets/world/landmarks/passage_citadels.webp"
+    },
     "world.prop.pillar": {
       "anchor": [
         19,
@@ -69869,6 +70605,52 @@ DATA.SPRITE_MANIFEST = {
       "mine_crystal": "world.prop.mine_crystal",
       "mine_crystal_broken": "world.prop.mine_crystal_broken",
       "monasterygate": "world.prop.monasterygate",
+      "passage_abbey": "world.prop.passage_abbey",
+      "passage_abbey_bridge": "world.prop.passage_abbey_bridge",
+      "passage_ascent": "world.prop.passage_ascent",
+      "passage_basalt_road": "world.prop.passage_basalt_road",
+      "passage_bazaar": "world.prop.passage_bazaar",
+      "passage_bough": "world.prop.passage_bough",
+      "passage_buffer": "world.prop.passage_buffer",
+      "passage_causeway": "world.prop.passage_causeway",
+      "passage_chain": "world.prop.passage_chain",
+      "passage_chapel": "world.prop.passage_chapel",
+      "passage_choir_bridge": "world.prop.passage_choir_bridge",
+      "passage_cinder_bridge": "world.prop.passage_cinder_bridge",
+      "passage_cloister": "world.prop.passage_cloister",
+      "passage_colossi": "world.prop.passage_colossi",
+      "passage_court": "world.prop.passage_court",
+      "passage_crypt": "world.prop.passage_crypt",
+      "passage_culvert": "world.prop.passage_culvert",
+      "passage_cypresses": "world.prop.passage_cypresses",
+      "passage_descent": "world.prop.passage_descent",
+      "passage_dome": "world.prop.passage_dome",
+      "passage_expedition": "world.prop.passage_expedition",
+      "passage_farmland": "world.prop.passage_farmland",
+      "passage_fir_bank": "world.prop.passage_fir_bank",
+      "passage_gatehouse": "world.prop.passage_gatehouse",
+      "passage_glacier": "world.prop.passage_glacier",
+      "passage_grove": "world.prop.passage_grove",
+      "passage_guidepost": "world.prop.passage_guidepost",
+      "passage_keep": "world.prop.passage_keep",
+      "passage_oaks": "world.prop.passage_oaks",
+      "passage_oasis": "world.prop.passage_oasis",
+      "passage_old_town": "world.prop.passage_old_town",
+      "passage_outpost": "world.prop.passage_outpost",
+      "passage_plank": "world.prop.passage_plank",
+      "passage_pyramid": "world.prop.passage_pyramid",
+      "passage_quarry": "world.prop.passage_quarry",
+      "passage_ravine": "world.prop.passage_ravine",
+      "passage_reeds": "world.prop.passage_reeds",
+      "passage_ritual": "world.prop.passage_ritual",
+      "passage_ruined_nave": "world.prop.passage_ruined_nave",
+      "passage_summit": "world.prop.passage_summit",
+      "passage_sun_bridge": "world.prop.passage_sun_bridge",
+      "passage_thicket": "world.prop.passage_thicket",
+      "passage_village": "world.prop.passage_village",
+      "passage_watch": "world.prop.passage_watch",
+      "passage_watchtower": "world.prop.passage_watchtower",
+      "passage_winch": "world.prop.passage_winch",
       "pillar": "world.prop.pillar",
       "quest_landmark": "world.props.quest_landmarks",
       "rock": "world.prop.rock",

@@ -120,7 +120,11 @@ const CoopRuntime=(()=>{
   }
   function viewRadius(v){return Math.max(18,Math.min(80,(Number(v?.width)||844)/128+(Number(v?.height)||390)/64+8));}
   function combat(p){const w=worldOf(p);return !p||p.dead||!p.connected||clock<(p.combatUntil||0)||(p._coopHurt||0)!==(p._lastCombatHurt||0)||w._cinematic||w.monsters.some(m=>!m.dead&&(m.encounter?.active||m.aggro&&Math.hypot(m.x-p.x,m.y-p.y)<10));}
-  function validZone(zone){if(!P.ZONES.includes(zone))fail('This destination is unavailable.');if(zone.startsWith('echo_')&&(!campaign.flags.echoesUnlocked||campaign.flags.echoRun?.zone!==zone||campaign.flags.echoRun?.phase!=='combat'))fail('Choose an unlocked Echo first.');if(['shattered_temple','arena_korvath'].includes(zone)&&!campaign.flags.fn_temple_open)fail('Shatter the three beacons and defeat the Oathsworn first.');}
+  function validZone(zone){
+    if(!P.ZONES.includes(zone))fail('This destination is unavailable.');
+    if(zone.startsWith('echo_')&&(!campaign.flags.echoesUnlocked||campaign.flags.echoRun?.zone!==zone||campaign.flags.echoRun?.phase!=='combat'))fail('Choose an unlocked Echo first.');
+    if(['shattered_temple','arena_korvath'].includes(zone)&&!campaign.flags.fn_temple_open)fail(Game.templeBarrierHint(campaign));
+  }
   function arrival(w,p,point,safe=false){return scope(w,()=>{
     const candidates=[];
     for(let r=0;r<=(safe?4:0);r+=.5)for(let i=0;i<(r?16:1);i++)candidates.push({x:point.x+Math.cos(i*Math.PI/8)*r,y:point.y+Math.sin(i*Math.PI/8)*r,surfaceId:point.surfaceId??0});
@@ -150,6 +154,18 @@ const CoopRuntime=(()=>{
   function requestTravel(zone,spawn='default',options={},p=Game.state.player){
     validZone(zone);const w=worldOf(p);if(p.dead)fail('Return to Frosthaven to revive.');
     if(w.monsters.some(m=>m.encounter?.active))fail('Finish the boss encounter before travelling.');
+    if(options.via==='exit'){
+      // The host chooses the approach. Recheck the ordinary travel rules
+      // once the walk finishes, since a lock or encounter can change en route.
+      const gate=w.map.exits.find(e=>e.target===zone&&TerrainLayers.same(p,e));
+      if(!gate)fail('No passage to that destination here.');
+      p.reviveTarget=null;
+      return Game.coop.walkToExit(p,gate,()=>{
+        if(!p.connected||worldOf(p)!==w)return;
+        try{return requestTravel(zone,gate.spawnKey,{},p);}
+        catch(error){event('message',{message:error.message},p._coopId);}
+      });
+    }
     const exit=w.map.exits.find(e=>e.target===zone&&CoopCommands.nearby(p,{x:U.clamp(p.x,e.x0,e.x1),y:U.clamp(p.y,e.y0,e.y1),surfaceId:e.surfaceId||0},3));
     if(options.via==='shard'&&zone==='hellgate'&&w.map.id==='arena_malthoron'&&w.quests.q17?.state==='done'&&
         w.map.props.some(o=>o.storyId==='hell_portal'&&!o.hidden&&CoopCommands.nearby(p,o,3))){
@@ -246,7 +262,7 @@ const CoopRuntime=(()=>{
       for(const key of ['projectiles','traps','fx'])from[key]=from[key].filter(o=>o.owner!==p&&o.visualOwner!==p);
       p.worldId=to.worldId;p.travelGeneration++;p.coopInputSeq=sequences.get(id)||0;
       scope(to,()=>{
-        Game.coop.resetActor(p,pos);to.players.push(p);to.player=to.players.find(h=>h._coopId===hostId)||to.players[0];
+        Game.coop.resetActor(p,pos,ticket.options.via==='exit'?ticket.spawn:null);to.players.push(p);to.player=to.players.find(h=>h._coopId===hostId)||to.players[0];
         for(const mi of minions){Game.coop.resetActor(mi,pos);to.minions.push(mi);}
         if(ticket.options.revive){p.dead=false;p.hp=p.stats.maxHp;p.mana=p.stats.maxMana;}
         Game.coop.enterWorld();
@@ -343,7 +359,7 @@ const CoopRuntime=(()=>{
             for(const key of ['projectiles','minions','traps','fx'])w[key]=[];
             for(const [index,hero] of w.players.entries()){
               hero.dead=false;hero.hp=hero.stats.maxHp;hero.mana=hero.stats.maxMana;hero.reviveTarget=null;
-              Game.coop.resetActor(hero,arrival(w,hero,{x:w.map.spawns.retry.x-1.8+index*1.2,y:w.map.spawns.retry.y}));
+              Game.coop.resetActor(hero,arrival(w,hero,{x:w.map.spawns.retry.x-1.8+index*1.2,y:w.map.spawns.retry.y}),'retry');
             }
           }
           else if(c.type==='respawn'){if(w.map.zone.echo&&w.players.every(h=>h.dead||!h.connected))Echoes.fail(w);if(!p.dead)fail('You are already alive.');operation=prepareTransfer(p,'frosthaven','default',{revive:true});}

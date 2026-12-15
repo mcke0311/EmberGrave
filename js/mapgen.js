@@ -8,7 +8,7 @@
 
 const MapGen = (() => {
 
-  const LAYOUT_VERSION = 6;
+  const LAYOUT_VERSION = 7;
   const looseProps = new WeakSet();
   const cryptRooms = new WeakMap();
   let planningLayout = true;
@@ -740,13 +740,17 @@ const MapGen = (() => {
     addLight(m, cx, cy, 6, "#ff5040", false);
   }
   /* small hand-shaped SETPIECES scattered off the road so exploring finds real places */
+  function nearExit(m,x,y,padding){
+    return m.exits.some(e=>x>e.x0-padding&&x<e.x1+padding&&y>e.y0-padding&&y<e.y1+padding);
+  }
   function placePOIs(m, r, road, entry, n) {
     const kinds = ["stone_ring", "lost_caravan", "old_watch", "bone_garden"];
     for (let i = kinds.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; const t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
     for (let p = 0; p < Math.min(n, kinds.length); p++) {
       const rp = road[Math.min(road.length - 1, ((0.18 + 0.64 * r()) * road.length) | 0)] || { x: m.w / 2, y: m.h / 2 };
       const px = U.clamp((rp.x + U.riR(r, -18, 18)) | 0, 8, m.w - 9), py = U.clamp((rp.y + U.riR(r, 10, 20) * (p % 2 ? 1 : -1)) | 0, 8, m.h - 9);
-      if (U.dist(px, py, entry.x, entry.y) < 12) continue;
+      // Allow for the whole ring of props and a path past the jambs.
+      if (U.dist(px, py, entry.x, entry.y) < 12 || nearExit(m,px,py,5)) continue;
       for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) setWall(m, px + ox, py + oy, 0);
       carveTrail(m, r, rp.x, rp.y, px, py);
       const kind = kinds[p];
@@ -815,7 +819,7 @@ const MapGen = (() => {
       shrine:[18,23], storage:[15,23], forge:[8,14], caravan:[29,20], fire:[20,14], well:[23,20],
       spawn:[18.5,18.5], portal:[21,25.5], shard:[5,26],
       npcs:[['sera',16,11],['bryn',24,16],['hewn',9.5,14.5],['wenna',26,13]],
-      folk:[['villager_refugee',14,19],['villager_refugee',20,20],['villager_child',17,15],['villager_soldier',30,17],['villager_smith',6,15]],
+      folk:[['villager_refugee',14,19],['villager_refugee',20,20],['villager_child',17,15],['villager_soldier',29.5,15],['villager_smith',6,15]],
       decor:[['woodpile',4,12],['woodpile',6,25],['woodpile',29,27],['marketgoods',29,12],['deadtree',4,19],['deadtree',25,5],['rock',3,26]],
       fireBowls:[[12.5,13],[24.5,21]], dressing:[[11,11],[23,12],[27,20],[13,26],[22,27],[4,21]],
     },
@@ -982,7 +986,7 @@ const MapGen = (() => {
     m.spawns.default={x:c.spawn[0],y:c.spawn[1]};m.spawns.portal={x:c.portal[0],y:c.portal[1]};
     const exit=cfg.exit;
     m.exits.push({x0:m.w-1.2,y0:c.gate-2.5,x1:m.w,y1:c.gate+2.5,target:exit.target,spawnKey:exit.spawnKey,label:exit.label});
-    m.spawns[exit.returnKey]={x:m.w-3.5,y:c.gate+.5};
+    m.spawns[exit.returnKey]={x:zoneId==='town'?m.w-5.75:m.w-3.5,y:c.gate+.5};
     // Short door/service approaches attach to the existing road network via
     // walkable tiles. They never tunnel through a building or decorate a gate.
     const approaches=[...Object.values(m.spawns),
@@ -1121,7 +1125,7 @@ const MapGen = (() => {
     /* west exit back to town */
     for (let y = entry.y - 2; y <= entry.y + 2; y++) { setWall(m, 0, y, 0); setWall(m, 1, y, 0); setWall(m, 2, y, 0); }
     m.exits.push({ x0: 0, y0: entry.y - 2.5, x1: 1.4, y1: entry.y + 2.5, target: "town", spawnKey: "from_fields", label: "Cinderwatch" });
-    m.spawns.from_town = { x: 3.5, y: entry.y };
+    m.spawns.from_town = { x: 5, y: entry.y };
     m.spawns.default = m.spawns.from_town;
     m.spawns.portal = { x: 4.5, y: entry.y + 1 };
 
@@ -1131,7 +1135,7 @@ const MapGen = (() => {
     addProp(m, "grave", cryptAt.x - 2.5, cryptAt.y + 1.5); addProp(m, "grave", cryptAt.x + 2.4, cryptAt.y + 1.2);
     addProp(m, "deadtree", cryptAt.x + 3.4, cryptAt.y - 1.6);
     addLight(m, cryptAt.x, cryptAt.y, 4, "#7090c0", false);
-    m.spawns.from_crypt1 = { x: cryptAt.x, y: cryptAt.y + 2.2 };
+    m.spawns.from_crypt1 = { x: cryptAt.x, y: cryptAt.y + 3.5 };
 
     /* travel shrine near the middle of the road */
     const mid = road[(road.length / 2) | 0] || { x: m.w / 2, y: m.h / 2 };
@@ -1149,7 +1153,7 @@ const MapGen = (() => {
     m.exits.push({ x0: chapelAt.x - 1.4, y0: chapelAt.y - 0.4, x1: chapelAt.x + 1.4, y1: chapelAt.y + 1.4, target: "chapel", spawnKey: "from_fields", label: "The Ruined Chapel" });
     addLight(m, chapelAt.x, chapelAt.y, 4, "#9080c0", false);
     addProp(m, "grave", chapelAt.x - 2.6, chapelAt.y + 1.4); addProp(m, "deadtree", chapelAt.x + 2.8, chapelAt.y + 1.0);
-    m.spawns.from_chapel = { x: chapelAt.x, y: chapelAt.y + 2.2 };
+    m.spawns.from_chapel = { x: chapelAt.x, y: chapelAt.y + 3.5 };
 
     /* the north road into the Blackbough */
     const forestAt = { x: 16 + (r() * (m.w - 32) | 0), y: 5 };
@@ -1157,7 +1161,7 @@ const MapGen = (() => {
     for (let oy = -2; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) setWall(m, forestAt.x + ox, forestAt.y + oy, 0);
     for (let x = forestAt.x - 2; x <= forestAt.x + 2; x++) for (let y = 0; y <= 4; y++) setWall(m, x, y, 0);
     m.exits.push({ x0: forestAt.x - 2.5, y0: 0, x1: forestAt.x + 2.5, y1: 1.4, target: "forest", spawnKey: "from_fields", label: "The Blackbough" });
-    m.spawns.from_forest = { x: forestAt.x, y: 3.5 };
+    m.spawns.from_forest = { x: forestAt.x, y: 5 };
 
     /* hand-shaped places worth finding (ruined farmsteads and the like) */
     placePOIs(m, r, road, entry, 2);
@@ -1195,7 +1199,7 @@ const MapGen = (() => {
       for (let i = 0; i < count; i++) {
         m.monsterSpawns.push({ id: members[i%members.length], x: cx + (r() - 0.5) * 4, y: cy + (r() - 0.5) * 4, elite: elite && i === 0, minion: elite && i > 0, packId:zone.id+':camp:'+c });
       }
-      if (eid === "cult_acolyte") { addProp(m, "brazier", cx + 1, cy + 1, { light: true }); addLight(m, cx + 1, cy + 1, 4, "#ff9c50"); }
+      if (eid === "cult_acolyte" && !nearExit(m,cx+1,cy+1,3)) { addProp(m, "brazier", cx + 1, cy + 1, { light: true }); addLight(m, cx + 1, cy + 1, 4, "#ff9c50"); }
     }
     connectPockets(m, r, entry.x, entry.y, 40);   // no paddock stays sealed behind hedges
     biomeApply(m, r);
@@ -1489,7 +1493,7 @@ const MapGen = (() => {
     addProp(m, "monasterygate", gateAt.x, gateAt.y - 0.6, { blocks: true });
     m.exits.push({ x0: gateAt.x - 1.6, y0: gateAt.y - 0.4, x1: gateAt.x + 1.6, y1: gateAt.y + 1.5, target: "monastery1", spawnKey: "from_forest", label: "The Greymonastery" });
     addLight(m, gateAt.x, gateAt.y, 4.5, "#d0a060", false);
-    m.spawns.from_monastery = { x: gateAt.x, y: gateAt.y + 2.4 };
+    m.spawns.from_monastery = { x: gateAt.x, y: gateAt.y + 3.5 };
 
     /* travel shrine mid-road */
     const mid = road[(road.length / 2) | 0] || { x: m.w / 2, y: m.h / 2 };
@@ -1715,7 +1719,9 @@ const MapGen = (() => {
 
     /* boss/down room contents */
     if (opts.downTarget) {
-      carveRect((far.cx - 3) | 0, (far.cy - 3) | 0, 7, 7);
+      // Space on the rear sides for the stair and a landing away from the
+      // Gravecaller and the reward chest on the far side of this chamber.
+      carveRect((far.cx - 5) | 0, (far.cy - 5) | 0, 9, 9);
       addProp(m, "stairs", far.cx, far.cy - 1.2, { blocks: false });
       m.exits.push({ x0: far.cx - 1.4, y0: far.cy - 1.6, x1: far.cx + 1.4, y1: far.cy + 0.4, target: opts.downTarget, spawnKey: opts.downSpawnKey, label: opts.downLabel });
       m.spawns['from_'+opts.downTarget]={x:far.cx,y:far.cy+1.6};
@@ -2272,7 +2278,7 @@ const MapGen = (() => {
     function threshold(n,type,target,key,returnKey){
       // Seat the doorway on an outer bank, clear of every existing route and
       // protected court. Its passage is open; only the flanking banks are solid.
-      const organic=type.startsWith('reeds'),split=organic||type.startsWith('ritual'),half=split?1.5:1;
+      const organic=type.startsWith('reeds'),ritual=type.startsWith('ritual'),half=organic||ritual?1.5:1;
       let point;
       for(const back of [0,3,6,9])for(const dx of [0,-4,4,-7,7,-11,11,-15,15]){
         if(point)break;
@@ -2304,24 +2310,29 @@ const MapGen = (() => {
         const p=addProp(m,asset,px,py,{building:true,blocks:false,thresholdId:id});
         th.parts.push({asset,x:px,y:py});return p;
       };
-      if(split){part('a2threshold_'+type+'_left',x-half,y);part('a2threshold_'+type+'_right',x+half,y);}
+      if(organic){
+        part('passage_cypresses',x,y).displayScale=.84;
+      }else if(ritual){
+        if(target==='ritual_site')part('passage_ritual',x,y).displayScale=.91;
+        else part('a2threshold_monastery_in',x,y);
+        for(const side of [-1,1])addLight(m,x+side*2.25,y+1.3,4,'#ec8a47',true);
+      }else if(target==='drowned_crypt')part('passage_ruined_nave',x,y).displayScale=1.12;
+      else if(target==='spawn_pools')part('passage_culvert',x,y).displayScale=1.08;
       else part('a2threshold_'+type,x,y);
-      if(!organic){
-        part('a2boundary_masonry_east',x-5,y+.65);
-        part('a2boundary_masonry_east',x+5,y+.65);
-        // Return the facade into the bank instead of shearing off both wings.
-        for(const sign of [-1,1]){
-          const px=x+sign*6;
-          if(!walkable(m,px,y-2)&&!walkable(m,px,y-3))
-            part('a2boundary_masonry_south',px,y-1.05);
+      if(!organic&&zoneId==='weeping_marsh'){
+        // The indoor returns are fitted to the room perimeter by Act2Boundaries.
+        for(const side of [-1,1]){
+          const px=x+side*5.05;
+          part('a2boundary_root_east',px,y+.32);
+          part('a2threshold_reeds_in_'+(side<0?'left':'right'),px+side*.36,y+.9).displayScale=.77;
         }
       }
       m.thresholds??=[];m.thresholds.push(th);
       reserve('threshold',approach,4);reserve('arrival',arrival,3);
       // Overlap the planks through the bend and land exactly on the route node.
       // A fixed stride left an isolated last board short of the existing deck.
-      const steps=organic?Math.ceil((n.y-y+3)/1.2):Math.floor((n.y-y+3)/2.7);
-      for(let i=0;i<=steps;i++){const yy=organic?U.lerp(y-3,n.y,i/steps):y-3+i*2.7,t=U.clamp((yy-y-4)/Math.max(1,n.y-y-4),0,1);f.decals.push({type:organic?'act2_boardwalk_x':'act2_paving',x:U.lerp(x,n.x,t),y:yy,scale:organic?.7:.65,alpha:1});}
+      const first=organic?y+1.5:y,steps=Math.max(1,Math.ceil((n.y-first)/(organic?1.2:2.7)));
+      for(let i=0;i<=steps;i++){const yy=U.lerp(first,n.y,i/steps),t=U.clamp((yy-y-4)/Math.max(1,n.y-y-4),0,1);f.decals.push({type:organic?'act2_boardwalk_x':'act2_paving',x:U.lerp(x,n.x,t),y:yy,scale:organic?.7:.65,alpha:1});}
       const ex={x0:x-half+.2,y0:y-.5,x1:x+half-.2,y1:y+1.8,target,spawnKey:key,label:DATA.ZONES[target].name,thresholdId:id};
       m.exits.push(ex);
       if(returnKey)m.spawns[returnKey]={...arrival};
@@ -2664,10 +2675,12 @@ const MapGen = (() => {
     // Town services and its existing street/collision geometry stay authoritative.
     const footprints=[{x0:m.w-6,y0:y+2,x1:m.w-4,y1:y+4},{x0:m.w-2,y0:y-4,x1:m.w,y1:y-2}];
     const checkpoint=addProp(m,'checkpoint',m.w-3,y,{blocks:false,artZone:'act3',building:true,footprints,landmarkId:'checkpoint'});
+    m.spawns.from_wild={x:checkpoint.x-5.5,y};
+    Object.assign(e,{x0:checkpoint.x-.75,x1:checkpoint.x+.75,y0:y-1.5,y1:y+1.5});
     for(const footprint of footprints)m.buildings.push({...checkpoint,footprints:undefined,footprint});
     for(const a of footprints)for(let yy=a.y0;yy<a.y1;yy++)for(let xx=a.x0;xx<a.x1;xx++)block(m,xx,yy);
     const tower=m.buildings.find(p=>p.type==='tower'&&p.y<20);
-    if(tower){tower.type='crane';tower.artZone='act3';}
+    if(tower){tower.type='crane';tower.artZone='act3';tower.displayScale=.55;}
     m.act3.decals.push({type:'act3_paving',x:m.w-5,y,scale:1.2,alpha:.9},{type:'act3_tracks',x:m.w-2,y,scale:.7,alpha:.8});
     bakeMinimap(m);
     return m;
@@ -3190,10 +3203,8 @@ const MapGen = (() => {
       const gateProp=prop('cathedral_'+type,x,y,{building:true,gate:true,thresholdId:id});
       (m.buildings??=[]).push(...footprints.map(footprint=>({type:gateProp.type,footprint,gate:true})));
       if(DATA.ZONES[target].memoryParent)gateProp.memoryGate=target;
-      if(type!=='arrival'){
-        th.kit=type==='cinder_gate'?'ash':type==='bastion_gate'?'bastion':'dark';
-        th.environmentDoor=true;gateProp.hidden=true;
-      }
+      th.kit=type==='arrival'?'pale':type==='cinder_gate'?'ash':type==='bastion_gate'?'bastion':'dark';
+      th.environmentDoor=true;gateProp.hidden=true;
       th.parts.push({asset:gateProp.type,x,y});
       m.thresholds??=[];m.thresholds.push(th);
       m.exits.push({x0:x-1.3,y0:y-.5,x1:x+1.3,y1:y+1.5,target,spawnKey,label,reuseCachedMap:preserve,thresholdId:id});
@@ -3405,11 +3416,14 @@ const MapGen = (() => {
       }
     }
     m.spawns.default={...a.entrance};m.spawns.retry={...a.entrance};
-    for(let i=0;i<8;i++){
+    // Leave a clear strip from the return arch through the middle to the
+    // encounter. Two small groups of pilgrims rest along the parapet.
+    const plots=[[2.1,1.6],[3.1,2.6],[1.7,3],[2.8,4.1],[2.5,5.7],[3,7],[1.4,6.9],[-.2,7.25]];
+    for(const [i,[dx,dy]] of plots.entries()){
       // Keep durable remains identities and loot selection when moving the art.
       const oldX=cx-2.4+(i%4)*1.6,oldY=a.y1+4+Math.floor(i/4)*1.5;
-      addProp(m,'grave',cx+1.2+(i%2)*1.4,a.y1+2.8+Math.floor(i/2)*1.3,{blocks:false,arenaRemains:true,
-        propId:propIdentity(m,{type:'grave',x:oldX,y:oldY}),seed:(oldX*31+oldY*17)|0,label:'Fallen pilgrim — ordinary remains',displayScale:.55});
+      addProp(m,'grave',cx+dx,a.y1+dy,{blocks:false,arenaRemains:true,
+        propId:propIdentity(m,{type:'grave',x:oldX,y:oldY}),seed:(oldX*31+oldY*17)|0,label:'Fallen pilgrim — ordinary remains',displayScale:.49+(i%3)*.07});
     }
     // The return arch sits against the vestibule's west wall, clear of the
     // combat seal and arrival. Click the arch to walk to its return apron.
@@ -3760,6 +3774,8 @@ const MapGen = (() => {
     const camp=m.id==='marshcamp',ex=m.exits.find(e=>e.target===(camp?'weeping_marsh':'marshcamp'));
     const x=camp?m.w-1.5:1.5,y=(ex.y0+ex.y1)/2,id='landing_causeway';
     const approach={x:camp?m.w-3:3,y},arrival={...(camp?m.spawns.from_wild:m.spawns.from_camp)};
+    // The gangway is inside the edge of the land, not out in the water.
+    ex.x0=x-.65;ex.x1=x+.65;
     const th={id,act:2,revision:1,type:camp?'causeway_out':'causeway_in',opening:{x,y,axis:1,halfWidth:2.5,height:40},approach,arrival,footprints:[],connections:[],parts:[]};
     ex.thresholdId=id;m.thresholds??=[];m.thresholds.push(th);
     m.thresholdDecals=[];
@@ -3775,8 +3791,14 @@ const MapGen = (() => {
       }
       th.connections.push({x,y:py});
     }
-    const last=camp?m.thresholdDecals.at(-1):m.thresholdDecals[0];
-    m.boardwalkTail=[1,2,3].map(i=>({x:last.x+(camp?1:-1)*2.8*i,y,scale:last.scale}));
+    // The opposite bank has the same ferryman. Keep the interaction and
+    // navigation point on dry decking, independently of the hull's bob.
+    const ferry=camp?m.props.find(p=>p.type==='saga_ferry'&&p.mooring):
+      addProp(m,'saga_ferry',x,y,{blocks:false,building:true,displayScale:.51,mooring:-3.4});
+    ferry.thresholdId=id;
+    th.ferry={x:ferry.x+ferry.mooring,y:ferry.y,scale:ferry.displayScale};
+    th.parts.push({asset:ferry.type,x:th.ferry.x,y:th.ferry.y});
+    if(!camp)m.boardwalkTail=[{x:-1.5,y,scale:.78}];
     if(m.act2)m.act2.decals.push(...m.thresholdDecals);
   }
   // Visual dressing has its own seeded stream and never edits collision,
@@ -3951,19 +3973,18 @@ const MapGen = (() => {
     }
 
     const family=target=>target==='underground_market'?'market':target==='sand_tombs'?'tomb':target==='khal_palace'?'palace':target==='tomb_sanctum'?'sovereign':target==='shard_flats'?'aqueduct':'road';
+    const landingDepth=5;
     for(const ex of m.exits){
       const edge=ex.target==='khalcamp'||m.id==='khalcamp';
       const n=f.landmarks.find(n=>n.entrance?.target===ex.target)||f.landmarks.find(n=>n.id==='entry');
-      const old=m.props.find(p=>p.artZone==='act3'&&p.landmarkId===n?.id&&p.building);
+      const old=n&&m.props.find(p=>p.artZone==='act3'&&p.landmarkId===n.id&&p.building);
       const key=family(ex.target==='desert_wastes'&&!edge?m.id:ex.target);
       let opening,approach,connections=[],footprints=[],side=1;
       if(edge){
-        const x=m.id==='khalcamp'?m.w-1:1.5,y=(ex.y0+ex.y1)/2;
-        opening={x,y,axis:1,halfWidth:2.5,height:44};
-        approach={x:m.id==='khalcamp'?m.w-3:3,y};
-        // The road painting contains the checkpoint supports. Suppress the
-        // old freestanding billboard while preserving camp collision/services.
-        if(old&&m.id==='khalcamp')old.hidden=true;
+        const x=m.settlement?m.w-3:1.5,y=(ex.y0+ex.y1)/2;
+        opening={x,y,axis:1,halfWidth:1.65,height:m.settlement?130:72};
+        approach={x:m.settlement?x-1.75:3,y};
+        if(m.settlement)side=-1;
         if(old&&m.id==='desert_wastes'){
           for(const a of old.footprints||[])for(let yy=a.y0;yy<a.y1;yy++)for(let xx=a.x0;xx<a.x1;xx++)m.blocked[xx+yy*m.w]=m.walls[xx+yy*m.w];
           m.props=m.props.filter(p=>p!==old);m.buildings=m.buildings.filter(p=>p!==old);
@@ -3978,17 +3999,20 @@ const MapGen = (() => {
           f.reserved=f.reserved.filter(a=>!(a.landmarkId===n.id&&['architecture','threshold'].includes(a.kind)));
         }
         let chosen;
-        const variants=[[0,1],[1,1],[0,-1],[1,-1]];
-        for(const [axis,s] of variants){
-          for(const extra of [0,2,4,6,8])for(const shift of [0,-3,3,-6,6]){
+        // The two facades have a front facing +y or +x. A negative approach
+        // put the arrival behind the painted back of the cliff.
+        for(const axis of [0,1]){
+          for(const extra of [0,2,4,6,8])for(const shift of [0,-3,3,-6,6,-9,9,-12,12]){
             if(chosen)break;
             const radius=(axis?n.rx:n.ry)+extra;
-            const cx=axis?Math.floor(n.x-s*radius):Math.floor(n.x+shift)+.5;
-            const cy=axis?Math.floor(n.y+shift)+.5:Math.floor(n.y-s*radius);
+            const cx=axis?Math.floor(n.x-radius):Math.floor(n.x+shift)+.5;
+            const cy=axis?Math.floor(n.y+shift)+.5:Math.floor(n.y-radius);
             if(baseHeight(cx,cy)!==baseHeight(n.x,n.y)||m.id==='shard_flats'&&Math.abs(cy-58)<7||m.id==='tomb_sanctum'&&Math.abs(cx-60)<7)continue;
-            const pt=(t,d)=>({x:cx+(axis?d*s:t),y:cy+(axis?t:d*s)});
+            const pt=(t,d)=>({x:cx+(axis?d:t),y:cy+(axis?t:d)});
             const cells=[];let valid=true;
-            for(let t=-4;t<=4;t++)for(let d=-2;d<=4;d++){
+            // Continue the central aisle all the way to the return point,
+            // with room for a companion on either side of the player.
+            for(let t=-4;t<=4;t++)for(let d=-2;d<=(Math.abs(t)<3?landingDepth:4);d++){
               const p=pt(t,d),x=Math.floor(p.x),y=Math.floor(p.y);
               if(!inside(x,y)||m.elev[index(p.x,p.y)]!==baseHeight(cx,cy)&&!m.walls[index(p.x,p.y)]){valid=false;break;}
               if(Math.abs(t)>=3&&d<=0&&(reserved(x+.5,y+.5)||routeDistance(x+.5,y+.5)<3.4)){valid=false;break;}
@@ -3996,13 +4020,16 @@ const MapGen = (() => {
               cells.push({x,y,t,d});
             }
             const front=pt(0,4);
-            if(!valid||routeDistance(front.x,front.y)>12||Math.hypot(front.x-n.x,front.y-n.y)>radius+6)continue;
-            chosen={cx,cy,axis,s,pt,cells};
+            if(!valid||routeDistance(front.x,front.y)>16||Math.hypot(front.x-n.x,front.y-n.y)>radius+6)continue;
+            const landing=pt(0,landingDepth);
+            if(!inside(landing.x,landing.y)||m.hazard[index(landing.x,landing.y)]||
+               m.props.some(p=>(p.interact||p.building)&&Math.hypot(p.x-landing.x,p.y-landing.y)<2.5))continue;
+            chosen={cx,cy,axis,pt,cells};
           }
           if(chosen)break;
         }
         if(!chosen)throw Error('No safe attached Act III passage: '+m.id+'/'+n.id);
-        const {cx,cy,axis,s,pt,cells}=chosen;side=s;
+        const {cx,cy,axis,pt,cells}=chosen;
         for(const p of cells){
           if(Math.abs(p.t)<3||p.d>0){
             if(!m.blocked[index(p.x,p.y)]||m.walls[index(p.x,p.y)])setWall(m,p.x,p.y,0);
@@ -4018,23 +4045,21 @@ const MapGen = (() => {
             if(inside(xx,yy)&&m.walls[i]&&!reserved(xx+.5,yy+.5)){setWall(m,xx,yy,0);m.elev[i]=baseHeight(xx,yy);}
           }
         }
-        opening={x:cx,y:cy,axis,halfWidth:2.5,height:100};approach=front;
-        connections=[pt(-3.5,s>0?1:0),pt(3.5,s>0?1:0)];
+        opening={x:cx,y:cy,axis,halfWidth:2.5,height:100};approach=pt(0,1.5);
+        connections=[pt(-3.5,1),pt(3.5,1)];
         for(const t of [-3.5,3.5]){const p=pt(t,-.5);footprints.push({x0:Math.floor(p.x),y0:Math.floor(p.y),x1:Math.floor(p.x)+1,y1:Math.floor(p.y)+1});}
         Object.assign(ex,axis?{x0:cx-.8,x1:cx+.8,y0:cy-2.4,y1:cy+2.4}:{x0:cx-2.4,x1:cx+2.4,y0:cy-.8,y1:cy+.8});
         n.entrance={x:cx,y:cy,target:ex.target};
       }
       const id='imperial_'+m.id+'_'+ex.target;
+      if(m.settlement)m.props.find(p=>p.type==='checkpoint').thresholdId=id;
       const returnKey=m.id==='khalcamp'?'from_wild':m.id!=='desert_wastes'?'from_wild':({khalcamp:'from_camp',underground_market:'from_market',sand_tombs:'from_tombs',khal_palace:'from_palace',shard_flats:'from_flats',tomb_sanctum:'from_sanctum'})[ex.target];
       if(!m.settlement){
         // The earlier placeholder gate was near the court centre. Align the
         // actual spawn and the return view with the finished opening instead.
-        const d=edge?4:5,at={x:opening.x+(opening.axis?side*d:0),y:opening.y+(opening.axis?0:side*d)};
-        if(TerrainSurface.supported(m,at.x,at.y,.5)&&!m.hazard[index(at.x,at.y)]&&
-           !m.monsterSpawns.some(p=>Math.hypot(p.x-at.x,p.y-at.y)<5)){
-          m.spawns[returnKey]=at;
-          if(n.id==='entry')m.spawns.default={...at};
-        }
+        const d=edge?4:landingDepth,at={x:opening.x+(opening.axis?side*d:0),y:opening.y+(opening.axis?0:side*d)};
+        m.spawns[returnKey]=at;
+        if(n.id==='entry')m.spawns.default={...at};
       }
       const th={id,act:3,revision:2,type:key,opening,approach,arrival:{...(m.spawns[returnKey]||m.spawns.default)},footprints,connections,side,
         family:key,interior:!outdoor,parts:[],surfaceId:0};
@@ -4110,7 +4135,8 @@ const MapGen = (() => {
             const cluster=random(Math.floor(x/12),Math.floor(y/12)),variant=random(Math.floor(x),Math.floor(y));
             const material=m.id==='shard_flats'?(cluster%4===0?'shard':'rock'):(cluster%5===0?'rock':'dune');
             const part=(edge.axis?'south':'east')+(variant%2?'_alt':'');
-            if(!env.natural.some(p=>Math.hypot(p.x-x,p.y-y)<3))env.natural.push({x,y,material,part,scale:.94+(variant%4)*.04});
+            if(!env.passages.some(t=>Math.hypot(t.arrival.x-x,t.arrival.y-y)<6||Math.hypot(t.approach.x-x,t.approach.y-y)<5)&&
+              !env.natural.some(p=>Math.hypot(p.x-x,p.y-y)<3))env.natural.push({x,y,material,part,scale:.94+(variant%4)*.04});
           }
           travel++;edge=starts.get(edge.b.x+':'+edge.b.y)?.find(e=>!e.used);
         }
@@ -4164,6 +4190,23 @@ const MapGen = (() => {
       m.props=m.props.filter(q=>q!==p);m.buildings=m.buildings?.filter(q=>q!==p);
       if(m.frontier)m.frontier.reserved=m.frontier.reserved.filter(a=>!(a.kind==='architecture'&&a.landmarkId===p.landmarkId));
     }
+    // Trace the ridge behind a prospective opening with the walk already
+    // subtracted. A narrow strip of rock between two roads can fit the
+    // jambs yet leave a cave standing on a tiny isolated outcrop.
+    function hasRidge(point,corridor){
+      const tile=p=>idx(m,p.x|0,p.y|0);
+      const cut=new Set(corridor.map(tile));
+      for(let t=-1;t<=1;t++)for(let d=-2;d<=4;d++)cut.add(tile(point(t,d)));
+      const queue=[tile(point(0,-3))],seen=new Set();
+      for(let n=0;n<queue.length;n++){
+        const i=queue[n];
+        if(!m.walls[i]||cut.has(i)||seen.has(i))continue;
+        seen.add(i);
+        if(seen.size>=128||i%m.w===0||i%m.w===m.w-1||i<m.w||i>=m.w*(m.h-1))return true;
+        queue.push(i-1,i+1,i-m.w,i+m.w);
+      }
+      return false;
+    }
     if(m.frontier)for(const p of [...m.props])if(['cryptdoor','monasterygate','stairs'].includes(p.type))removeProp(p);
     m.thresholds??=[];
     for(const [index,ex] of m.exits.entries()){
@@ -4175,8 +4218,8 @@ const MapGen = (() => {
       const edge=m.id==='frosthaven'||m.id==='frosthaven_approach'||(m.id==='north_wild'&&ex.target==='frosthaven'),footprints=[];
       if(edge){
         axis=1;
-        if(m.id==='frosthaven'){x=m.w-2;approach={x:x-3,y};arrival={x:x-4,y};}
-        else if(m.id==='north_wild'){x=2;y=node.y;approach={x:x+3,y};arrival={x:x+4,y};}
+        if(m.id==='frosthaven'){x=m.w-2;approach={x:x-1.5,y};arrival={x:x-4,y};}
+        else if(m.id==='north_wild'){x=2;y=node.y;approach={x:x+1.5,y};arrival={x:x+4,y};}
         else {
           // Face the opening gate toward the courtyard on its south side.
           x=94.5;y=6.5;axis=0;approach={x,y:y+2};arrival={x,y:y+4};
@@ -4209,6 +4252,12 @@ const MapGen = (() => {
             const p=point(t,d),xx=p.x|0,yy=p.y|0;
             if(!inside(xx,yy)||!m.walls[idx(m,xx,yy)]){safe=false;break;}
           }
+          // The rails and the front steps spread past the walkable aisle.
+          // A higher terrace beside it would draw over the painted sill.
+          for(let t=-3;t<=3&&safe;t++)for(let d=1;d<=4;d++){
+            const p=point(t,d);
+            if(m.elev[idx(m,p.x|0,p.y|0)]>z){safe=false;break;}
+          }
           const front=point(0,4),corridor=[];
           const steps=Math.ceil(Math.hypot(front.x-node.x,front.y-node.y));
           for(let step=0;step<=steps&&safe;step++){
@@ -4227,11 +4276,11 @@ const MapGen = (() => {
             const p=point(t,d),xx=p.x|0,yy=p.y|0;
             if(!inside(xx,yy)||(m.blocked[idx(m,xx,yy)]&&!m.walls[idx(m,xx,yy)])){safe=false;break;}
           }
-          if(safe)seat={x:px,y:py,axis:a,point,corridor,score};
+          if(safe&&hasRidge(point,corridor))seat={x:px,y:py,axis:a,point,corridor,score};
         }
         }
         if(!seat)throw Error('Act I threshold has no solid backing: '+m.id+'/'+node.id+'/'+seed);
-        ({x,y,axis}=seat);approach=seat.point(0,3);arrival=seat.point(0,4);
+        ({x,y,axis}=seat);approach=seat.point(0,1.5);arrival=seat.point(0,4);
         for(const p of seat.corridor){open(p.x,p.y);m.elev[idx(m,p.x,p.y)]=z;}
         for(let t=-1;t<=1;t++)for(let d=-2;d<=4;d++){
           const p=seat.point(t,d),xx=p.x|0,yy=p.y|0;open(xx,yy);m.elev[idx(m,xx,yy)]=z;
@@ -4251,13 +4300,14 @@ const MapGen = (() => {
         m.id==='north_wild'?'from_camp':m.id==='frosthaven'?'from_wild':m.frontier?'from_wild':null;
       if(from)m.spawns[from]={...arrival};
       if(m.frontier&&node?.id==='entry')m.spawns.default={...arrival};
-      const art='a1env_'+kit+'_door_'+(m.id==='north_wild'||m.id==='frosthaven_approach'?'out':'in');
+      const pass=kit==='north'&&backing;
+      const art=pass?'passage_summit':'a1env_'+kit+'_door_'+(m.id==='north_wild'||m.id==='frosthaven_approach'?'out':'in');
       // The return-side town gate and mountain pass were painted on the
       // other isometric diagonal. Match the painting to the actual jamb axis;
       // "in"/"out" selects the destination view, not a rotation of the wall.
-      const artAxis=art==='a1env_town_door_in'||art==='a1env_north_door_in'?0:1;
+      const artAxis=art==='a1env_town_door_in'||pass?0:1;
       th.artAxis=artAxis;th.flipX=artAxis!==axis;
-      addProp(m,art,x,y,{blocks:false,building:true,thresholdId:id,act1Threshold:true,flipX:th.flipX});
+      addProp(m,art,x,y,{blocks:false,building:true,thresholdId:id,act1Threshold:true,flipX:th.flipX,displayScale:pass?.9:1});
       addLight(m,approach.x,approach.y,kit==='north'?3:5,kit==='mine'?'#dfad70':'#beced8',false);
       if(m.frontier)m.frontier.reserved.push({x0:x-5,y0:y-3,x1:x+5,y1:y+6,kind:'threshold',landmarkId:node.id});
     }
@@ -4265,7 +4315,7 @@ const MapGen = (() => {
     // The city gates belong to a defensive wall, not a free-standing arch.
     // These distant returns stand on border rock or beyond the playable grid.
     if(m.id==='frosthaven_approach'){
-      for(let x=76.5;x<100.5;x+=6)env.facades.push({x,y:1.5,axis:0,kit:'town',height:0,length:6,variant:0});
+      for(let x=72;x<90;x+=6)env.facades.push({x,y:6.5,axis:0,kit:'town',height:0,length:6,variant:0,outer:true});
       for(let y=1.5;y<37.5;y+=6)env.facades.push({x:100.5,y,axis:1,kit:'town',height:0,length:6,variant:0});
     }
     if(m.id==='north_wild'){
@@ -4285,9 +4335,7 @@ const MapGen = (() => {
           join(-1.5,y+(side<0?-4:2.1),1,2);
         }
       }else if(m.opening){
-        // Short returns tie the gatehouse back into the two courtyard walls.
-        join(x-4.5,y,0,2.8);join(x-4.5,y-4,1,4);
-        join(x+1.7,y,0,4.3);
+        join(x-5.5,y,0,3.8);join(x+1.7,y,0,4.3);
       }
     }
     for(const th of m.thresholds.filter(t=>t.backing)){
@@ -4741,6 +4789,11 @@ const MapGen = (() => {
       for(const p of map.props)if(p.blocks&&near(p))block(map,p.x|0,p.y|0);
       bakeMinimap(map);
     }
+    // Select visible doors before validating paths and dressing the walkways.
+    if(map._arch||['town','fields','forest'].includes(map.id)){
+      for(const ex of map.exits)dressMarchesPassage(map,ex);
+      bakeMinimap(map);
+    }
     return identifyProps(attachBossEntrance(identifyProps(typeof PropInteractions==='undefined'?map:PropInteractions.prepare(map,seed))));
   }
   function repairEncounterFooting(m){
@@ -4762,14 +4815,20 @@ const MapGen = (() => {
             if(other!==enemy&&Math.hypot(x-other.x,y-other.y)<radius+bodyRadius.get(other)-.15)return true;
       return false;
     };
+    // These doorways are fitted after the inhabitants have been placed.
+    // Keep every defender and leave enough room for the arriving player.
+    const landings=(m.thresholds||[]).filter(t=>t.act===0||t.act===3);
+    if(m.arenaEntrance)landings.push(m.arenaEntrance);
     for(const enemy of m.monsterSpawns){
       const radius=Math.max(.36,.34*(DATA.ENEMIES[enemy.id]?.big||1)*(enemy.elite?1.18:1));
-      const clear=(x,y)=>seen[(x|0)+(y|0)*m.w]&&TerrainNavigation.clear(m,x,y,radius)&&(!m.surfaceVersion||TerrainSurface.supported(m,x,y,radius));
+      const clear=(x,y)=>seen[(x|0)+(y|0)*m.w]&&TerrainNavigation.clear(m,x,y,radius)&&(!m.surfaceVersion||TerrainSurface.supported(m,x,y,radius))&&
+        (!landings.some(t=>(x-t.arrival.x)**2+(y-t.arrival.y)**2<(4+radius)**2||
+          (x-t.approach.x)**2+(y-t.approach.y)**2<(3+radius)**2));
       if(clear(enemy.x,enemy.y))continue;
       let best=null,distance=Infinity;
       for(let i=0;i<seen.length;i++)if(seen[i]){
         const x=i%m.w+.5,y=Math.floor(i/m.w)+.5,d=(x-enemy.x)**2+(y-enemy.y)**2;
-        if(d<distance&&clear(x,y)&&!occupied(x,y,radius,enemy)){distance=d;best={x,y};}
+        if(d<distance&&!m.hazard[i]&&clear(x,y)&&!occupied(x,y,radius,enemy)){distance=d;best={x,y};}
       }
       if(!best)throw Error('No supported encounter footing: '+enemy.id);
       const previous=binKey(enemy.x,enemy.y),next=binKey(best.x,best.y);
@@ -4798,10 +4857,21 @@ const MapGen = (() => {
     const f=m.frontier||m.act2||m.act3||m.composition||m.cathedral;
     const targets=[...Object.values(m.spawns),...(f?.landmarks||f?.rooms||[]),...m.npcs,...m.monsterSpawns,
       ...m.props.filter(p=>(p.interact||p.lootable||p.storyId)&&!p.blocks),
-      ...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2})),
-      ...(m.thresholds||[]).flatMap(t=>[t.approach,t.arrival].filter(Boolean))];
+      ...m.exits.map(e=>({x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2}))];
     for(const p of targets)if(!supported(p))throw Error('Unreachable layout target '+(p.id||p.storyId||p.type||'arrival')+' at '+p.x+','+p.y);
     for(const p of Object.values(m.spawns))if(m.hazard[(p.x|0)+(p.y|0)*m.w])throw Error('Hazardous layout arrival');
+    // An exit's rectangle can be reachable even when the actual sill is
+    // blocked. Test the walk a returning player takes through the doorway.
+    function checkPassage({opening,approach,arrival}){
+      const path=[arrival,approach,opening];
+      for(const [i,p] of path.entries()){
+        const prev=path[i-1];
+        if(!supported(p)||m.hazard[idx(m,p.x|0,p.y|0)]||
+           (prev&&!TerrainNavigation.segment(m,prev.x,prev.y,p.x,p.y,.36)))throw Error('Obstructed passage at '+p.x+','+p.y);
+      }
+    }
+    for(const t of m.thresholds||[])checkPassage(t);
+    if(m.arenaEntrance)checkPassage({...m.arenaEntrance,opening:m.arenaEntrance});
     for(const route of f?.routes||f?.connections||[])for(let k=1;k<route.points.length;k++){
       const a=route.points[k-1],b=route.points[k];
       if(!TerrainNavigation.segment(m,a.x,a.y,b.x,b.y,.36))throw Error('Obstructed layout route '+route.from+'/'+route.to);
@@ -5272,42 +5342,79 @@ const MapGen = (() => {
     }
   }
 
-  // The Marches use the same painted-opening and walking-target contract as
-  // the campaign. Keep the original travel rectangles and reciprocal spawns.
+  // Face the two visible rear walls of a burial chamber. Choose a continuous
+  // wall behind the jambs and a straight, level walk back into the room. The
+  // stair down is a floor opening, so it can also occupy a clear side aisle.
+  function stairSeat(m,stair,down){
+    const cx=Math.floor(stair.x)+.5,cy=Math.floor(stair.y+1.2)+.5;
+    let best;
+    for(const axis of [0,1])for(let depth=2;depth<=12;depth++)for(let offset=-5;offset<=5;offset++){
+      const x=cx+(axis?-depth:offset),y=cy+(axis?offset:-depth);
+      const at=(along,across=0)=>({x:x+(axis?along:across),y:y+(axis?across:along)});
+      const rear=down?-2:-1;
+      let score=Math.abs(depth-4)+Math.abs(offset)*1.25+axis*.25;
+      if(best&&score>=best.score)continue;
+      let valid=true;
+      for(let t=-1;t<=1&&valid;t++){
+        const back=at(rear,t);
+        if(!m.walls[idx(m,back.x|0,back.y|0)])score+=down?1:8;
+        for(let d=down?-1:0;d<=4;d++){
+          const p=at(d,t),k=idx(m,p.x|0,p.y|0);
+          if(!walkable(m,p.x,p.y)||m.elev[k]||m.hazard[k]){valid=false;break;}
+        }
+      }
+      if(!valid||best&&score>=best.score)continue;
+      const arrival=at(3.5),approach=at(1.5);
+      if(!TerrainNavigation.segment(m,arrival.x,arrival.y,cx,cy,.36))continue;
+      for(const p of m.monsterSpawns)if(Math.hypot(p.x-arrival.x,p.y-arrival.y)<4.6)score+=p.boss?40:2;
+      if(m.props.some(p=>p!==stair&&(p.interact||p.lootable)&&Math.hypot(p.x-x,p.y-y)<3))score+=12;
+      if(!best||score<best.score)best={x,y,axis,arrival,approach,score};
+    }
+    if(!best)throw Error('No clear stair landing in '+m.id);
+    return best;
+  }
+
   function dressMarchesPassage(m,ex){
     const cx=(ex.x0+ex.x1)/2,cy=(ex.y0+ex.y1)/2;
     const id='marches_'+m.id+'_'+ex.target;
     const door=m.props.find(p=>['stairs','cryptdoor','chapelruin','monasterygate'].includes(p.type)&&Math.hypot(p.x-cx,p.y-cy)<2.3);
-    const axis=door?0:Number(ex.y1-ex.y0>ex.x1-ex.x0);
-    const x=door?.x??cx,y=door?.y??cy;
-    const direction=door?1:axis?(x<m.w/2?1:-1):(y<m.h/2?1:-1);
-    const dx=axis?direction:0,dy=axis?0:direction;
-    const arrival=Object.values(m.spawns).reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);
-    let approach={x:x+dx*1.65,y:y+dy*1.65};
-    if(!TerrainNavigation.clear(m,approach.x,approach.y,.4)||m.hazard[(approach.x|0)+(approach.y|0)*m.w])approach={x:arrival.x,y:arrival.y};
-    const townGate=m.id==='town';
-    let height=46;
-    if(door){
-      door.building=true;door.thresholdId=id;
-      if(door.type==='monasterygate'){door.visual='a2threshold_monastery_in';door.displayScale=.85;height=130;}
-      if(door.type==='cryptdoor'){door.displayScale=1.85;height=93;}
-      if(door.type==='chapelruin'){door.displayScale=1.85;height=115;}
-      if(door.type==='stairs'){door.displayScale=1.45;door.flipX=true;height=48;}
-    }else if(townGate){
-      addProp(m,'cathedral_bastion_gate',x,y,{blocks:false,building:true,thresholdId:id,displayScale:.7,flipX:true});
-      height=124;
+    const key=ex.target==='monastery1'&&m.id==='forest'?'from_monastery':'from_'+ex.target;
+    const arrival=m.spawns[key];
+    let x=cx,y=cy,axis=Number(ex.y1-ex.y0>ex.x1-ex.x0),approach,art,scale=1,height=115;
+    if(door?.type==='stairs'){
+      const down=ex.target==='crypt2'||ex.target==='monastery2';
+      const seat=stairSeat(m,door,down);
+      ({x,y,axis,approach}=seat);
+      Object.assign(arrival,seat.arrival);
+      Object.assign(ex,{x0:x-1,y0:y-1,x1:x+1,y1:y+1});
+      art=down?'passage_descent':ex.target==='forest'||m.id==='chapel'?'passage_cloister':'passage_ascent';
+      scale=down?.68:.72;
+      height=down?76:112;
+    }else if(door){
+      // Only the old solid marker occupied the mouth. Keep the burial plots
+      // and the reciprocal spawn, and seat the new sill on open ground.
+      if(door.blocks)m.blocked[idx(m,door.x|0,door.y|0)]=0;
+      x=door.x;y=door.y+.6;axis=0;
+      approach={x,y:y+1.25};
+      art=door.type==='cryptdoor'?'passage_crypt':door.type==='chapelruin'?'passage_chapel':'a2threshold_monastery_in';
+      scale=door.type==='monasterygate'?1:door.type==='chapelruin'?.85:.95;
     }else{
-      // A crossing through the hedges needs an opening, with its sign and
-      // fence on the verges. Leave the center of the trail entirely open.
-      for(const side of [-1,1]){
-        const t=side*2.9;
-        addProp(m,side<0?'signpost':'fence',x+dx*.85+(axis?0:t),y+dy*.85+(axis?t:0),
-          {blocks:false,flipX:!!axis,displayScale:side<0?1.35:1.1});
-      }
+      const sign=axis?Math.sign(arrival.x-x):Math.sign(arrival.y-y);
+      approach={x:x+(axis?sign*1.55:0),y:y+(axis?0:sign*1.55)};
+      if(m.id==='town'){art='passage_gatehouse';scale=.85;}
+      else if(ex.target==='town'){art='passage_watch';scale=.84;}
+      else if(ex.target==='forest'){art='passage_oaks';scale=.98;}
+      else{art='passage_causeway';scale=.94;height=65;}
     }
-    const th={id,act:0,opening:{x,y,axis,halfWidth:door?.type==='stairs'?.9:1.45,height},
-      approach,arrival:{x:arrival.x,y:arrival.y},footprints:[],parts:[]};
+    if(art){
+      const p=door||addProp(m,art,x,y,{blocks:false});
+      Object.assign(p,{x,y,visual:art,blocks:false,building:true,thresholdId:id,displayScale:scale,flipX:!!axis});
+    }
+    const opening={x,y,axis,halfWidth:art==='passage_descent'?1:1.4,height};
+    const th={id,act:0,opening,approach,arrival:{...arrival},footprints:[],parts:[]};
+    if(art==='passage_causeway')th.bridge=true;
     (m.thresholds??=[]).push(th);ex.thresholdId=id;
+    addLight(m,approach.x,approach.y,6,art==='passage_ascent'||art==='passage_cloister'?'#add9ff':'#f8b667',false);
     return th;
   }
 
@@ -5315,7 +5422,8 @@ const MapGen = (() => {
     m.landings=[];
     for(const ex of m.exits){
       const bossDoor=ex.doorId&&m.props.find(p=>p.doorId===ex.doorId);
-      const th=bossDoor?null:(m.thresholds?.find(t=>t.id===ex.thresholdId)||dressMarchesPassage(m,ex));
+      if(bossDoor)bossDoor.passageTarget=ex.target;
+      const th=bossDoor?null:m.thresholds?.find(t=>t.id===ex.thresholdId);
       const o=th?.opening||bossDoor;
       const a=th?.approach||m.arenaEntrance?.approach||{x:o.x+1.8,y:o.y};
       const axis=th?(o.axis??th.axis??0):m.arenaEntrance?.wall.axis??1;
@@ -5324,20 +5432,43 @@ const MapGen = (() => {
         // Lift the nameplate above the art, keeping its walking/hit volume
         // tied to the opening rather than the top of a tall roof or tower.
         for(const p of m.props)if(p.thresholdId===th.id&&!p.hidden&&Math.hypot(p.x-o.x,p.y-o.y)<.6){
+          p.passageTarget=ex.target;
           const defs=DATA.SPRITE_MANIFEST;
           const type=p.visual||p.type,key=defs?.maps.props[(p.artZone||m.id)+'_'+type]||defs?.maps.props[type];
           if(key)th.labelHeight=defs.entries[key].anchor[1]*(p.displayScale||1);
         }
-        if(th.environmentDoor)th.labelHeight=245;
+        if(th.environmentDoor)th.labelHeight=300;
+        if(th.act===0||th.act===2)th.labelHeight=Math.min(th.labelHeight||o.height,286);
+        if(th.act===3&&!m.settlement){
+          const asset='a3passage_'+th.family+'_'+(th.interior?'in':'out')+'_'+(axis?'south':'east');
+          const defs=DATA.SPRITE_MANIFEST;
+          th.labelHeight=defs?.entries[defs.maps.props[asset]]?.anchor[1]||225;
+        }
+      }
+      if(th&&(th.type?.includes('reeds')||ex.target==='forest'&&m.id==='fields')){
+        const sign=addProp(m,'passage_guidepost',o.x-1.85,o.y+.1,{blocks:false,building:true,displayScale:.59,thresholdId:th.id});
+        th.parts.push({asset:sign.type,x:sign.x,y:sign.y});
+        addLight(m,sign.x,sign.y,4,'#eeaa5a',true);
       }
       if(m.id==='mines'&&th?.kit==='mine'){
         // The painted rails end 125px right and 105px below the anchor.
         // Mirroring the mouth exchanges these two world axes.
-        const along=5.23,across=1.32,run=3.8;
+        const along=5.23,across=1.32;
         const start={x:o.x+(axis?along:across),y:o.y+(axis?across:along)};
         m.frontier.decals=m.frontier.decals.filter(d=>d.type!=='frontier_tracks'||Math.hypot(d.x-start.x,d.y-start.y)>4.6);
-        const x=start.x+(axis?run/2:0),y=start.y+(axis?0:run/2);
-        if(walkable(m,x,y))m.frontier.decals.push({type:'frontier_tracks',x,y,turn:!axis,runLength:run,alpha:.9});
+        // Keep both rails and the sleeper ends on the apron. A curved
+        // corridor can turn away before even one full length of track.
+        const point=(d,t)=>[start.x+(axis?d:t),start.y+(axis?t:d)];
+        let run=0;
+        for(let d=.15;d<=3.8;d+=.15){
+          if(![-.78,0,.78].every(t=>walkable(m,...point(d,t))))break;
+          run=d;
+        }
+        if(run>1.3){
+          const [x,y]=point(run/2,0);
+          m.frontier.decals.push({type:'frontier_tracks',x,y,turn:!axis,runLength:run,alpha:.9});
+        }else run=0;
+        th.railEnd=point(run,0);
       }
       // Timber decks already have a continuous plank approach.
       if(th?.act===2&&/reeds|causeway/.test(th.type))continue;
@@ -5350,10 +5481,10 @@ const MapGen = (() => {
         }
       }
       const sign=Math.sign(axis?a.x-o.x:a.y-o.y)||1;
-      const edge=!bossDoor&&Math.min(o.x,o.y,m.w-o.x,m.h-o.y)<2;
+      const edge=!bossDoor&&Math.min(o.x,o.y,m.w-o.x,m.h-o.y)<=3;
       m.landings.push({x:o.x,y:o.y,dx:axis?sign:0,dy:axis?0:sign,
         width:Math.min(middle?2.8:2.45,(o.halfWidth||1.45)+(middle?.85:.45)),length:middle?10:th?.act===0&&m._arch?3.5:5.5,
-        tail:edge&&(th?.act===0||th?.act===3)?4.5:0});
+        tail:th?.kit==='town'?14:edge&&(m.settlement||th?.act===0||th?.act===3)?(m.settlement?16:8):0});
     }
   }
 

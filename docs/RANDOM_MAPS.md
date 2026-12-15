@@ -44,8 +44,19 @@ its position changes.
 
 Carts and mine rails follow the route through their site. Workshops face their
 forge, boats follow the bank, and cathedral furnishings follow their footprint.
-Each passage pairs its painted opening with a reachable approach. The wall axis
-also sets the direction of its landing and pointer target.
+Each passage connects its painted opening to a walkable approach and a clear
+return landing. The hero walks up to the sill and arrives facing into the next
+area. Both the doorway and its destination label respond to clicks and taps.
+The marsh ferry can also be selected by its hull. A locked passage shows its
+requirement below the destination name and a chain across the approach.
+
+The visible road continues beyond the travel point into the surrounding scenery.
+Tunnels, roofed stairwells and bridges use local wall and floor materials. The
+scenery past an opening does not change the collision grid or exit trigger.
+On short phone screens the camera makes room for the entrance during the
+approach, except during boss fights, cinematics and reduced-motion play.
+If a destination label would cover the entrance, it moves to the side.
+The layout reserves space for the area name and quest tracker.
 
 ## Act IV
 
@@ -94,7 +105,7 @@ script with `before` on the original revision to populate the comparison images.
 | Field | Meaning |
 | --- | --- |
 | `layoutSeed` | Requested area generation seed |
-| `layoutVersion` | Generator compatibility version, currently 6 |
+| `layoutVersion` | Generator compatibility version, currently 7 |
 | `layoutAttemptSeed` | Seed used by the successful attempt |
 | `layoutAttempts` | Number of attempts, at most 9 including fallback |
 | `layoutFallback` | Whether the authored fallback was used |
@@ -140,6 +151,12 @@ must contain distinct geometry, multiple route configurations, and substantial
 landmark movement. Reports are written under `tmp/random_maps`.
 
 Serve the workspace with `python serve.py`, then run `npm run test:maps:browser`.
+Run `npm run test:passages` against the same server to follow all 76 exits by
+mouse and touch, including quest locks, sealed arenas and return positions.
+Use `npm run test:passages -- --width=640 --seed=123 --reduced-motion` for a
+narrower phone with a different session layout and reduced motion. To check
+individual routes, append `--zones=ritual_site,arena_mire_mother`.
+
 The isolated review at `tests/random_maps_review.html` uses temporary heroes and
 memory-only storage. It captures all 32 areas at 1920×1080 and touch-enabled
 844×390, plus two additional seeds from every act and the Ashen Marches. The

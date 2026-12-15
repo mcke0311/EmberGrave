@@ -33,11 +33,31 @@ function reachable(m){
 function checkDressedProps(m,seen,ok,tag){
  for(const ex of m.exits){
   const t=m.thresholds?.find(t=>t.id===ex.thresholdId);
-  if(ex.doorId){ok(m.props.some(p=>p.doorId===ex.doorId&&p.building),tag+'missing painted arena doorway');continue;}
+  const name=tag+ex.target+' ';
+  function checkLanding(o,a,b){
+   ok(o.x>=ex.x0&&o.x<=ex.x1&&o.y>=ex.y0&&o.y<=ex.y1,name+'opening outside exit');
+   ok(N.segment(m,b.x,b.y,a.x,a.y,.36)&&N.segment(m,a.x,a.y,o.x,o.y,.36),name+'obstructed passage');
+   for(const p of [a,b,o]){
+    const i=Math.floor(p.x)+Math.floor(p.y)*m.w;
+    ok(seen[i]&&!m.hazard[i]&&!m.void?.[i]&&!m.act2?.water[i],name+'unsafe landing');
+   }
+   ok(!m.npcs.some(p=>Math.hypot(p.x-b.x,p.y-b.y)<1.2),name+'resident in arrival');
+   ok(!m.monsterSpawns.some(p=>Math.min(Math.hypot(p.x-b.x,p.y-b.y),Math.hypot(p.x-a.x,p.y-a.y))<3.2),name+'enemy in arrival');
+  }
+  if(ex.doorId){
+   const door=m.props.find(p=>p.doorId===ex.doorId&&p.building);
+   ok(door,name+'missing painted arena doorway');
+   checkLanding(door,m.arenaEntrance?.approach||{x:door.x+1,y:door.y},m.spawns.from_arena||m.spawns.default);
+   continue;
+  }
   ok(t&&(t.opening.axis===0||t.opening.axis===1),tag+'travel opening has no wall axis');
   const a=t.approach,o=t.opening,l=m.landings.find(l=>l.x===o.x&&l.y===o.y);
+  checkLanding(o,a,t.arrival);
+  if(!ex.openingGate)ok(Object.values(m.spawns).some(p=>p.x===t.arrival.x&&p.y===t.arrival.y),name+'no matching return spawn');
+  const along=o.axis?'x':'y',across=o.axis?'y':'x';
+  ok((a[along]-o[along])*(t.arrival[along]-o[along])>0&&Math.abs(t.arrival[across]-o[across])<1,name+'arrival on wrong side of door');
+  ok(t.ferry||t.labelHeight>0,name+'label missing art anchor');
   if(l)ok((o.axis?l.dy===0:l.dx===0)&&(a.x-o.x)*l.dx+(a.y-o.y)*l.dy>0,tag+'landing faces away from its approach');
-  if(t.act===0)ok(seen[(a.x|0)+(a.y|0)*m.w]&&N.clear(m,a.x,a.y,.36),tag+'Marches passage approach is blocked');
  }
  for(const p of m.props.filter(p=>p.dressingSite||p.arenaRemains)){
   const tile=(p.x|0)+(p.y|0)*m.w;

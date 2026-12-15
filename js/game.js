@@ -111,6 +111,8 @@ const Game = (() => {
   const touch = { x: 0, y: 0, side: null, nextCast: 0, castOnce: false };
   let hoverMon = null, hoverLabel = null, hoverProp = null, hoverNpc = null, hoverPortal = null, hoverExit = null;
   let labelRects = [];        // ground-loot label hitboxes (rebuilt per frame)
+  let passageLabels = [];     // measured at draw time, in pointer coordinates
+  let passageHud = null;
   let lootFilterVersion = 0;  // last LootFilter version applied to ground items (re-eval on change)
   let delayed = [];           // {t, fn} on game clock
   let exitGrace = 0;
@@ -238,6 +240,7 @@ const Game = (() => {
   }
   function resize() {
     if(!canvas)return;
+    passageHud=null;
     const viewport=typeof MobileShell!=='undefined'&&MobileShell.enabled?MobileShell.viewport:{width:innerWidth,height:innerHeight};
     if(canvas.width===viewport.width&&canvas.height===viewport.height&&lightCv)return;
     canvas.width = viewport.width; canvas.height = viewport.height;
@@ -886,6 +889,7 @@ const Game = (() => {
       p.hp = p.stats.maxHp; p.mana = p.stats.maxMana;
     }
     p.x = sp.x; p.y = sp.y; p.surfaceId=sp.surfaceId??0;
+    if(!arrivalPosition&&(!revive||map.bossArena?.dedicated))faceArrival(p,map,spawnKey);
     p._animationController?.reset();
     camPos = null;                 // snap camera to the new map
     /* raised servants follow their master between maps */
@@ -2615,6 +2619,36 @@ const Game = (() => {
     }
   }
   function isHub(id) { return id === "town" || (DATA.ZONES[id] && DATA.ZONES[id].kind === "camp"); }
+  function walkToExit(p,ex,go){
+    const approach=ex.bossEntrance?state.map.arenaEntrance.approach:state.map.thresholds?.find(t=>t.id===ex.thresholdId)?.approach;
+    const x=approach?.x??(ex.x0+ex.x1)/2,y=approach?.y??(ex.y0+ex.y1)/2;
+    // Approach points already stand clear of the sill. Walk onto that
+    // patch of floor before travelling, even from the return landing.
+    const range=approach ? .9 : 1.8;
+    const inside=p.x>=ex.x0&&p.x<=ex.x1&&p.y>=ex.y0&&p.y<=ex.y1;
+    if(inside||U.dist(p.x,p.y,x,y)<range){
+      p.path=p.command=null;
+      return go();
+    }
+    p.command={type:'interact',obj:{x,y,surfaceId:ex.surfaceId??0},range,run:go};
+    repath(p,x,y);
+  }
+  function faceArrival(hero,map,key){
+    if(!map.exits?.length)return;
+    if(map.bossArena?.dedicated&&(key==='default'||key==='retry')){
+      hero.face(map.bossArena.cx,map.bossArena.cy);
+    }else{
+      // Use the doorway paired with this named landing. Waystones, player
+      // portals and custom positions keep the previous facing.
+      const a=map.spawns[key];
+      if(!a||key!=='default'&&!key?.startsWith('from_'))return;
+      const door=key==='from_arena'?map.arenaEntrance:
+        map.thresholds?.find(t=>t.arrival.x===a.x&&t.arrival.y===a.y)?.opening;
+      if(!door)return;
+      hero.face(hero.x+a.x-door.x,hero.y+a.y-door.y);
+    }
+    hero.visAng=hero.angT;
+  }
   function safeArrival(map, point) {
     const p=point || map.spawns.default || {x:map.w/2,y:map.h/2};
     const supported=(x,y)=>MapGen.walkable(map,x,y,p.surfaceId??0) && (!map.surfaceVersion || TerrainSurface.supported(map,x,y,state.player.radius,p.surfaceId??0));
@@ -2903,6 +2937,23 @@ const Game = (() => {
     // Bias the normal camera toward the fight while keeping the hero off the belt.
     const b=state.bossBar;
     const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    // Leave room over the opening for the destination plate on short
+    // screens. Taper the offset over the approach, without changing zoom or
+    // shifting the combat framing while a boss or scene controls the camera.
+    if(phone&&h<500&&!b&&!conversationView&&!p.openingLift&&
+      !reducedMotion?.matches&&!(typeof Cinematics!=='undefined'&&Cinematics.playing)){
+      let lift=0;
+      const frameDoor=(o,height,surfaceId)=>{
+        const t=U.clamp((10-U.dist(p.x,p.y,o.x,o.y))/5,0,1);
+        if(!t)return;
+        const sill=U.isoY(o.x,o.y)-surfaceLift(o.x,o.y,surfaceId)-ty;
+        const need=Math.min(202,height+48)-sill;
+        lift=Math.max(lift,Math.min(need,h*.15)*t*t*(3-2*t));
+      };
+      for(const th of state.map.thresholds||[])frameDoor(th.opening,th.labelHeight||th.opening.height,th.surfaceId);
+      if(state.map.arenaEntrance)frameDoor(state.map.arenaEntrance,180,0);
+      ty-=Math.min(lift,Math.max(0,h/2-20-86/zoom));
+    }
     if(b&&!reducedMotion?.matches&&(DATA.CINDERS.route.includes(state.map.id)||phone&&state.map.bossArena?.dedicated)){
       const dy=U.isoY(b.x,b.y)-surfaceLift(b.x,b.y,b.surfaceId)-ty-h/2;
       const unveiled=b.defId==='vethriss'&&b.encounter?.phase===2;
@@ -3184,22 +3235,14 @@ const Game = (() => {
         return;
       }
       if (hoverExit) {
-        const ex = hoverExit, approach=state.map.thresholds?.find(t=>t.id===ex.thresholdId)?.approach,
-          cx = approach?.x??(ex.x0 + ex.x1) / 2, cy = approach?.y??(ex.y0 + ex.y1) / 2;
-        const go = () => {
-          /* Korvath's barrier seals the Shattered Temple until the beacons fall */
-          if (ex.target === "shattered_temple" && !state.flags.fn_temple_open) {
-            const q = state.quests.q8b;
-            msg(q && (q.state === "active" || q.state === "reward")
-              ? "A barrier of light seals the temple — shatter the three beacons feeding it."
-              : "A barrier of light seals the temple. The survivors of the mines may know how to lower it.", "#9fe0ff");
+        const ex = hoverExit;
+        walkToExit(p,ex,()=>{
+          if (ex.target === "shattered_temple" && !ex.doorId && !state.flags.fn_temple_open) {
+            msg("A barrier of light seals the temple. "+templeBarrierHint(state), "#9fe0ff");
             return;
           }
           enterMap(ex.target, ex.spawnKey, ex.openingGate?{openingMode:"gate"}:{reuseCachedMap:!!ex.reuseCachedMap});
-        };
-        const inside = p.x >= ex.x0 && p.x <= ex.x1 && p.y >= ex.y0 && p.y <= ex.y1;
-        if (inside || U.dist(p.x, p.y, cx, cy) < 1.8) { p.command = null; go(); }
-        else { p.command = { type: "interact", obj: { x: cx, y: cy }, run: go }; repath(p, cx, cy); }
+        });
         return;
       }
       if (hoverNpc) {
@@ -3308,6 +3351,14 @@ const Game = (() => {
     for (const lr of labelRects) {
       if (TerrainLayers.same(lr.gi,state.player)&&mouse.x >= lr.x && mouse.x <= lr.x + lr.w && mouse.y >= lr.y && mouse.y <= lr.y + lr.h) { hoverLabel = lr; return; }
     }
+    // Pick exactly the plate visible on the last frame, including a plate
+    // revealed by hovering an arch from outside its proximity radius.
+    for(const r of passageLabels){
+      if(mouse.x<r.x||mouse.x>r.x+r.w||mouse.y<r.y||mouse.y>r.y+r.h)continue;
+      if(state.map.exits.includes(r.ex)&&!(r.ex.doorId&&state.map.bossArena?.sealed)&&TerrainLayers.same(r.ex,state.player)){
+        hoverExit=r.ex;return;
+      }
+    }
     const test = (ex, ey, h, rpx) => {
       const sx = U.isoX(ex, ey) - cam.x, sy = U.isoY(ex, ey) - cam.y - surfaceLift(ex,ey,state.player.surfaceId);
       return !hidden(ex,ey)&&Math.abs(mouse.x - sx) < rpx && mouse.y > sy - h && mouse.y < sy + 10;
@@ -3336,24 +3387,12 @@ const Game = (() => {
     /* portals */
     const portalSpots = portalPositions();
     for (const ps of portalSpots) if (TerrainLayers.same(ps,state.player)&&test(ps.x, ps.y, 70, 30)) { hoverPortal = ps; return; }
-    // The painted boss doorway and its destination label are travel targets.
-    // This geometry is shared by mouse and touch picking.
+    // Doors take precedence over scenery on the jambs. Keep monsters,
+    // dropped items and NPCs in front of them individually selectable.
     for(const ex of state.map.exits){
       if(ex.doorId&&state.map.bossArena?.sealed)continue;
-      const g=bossDoorGeometry(ex,cam);if(!g)continue;
-      if((mouse.x>=g.left&&mouse.x<=g.right&&mouse.y>=g.top&&mouse.y<=g.bottom)||
-        (g.showLabel&&Math.abs(mouse.x-g.x)<g.labelWidth/2&&mouse.y>g.labelY-16&&mouse.y<g.labelY+7)){
-        hoverExit=ex;return;
-      }
-    }
-    /* Authored passages share their opening and label hit geometry with drawing. */
-    for(const ex of state.map.exits){
-      const th=state.map.thresholds?.find(t=>t.id===ex.thresholdId);
-      if(!th||th.act!==3)continue;
-      const g=thresholdGeometry(th,ex,cam);
-      if(thresholdHit(g,mouse.x,mouse.y)){
-        hoverExit=ex;return;
-      }
+      const g=passageGeometry(ex,cam);
+      if(g&&thresholdHit(g,mouse.x,mouse.y)){hoverExit=ex;return;}
     }
     for (const pr of state.map.props) {
       if (!TerrainLayers.same(pr,state.player) || pr.hidden || !(pr.interact || pr.breakable || pr.lootable)) continue;
@@ -3376,20 +3415,11 @@ const Game = (() => {
       const wide = pr.interact === "shrine" ? 30 : 26;
       if (test(pr.x, pr.y, tall, wide)) { hoverProp = pr; return; }
     }
-    /* Authored passages share their opening and label hit geometry with drawing. */
-    for(const ex of state.map.exits){
-      const th=state.map.thresholds?.find(t=>t.id===ex.thresholdId);
-      if(!th||th.act===3)continue;
-      const g=thresholdGeometry(th,ex,cam);
-      if(thresholdHit(g,mouse.x,mouse.y)){
-        hoverExit=ex;return;
-      }
-    }
     /* map exits — click to travel (a generous world-space AABB hover) */
     const wm = screenToWorld(mouse.x, mouse.y);
     if(!wm)return;
     for (const ex of state.map.exits) {
-      if(ex.doorId&&state.map.bossArena?.sealed)continue;
+      if(ex.doorId)continue;
       if(ex.thresholdId&&state.map.thresholds?.some(t=>t.id===ex.thresholdId))continue;
       if (TerrainLayers.same(wm,ex)&&wm.x >= ex.x0 - 0.7 && wm.x <= ex.x1 + 0.7 && wm.y >= ex.y0 - 0.7 && wm.y <= ex.y1 + 0.7) { hoverExit = ex; return; }
     }
@@ -3414,10 +3444,10 @@ const Game = (() => {
   function bossDoorGeometry(ex,cam){
     if(!ex.doorId)return null;
     const pr=state.map.props.find(p=>p.doorId===ex.doorId);if(!pr||pr.hidden||!TerrainLayers.same(pr,state.player))return null;
-    const f=propSpriteFrame(pr),scale=PropInteractions.scale(pr),anchorX=pr.flipX?f.sw-f.anchorX:f.anchorX;
+    const f=propSpriteFrame(pr),scale=PropInteractions.scale(pr);
     const x=U.isoX(pr.x,pr.y)-cam.x,y=U.isoY(pr.x,pr.y)-cam.y-elevLift(pr.x,pr.y,pr.surfaceId);
-    return {x,y,left:x-anchorX*scale,right:x+(f.sw-anchorX)*scale,top:y-f.anchorY*scale,bottom:y+(f.sh-f.anchorY)*scale,
-      labelY:Math.max(22,y-f.anchorY*scale-14),labelWidth:Math.max(120,(ex.label||'Travel').length*8+30),
+    return {x,y,depth:pr.x+pr.y,width:Math.min(78,f.sw*.28*scale),height:f.anchorY*scale*.83,slope:pr.flipX?-.5:.5,
+      labelY:y-f.anchorY*scale-18,
       showLabel:ex===hoverExit||U.dist(state.player.x,state.player.y,pr.x,pr.y)<7};
   }
   // Distinct shapes remain readable when elemental colours overlap. These are
@@ -3468,40 +3498,151 @@ const Game = (() => {
     }
     ctx.restore();
   }
-  function drawRoadSeal(g,ex){
-    const marsh=['drowned_crypt','ritual_site','arena_mire_mother'].includes(ex.target);
-    const width=Math.min(58,g.width||35),slope=g.slope??.5;
-    ctx.save();ctx.translate(g.x,g.y);ctx.transform(1,slope,0,1,0,0);
-    const color=marsh?'#92efdc':'#ffd071';
-    const veil=ctx.createLinearGradient(0,0,0,-86);
-    veil.addColorStop(0,marsh?'#176a65ca':'#a3541ecd');veil.addColorStop(1,'#10193000');
-    ctx.fillStyle=veil;ctx.fillRect(-width,-86,width*2,87);
-    ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=6;
-    for(let i=-3;i<=3;i++){
-      const x=i*width/3;
-      ctx.globalAlpha=.56+.22*Math.sin(state.time*2+i);
-      ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,-65+8*Math.abs(i));ctx.stroke();
-    }
-    ctx.globalAlpha=.95;ctx.translate(0,-33);ctx.lineWidth=2;
-    for(const size of [10,16]){
-      ctx.beginPath();
-      if(marsh)ctx.arc(0,0,size,0,Math.PI*2);
-      else {ctx.moveTo(0,-size);ctx.lineTo(size,0);ctx.lineTo(0,size);ctx.lineTo(-size,0);ctx.closePath();}
-      ctx.stroke();
-    }
+  function drawRoadChain(g){
+    const f=SpriteAssets.getFrame(SpriteAssets.maps.props.passage_chain,0);
+    const scale=Math.min(.85,g.width/64);
+    // Both feet rest just outside the front of the raised landing.
+    const flip=g.slope<0;
+    ctx.save();ctx.shadowColor='#120c08b0';ctx.shadowBlur=4;ctx.shadowOffsetY=3;
+    SpriteAssets.drawFrame(ctx,f,g.x+(flip?16:-16),g.y+9,{scale,flip});
     ctx.restore();
   }
   function thresholdGeometry(th,ex,cam){
     const o=th.opening,x=U.isoX(o.x,o.y)-cam.x,y=U.isoY(o.x,o.y)-cam.y-surfaceLift(o.x,o.y,th.surfaceId??0);
     const showLabel=ex===hoverExit||U.dist(state.player.x,state.player.y,th.approach.x,th.approach.y)<7;
-    const top=th.labelHeight||o.height;
-    return{x,y,width:o.halfWidth*32+6,height:o.height,slope:o.axis?-.5:.5,labelY:Math.max(20,y-top-10),
-      labelWidth:Math.max(120,(ex.label||'Travel').length*8+30),showLabel};
+    const g={x,y,depth:o.x+o.y,width:o.halfWidth*32+6,height:o.height,slope:o.axis?-.5:.5,bridge:th.bridge,labelY:y-(th.labelHeight||o.height)-18,showLabel};
+    if(th.ferry){
+      // The hull is moored off the playable deck. Both lead to the same
+      // dry approach. Its slight vertical bob stays within the pick margin.
+      const boat=th.ferry;
+      g.labelX=U.isoX(boat.x,boat.y)-cam.x;
+      g.boatY=U.isoY(boat.x,boat.y)-cam.y;
+      g.labelY=g.boatY-boat.scale*385;
+      g.boatScale=boat.scale;
+    }
+    return g;
+  }
+  function passageGeometry(ex,cam){
+    if(ex.doorId)return bossDoorGeometry(ex,cam);
+    const th=ex.thresholdId&&state.map.thresholds?.find(t=>t.id===ex.thresholdId);
+    return th&&TerrainLayers.same(th,state.player)?thresholdGeometry(th,ex,cam):null;
   }
   function thresholdHit(g,x,y){
+    if(g.boatScale){
+      const u=(x-g.labelX)/g.boatScale,v=(y-g.boatY)/g.boatScale;
+      if((u/256)**2+((v+110+u*.36)/160)**2<1)return true;
+    }
     const dx=x-g.x,localY=y-g.y-dx*g.slope;
-    return Math.abs(dx)<g.width&&localY>-g.height&&localY<18||
-      g.showLabel&&Math.abs(dx)<g.labelWidth/2&&y>g.labelY-16&&y<g.labelY+7;
+    if(g.bridge&&dx<0&&dx>-170&&Math.abs(y-g.y+dx*.73)<42)return true;
+    return Math.abs(dx)<g.width&&localY>-g.height&&localY<22;
+  }
+  function templeBarrierHint(campaign){
+    // Beacons only appear after Halvar's quest starts. Once the last one
+    // falls, the journal points back to the surviving Oathsworn.
+    const {q8,q8b}=campaign.quests;
+    if(q8b?.state==='active')return DATA.questGuide(campaign,DATA.QUESTS.find(q=>q.id==='q8b')).next;
+    if(q8?.state==='done')return 'Speak to Halvar in Frosthaven';
+    if(q8?.state==='reward'||(q8?.rescued?.length??q8?.count??0)>=3)return 'Report to Bryn in Frosthaven';
+    return 'Find the survivors in the Abandoned Mines';
+  }
+  function passageLock(ex){
+    if(ex.openingGate&&!opening.ready)return 'Finish the last watch';
+    if(!ex.doorId&&ex.target==='shattered_temple'&&!state.flags.fn_temple_open)return templeBarrierHint(state);
+    const boss=ex.bossEntrance;
+    return DATA.ROADS.lock(state,ex.target)||(boss&&!DATA.CAMPAIGN.bossDead(state,boss)&&bossWard({defId:boss}));
+  }
+  function passageLabelPosition(g,zoom,w,h){
+    const cx=(g.labelX??g.x)*zoom,cy=g.labelY*zoom;
+    const phone=typeof MobileShell!=='undefined'&&MobileShell.enabled;
+    const tracker=document.getElementById('questTracker');
+    const objective=state.map.zone.opening?document.querySelector('.opening-objective'):tracker&&!tracker.hidden?tracker:null;
+    // Read inset-aware HUD bounds only when the viewport or objective changes.
+    // The map and objective both intercept taps on the canvas beneath them.
+    if(!passageHud||passageHud.zone!==state.map.id||passageHud.objective!==objective||passageHud.text!==objective?.textContent){
+      const cv=canvas.getBoundingClientRect(),mini=mmSmall.getBoundingClientRect();
+      const vitals=phone&&document.getElementById('mobileVitals')?.getBoundingClientRect();
+      const goal=objective?.getBoundingClientRect();
+      const area=phone&&document.getElementById('zonelabel')?.getBoundingClientRect();
+      passageHud={objective,text:objective?.textContent,zone:state.map.id,
+        areaBottom:area?area.bottom-cv.top+4:0,
+        left:vitals?.width?vitals.right-cv.left+8:6,right:mini.left-cv.left-8,
+        bottom:mini.bottom-cv.top+8,goalBottom:goal?goal.bottom-cv.top+6:0};
+    }
+    const {left,right,bottom,goalBottom,areaBottom}=passageHud;
+    let y=U.clamp(cy-h/2,phone?Math.max(12,goalBottom):12,canvas.height-h-12);
+    let x=U.clamp(cx-w/2,6,canvas.width-w-6);
+    if(y<bottom||!phone&&y<goalBottom){
+      if(w<=right-left)x=U.clamp(x,left,right-w);
+      else y=Math.max(y,bottom);
+    }
+    // When the HUD pushes the plate down over the stairs, tuck it beside
+    // the nearer jamb. Keep the center clear even with camera motion off.
+    if(phone&&!g.boatScale&&y+h>(g.y-Math.min(100,g.height))*zoom&&y<g.y*zoom){
+      const gap=Math.min(64,g.width)*zoom+8;
+      if(x<cx+gap&&x+w>cx-gap){
+        const mid=canvas.width/2;
+        const side=cx>=mid?Math.min(cx-gap,mid-32)-w:Math.max(cx+gap,mid+32);
+        x=U.clamp(side,6,canvas.width-w-6);
+        if(x<left||x+w>right)y=Math.max(y,bottom);
+      }
+    }
+    if(phone&&x<left)y=Math.max(y,areaBottom);
+    return {x:Math.round(x),y:Math.round(y)};
+  }
+  function drawPassageLabel(ex,g,lock,zoom){
+    if(conversationView||typeof Cinematics!=='undefined'&&Cinematics.playing)return;
+    const hover=ex===hoverExit,small=canvas.height<560;
+    const title=ex.openingGate?DATA.ZONES[ex.target].name:ex.label||'Travel';
+    const font='bold '+(small?14:16)+'px Georgia, serif',detail='12px system-ui';
+    ctx.save();ctx.scale(1/zoom,1/zoom);
+    // On a short screen a wrapped hint fits beside both the hero and the gate.
+    const limit=Math.min(canvas.width-52,small?298:385,small&&lock?Math.max(200,canvas.width/2-82):Infinity);
+    ctx.font=font;
+    let width=Math.min(limit,ctx.measureText(title).width);
+    const lines=[];
+    if(lock){
+      ctx.font=detail;
+      let line='';
+      for(const word of lock.split(' ')){
+        const next=line?line+' '+word:word;
+        if(line&&ctx.measureText(next).width>limit){lines.push(line);line=word;}
+        else line=next;
+      }
+      lines.push(line);
+      for(const text of lines)width=Math.max(width,Math.min(limit,ctx.measureText(text).width));
+    }
+    // A two-line quest hint has 55px between the area name and the
+    // movement controls on a 320px-tall screen. Keep the font legible.
+    const compact=canvas.height<340&&lines.length>1,lineHeight=compact?13:16;
+    const w=Math.ceil(width/2)*2+42,h=(compact?24:small?28:30)+lines.length*lineHeight;
+    const {x,y}=passageLabelPosition(g,zoom,w,h);
+    passageLabels.push({x:x/zoom,y:y/zoom,w:w/zoom,h:h/zoom,ex});
+    ctx.translate(x+.5,y+.5);
+    ctx.beginPath();
+    ctx.moveTo(6,0);ctx.lineTo(w-6,0);ctx.lineTo(w,6);ctx.lineTo(w,h-6);ctx.lineTo(w-6,h);
+    ctx.lineTo(6,h);ctx.lineTo(0,h-6);ctx.lineTo(0,6);ctx.closePath();
+    const panel=ctx.createLinearGradient(0,0,0,h);
+    panel.addColorStop(0,hover?'#49301b':'#302720f5');panel.addColorStop(1,'#0e0c0bf5');
+    ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+    ctx.fillStyle=panel;ctx.fill();
+    ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.lineWidth=1;
+    ctx.strokeStyle=hover?'#ffe8a2':lock?'#cd8e54':'#ac8d5b';ctx.stroke();
+    const mid=h/2;
+    ctx.strokeStyle=ctx.fillStyle=hover?'#ffdf85':lock?'#efae68':'#e2ba76';
+    if(lock){
+      ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(15,mid-2,3.6,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.fillRect(10,mid-2,10,8);ctx.fillStyle='#2a170e';ctx.fillRect(14,mid,2,4);
+    }else if(state.map.cathedral&&state.map.props.some(p=>p.memoryGate&&p.thresholdId===ex.thresholdId&&p.completed)){
+      ctx.strokeStyle='#b0d3b1';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(9,mid);ctx.lineTo(13,mid+4);ctx.lineTo(21,mid-5);ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.moveTo(10,mid-6);ctx.lineTo(20,mid);ctx.lineTo(10,mid+6);ctx.lineTo(13,mid);ctx.fill();
+    }
+    ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowOffsetY=1;
+    ctx.fillStyle=hover?'#fff6d6':'#f2dbad';ctx.fillText(title,w/2+6,mid-lines.length*lineHeight/2+.5,limit);
+    ctx.font=detail;ctx.fillStyle='#ffd398';
+    for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],w/2+6,h-(compact?10:12)-lineHeight*(lines.length-i-1),limit);
+    ctx.restore();
   }
 
   /* =====================================================================
@@ -4147,7 +4288,8 @@ const Game = (() => {
 
   function drawBackdrop(theme, m, W, H, cam) {
     if(m.cathedral?.environment){CathedralEnvironment.drawBackdrop(ctx,m,cam,W,H);return;}
-    if(m.act5Environment||m.act2Visual||m.act3?.environment){LevelTerrain.drawEnvironmentBackdrop(ctx,m,cam,W,H);return;}
+    if(m.act5Environment||m.act2Visual||m.act3?.environment||m.act1Environment&&!m.outdoor&&!m.settlement||
+      m.id==='town'||m.id==='fields'||m.id==='forest'){LevelTerrain.drawEnvironmentBackdrop(ctx,m,cam,W,H);return;}
     const direct = SpriteAssets.maps.backdrops && SpriteAssets.maps.backdrops[theme];
     const key = direct ? theme : (BACKDROP_ALIAS[theme] || "default");
     const assetId = m.act3?.environment?.outdoor ? SpriteAssets.maps.props.act3_ground_sand : m.cathedral ? SpriteAssets.maps.props.cathedral_void_backdrop : SpriteAssets.maps.backdrops && (
@@ -4258,7 +4400,7 @@ const Game = (() => {
     LevelTerrain.beginFrame(m);
     try {
     drawBackdrop(m.zone.theme, m, W, H, cam);
-    LevelTerrain.drawRoadTails(ctx,m,cam);
+    if(!m.settlement)LevelTerrain.drawRoadTails(ctx,m,cam);
 
     /* visible tile bounds */
     const margin = 96;
@@ -4333,7 +4475,17 @@ const Game = (() => {
     }
 
     /* ---- depth-sorted drawables: walls, props, entities, projectiles ---- */
-    const draws = [];
+    const draws = [],passages=[];
+    for(const ex of m.exits){
+      const g=passageGeometry(ex,cam);
+      if(!g||g.x+g.width<0||g.x-g.width>W||g.y+32<0||g.labelY>H+20)continue;
+      if(ex.doorId&&m.bossArena?.sealed)continue;
+      const lock=passageLock(ex);
+      if(g.showLabel)passages.push({ex,g,lock});
+      // The post feet sit half a tile in front of the sill. The hero and
+      // companions can stand on either side of them.
+      if(lock)draws.push({kind:'roadChain',d:g.depth+.56,g});
+    }
     if(m.campaignVisual)CampaignEnvironment.append(draws,m,cam,p,W,H);
     if(m.cathedral?.environment)CathedralEnvironment.append(draws,m,cam,p,W,H);
     if(m.arenaVestibule)CathedralEnvironment.appendVestibule(draws,m,cam,p,W,H);
@@ -4380,7 +4532,7 @@ const Game = (() => {
       const artX=pr.x+(pr.mooring||0);
       const sx = U.isoX(artX, pr.y) - cam.x, sy = U.isoY(artX, pr.y) - cam.y;
       if (pr.building || PropInteractions.themed(pr)) {
-        const f=propSpriteFrame(pr);
+        const f=propArtFrame(pr);
         const seated=sy-elevLift(pr.x,pr.y,pr.surfaceId);
         const b=PropInteractions.bounds(f,sx,seated,propFlip(pr),propScale(pr));
         if(b.x>W||b.x+b.w<0||b.y>H||b.y+b.h<0)continue;
@@ -4460,6 +4612,7 @@ const Game = (() => {
       const fadeUpper=beneathGallery&&d.floorOrder>=1.5&&d.kind!=='imperialRail';
       if(fadeUpper){ctx.save();ctx.globalAlpha=.18;}
       switch (d.kind) {
+        case 'roadChain': drawRoadChain(d.g);break;
         case 'cinematicActor': drawEntity(d.actor,d.sx,d.sy);break;
         case 'cinematicProp': Cinematics.drawProp(ctx,d);break;
         case 'imperialGroundFx':
@@ -4508,7 +4661,7 @@ const Game = (() => {
             /* Authored 128px wall cells use anchor [64,112]; their 64x32 base is
                already registered to the tile center. The old +16 belonged to the
                procedural wall origin and shifted the new sprites half a tile. */
-            if (wallId) SpriteAssets.drawFrame(ctx, SpriteAssets.getFrame(wallId, d.wallMask), d.sx, d.sy);
+            if (wallId) SpriteAssets.drawFrame(ctx, SpriteAssets.getFrame(wallId, d.wallMask), d.sx, d.sy, m.id==='town'?{tint:'#a77e50'}:undefined);
           } else { /* interior wall mass: just the raised roof tile */
             if(m.settlement)SpriteAssets.drawFrame(ctx,SpriteAssets.getFrame(SpriteAssets.maps.grounds[m.id],2),d.sx,d.sy-SpriteAssets.WALL_H);
             else LevelTerrain.drawTile(ctx,m,d.x,d.y,d.sx,d.sy-SpriteAssets.WALL_H);
@@ -4973,47 +5126,10 @@ const Game = (() => {
         undefined, hl ? desc : null);
     }
 
-    /* ---- map exits: click-to-travel markers (ground ring + rising chevrons; brighter + labelled on hover) ---- */
-    for (const ex of state.map.exits) {
-      const door=bossDoorGeometry(ex,cam);
-      const boss=ex.bossEntrance;
-      const lock=DATA.ROADS.lock(state,ex.target)||(boss&&!DATA.CAMPAIGN.bossDead(state,boss)&&bossWard({defId:boss}));
-      if(door){
-        if(door.right<0||door.left>W||door.bottom<0||door.top-40>H)continue;
-        if(lock)drawRoadSeal(door,ex);
-        if(door.showLabel&&(!m.bossArena?.sealed||ex===hoverExit))nameplate(lock?lock:'→ '+(ex.label||'Travel')+(m.bossArena?.sealed?' (sealed)':''),door.x,door.labelY,lock?'#ffcf86':ex===hoverExit?'#fff0c5':'#d5d2ba');
-        continue;
-      }
-      const th=state.map.thresholds?.find(t=>t.id===ex.thresholdId);
-      if(th){
-        const g=thresholdGeometry(th,ex,cam),hl=ex===hoverExit;
-        if(g.x+g.width<0||g.x-g.width>W||g.y+24<0||g.y-g.height-40>H)continue;
-        if(hl){
-          ctx.save();ctx.strokeStyle='rgba(220,214,177,.8)';ctx.lineWidth=1.5;
-          const slope=g.slope;
-          ctx.beginPath();ctx.moveTo(g.x-g.width,g.y-g.width*slope);ctx.lineTo(g.x+g.width,g.y+g.width*slope);ctx.stroke();ctx.restore();
-        }
-        if(lock)drawRoadSeal(g,ex);
-        if(g.showLabel)nameplate(lock?lock:'→ '+(ex.label||'Travel'),g.x,g.labelY,lock?'#ffcf86':hl?'#fff0c5':'#d5d2ba');
-        continue;
-      }
-      const cx = (ex.x0 + ex.x1) / 2, cy = (ex.y0 + ex.y1) / 2;
-      const sx = U.isoX(cx, cy) - cam.x, sy = U.isoY(cx, cy) - cam.y - surfaceLift(cx,cy);
-      if (sx < -60 || sx > W + 60 || sy < -120 || sy > H + 60) continue;
-      const sealed = ex.target === "shattered_temple" && !state.flags.fn_temple_open;
-      const hl = (ex === hoverExit);
-      const [r, gg, b] = hex2rgb(sealed ? "#ff6a5a" : "#e8c060");
-      const k = 0.55 + Math.sin(state.time * 3 + cx) * 0.35;
-      ctx.strokeStyle = `rgba(${r},${gg},${b},${((hl ? 0.95 : 0.4) * k).toFixed(3)})`; ctx.lineWidth = hl ? 2.5 : 1.5;
-      ctx.beginPath(); ctx.moveTo(sx, sy - 15); ctx.lineTo(sx + 28, sy); ctx.lineTo(sx, sy + 15); ctx.lineTo(sx - 28, sy); ctx.closePath(); ctx.stroke();
-      const chevs = hl ? 3 : 1, lift = hl ? (state.time * 26) % 14 : 0;
-      ctx.fillStyle = `rgba(${r},${gg},${b},${((hl ? 0.9 : 0.45) * k).toFixed(3)})`;
-      for (let i = 0; i < chevs; i++) {
-        const ay = sy - 8 - i * 10 - lift;
-        ctx.beginPath(); ctx.moveTo(sx, ay - 6); ctx.lineTo(sx + 7, ay + 1); ctx.lineTo(sx + 3, ay + 1); ctx.lineTo(sx, ay - 3); ctx.lineTo(sx - 3, ay + 1); ctx.lineTo(sx - 7, ay + 1); ctx.closePath(); ctx.fill();
-      }
-      if (hl) nameplate((sealed ? "✦ " : "→ ") + (ex.label || "Travel") + (sealed ? " (sealed)" : ""), sx, sy - 46, sealed ? "#ff9a8a" : "#ffe6a0");
-    }
+    /* Keep the route name visible alongside a quest requirement. Rebuild
+       the label hit boxes at the current display scale, like loot labels. */
+    passageLabels=[];
+    for(const {ex,g,lock} of passages)drawPassageLabel(ex,g,lock,zoom);
 
     /* ---- cast ground effects: bright pulsing rim drawn OVER the darkness so they're easy to spot ---- */
     if(typeof BossEncounters!=="undefined")BossEncounters.draw(ctx,cam);
@@ -5472,7 +5588,7 @@ const Game = (() => {
   }
   const architectureMasks = new Map();
   function architectureCovers(frame,x,y,scale) {
-    const key=frame.id+':'+(frame.index??0);
+    const key=frame.visualKey||frame.id+':'+(frame.index??0);
     let alpha=architectureMasks.get(key);
     if(!alpha){
       const c=document.createElement('canvas');c.width=frame.sw;c.height=frame.sh;
@@ -5519,14 +5635,19 @@ const Game = (() => {
     if(!visual.id)throw Error('Missing prop frame: '+JSON.stringify({zone:state.map.id,type:visual.type}));
     return SpriteAssets.getFrame(visual.id,visual.index);
   }
+  function propArtFrame(pr){
+    const f=propSpriteFrame(pr);
+    return pr.passageTarget?PassageArt.frame(f,propVisualType(pr),pr.passageTarget,state.map.id):f;
+  }
   function drawProp(d) {
     const pr = d.pr;
     d.sy -= elevLift(pr.x,pr.y,pr.surfaceId);   // props sit on raised terrain (d is a per-frame entry)
+    const shoreY=d.sy;
     if(pr.type==='saga_ferry'&&!reducedMotion?.matches)d.sy+=Math.sin(state.time*1.1+pr.seed)*1.8;
     const visualType = propVisualType(pr);
     const propId = SpriteAssets.maps.props[`${pr.artZone || state.map.id}_${visualType}`] || SpriteAssets.maps.props[visualType];
     if (!propId&&!PropInteractions.themed(pr)) throw new Error(`Missing required prop sprite: ${state.map.id}/${pr.type}`);
-    let propFrame = propSpriteFrame(pr);
+    let propFrame=propArtFrame(pr);
     const mirror=propFlip(pr),scale=propScale(pr);
     // Fade tall architecture only while it covers the hero behind it.
     const p=state.player;
@@ -5566,6 +5687,10 @@ const Game = (() => {
     }
     const propOptions={scale,flip:mirror,alpha:pr.spent&&!PropInteractions.themed(pr) ? .6 : 1};
     if(!PropInteractions.draw(ctx,pr,state,d.sx,d.sy,propOptions))SpriteAssets.drawFrame(ctx, propFrame, d.sx, d.sy, propOptions);
+    if(pr.type==='saga_ferry'&&pr.mooring<0&&pr.thresholdId){
+      const plank=SpriteAssets.getFrame(SpriteAssets.maps.props.passage_plank,0);
+      SpriteAssets.drawFrame(ctx,plank,d.sx+30,(d.sy+shoreY)*.5,{scale:.69});
+    }
     PropInteractions.drawEffects(ctx,pr,state,d.sx,d.sy,propFrame,pr===hoverProp);
     ctx.restore();
     const drawH = d.sy-PropInteractions.bounds(propFrame,d.sx,d.sy,mirror,propOptions.scale).y;
@@ -5876,9 +6001,9 @@ const Game = (() => {
   /* Scoped rendering only: asynchronous loads never replace the real state. */
   let cinematicCamera=null,snapshotFrame=null;
   function renderCinematicWorld(world,dt) {
-    const origin=state,cam=camPos,oldParticles=particles,oldFloats=floats,oldNovas=novas,oldBolts=bolts,oldLabels=labelRects;
+    const origin=state,cam=camPos,oldParticles=particles,oldFloats=floats,oldNovas=novas,oldBolts=bolts,oldLabels=labelRects,oldPassages=passageLabels;
     try{state=world;camPos=cinematicCamera;particles=[];floats=[];novas=[];bolts=[];updateCamera(dt);cinematicCamera=camPos;render();}
-    finally{state=origin;camPos=cam;particles=oldParticles;floats=oldFloats;novas=oldNovas;bolts=oldBolts;labelRects=oldLabels;}
+    finally{state=origin;camPos=cam;particles=oldParticles;floats=oldFloats;novas=oldNovas;bolts=oldBolts;labelRects=oldLabels;passageLabels=oldPassages;}
   }
   function resetCinematicCamera(){camPos=null;cinematicCamera=null;mmRebuildT=0;hoverMon=hoverProp=hoverNpc=hoverLabel=hoverPortal=hoverExit=null;}
   function cinematicSnapshot(world,view){
@@ -6001,10 +6126,11 @@ const Game = (() => {
       return world;
     });
   }
-  function resetCoopActor(p,position){
+  function resetCoopActor(p,position,gateSpawn){
     p.clearCompanyOrders?.();
     if (p.companyRole) { p.assaultOrder=null; p.auraPulseUntil=0; }
     Object.assign(p,position);p.command=p.path=p.drawing=p.action=null;p._skillEpoch=(p._skillEpoch||0)+1;p._veilEpoch=(p._veilEpoch||0)+1;
+    if(gateSpawn)faceArrival(p,state.map,gateSpawn);
     for(const key of ['dashing','leaping','spinning','jumping','charging','siphon','reviveTarget','lastTarget','_coopMotion','_predictPath','_netTo'])p[key]=null;
     const jumpCooldown=p.jumpCdUntil;clearTraversal(p);p.jumpCdUntil=jumpCooldown;
   }
@@ -6099,13 +6225,13 @@ const Game = (() => {
   }
 
   return {
-    coop: {enterWorld:()=>{syncStoryObjects();campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});},withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(typeof Regions!=="undefined")Regions.prepare(state);if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
+    coop: {walkToExit,enterWorld:()=>{syncStoryObjects();campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});},withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(typeof Regions!=="undefined")Regions.prepare(state);if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
     directCast,submitCommand,playerOwner,closestPlayer,renderPosition,
     bossCinematic,cinematicActor,cinematicWorld,cinematicSnapshot,resetCinematicCamera,
     init, newGame, loadGame, saveGame, listSaves, deleteSave, saveAndQuit,
     preparePlayerEquipment, commitPlayerEquipment, discardPlayerEquipment,
     enterMap, interact, relocate, castPortal, usePortal, travelToShrine, canTradeWith, setDifficulty, canRetryArena, retryBossArena,
-    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, storyTopic, bossWard,
+    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, storyTopic, bossWard, templeBarrierHint,
     afterDelay, addFloat, minionFloat, playerHurtFloat, addParticle, bloodBurst, dustPuff, addNova, addWeaponSweep, lightningBolt, beamFx,
     knockMonster, detonateMark, detonateDoom, spawnCorpse, corpseFromGrave, throwUndeadLand,
     breakProp, breakPropsNear, breakPropsSeg,

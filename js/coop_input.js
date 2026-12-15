@@ -34,7 +34,12 @@ const CoopInput=(()=>{
     if(!right&&!info.mouse.shift){
       const fallen=Game.state.players.find(h=>h!==p&&h.dead&&info.point&&U.dist(h.x,h.y,info.point.x,info.point.y)<1.2);
       if(fallen){send({type:'revive',targetId:fallen._coopId});return;}
-      if(info.exit){const ex=info.exit;Coop.requestTravel(ex.target,ex.spawnKey);return;}
+      if(info.exit){
+        // Let the host steer the approach even if the previous input was
+        // a predicted click-to-move command in a different direction.
+        p._coopMotion=null;
+        Coop.requestTravel(info.exit.target,info.exit.spawnKey,{via:'exit'});return;
+      }
       if(info.portal){Game.usePortal();return;}
       if(info.npc||info.prop){const o=info.npc||info.prop;send({type:'interact',targetId:o._coopId});return;}
       if(info.label){send({type:'pickup',targetId:info.label.gi._coopId});return;}

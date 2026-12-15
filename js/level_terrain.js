@@ -169,7 +169,7 @@ const LevelTerrain = (() => {
     g.globalCompositeOperation='source-over';
     for(let y=y0;y<y0+h/TILE;y++)for(let x=x0;x<x0+w/TILE;x++){
       if(x<0||y<0||x>=m.w||y>=m.h)continue;
-      const i=x+y*m.w;if(m.void?.[i]||m.walls[i]||m.hazard?.[i]||m.act2?.water[i])g.clearRect(x*TILE,y*TILE,TILE,TILE);
+      const i=x+y*m.w;if(m.void?.[i]||m.walls[i]&&!(l.tail&&m.act1Environment)||m.hazard?.[i]||m.act2?.water[i])g.clearRect(x*TILE,y*TILE,TILE,TILE);
     }
     const paint={image,x:x0*TILE,y:y0*TILE};
     if(l.tail){
@@ -185,15 +185,16 @@ const LevelTerrain = (() => {
       const soil=m.settlement?m.id+'_soil':groundMaterialKey(m);
       v.fillStyle=v.createPattern(material(SpriteAssets.maps.props[soil],0,false,true),'repeat');
       v.fillRect(paint.x,paint.y,w,h);v.globalCompositeOperation='source-over';
-      v.globalAlpha=.62;v.drawImage(image,paint.x,paint.y);paint.verge=verge;
+      v.globalAlpha=m.settlement?.88:.68;v.drawImage(image,paint.x,paint.y);paint.verge=verge;
     }
     landingCache.set(l,paint);return paint;
   }
   function drawLandings(g,m,ox,oy,w,h){
     for(const l of m.landings||[]){
-      if(l.x*TILE<ox-9*TILE||l.y*TILE<oy-9*TILE||l.x*TILE>ox+w+9*TILE||l.y*TILE>oy+h+9*TILE)continue;
+      const margin=(l.tail||6)+3;
+      if(l.x*TILE<ox-margin*TILE||l.y*TILE<oy-margin*TILE||l.x*TILE>ox+w+margin*TILE||l.y*TILE>oy+h+margin*TILE)continue;
       const p=landingPaint(m,l);
-      g.save();g.globalAlpha=m.act2Visual||m.act3?.environment ? .88 : m.act5Environment ? .78 : .54;
+      g.save();g.globalAlpha=m.act2Visual||m.act3?.environment ? .88 : m.act5Environment||l.tail&&m.act1Environment ? .78 : .54;
       g.drawImage(p.image,p.x-ox,p.y-oy);g.restore();
     }
   }
@@ -206,6 +207,7 @@ const LevelTerrain = (() => {
       const p=landingPaint(m,l);ctx.save();
       ctx.transform(1,.5,-1,.5,-cam.x,-cam.y-TerrainSurface.heightAt(m,l.x,l.y)*14);
       ctx.drawImage(p.verge,p.x,p.y);ctx.restore();
+      if(!m.settlement)PassageArt.drawOutskirts(ctx,m,l,cam);
     }
   }
   function build(m,cx,cy){
@@ -247,6 +249,13 @@ const LevelTerrain = (() => {
       // Shade the union, so adjacent masonry sections do not stack shadows.
       const shadow=canvas(SIDE),p=shadow.getContext('2d');p.fillStyle=m.outdoor?'#42372e':'#10191e';p.fillRect(0,0,SIDE,SIDE);
       p.globalCompositeOperation='destination-in';p.drawImage(cellsMask(m,cx,cy,i=>!!m.walls[i],m.outdoor?38:18),-9,-9);
+      // Ease the cast shadow out along the open sand, where the rendered
+      // desert continues past the western limit of the navigation grid.
+      if(m.outdoor&&cx===0){
+        const ramp=p.createLinearGradient(-ox,0,5*TILE-ox,0);
+        ramp.addColorStop(0,'transparent');ramp.addColorStop(1,'black');
+        p.fillStyle=ramp;p.fillRect(0,0,SIDE,SIDE);
+      }
       g.save();g.globalAlpha=m.outdoor?.24:.52;g.drawImage(shadow,0,0);g.restore();
     }
     if(m.act3&&!m.outdoor&&!m.settlement){
@@ -261,7 +270,7 @@ const LevelTerrain = (() => {
       // Lift the midtones of the walking surface, leaving the buried mass dark.
       g.save();g.globalCompositeOperation='screen';g.fillStyle=m.id==='mines'?'rgba(98,76,51,.20)':m.id==='deepfreeze_cavern'?'rgba(65,130,158,.15)':'rgba(99,115,132,.17)';g.fillRect(0,0,SIDE,SIDE);g.restore();
       const cap=canvas(SIDE),p=cap.getContext('2d');p.fillStyle='#080d12';p.fillRect(0,0,SIDE,SIDE);
-      p.globalCompositeOperation='destination-in';p.drawImage(cellsMask(m,cx,cy,i=>!!m.walls[i],10),0,0);
+      p.globalCompositeOperation='destination-in';p.drawImage(cellsMask(m,cx,cy,i=>!!m.walls[i],10,true),0,0);
       g.save();g.globalAlpha=.90;g.drawImage(cap,0,0);g.restore();
     }
     if(m.id==='teeth_river'){
@@ -316,7 +325,8 @@ const LevelTerrain = (() => {
       }
       g.transform(.5,-.5,1,1,0,0);g.scale(d.turn?-s:s,s);
       if(d.type==='frontier_tracks')g.transform(1,.5-113/141,0,1,0,0);
-      g.globalAlpha=d.alpha??1;
+      // Keep the worn pale tiles subtle where they cross the nave inlay.
+      g.globalAlpha=d.type==='a4env_transition_pale'?.17:d.alpha??1;
       g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-f.anchorX,-f.anchorY,f.sw,f.sh);g.restore();
     }
     drawLandings(g,m,ox,oy,SIDE,SIDE);
@@ -376,7 +386,10 @@ const LevelTerrain = (() => {
     ctx.fillRect(x-2,y-W/2-2,W/2+H+4,W/2+H+4);ctx.restore();
     if(m.act3?.environment&&!m.act3.environment.outdoor){ctx.save();ctx.fillStyle='rgba(9,15,20,.83)';ctx.fillRect(0,0,W,H);ctx.restore();}
     else if(m.act2Visual){ctx.save();ctx.fillStyle=m.act2Visual.outdoor?'rgba(7,24,28,.22)':'rgba(4,12,16,.64)';ctx.fillRect(0,0,W,H);ctx.restore();}
-    else if(!m.act3?.environment&&!m.act5Environment?.outdoor){ctx.save();ctx.fillStyle='rgba(9,8,10,.66)';ctx.fillRect(0,0,W,H);ctx.restore();}
+    else if(m.act1Environment){ctx.save();ctx.fillStyle='#080d12eb';ctx.fillRect(0,0,W,H);ctx.restore();}
+    else if(!m.act3?.environment&&!m.act5Environment?.outdoor&&m.id!=='forest'&&m.id!=='fields'){
+      ctx.save();ctx.fillStyle=m.id==='town'?'rgba(9,8,10,.31)':'rgba(9,8,10,.66)';ctx.fillRect(0,0,W,H);ctx.restore();
+    }
   }
   function rearRims(m,x,y,geometry){
     if(rearRimCache.has(geometry))return rearRimCache.get(geometry);
@@ -385,6 +398,8 @@ const LevelTerrain = (() => {
     // upper surface so the silhouette still reads as a drop into lower ground.
     for(const [a,b,nx,ny,ix,iy,facing] of [[corners[0],corners[3],x-1,y,1,0,0],[corners[0],corners[1],x,y-1,0,1,4]]){
       if(nx<0||ny<0)continue;
+      // A change of elevation inside solid fortress rock has no visible lip.
+      if(m.act5Environment&&!m.act5Environment.outdoor&&m.walls[x+y*m.w]&&m.walls[nx+ny*m.w])continue;
       const da=a.z-TerrainSurface.tileHeight(m,nx,ny,a.x,a.y),db=b.z-TerrainSurface.tileHeight(m,nx,ny,b.x,b.y);
       if(Math.max(da,db)<=1e-7)continue;
       let from=0,to=1;
@@ -434,7 +449,13 @@ const LevelTerrain = (() => {
     ctx.transform(1,.5,-1,.5,-cam.x,-cam.y);
     ctx.beginPath();ctx.rect(-8192,-8192,m.w*TILE+16384,m.h*TILE+16384);ctx.rect(0,0,m.w*TILE,m.h*TILE);ctx.clip('evenodd');
     ctx.fillStyle=ctx.createPattern(material(SpriteAssets.maps.props.a1polish_snow,0,false,true),'repeat');
-    ctx.fillRect(-8192,-8192,m.w*TILE+16384,m.h*TILE+16384);ctx.restore();
+    ctx.fillRect(-8192,-8192,m.w*TILE+16384,m.h*TILE+16384);
+    ctx.globalAlpha=.78;
+    for(const l of m.landings||[])if(l.tail){
+      const p=landingPaint(m,l);
+      ctx.drawImage(p.image,p.x,p.y);
+    }
+    ctx.restore();
   }
   function drawSurface(ctx,m,cam,x0,x1,y0,y1,inView,cacheView=false,damage=null){
     if(cacheView){drawSurfaceView(ctx,m,cam);return;}
@@ -483,7 +504,7 @@ const LevelTerrain = (() => {
       const visible=inView;
       inView=(sx,sy)=>visible(sx,sy)&&damage.some(r=>sx+34>r.x&&sx-34<r.x+r.w&&sy+EH*6+18>r.y&&sy-EH*6-18<r.y+r.h);
     }
-    if(m.cathedral?.environment)CathedralEnvironment.drawGround(ctx,m,cam,inView,damage);
+    if(m.cathedral?.environment||m.bossArena?.dedicated)CathedralEnvironment.drawGround(ctx,m,cam,inView,damage);
     else if(m.cathedral){
       const f=SpriteAssets.getFrame(SpriteAssets.maps.props.cathedral_foundation,0);
       // Clip authored foundations to the actual exposed faces. Back corners of
@@ -686,6 +707,334 @@ const LevelTerrain = (() => {
   return Object.freeze({beginFrame,drawTile,drawSurfaceTile,drawEnvironmentBackdrop,drawSurface,drawFloor,drawLandings,drawRoadTails,clipBehind,endFrame,getDiagnostics,imperialMaterial,groundMaterialKey,hazardMaterialKey,resetView:releaseSurfaceView});
 })();
 
+/* Paint the reveal of an open arch in the same projection as the room.
+   Across the sill is +x. Going one pixel into the hall moves right one
+   and up one in wall coordinates, before the wall's own 1:2 shear. */
+const PassageArt=(()=>{
+  const cache=new WeakMap();
+  const sprite=key=>SpriteAssets.getFrame(SpriteAssets.maps.props[key],0);
+  // Inside edges, crown, centre of sill and masonry. Frames with a painted
+  // landing already have the approach steps in the foreground.
+  const sockets={
+    a2threshold_monastery_in:[118,190,85,191,'ash'],
+    a2threshold_sluice_in:[125,201,84,214,'ash'],
+    a5env_defense_door_east:[127,198,86,217,'bastion'],
+    a5env_bastion_door_east:[143,217,101,255,'bastion'],
+    a5env_throne_door_east:[139,198,110,271,'dark']
+  };
+  // The same flight climbs on one side of a connection and descends
+  // on the return. Approaches from open air have their own painted steps.
+  const downhill={
+    cathedral1:['khalcamp'],cathedral2:['cathedral1'],
+    cathedral_bastion:['cathedral2'],cathedral_cinderwatch:['cathedral1'],
+    ash_wastes:['hellgate'],cinder_bastion:['ash_wastes','teeth_river'],
+    mask_court:['teeth_river'],throne:['mask_court']
+  };
+  function recess(g,socket,art,target,zone,cathedral,landing){
+    const [left,right,top,sill,kit]=socket,w=right-left,h=sill-top;
+    const scale=Math.min(1,w/78),run=12*scale,rise=5*scale;
+    const count=landing?0:3,down=downhill[zone]?.includes(target)||zone?.startsWith('arena_');
+    const wet=art.startsWith('a2threshold_'),ice=art.endsWith('_korvath')||art.endsWith('_empty_archangel');
+    const wall=sprite('a4v2_wall_'+kit),stone=sprite('a4v2_floor_'+(wet?'ash':kit==='dark'?'bastion':'pale'));
+    const fire=art.includes('a5env')&&target!=='ash_wastes'||target==='cathedral_cinderwatch';
+    const river=target==='teeth_river';
+    g.save();g.imageSmoothingQuality='high';g.translate(left,sill);
+    if(!cathedral)g.transform(1,.5,0,1,0,-w*.25);
+    g.save();
+    g.beginPath();g.rect(0,-h-4,w,h+5);g.clip();
+    g.fillStyle='#0b090c';g.fillRect(0,-h-4,w,h+8);
+    // Left-hand return wall, with a real light hung partway inside.
+    g.save();g.transform(1,-1,0,1,0,-rise*count);
+    const base=down?w*rise/run+2:0;
+    g.drawImage(wall.image,wall.sx+35,wall.sy,Math.min(230,w*1.65),wall.sh,0,-h,w,h+base);
+    const shade=g.createLinearGradient(0,0,w,0);
+    shade.addColorStop(0,'#09070ec7');shade.addColorStop(.27,fire?'#3a150e90':wet?'#11211fb0':'#0f0f1a88');shade.addColorStop(.94,'#060609fb');
+    g.fillStyle=shade;g.fillRect(0,-h,w,h+base);g.restore();
+    if(river){
+      const heat=g.createLinearGradient(0,-h*.6,w,-h*.32);
+      heat.addColorStop(0,'#7e230a00');heat.addColorStop(1,'#ee5f1b58');
+      g.fillStyle=heat;g.fillRect(0,-h,w,h);
+    }
+    if((!landing||art==='passage_cloister')&&art!=='a2threshold_sluice_in'){
+      const lamp=sprite('lantern');
+      const x=w*(down?.33:wet?.45:.28),y=-h*(wet?.71:down?.43:.54);
+      g.save();g.translate(x,y);
+      // The hanging lantern remains upright on the sheared wall plane.
+      g.transform(scale,-scale*.5,0,scale,0,0);
+      const spill=g.createRadialGradient(0,0,2,0,0,52);
+      spill.addColorStop(0,fire?'#fa854fcd':'#ffcb7eb3');
+      spill.addColorStop(.3,fire?'#ed632c56':'#ffac543b');spill.addColorStop(1,'#a4610900');
+      g.fillStyle=spill;g.fillRect(-52,-52,104,104);
+      g.drawImage(lamp.image,lamp.sx,lamp.sy,lamp.sw,lamp.sh,-16,-43,25,59);
+      g.fillStyle='#ffcb66';g.fillRect(-3,-5,4,10);
+      g.fillStyle='#fff1c9';g.fillRect(-2,-4,2,8);
+      g.restore();
+    }
+    // Each riser shares its edge with the next tread. No vanishing point
+    // or backdrop in the aperture, even where the world ends in lava.
+    for(let i=Math.ceil(w/run);i>=0;i--){
+      const z=i*run,high=rise*(count+(down?-1:1)*i);
+      tread(i,z,-z-high);
+    }
+    g.restore();
+    if(landing){
+      // The front edge of the painted floor can be flatter than the isometric
+      // tread. Extend the landing across the entire clipped opening.
+      tread(-1,-run,run);
+      tread(-2,-run*2,run*2);
+    }
+    if(count){
+      g.save();g.transform(1,0,-1,1,0,0);
+      g.fillStyle='#0b0811b5';g.filter='blur(5px)';g.fillRect(-2,0,w+5,run*count+4);
+      g.restore();
+      for(let i=-1;i>=-count;i--)tread(i,i*run,-i*run-(count+i+1)*rise);
+    }
+    g.restore();
+    function tread(i,x,y){
+      const depth=Math.max(0,x/w),sx=stone.sx+25,sy=stone.sy+((i+4)*34%(stone.sh-34));
+      const edge=i<0?w+2-i*1.5:w+2;
+      x+=(w-edge)*.5;
+      const carpet=target==='mask_court'||target==='throne';
+      const pale=art.includes('korvath')||art.includes('archangel');
+      g.save();g.translate(x,y);g.imageSmoothingQuality='medium';
+      g.save();g.transform(1,0,1,-1,0,0);
+      g.drawImage(stone.image,sx,sy,185,34,0,0,edge,run+1);
+      if(carpet){
+        g.fillStyle='#741522da';g.fillRect(edge*.22,0,edge*.56,run+1);
+        g.fillStyle='#dda552bb';for(const t of [.24,.75])g.fillRect(edge*t,0,1,run+1);
+      }
+      g.fillStyle=pale||ice?'#bbcfe7a6':wet?'#1b393771':fire?'#66311a55':'#15172726';g.fillRect(0,0,edge,run+1);
+      g.fillStyle='rgba(11,8,14,'+Math.min(.98,(i<0?.28:down?.39:.29)+depth*.94)+')';
+      g.fillRect(0,0,edge,run+1);
+      if(down&&i>=0){
+        g.fillStyle=river?'#e79a64a0':'rgba(237,215,179,'+Math.max(0,.36-depth*.53)+')';
+        g.fillRect(0,run-1,edge,1);
+        g.fillStyle='#09080c91';g.fillRect(0,run,edge,1);
+      }
+      g.restore();
+      if(i<0||!down){
+        g.drawImage(stone.image,sx,sy,185,16,0,0,edge,rise+1);
+        g.fillStyle='rgba(13,10,16,'+Math.min(.96,.64+depth*.52)+')';g.fillRect(0,0,edge,rise+1);
+        g.fillStyle='rgba(246,217,173,'+Math.max(0,.42-depth*.61)+')';g.fillRect(0,0,edge,1);
+        if(i<0){
+          g.transform(1,-1,0,1,edge,0);g.fillStyle='#2b2428';g.fillRect(0,0,run,rise);
+        }
+      }
+      g.restore();
+    }
+  }
+  // Cap a cathedral stairwell with the masonry of its two return walls.
+  // Work in the facade plane. A step behind it projects as (+d,-d).
+  function stairRoof(g,f,kit){
+    const wall=sprite('a4v2_wall_'+kit),roof=sprite('a4v2_floor_'+(kit==='ash'?'ash':'bastion'));
+    const fort=kit==='bastion',h=wall.sh,depth=96;
+    g.save();g.translate(0,f.sh);g.imageSmoothingQuality='high';
+    function plane(x,y,width,rise,shade){
+      g.save();g.transform(1,rise/width,1,-1,x,-y);
+      g.drawImage(roof.image,roof.sx+10,roof.sy+24,Math.min(width*2,roof.sw-10),depth*2,0,-1,width,depth+1);
+      g.fillStyle=shade;g.fillRect(0,-1,width,depth+1);
+      if(rise>0){
+        // Stagger the seams between the roof slates.
+        for(let x=7;x<width;x+=9){
+          g.fillStyle='#0509156e';g.fillRect(x,0,1,depth);
+          g.fillStyle='#adb0ad3d';g.fillRect(x+1,0,.8,depth);
+          for(let y=x%2?5:14;y<depth-4;y+=19){
+            g.fillStyle='#08091374';g.fillRect(x-7,y,8,.9);
+          }
+        }
+      }
+      g.drawImage(wall.image,wall.sx,wall.sy,width*2,18,0,depth-6,width,6);
+      g.restore();
+    }
+    function returnWall(x,y,height){
+      g.save();g.transform(1,-1,0,1,x,-y);
+      g.drawImage(wall.image,wall.sx,wall.sy,depth,Math.min(height,wall.sh),0,0,depth,height);
+      g.fillStyle='#0f0e1a45';g.fillRect(0,0,depth,height);g.restore();
+    }
+    returnWall(393,h,h);
+    plane(6,h,388,0,'#201b236b');
+    if(fort){
+      returnWall(316,259,259-h+1);
+      plane(85,259,232,0,'#312e2d68');
+      for(const x of [88,182,276]){
+        g.drawImage(wall.image,wall.sx+128,wall.sy,52,34,x+depth-6,-375,39,24);
+      }
+    }else{
+      const peak=kit==='ash'?286:317,eave=229;
+      returnWall(301,eave,eave-h+1);
+      g.save();g.beginPath();g.moveTo(96,-h);g.lineTo(96,-eave);
+      g.lineTo(200,-peak);g.lineTo(304,-eave);g.lineTo(304,-h);g.closePath();g.clip();
+      g.drawImage(wall.image,wall.sx+50,wall.sy,218,wall.sh,94,-peak,212,peak-h+1);
+      g.restore();
+      plane(93,eave-3,107,eave-3-peak,'#24243158');
+      plane(200,peak,107,peak-eave+3,kit==='ash'?'#2e1e1c7a':'#17243568');
+      g.transform(1,-1,0,1,198,-peak-3);
+      g.drawImage(wall.image,wall.sx+40,wall.sy,150,18,0,0,depth+5,9);
+    }
+    g.restore();
+  }
+  // An exterior threshold at the end of a road has actual mass behind it.
+  // Draw the occupied bank and lintel as a single cached, depth-sorted prop.
+  const banks={
+    ash_wastes:{hellgate:['outpost',79,-31,1],cinder_bastion:['keep',92,-29,1.15]},
+    teeth_river:{cinder_bastion:['winch',70,-19,1.06],mask_court:['court',66,-26,1.14]},
+    forest:{monastery1:['abbey',84,-33,1.05]},
+    weeping_marsh:{ritual_site:['abbey',66,-24,1.09]},
+    ritual_site:{arena_mire_mother:['cypresses',24,-19,.87]},
+    arena_mire_mother:{ritual_site:['cypresses',26,-18,.95]},
+    shard_flats:{desert_wastes:['ravine',-99,-8,.93]},
+    desert_wastes:{shard_flats:['ravine',-99,-7,.94],khalcamp:['expedition',21,-44,1.02,true],
+      underground_market:['bazaar',87,-15,.99],sand_tombs:['pyramid',95,-24,1.12],
+      khal_palace:['dome',91,-35,1.13],tomb_sanctum:['colossi',90,-27,1.18]}
+  };
+  // The original boss frames include a painted room or elemental field.
+  // Keep their carvings, braziers and landings around the new passage.
+  const inset={
+    passage_cloister:[161,208,134,238,'pale','M163 168Q164 149 176 137Q199 145 207 170V233L163 243Z'],
+    passage_ritual:[148,240,110,264,'ash','M146 199V166Q150 127 184 110Q233 125 242 168V214L235 213L234 262L169 249V207L146 204Z'],
+    boss_entrance_malthoron:[103,146,92,176,'dark','M103 170V113Q108 99 121 91Q143 106 145 121V181L103 170Z'],
+    boss_entrance_azram:[103,140,92,168,'pale','M103 157V119Q105 102 121 92Q139 101 139 119V176Z'],
+    boss_entrance_korvath:[81,134,85,168,'bastion','M82 166V108Q85 86 105 86Q131 94 133 118V174Z'],
+    boss_entrance_empty_archangel:[111,144,92,178,'pale','M111 175V115Q112 105 125 92Q143 104 143 125V186Z'],
+    boss_entrance_vethriss:[90,148,74,184,'dark','M91 172V110L101 80L112 74L118 84L127 73L137 85L148 112V182Z']
+  };
+  // Bury the open ends of painted paths in the receiving terrain.
+  function feather(g,f){
+    g.save();g.shadowColor='transparent';g.globalCompositeOperation='destination-in';
+    for(const h of [true,false]){
+      const fade=g.createLinearGradient(0,0,h?f.sw:0,h?0:f.sh);
+      fade.addColorStop(0,'transparent');fade.addColorStop(.07,'black');
+      fade.addColorStop(.9,'black');fade.addColorStop(1,'transparent');
+      g.fillStyle=fade;g.fillRect(0,0,f.sw,f.sh);
+    }
+    g.restore();
+  }
+  const landscape=new Set(['passage_basalt_road','passage_old_town','passage_farmland','passage_grove']);
+  const tunnelLight={
+    passage_ruined_nave:[158,241,77],passage_culvert:[183,252,57],
+    a1env_mine_door_in:[124,115,79],a1env_ice_door_in:[153,77,108]
+  };
+  function frame(f,art,target,zone){
+    const bridge=art==='passage_causeway',cathedral=art.startsWith('a4v2_door_');
+    const socket=cathedral?[150,249,78,f.sh,art.slice(10)]:sockets[art];
+    const inner=inset[art],base=banks[zone]?.[target];
+    const trail=art==='passage_oaks'||art==='passage_cypresses'||art==='passage_ravine';
+    const skylight=tunnelLight[art];
+    if(!bridge&&!socket&&!base&&!inner&&!trail&&!skylight&&!landscape.has(art))return f;
+    let bank=cache.get(f.image);
+    if(!bank)cache.set(f.image,bank=new Map());
+    const key=[art,target,zone].join('/');
+    if(bank.has(key))return bank.get(key);
+    let x0=0,y0=cathedral?-150:0,x1=f.sw+(cathedral?96:0),y1=f.sh+(cathedral?48:0),rear,rx,ry,r;
+    if(base){
+      rear=sprite('passage_'+base[0]);r=base[3];
+      rx=Math.round(f.anchorX+base[1]-(base[4]?rear.sw-rear.anchorX:rear.anchorX)*r);ry=Math.round(f.anchorY+base[2]-rear.anchorY*r);
+      x0=Math.min(0,rx);y0=Math.min(0,ry);
+      x1=Math.max(x1,Math.ceil(rx+rear.sw*r));y1=Math.max(y1,Math.ceil(ry+rear.sh*r));
+    }
+    const image=document.createElement('canvas');image.width=x1-x0;image.height=y1-y0;
+    const g=image.getContext('2d'),result={...f,visualKey:key,image,sx:0,sy:0,sw:image.width,sh:image.height,anchorX:f.anchorX-x0,anchorY:f.anchorY-y0};
+    g.translate(-x0,-y0);
+    if(rear){
+      const marsh=base[0]==='cypresses',path=base[0]==='ravine'||base[0]==='expedition';
+      g.save();g.shadowBlur=path?7:14;g.shadowOffsetY=6;g.shadowColor=path?'#41322070':'#120d0bc7';
+      g.translate(rx,ry);
+      if(base[4]){g.translate(rear.sw*r,0);g.scale(-1,1);}
+      g.scale(r,r);g.drawImage(rear.image,rear.sx,rear.sy,rear.sw,rear.sh,0,0,rear.sw,rear.sh);
+      if(marsh||path||base[0]==='bazaar')feather(g,rear);
+      g.restore();g.globalCompositeOperation='source-atop';
+      const shade=g.createLinearGradient(0,ry,0,f.anchorY);
+      shade.addColorStop(0,marsh?'#102a2cca':'#1316270a');shade.addColorStop(.5,marsh?'#0e232a85':'#17152628');
+      shade.addColorStop(1,marsh?'#081e2674':path?'#9750190c':'#130d1376');
+      g.fillStyle=shade;g.fillRect(rx,ry,rear.sw*r,rear.sh*r);
+      g.globalCompositeOperation='source-over';
+    }
+    if(cathedral)stairRoof(g,f,socket[4]);
+    if(socket)recess(g,socket,art,target,zone,cathedral,false);
+    g.save();
+    if(base&&!socket&&base[0]!=='ravine'&&base[0]!=='expedition'){
+      g.shadowColor='#190d0ac9';g.shadowOffsetY=5;g.shadowBlur=10;
+    }
+    g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,0,f.sw,f.sh);g.restore();
+    if(skylight){
+      // Keep daylight in the far mouth of a tunnel subdued enough to
+      // reveal the arches, the receding rails and the icy path.
+      const [x,y,r]=skylight;
+      const shade=g.createRadialGradient(x,y,r*.21,x,y,r);
+      shade.addColorStop(0,art.startsWith('passage_')?'#0a141c96':'#10223d68');
+      shade.addColorStop(1,'transparent');
+      g.save();g.globalCompositeOperation='source-atop';g.fillStyle=shade;
+      g.fillRect(x-r,y-r,r*2,r*2);g.restore();
+    }
+    if(trail||landscape.has(art))feather(g,f);
+    if(landscape.has(art)){
+      const shade=g.createLinearGradient(0,0,0,f.sh);
+      shade.addColorStop(0,'#15172159');shade.addColorStop(.64,art==='passage_basalt_road'?'#1d111425':'#100e136e');
+      shade.addColorStop(1,'#100f155e');g.globalCompositeOperation='source-atop';
+      g.fillStyle=shade;g.fillRect(0,0,f.sw,f.sh);
+    }
+    if(trail&&art!=='passage_ravine'){
+      g.globalCompositeOperation='source-atop';
+      const shadow=g.createLinearGradient(0,0,0,f.sh);
+      shadow.addColorStop(0,art==='passage_oaks'?'#0b1016a0':'#0a2937a8');shadow.addColorStop(.82,'#0c161921');
+      g.fillStyle=shadow;g.fillRect(0,0,f.sw,f.sh);
+    }
+    if(inner){
+      g.save();g.clip(new Path2D(inner[5]));
+      g.fillStyle='#0b0b11';g.fillRect(0,0,f.sw,f.sh);
+      recess(g,inner,art,target,zone,false,true);g.restore();
+    }
+    if(bridge){
+      const fog=g.createLinearGradient(130,248,32,358);
+      fog.addColorStop(0,'black');fog.addColorStop(1,'transparent');
+      g.globalCompositeOperation='destination-in';
+      g.fillStyle=fog;g.fillRect(0,0,f.sw,f.sh);
+    }
+    bank.set(key,result);return result;
+  }
+  // Extend the road along its axis outside the navigation grid. Lower
+  // foreshortening on the long ground strips follows the 32:16 projection.
+  function drawOutskirts(g,m,l,cam){
+    const x=U.isoX(l.x,l.y)-cam.x,y=U.isoY(l.x,l.y)-cam.y;
+    const place=(name,dx,dy,scale=1,flip=false,aspect=1)=>{
+      const art=name.startsWith('a5env_')?name:'passage_'+name;
+      const f=frame(sprite(art),art),w=f.sw*scale,h=f.sh*scale*aspect;
+      const left=x+dx-(flip?f.sw-f.anchorX:f.anchorX)*scale,top=y+dy-f.anchorY*scale*aspect;
+      if(left+w<0||top+h<0||left>g.canvas.width/(cam.zoom||1)||top>g.canvas.height/(cam.zoom||1))return;
+      g.save();g.translate(x+dx,y+dy);g.scale(flip?-1:1,aspect);
+      g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-f.anchorX*scale,-f.anchorY*scale,w,h/aspect);g.restore();
+    };
+    if(m.id==='town'){
+      place('farmland',101,40,1.82,true,.71);
+      place('thicket',346,11,.62,true);
+      place('thicket',75,192,.47);
+    }else if(m.id==='fields'){
+      if(l.dy){
+        place('grove',538,-249,1.25,true);
+        place('grove',17,-87,.98);
+        place('thicket',201,-108,.82,true);
+        place('grove',495,84,.89,true);
+        place('thicket',336,108,.68);
+      }else{
+        place('old_town',-36,-28,1.08,true);
+        place('thicket',-271,32,.72);
+      }
+    }else if(m.id==='forest'){
+      place('farmland',-195,139,1.42,false,.73);
+      place('grove',-462,171,.82,true);
+      place('thicket',-90,292,.61);
+    }else if(m.id==='khalcamp'){
+      place('ravine',176,123,.89);
+      place('oasis',11,179,.46,true);
+    }else if(m.id==='hellgate'){
+      place('basalt_road',915,475,1.84,true,.63);
+      place('a5env_biome_inner',257,28,1.2,true);
+      place('a5env_biome_broken_east',80,142,1.08);
+    }
+  }
+  return {frame,drawOutskirts};
+})();
+
 /* Complete painted Act I sections follow collision contours. */
 const Act1Environment=(()=>{
   const cache=new WeakMap(),stamps=new WeakMap();
@@ -719,6 +1068,7 @@ const Act1Environment=(()=>{
     const env=m.act1Environment;let saved=cache.get(env);if(saved&&!reference)return saved;
     const walls=[],ground=[];
     for(const s of [...env.segments,...(env.facades||[])]){
+      if(m.opening&&s.kit==='town'&&!s.thresholdId&&s.x>87&&s.x<100&&s.y<13)continue;
       const x=s.x+(s.axis?0:s.length/2),y=s.y+(s.axis?s.length/2:0),direction=s.axis?'south':'east';
       if(s.kit==='north'){
         // Register a low painted bank on the solid side of each collision edge.
@@ -730,15 +1080,61 @@ const Act1Environment=(()=>{
         ground.push({f,x:U.isoX(bx,by),y:U.isoY(bx,by)-s.height*14,refX:bx,refY:by,scale,alpha:.84});
         continue;
       }
-      const short=s.length<=3&&s.kit!=='ice',span=short?3:6;
+      const short=s.length<=3,span=short?3:6;
       const part=short?'end_'+direction:direction+(s.variant===1?'_alt':'');
       const f=frame(s.kit,part),fx=s.x+(s.axis?0:span/2),fy=s.y+(s.axis?span/2:0);
       const cx=U.isoX(x,y),cy=U.isoY(x,y)-s.height*14;
       const th=s.thresholdId&&m.thresholds.find(t=>t.id===s.thresholdId);
-      walls.push({kind:'act1Boundary',d:th?Math.min(x+y+.01,th.x+th.y-.1):x+y+.01,x,y,s,f,wx:U.isoX(fx,fy),wy:U.isoY(fx,fy)-s.height*14,cx,cy});
+      // Narrow repairs use intact end posts. A strip cut from the middle
+      // of a six-tile wall otherwise leaves a flat stripe at each turn.
+      const whole=th||s.outer||s.length<3;
+      walls.push({kind:'act1Boundary',d:th?Math.min(x+y+.01,th.x+th.y-.1):x+y+.01,x,y,s,f,
+        wx:whole?cx:U.isoX(fx,fy),wy:whole?cy:U.isoY(fx,fy)-s.height*14,cx,cy,
+        scale:whole?Math.max(.67,(s.length+.65)/span):0});
       if(s.length>=3)ground.push({f:frame(s.kit,'ground'),x:cx,y:cy,refX:x,refY:y,scale:.48});
     }
+    for(const th of m.thresholds||[]){
+      const {x,y,axis,kit}=th,z=th.backing?.height||0;
+      const seat=(f,t,d,scale,offset=-.23)=>{
+        const px=x+(axis?d:t),py=y+(axis?t:d),wx=U.isoX(px,py),wy=U.isoY(px,py)-z*14;
+        walls.push({kind:'act1Boundary',d:x+y+offset,x:px,y:py,s:{kit,length:5},f,wx,wy,cx:wx,cy:wy,scale});
+        if(!reference)ground.push({f:contactShadow(),x:wx,y:wy,scale});
+      };
+      const piece=name=>(reference||SpriteAssets.getFrame)(SpriteAssets.maps.props['passage_'+name],0);
+      if(kit==='town'){
+        if(m.id==='frosthaven'){
+          seat(piece('fir_bank'),-5.7,8.5,.91,6);
+          seat(piece('fir_bank'),-3.6,13.7,.88,10);
+          seat(nature('firs'),5.8,11,1.05,9);
+        }else{
+          seat(piece('village'),-1,-10,1.12,-14);
+          seat(piece('watchtower'),6,-7,.93,-9);
+          seat(nature('firs'),-7,-5,1.16,-8);
+        }
+      }
+      if(th.backing&&kit!=='north'){
+        for(const side of [-1,1]){
+          const end=side*6.05;
+          if(m.outdoor)seat(nature('boulders'),end,.15,.97,-.09);
+          else{
+            seat(frame(kit,'inner'),end,-.28,1.12,-.34);
+            seat(frame(kit,'outer'),end,1.45,.94,-.25);
+          }
+        }
+        if(!m.outdoor&&(kit==='ice'||kit==='mine')){
+          const face=piece(kit==='ice'?'glacier':'quarry');
+          seat(face,1.8,-3.1,1.03,-8);
+          seat(face,6.1,0,.63,-.4);
+        }
+        if(th.railEnd){
+          const [px,py]=th.railEnd;
+          const f=piece('buffer'),wx=U.isoX(px,py),wy=U.isoY(px,py)-z*14;
+          walls.push({kind:'act1Boundary',d:px+py+.05,x:px,y:py,s:{kit,length:2},f,wx,wy,cx:wx,cy:wy,scale:.43,flip:!axis,low:true});
+        }
+      }
+    }
     for(const c of env.corners)if(c.kit!=='north'){
+      if(m.opening&&c.kit==='town'&&c.x>87&&c.x<100&&c.y<13)continue;
       const adjacent=env.segments.filter(s=>s.kit===c.kit&&((s.x===c.x&&s.y===c.y)||(s.x+(s.axis?0:s.length)===c.x&&s.y+(s.axis?s.length:0)===c.y)));
       if(adjacent.filter(s=>s.length>=3).length<2)continue;
       const x=U.isoX(c.x,c.y),y=U.isoY(c.x,c.y)-c.height*14;
@@ -786,8 +1182,9 @@ const Act1Environment=(()=>{
   }
   function draw(ctx,d,player){
     const {f,s,sx,sy}=d,alpha=ctx.globalAlpha,scale=d.scale||1;
-    if(player.x+player.y<d.d+.5&&Math.abs(d.hx-d.centerX)<s.length*16+24&&d.hy>sy-f.anchorY*scale-14&&d.hy<sy+24)ctx.globalAlpha=alpha*.22;
-    if(d.scale)ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,sx-f.anchorX*scale,sy-f.anchorY*scale,f.sw*scale,f.sh*scale);
+    if(!d.low&&player.x+player.y<d.d+.5&&Math.abs(d.hx-d.centerX)<s.length*16+24&&d.hy>sy-f.anchorY*scale-14&&d.hy<sy+24)ctx.globalAlpha=alpha*.22;
+    if(d.flip)SpriteAssets.drawFrame(ctx,f,sx,sy,{scale,flip:true});
+    else if(d.scale)ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,sx-f.anchorX*scale,sy-f.anchorY*scale,f.sw*scale,f.sh*scale);
     else{
       const left=Math.max(0,d.centerX-sx-s.length*16-9+f.anchorX),right=Math.min(f.sw,d.centerX-sx+s.length*16+9+f.anchorX);
       if(right>left)ctx.drawImage(f.image,f.sx+left,f.sy,right-left,f.sh,sx-f.anchorX+left,sy-f.anchorY,right-left,f.sh);
@@ -812,7 +1209,12 @@ const Act2Boundaries=(()=>{
   function assembly(m,reference){
     const getFrame=reference||SpriteAssets.getFrame;
     let saved=cache.get(m.boundaries);if(saved&&!reference&&saved.visual===m.act2Visual)return saved;
-    saved=m.boundaries.segments.map(s=>{
+    // The rear lip of the carved approach already has a full-width
+    // doorway. Do not paint a second, disconnected wall through its back.
+    const doors=(m.thresholds||[]).filter(t=>t.act===2&&
+      ['monastery_in','ritual_in','sluice_in'].includes(t.type));
+    saved=m.boundaries.segments.filter(s=>!doors.some(({opening:o})=>
+      s.kit==='masonry'&&s.y===o.y-2.5&&Math.abs(s.x-o.x)<=4.5)).map(s=>{
       const kit=s.kit;
       const direction=s.axis?'south':'east';
       // Some generated alternates include taller reeds; keep the low mud lip
@@ -829,6 +1231,40 @@ const Act2Boundaries=(()=>{
       const depth=joint?Math.min(x+y+.02,joint.opening.x+joint.opening.y-.1):x+y+.02;
       return {kind:'act2Boundary',d:depth,x,y,s,f,wx:U.isoX(fx,fy),wy:U.isoY(fx,fy),cx:U.isoX(x,y),cy:U.isoY(x,y)};
     });
+    for(const {opening:o,type} of doors){
+      const seat=(art,t,d,scale,depth,flip=false)=>{
+        const f=getFrame(SpriteAssets.maps.props[art],0);
+        const x=o.x+t,y=o.y+d,wx=U.isoX(x,y),wy=U.isoY(x,y);
+        saved.push({kind:'act2Boundary',d:o.x+o.y+depth,x,y,
+          s:{kit:'joint',length:3},f,scale,flip,wx,wy,cx:wx,cy:wy});
+      };
+      // Return to the line of the room wall at the end of each blocked
+      // shoulder. Bind the base of the masonry into the waterline.
+      for(const side of [-1,1]){
+        // In narrow approaches the room walls have already turned inward.
+        // Stop where the first solid cell meets the front of the footprint.
+        let span=2.5;
+        const row=(o.y+1.5)*m.w;
+        while(span<6.5&&!m.blocked[row+Math.floor(o.x+side*(span+.5))])span++;
+        const end=Math.max(span,3.4)*side,depth=end+1;
+        if(span>3.5)seat('a2boundary_masonry_east',(3.25+span)*.5*side,0,(span-3.25+.4)/3.4,side*4.6);
+        seat('a2boundary_masonry_south',end,.62,.64,depth);
+        seat('a2visual_pier',end,1.36,.75,depth+.9);
+        seat('a2threshold_reeds_in_'+(side<0?'left':'right'),end,1.6,.53,depth+1.1);
+        if(span>4)seat('act2_root_mat',side*3.6,.55,.59,-.45,side>0);
+      }
+      if(type==='monastery_in'){
+        // This tree stands between the approach and the opposite bank.
+        seat('a2visual_cypress',2.15,-2.4,.8,-.6,true);
+        seat('act2_nesting_roots',3.75,-1.3,.61,-.5,true);
+      }else if(type==='sluice_in'){
+        seat('a2visual_cypress',-3.4,-1.4,.94,-11);
+        seat('act2_nesting_roots',3.6,-1.3,.64,-10,true);
+      }else if(type==='ritual_in'){
+        seat('a2visual_cypress',2.8,-1.6,.93,-11,true);
+        seat('a2visual_cypress',-4.2,-1.1,.63,-10);
+      }
+    }
     saved.sort((a,b)=>a.d-b.d);
     saved.banks=[];
     const f=getFrame(SpriteAssets.maps.props.a2boundary_shore_east,0);
@@ -972,9 +1408,29 @@ const ImperialArchitecture=(()=>{
       for(const p of g.top.points){left=Math.min(left,p.sx);right=Math.max(right,p.sx);top=Math.min(top,p.sy);bottom=Math.max(bottom,p.sy+8);}
     }
     left=Math.floor(left)-2;top=Math.floor(top)-2;
-    const image=document.createElement('canvas');image.width=Math.ceil(right-left)+4;image.height=Math.ceil(bottom-top)+4;
+    const extension=bridge.terrace?88:0;
+    const image=document.createElement('canvas');image.width=Math.ceil(right-left)+4+extension;image.height=Math.ceil(bottom-top)+4+extension;
     const ctx=image.getContext('2d'),cam={x:left,y:top};
     cells.sort((a,b)=>a.x+a.y-b.x-b.y);for(const cell of cells)draw(ctx,cell,m,cam,{});
+    if(bridge.terrace){
+      // Descend from the two-level terrace to the caravan road. Each tread
+      // reuses the actual paving, with a darker riser and a lit stone edge.
+      const f=frame('deckmaterial_material'),run=16,width=(bridge.y1-bridge.y0)*32;
+      const x=U.isoX(bridge.hi,bridge.y0)-left,y=U.isoY(bridge.hi,bridge.y0)-top;
+      const steps=4,rise=bridge.height*14/steps;
+      for(let i=0;i<steps;i++){
+        const px=x+i*run,py=y+i*run*.5-(steps-i)*rise;
+        ctx.setTransform(1,.5,0,1,px-width,py+width*.5);
+        ctx.drawImage(f.image,f.sx+i*24,f.sy,36,48,0,0,run+1,(steps-i)*rise);
+        ctx.fillStyle='#5f3521a3';ctx.fillRect(0,0,run+1,(steps-i)*rise);
+        ctx.setTransform(1,.5,-1,.5,px,py);
+        ctx.drawImage(f.image,f.sx+i*32,f.sy,32,f.sh,-.5,0,run+1,width);
+        ctx.setTransform(-1,.5,0,1,px+run,py+run*.5);
+        ctx.drawImage(f.image,f.sx,f.sy+i*21,f.sw,19,0,-.5,width,rise+1);
+        ctx.fillStyle='#58352583';ctx.fillRect(0,-.5,width,rise+1);
+        ctx.fillStyle='#f1cc97';ctx.fillRect(0,-1,width,1.4);
+      }
+    }
     cached={image,left,top};planes.set(key,cached);return cached;
   }
   function append(draws,m,cam,player,W,H){
@@ -1021,10 +1477,11 @@ const ImperialArchitecture=(()=>{
     }else{
       const v=d.bridge.terrace?m:m.layers[1],g=d.g,under=d.under;
       if(under)ctx.globalAlpha=.18;
-      // Only the slab fascia is solid; nothing fills the space beneath it.
+      // Bridge spans are hollow. A terrace rests directly on the ground.
       const cliff=SpriteAssets.maps.cliffs[m.zone.theme]||SpriteAssets.maps.cliffs.fields;
       for(const [a,b,facing] of [[g.top.points[1],g.top.points[2],0],[g.top.points[3],g.top.points[2],4]]){
-        const points=[a,b,{...b,sy:b.sy+7,z:b.z-.5},{...a,sy:a.sy+7,z:a.z-.5}];
+        const foot=p=>({...p,sy:p.sy+(d.bridge.terrace?p.z*14:7),z:d.bridge.terrace?0:p.z-.5});
+        const points=[a,b,foot(b),foot(a)];
         SpriteAssets.drawCliffPolygon(ctx,SpriteAssets.getFrame(cliff,facing),points,cam);
       }
       const f=frame('deckmaterial_material'),[a,b,,c]=g.top.points;
@@ -1148,24 +1605,83 @@ const ImperialEnvironment=(()=>{
     else{const mask=g.createLinearGradient(0,f.sh*.65,0,f.sh);mask.addColorStop(0,'white');mask.addColorStop(1,'transparent');g.fillStyle=mask;g.fillRect(0,0,f.sw,f.sh);}
     const result={...f,image,sx:0,sy:0};softFrames.set(key,result);return result;
   }
-  function passageFrame(f){
+  // Carry each painted stair flight through the wall. The top of the
+  // stairwell catches daylight from above, with the far end out of sight.
+  const upperSteps={
+    a3passage_sovereign_in_east:[163,81,222,105,185,150],
+    a3passage_market_in_east:[179,89,229,108,189,153],
+    a3passage_tomb_in_east:[173,105,225,125,187,151],
+    a3passage_palace_in_east:[167,112,213,132,178,184]
+  };
+  function finishStair(g,step){
+    const [l,top,r,cap,x,y]=step,w=r-l;
+    const stone=SpriteAssets.getFrame(SpriteAssets.maps.props.a3visual_wall_sandstone,0);
+    g.save();g.imageSmoothingQuality='high';g.beginPath();
+    g.moveTo(l,top);g.lineTo(r,cap);g.lineTo(r,y+(r-x)*.46+1);
+    g.lineTo(x,y+1);g.lineTo(l,y+(x-l)*1.4+1);g.closePath();g.clip();
+    g.translate(x,y);g.transform(1,.46,0,1,0,0);
+    g.save();g.transform(1,-1,0,1,0,0);
+    g.drawImage(stone.image,stone.sx+17,stone.sy+19,182,269,-w,-160,w*2,199);
+    g.fillStyle='#3a1b1199';g.fillRect(-w,-160,w*2,199);g.restore();
+    for(let i=8;i>=-1;i--){
+      g.save();g.translate(i*7,-i*13);
+      g.drawImage(stone.image,stone.sx+36,stone.sy+245,165,22,0,0,w,6.5);
+      g.fillStyle='#68391771';g.fillRect(0,0,w,6.5);
+      g.transform(1,0,1,-1,0,0);
+      g.drawImage(stone.image,stone.sx+58,stone.sy+216,175,16,0,0,w,7.5);
+      g.fillStyle='#ffdf9caf';g.fillRect(0,0,w,7.5);g.restore();
+    }
+    const daylight=g.createLinearGradient(0,22,13,-81);
+    daylight.addColorStop(0,'#ffca7455');daylight.addColorStop(.39,'#ffca7627');
+    daylight.addColorStop(1,'#36190cb5');
+    g.fillStyle=daylight;g.fillRect(-w,-150,w*2,200);g.restore();
+  }
+  function passageFrame(f,asset){
     const key=f.id+':sill';if(softFrames.has(key))return softFrames.get(key);
     const image=document.createElement('canvas');image.width=f.sw;image.height=f.sh;
     const g=image.getContext('2d',{willReadFrequently:true});
     g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,0,f.sw,f.sh);
     const pixels=g.getImageData(0,0,f.sw,f.sh),rgba=pixels.data;
+    // Feather just the sand at the back of the two open roads. Leave
+    // the bright flags, gateposts and the stone arch itself intact.
+    if(asset==='a3passage_road_out_south'||asset==='a3passage_aqueduct_out_east'){
+      const road=asset==='a3passage_road_out_south';
+      const ease=n=>{const t=U.clamp(n,0,1);return t*t*(3-2*t);};
+      for(let y=0;y<185;y++)for(let x=0;x<f.sw;x++){
+        const i=(y*f.sw+x)*4;
+        if(road){
+          if(x>=82&&x<=104&&y>=87&&y<133&&rgba[i+1]<120)continue;
+          const lane=ease((x-22)/46)*ease((193-x)/45);
+          rgba[i+3]*=1-lane*(1-ease((y+x*.32-107)/58));
+        }else if(x>=148&&x<207&&y>94){
+          rgba[i+3]*=ease((y-x*.44-39)/55);
+        }
+      }
+    }
     // Each painting carries its own piece of sand or paving. Bury its outer
     // lip following the painted silhouette, preserving the jambs above it.
-    const depth=Math.round(f.sh*.135);
+    const depth=Math.round(f.sh*.135),lower=Math.floor(f.sh*.62);
+    // Ignore detached slivers from the next row of the source atlas.
+    for(let y=0;y<12;y++)for(let x=0;x<f.sw;x++){
+      const i=(y*f.sw+x)*4+3;
+      if(!rgba[i+14*f.sw*4])rgba[i]=0;
+    }
     for(let x=0;x<f.sw;x++){
       let bottom=f.sh-1;
-      while(bottom>=0&&rgba[(bottom*f.sw+x)*4+3]<32)bottom--;
-      for(let y=Math.max(Math.floor(f.sh*.62),bottom-depth);y<=bottom;y++){
+      // A fleck of the adjacent painting at the bottom of the sheet
+      // shouldn't anchor an entire column of the paving.
+      while(bottom>lower){
+        const i=(bottom*f.sw+x)*4+3;
+        if(rgba[i]>=32&&rgba[i-12*f.sw*4]>=32)break;
+        rgba[i]=0;bottom--;
+      }
+      for(let y=Math.max(lower,bottom-depth);y<=bottom;y++){
         const t=Math.min(1,(bottom-y)/depth);
         rgba[(y*f.sw+x)*4+3]*=t*t*(3-2*t);
       }
     }
     g.putImageData(pixels,0,0);
+    if(upperSteps[asset])finishStair(g,upperSteps[asset]);
     const result={...f,image,sx:0,sy:0};softFrames.set(key,result);return result;
   }
   function assembly(m,reference){
@@ -1178,7 +1694,7 @@ const ImperialEnvironment=(()=>{
       list.push({kind:'imperialEnvironment',asset,f,x,y,d:x+y,wx:U.isoX(x,y),wy:U.isoY(x,y)-z*14,...extra});
     };
     const joints=new Map();
-    for(const s of e.segments)for(const p of s.connections){const k=p.x+':'+p.y;if(!joints.has(k))joints.set(k,[]);joints.get(k).push(s);}
+    for(const s of [...e.segments,...e.passages.flatMap(t=>t.parts)])for(const p of s.connections){const k=p.x+':'+p.y;if(!joints.has(k))joints.set(k,[]);joints.get(k).push(s);}
     for(const s of e.segments){
       const x=s.x+(s.axis?0:s.length/2),y=s.y+(s.axis?s.length/2:0);
       if(e.outdoor){
@@ -1194,16 +1710,21 @@ const ImperialEnvironment=(()=>{
       add(dune?ground:parts,asset,p.x,p.y,{natural:true,span:5,scale:p.scale*(dune?1.7:1.04),f});
     }
     for(const t of e.passages){
-      // Exterior facades include their own stone returns. The single-cell
-      // masonry caps are for interior walls and float above dune shoulders.
-      if(!e.outdoor)for(const p of t.parts||[])add(parts,p.asset,p.x,p.y,{span:p.span,doorJoin:true});
+      // Continue the height and texture of the adjoining wall through its
+      // last turn. Exterior facades carry their own rocky shoulders.
+      if(!e.outdoor)for(const p of t.parts||[]){
+        const asset='a3visual_wall_'+t.material;
+        const f=reference?getFrame(SpriteAssets.maps.props[asset],0):
+          wallFrame({...p.connections[0],axis:p.axis,side:p.side,material:t.material,length:1});
+        add(parts,asset,p.x,p.y,{span:1,doorJoin:true,f,d:t.opening.x+t.opening.y-.01});
+      }
+      // The raised camp checkpoint already owns this opening.
+      if(m.settlement&&t.family==='road')continue;
       const o=t.opening,asset='a3passage_'+t.family+'_'+(t.interior?'in':'out')+'_'+(o.axis?'south':'east');
       const f=getFrame(SpriteAssets.maps.props[asset],0);
-      // Khal-Zahir already has an upright timber checkpoint. Continue the
-      // sand road beyond it as terrain so a second painted cliff cannot
-      // cover the hero approaching the gate.
-      const road=m.settlement&&t.family==='road';
-      add(road?ground:parts,asset,o.x+(road?3.6:0),o.y,{span:o.halfWidth*2,passage:t,f:reference?f:passageFrame(f)});
+      const target=m.exits.find(ex=>ex.thresholdId===t.id)?.target;
+      add(parts,asset,o.x,o.y,{span:o.halfWidth*2,passage:t,
+        f:reference?f:PassageArt.frame(passageFrame(f,asset),asset,target,m.id)});
     }
     for(const f of e.foundations)add(ground,f.asset,f.x,f.y,{scale:f.scale*.75});
     result={parts,ground};if(!reference)cache.set(e,result);return result;
@@ -1614,18 +2135,25 @@ const CathedralEnvironment=(()=>{
         for(let start=0;start<span;start+=128){
           const width=Math.min(128,span-start),t=(start+width/2)/span;
           const x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
-          if(m.thresholds?.some(th=>Math.abs(x-th.opening.x)<7&&Math.abs(y-th.opening.y)<4))continue;
+          // Keep the perimeter panels that run along the sides of the
+          // gatehouse. Only the wall inside its footprint is replaced.
+          if(m.thresholds?.some(th=>Math.abs(x-th.opening.x)<6.5&&Math.abs(y-th.opening.y)<4))continue;
+          // Panels overlapping the boss doorway are part of its back wall,
+          // even when the centre of a long panel sorts ahead of the door.
+          const gate=m.arenaEntrance;
+          const atGate=gate&&Math.abs(y-gate.y)<2&&Math.abs(x-gate.x)<5.5;
           walls.push({kind:'cathedralWall',kit,wx:left.sx+start,wy:left.sy+start*slope,
-            d:x+y+.02,span:width,slope,uv:left.sx+start,height:full?frame('wall_'+kit).sh:room?18:front?22:32,front:!full,end:start+width>=span,bridge:!room});
+            d:atGate?Math.min(x+y+.02,gate.x+gate.y-.08):x+y+.02,span:width,slope,uv:left.sx+start,height:full?frame('wall_'+kit).sh:room?18:front?22:32,front:!full,end:start+width>=span,bridge:!room});
         }
       }
     }
     for(const th of m.thresholds||[]){
       const x=th.opening.x,y=th.opening.y;
       if(th.environmentDoor){
-        const f=frame('door_'+th.kit);
-        walls.push({kind:'cathedralWall',kit:th.kit,gateId:th.id,wx:U.isoX(x,y)-f.sw/2,wy:U.isoY(x,y)-f.sw/4,
-          d:x+y,span:f.sw,slope:.5,door:true,height:f.sh,f,uv:0});
+        const target=m.exits.find(ex=>ex.thresholdId===th.id)?.target;
+        const door=frame('door_'+th.kit),f=reference?door:PassageArt.frame(door,'a4v2_door_'+th.kit,target,m.id);
+        walls.push({kind:'cathedralWall',kit:th.kit,wx:U.isoX(x,y)-door.sw/2,wy:U.isoY(x,y)-door.sw/4,
+          d:x+y,span:f.sw,slope:.5,door:true,height:door.sh+f.anchorY-door.anchorY,f,uv:0});
       }
       // Return walls connect the threshold's solid flanks to the chamber.
       // Their footprint follows the reserved apron, never the center passage.
@@ -1641,6 +2169,27 @@ const CathedralEnvironment=(()=>{
   }
   function clipFloor(ctx,m,cam){ctx.translate(-cam.x,-cam.y);ctx.clip(assembly(m).floor);ctx.translate(cam.x,cam.y);}
   function depth(x,y){return 204+31*Math.sin(x*.013+y*.008)+19*Math.sin(x*.029-y*.012);}
+  // The return vestibule is continuous with the arena floor. Join its
+  // exposed sides to the same masonry all the way around the platform.
+  const platforms=new WeakMap();
+  function arenaPlatform(m){
+    if(platforms.has(m))return platforms.get(m);
+    const faces=[],kit=({azram:'pale',empty_archangel:'pale',korvath:'bastion',mire_mother:'ash'})[m.bossArena.bossId]||'dark';
+    const project=(x,y)=>({sx:U.isoX(x,y),sy:U.isoY(x,y)});
+    for(const axis of [0,1])for(let line=1;line<(axis?m.w:m.h);line++){
+      let start;
+      for(let i=0;i<(axis?m.h:m.w);i++){
+        const cell=axis?line+i*m.w:i+line*m.w;
+        if(m.void[cell]&&!m.void[cell-(axis?1:m.w)]){start??=i;continue;}
+        if(start==null)continue;
+        const left=axis?project(line,i):project(start,line),right=axis?project(line,start):project(i,line);
+        faces.push({left,right,span:right.sx-left.sx,slope:axis?-.5:.5,kit,platform:true});
+        start=undefined;
+      }
+    }
+    faces.sort((a,b)=>a.left.sy+a.right.sy-b.left.sy-b.right.sy);
+    const result={faces,crags:[]};platforms.set(m,result);return result;
+  }
   function foundation(d){
     if(d.image)return d;
     const {left:a,right:z,span,slope,kit}=d;
@@ -1652,11 +2201,55 @@ const CathedralEnvironment=(()=>{
     const tex=texture('cliff_'+kit),uv=((a.sx%tex.width)+tex.width)%tex.width;
     ctx.translate(-uv,0);ctx.fillStyle=ctx.createPattern(tex,'repeat');ctx.fillRect(uv-1,-2,span+2,260);ctx.translate(uv,0);
     const shade=ctx.createLinearGradient(0,0,0,255);shade.addColorStop(0,'rgba(9,18,29,.10)');shade.addColorStop(.45,'rgba(13,27,42,.30)');shade.addColorStop(1,'rgba(9,13,24,.96)');ctx.fillStyle=shade;ctx.fillRect(-1,-1,span+2,262);
+    if(d.platform){
+      if(slope>0){ctx.fillStyle='#04071344';ctx.fillRect(-1,-1,span+2,262);}
+      const fade=ctx.createLinearGradient(0,0,0,kit==='ash'?86:185);
+      fade.addColorStop(.18,'#000');fade.addColorStop(1,'transparent');
+      ctx.globalCompositeOperation='destination-in';ctx.fillStyle=fade;ctx.fillRect(-1,-2,span+2,262);
+    }
     return d;
   }
+  // Lay the return route under the platform. Its piers and the far end
+  // disappear into the same mist as the supporting cliffs.
+  const crossings=new Map();
+  function crossing(kind){
+    if(crossings.has(kind))return crossings.get(kind);
+    const f=SpriteAssets.getFrame(SpriteAssets.maps.props['passage_'+kind+'_bridge'],0);
+    const image=document.createElement('canvas');image.width=f.sw;image.height=f.sh;
+    const g=image.getContext('2d');g.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,0,f.sw,f.sh);
+    const mist=g.createLinearGradient(f.sw*.23,0,f.sw,0);
+    mist.addColorStop(0,'rgba(255,255,255,.83)');mist.addColorStop(.57,'rgba(255,255,255,.53)');
+    mist.addColorStop(.99,'transparent');g.globalCompositeOperation='destination-in';
+    g.fillStyle=mist;g.fillRect(0,0,f.sw,f.sh);
+    const depth=g.createLinearGradient(0,f.anchorY+36,62,f.anchorY+160);
+    depth.addColorStop(0,'black');depth.addColorStop(.98,'transparent');
+    g.fillStyle=depth;g.fillRect(0,0,f.sw,f.sh);
+    const bridge={...f,sx:0,sy:0,image};crossings.set(kind,bridge);return bridge;
+  }
+  const returns={korvath:'abbey',azram:'sun',empty_archangel:'choir',malthoron:'choir',vethriss:'cinder'};
   function drawGround(ctx,m,cam,inView,damage=null){
     if(damage&&damage.length===0)return;
-    for(const d of assembly(m).faces){
+    const arena=m.bossArena?.dedicated,ground=arena?arenaPlatform(m):assembly(m);
+    if(arena){
+      const kind=returns[m.bossArena.bossId],door=m.props.find(p=>p.doorId);
+      if(kind&&door)SpriteAssets.drawFrame(ctx,crossing(kind),U.isoX(door.x,door.y)-cam.x,
+        U.isoY(door.x,door.y)-cam.y-32,{flip:true,scale:1.15});
+    }else{
+      for(const th of m.thresholds||[]){
+        const {x,y}=th.opening;
+        if(!th.environmentDoor)continue;
+        // An exposed causeway belongs only over uninterrupted void. Never
+        // suggest a walkable link to another room behind the stairwell.
+        let clear=true;
+        for(let j=4;j<23&&y>=j&&clear;j++)for(let i=-2;i<=2;i++){
+          if(!m.void[Math.floor(y-j)*m.w+Math.floor(x)+i])clear=false;
+        }
+        if(!clear)continue;
+        const kind=th.kit==='ash'?'abbey':'choir';
+        SpriteAssets.drawFrame(ctx,crossing(kind),U.isoX(x,y)-cam.x,U.isoY(x,y)-cam.y-30,{scale:1.35});
+      }
+    }
+    for(const d of ground.faces){
       const {left:a,right:z,span,slope,kit}=d,x=a.sx-cam.x,y=a.sy-cam.y;
       const top=Math.min(y,y+span*slope),bottom=Math.max(y,y+span*slope)+260;
       if(!damage&&(x>ctx.canvas.width+256||x+span<-256||top>ctx.canvas.height+512||bottom<-256))continue;
@@ -1665,7 +2258,7 @@ const CathedralEnvironment=(()=>{
       // not change its antialiasing as cached terrain scrolls past the edge.
       foundation(d);ctx.drawImage(d.image,d.ix-cam.x,d.iy-cam.y);
     }
-    for(const p of assembly(m).crags){
+    for(const p of ground.crags){
       const f=frame('crag_'+p.kit),s=p.scale,x=p.x-cam.x-f.sw*s/2,y=p.y-cam.y-45;
       if(damage&&!damage.some(r=>x+f.sw*s>r.x&&x<r.x+r.w&&y+f.sh*s>r.y&&y<r.y+r.h))continue;
       if(!damage&&(x>ctx.canvas.width||x+f.sw*s<0||y>ctx.canvas.height||y+f.sh*s<0))continue;
@@ -1697,7 +2290,6 @@ const CathedralEnvironment=(()=>{
   }
   function append(draws,m,cam,player,W,H){
     for(const d of assembly(m).walls){
-      if(d.gateId)d.freed=m.props.some(p=>p.thresholdId===d.gateId&&p.memoryGate&&p.completed);
       d.sx=d.wx-cam.x;d.sy=d.wy-cam.y;
       if(d.sx>W||d.sx+d.span<0||Math.min(d.sy,d.sy+d.span*d.slope)-d.height>H||Math.max(d.sy,d.sy+d.span*d.slope)<0)continue;
       draws.push(d);
@@ -1726,26 +2318,7 @@ const CathedralEnvironment=(()=>{
     ctx.transform(1,d.slope,0,1,d.sx,d.sy);
     if(d.door||d.pier){
       const f=d.f;
-      if(d.door){
-        // What is visible through the pointed arch is an inset vault. Its
-        // second arch and worn steps sit behind the actual painted jambs.
-        ctx.save();ctx.beginPath();ctx.rect(f.sw*.36,-f.sh*.79,f.sw*.28,f.sh*.79);ctx.clip();
-        const shadow=ctx.createLinearGradient(0,-f.sh*.7,0,0);
-        shadow.addColorStop(0,'#0d1018');shadow.addColorStop(.72,d.kit==='ash'?'#29221f':'#1f2330');shadow.addColorStop(1,'#42434a');
-        ctx.fillStyle=shadow;ctx.fillRect(f.sw*.35,-f.sh*.8,f.sw*.3,f.sh*.8);
-        ctx.globalAlpha*=.38;ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,f.sw*.16,-f.sh*.73,f.sw*.64,f.sh*.64);
-        ctx.fillStyle=ctx.createPattern(texture('floor_'+d.kit),'repeat');
-        ctx.beginPath();ctx.moveTo(f.sw*.4,-21);ctx.lineTo(f.sw*.58,-21);ctx.lineTo(f.sw*.65,0);ctx.lineTo(f.sw*.36,0);ctx.closePath();ctx.fill();
-        ctx.fillStyle='#a49e91';for(const depth of [3,11,18])ctx.fillRect(f.sw*.36,-depth,f.sw*.28,1);
-        ctx.restore();
-      }
-      ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,-f.sh+(d.pier?16:0),f.sw,f.sh);
-      if(d.freed){
-        ctx.globalCompositeOperation='screen';
-        ctx.drawImage(haze('#78ffda'),f.sw*.19,-f.sh*.92,f.sw*.62,f.sh*1.08);
-        ctx.strokeStyle='#b8ffde';ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(f.sw*.5,-f.sh*.46,21,0,Math.PI*2);ctx.stroke();
-      }
+      ctx.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,-d.height+(d.pier?16:0),f.sw,f.sh);
     }
     else{
       const tex=texture('wall_'+d.kit),uv=((d.uv%tex.width)+tex.width)%tex.width;

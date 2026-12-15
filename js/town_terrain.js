@@ -165,7 +165,10 @@ const TownTerrain = (() => {
       ctx.fillStyle=ctx.createPattern(material('a1polish_snow',512),'repeat');
       ctx.fillRect(-8192,-8192,m.w*SCALE+16384,m.h*SCALE+16384);ctx.restore();
     }
+    LevelTerrain.drawRoadTails(ctx,m,cam);
     ctx.drawImage(entry.canvas,entry.x-cam.x,entry.y-cam.y);
+    // Tall roadside silhouettes rise above the edge of the terrain diamond.
+    for(const l of m.landings||[])if(l.tail)PassageArt.drawOutskirts(ctx,m,l,cam);
     if(m.settlement.deck){
       // Moving highlights stay over open water, leaving the navigable
       // silhouette and the pier shadows stationary.

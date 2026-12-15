@@ -2488,7 +2488,7 @@ class Player extends Entity {
     } else if (cmd.type === "interact") {
       const o = cmd.obj;
       const d = U.dist(this.x, this.y, o.x, o.y);
-      if (TerrainLayers.same(this,o) && d < (cmd.run ? 1.8 : (o.interactionRange || 1.6))) {
+      if (TerrainLayers.same(this,o) && d < (cmd.run ? (cmd.range ?? 1.8) : (o.interactionRange || 1.6))) {
         this.path = null; this.moving = false; this.command = null;
         if (cmd.run) cmd.run(); else Game.interact(o,this);
       } else {

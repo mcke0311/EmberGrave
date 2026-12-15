@@ -4524,7 +4524,9 @@ DATA.BOSS_ARENAS = Object.freeze(Object.fromEntries([
   if(moved.length)DATA.STORY_OBJECTS[parentZone]=DATA.STORY_OBJECTS[parentZone].filter(o=>!moved.includes(o));
   const center=Object.freeze({x:32,y:25}),entrance=Object.freeze({x:32,y:25+ry+5});
   const boundary=Object.freeze({shape,rx,ry,cx:center.x,cy:center.y,x0:32-rx,x1:32+rx,y0:25-ry,y1:25+ry});
-  return [bossId,Object.freeze({bossId,zone,parentZone,name,shape,rx,ry,center,entrance,entranceVisual:'boss_entrance_'+bossId,returnAnchor:'from_arena',boundary,deviceLabel,devices,color,act})];
+  // The Drowned Heart uses its open arch over the causeway.
+  const entranceVisual=bossId==='mire_mother'?'arena_mire_mother_5':'boss_entrance_'+bossId;
+  return [bossId,Object.freeze({bossId,zone,parentZone,name,shape,rx,ry,center,entrance,entranceVisual,returnAnchor:'from_arena',boundary,deviceLabel,devices,color,act})];
 })));
 DATA.campaignZone = zone => DATA.ZONES[zone]?.campaignZone || zone;
 DATA.arenaContains = (a,x,y,margin=0) => {

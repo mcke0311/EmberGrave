@@ -19,6 +19,12 @@ const WorldReference = (() => {
         path:entry.src,source:entry.src,size:entry.rect?.slice(2)||entry.cell,
         report:'assets/world/landmarks/prompts.json',command:'python tools/register_landmarks.py'
       });
+      if(key.startsWith('world.prop.passage_')){
+        const dir='assets/sprites_src/gameplay_art_authored/passages/';
+        const source=entry.src.replace('assets/world/landmarks/passage_',dir).replace('.webp','.png');
+        provenance.set(key,{path:entry.src,source,size:entry.rect.slice(2),
+          report:dir+'prompts.json',command:'python tools/register_landmarks.py'});
+      }
     }
     const landmarks='assets/sprites_src/gameplay_art_authored/quest_journeys/landmarks.png';
     provenance.set('world.props.quest_landmarks',{path:landmarks,source:landmarks,command:'python tools/import_quest_landmarks.py'});

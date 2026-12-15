@@ -10,7 +10,10 @@ window.randomMapStore=new Map();let frame,api,originalGenerate,baselineGenerate;
 async function init(){
  const [html,source]=await Promise.all(['index.html','js/game.js'].map(p=>fetch(new URL(p,root)).then(r=>r.text())));
  const game=source.replace('Game.init().catch','Game.init().then(()=>window.__ready=true).catch').replace('    init, newGame, loadGame,',
- `    __mapQA:{render,update,updateCamera,place(x,y){state.player.x=x;state.player.y=y;state.player.path=null;state.player.command=null;state.player.jumping=null;state.player.jumpZ=0;state.player._animationController?.reset();camPos={x:U.isoX(x,y)-canvas.width/2,y:U.isoY(x,y)-surfaceLift(x,y)-canvas.height/2-20};shakeOx=shakeOy=0;}},\n    init, newGame, loadGame,`);
+ `    __mapQA:{render,update,updateCamera,camera,passageGeometry,passageLock,faceArrival,
+      hitExit(x,y){mouse.x=x;mouse.y=y;updateHover();return hoverExit;},
+      get plates(){return passageLabels;},
+      place(x,y){state.player.x=x;state.player.y=y;state.player.path=null;state.player.command=null;state.player.jumping=null;state.player.jumpZ=0;state.player._animationController?.reset();camPos={x:U.isoX(x,y)-canvas.width/2,y:U.isoY(x,y)-surfaceLift(x,y)-canvas.height/2-20};shakeOx=shakeOy=0;}},\n    init, newGame, loadGame,`);
  if(!game.includes('__mapQA:'))throw Error('Game review hooks missing');
  const injection=`<base href="${root}"><script>const store=parent.randomMapStore;Object.defineProperty(window,'localStorage',{value:{get length(){return store.size},key:i=>[...store.keys()][i]??null,getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(String(k),String(v)),removeItem:k=>store.delete(k),clear:()=>store.clear()}});window.requestAnimationFrame=()=>0;<\/script>`;
  frame=document.createElement('iframe');frame.title='Isolated session map';frame.srcdoc=html.replace('<head>','<head>'+injection).replace(/<script src="js\/game.js[^\"]*"><\/script>/,()=>'<script>'+game+'<\/script>');el('host').append(frame);
@@ -28,7 +31,7 @@ async function load(zone,seed,width=1920,mode='current'){
  el('status').textContent='Generating '+zone+'…';el('zone').value=zone;el('seed').value=seed;el('size').value=width;
  if(mode==='before'&&!baselineGenerate){const response=await fetch(new URL('tmp/random_maps/before/js/mapgen.js',root));if(!response.ok)throw Error('Missing pre-change mapgen snapshot');frame.contentWindow.eval((await response.text()).replace('const MapGen =','window.__baselineMapGen ='));baselineGenerate=frame.contentWindow.__baselineMapGen.generate;}
  api.MapGen.generate=mode==='before'?baselineGenerate:originalGenerate;
- const height=width===844?390:1080,scale=Math.min(1,innerWidth/width);frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${scale})`;el('host').style.height=height*scale+'px';api.MobileShell.refresh();frame.contentWindow.dispatchEvent(new Event('resize'));
+ const height=width<=844?Math.max(320,Math.round(width*390/844)):1080,scale=Math.min(1,innerWidth/width);frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${scale})`;el('host').style.height=height*scale+'px';api.MobileShell.refresh();frame.contentWindow.dispatchEvent(new Event('resize'));
  const s=api.Game.state;
  // The gallery jumps directly to any battlefield, including those behind story gates.
  s.quests=Object.fromEntries(api.DATA.QUESTS.map(q=>[q.id,{state:'done'}]));
