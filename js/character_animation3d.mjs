@@ -1,55 +1,18 @@
-import {gaitProfile,footPath} from './character_motion3d.mjs?v=bow-draw-1';
-import {applyCinematicBody} from './character_cinematic3d.mjs';
-// Class-authored body poses. The authored contact pose is mapped to the game's
-// common melee, ranged and casting delays without changing gameplay duration.
-export const CLASS_ANIMATIONS={
-  vanguard:{name:'Iron discipline',description:'Planted guard, marching steps, forceful cuts and a shield-braced recoil.',stride:.43,knee:.65,crouch:.10,sway:.015,breath:.007,cloth:.06,
-    stance:{Spine:[.025,0,0],Chest:[0,-.09,0],UpperArmL:[-.39,.06,.23],UpperArmR:[-.23,.05,-.18],ForearmL:[-.74,0,-.08],ForearmR:[-.52,0,.05]},
-    attack:[
-      [.22,-.018,{Chest:[-.035,-.25,0],UpperArmR:[-1.02,-.35,-.08],ForearmR:[-.72,0,0],UpperArmL:[-.18,0,.12]}],
-      [.4,-.045,{Spine:[.10,0,0],Chest:[.035,.26,-.025],UpperArmR:[-.73,.48,-.42],ForearmR:[.20,0,0],UpperArmL:[-.28,0,.12]}],
-      [.64,-.027,{Chest:[.04,.15,-.025],UpperArmR:[-.32,.30,-.35],ForearmR:[.12,0,0]}]],
-    cast:[
-      [.22,-.035,{Spine:[.10,0,0],UpperArmL:[-.48,0,.18],ForearmL:[-.64,0,0],UpperArmR:[-.25,0,-.15]}],
-      [.4,.015,{Spine:[-.08,0,0],Chest:[-.06,0,0],UpperArmL:[-1.17,0,.32],ForearmL:[.08,0,0],UpperArmR:[-.60,0,-.22],Head:[-.08,0,0]}],
-      [.64,0,{UpperArmL:[-.70,0,.22],UpperArmR:[-.25,0,-.12]}]],
-    hit:[ [.14,-.06,{Spine:[-.17,0,0],Chest:[0,-.10,0],Head:[-.12,0,0],UpperArmL:[-.28,0,.14],ForearmL:[-.25,0,0]}], [.48,-.025,{Spine:[.09,0,0],UpperArmL:[-.18,0,.08]}] ],
-    death:[ [.24,-.12,{Spine:[.22,0,0],Head:[.16,0,0],ThighL:[-.28,0,0],ShinL:[.52,0,0],ThighR:[-.22,0,0],ShinR:[.44,0,0]}], [.52,-.40,{Hips:[-.55,.05,.05],Spine:[.18,0,0],ThighL:[-.38,0,0],ShinL:[.85,0,0],ShinR:[.44,0,0],UpperArmL:[-.13,0,.16]}], [1,-.76,{Hips:[-1.53,0,.08],Spine:[.10,0,0],Head:[.19,.08,0],UpperArmL:[.12,0,.55],UpperArmR:[.20,0,-.55],ForearmL:[.20,0,0],ForearmR:[.18,0,0],ThighL:[.04,0,.10],ThighR:[-.16,0,-.08],ShinR:[.32,0,0]}] ]},
-  emberwitch:{name:'Cinder dance',description:'Poised steps, flowing wrists, gathering flame and a sweeping release.',stride:.34,knee:.73,crouch:.035,sway:.025,breath:.014,cloth:.16,
-    stance:{Spine:[-.015,.025,.025],Chest:[0,-.11,-.025],Head:[.02,.08,0],UpperArmL:[-.30,-.16,.47],UpperArmR:[-.30,.06,-.20],ForearmL:[-.93,.12,-.22],ForearmR:[-.63,0,.06],HandL:[.07,-.22,.33]},
-    attack:[ [.22,.01,{Chest:[-.06,-.22,.07],UpperArmR:[-.40,-.32,-.16],ForearmR:[-.66,0,0],HandR:[0,.25,.12],UpperArmL:[-.18,0,.15]}], [.4,.015,{Spine:[.08,0,0],Chest:[0,.20,-.07],UpperArmR:[-1.12,.16,-.13],ForearmR:[.40,0,0],HandR:[-.16,0,-.12],UpperArmL:[-.38,0,.36]}], [.64,0,{Chest:[.03,.17,-.03],UpperArmR:[-.73,.28,-.22],ForearmR:[.18,0,0],UpperArmL:[-.27,0,.26]}] ],
-    cast:[ [.22,-.025,{Chest:[-.06,-.18,.06],UpperArmL:[-.45,-.18,.26],ForearmL:[-.72,0,-.25],UpperArmR:[-.49,.22,-.26],ForearmR:[-.57,0,.20],Head:[.13,-.12,0]}], [.4,.045,{Spine:[-.08,0,-.02],Chest:[-.04,.19,-.05],UpperArmL:[-1.17,-.14,.52],ForearmL:[.20,0,-.15],HandL:[-.20,-.15,.23],UpperArmR:[-.90,.25,-.37],ForearmR:[.23,0,.10],Head:[-.09,.12,0]}], [.64,.02,{Chest:[-.03,.12,-.04],UpperArmL:[-.78,-.1,.60],UpperArmR:[-.52,.12,-.38],ForearmL:[-.1,0,-.2]}] ],
-    hit:[ [.16,-.065,{Spine:[-.16,0,.16],Chest:[-.10,.17,0],Head:[-.11,-.16,-.12],UpperArmL:[-.46,0,.30],UpperArmR:[-.25,0,-.28]}], [.53,-.028,{Spine:[.05,0,-.04],UpperArmL:[-.18,0,.12]}] ],
-    death:[ [.26,-.11,{Spine:[.10,0,.18],Chest:[-.10,.24,0],Head:[.16,-.2,.08],UpperArmL:[-.65,0,.30]}], [.57,-.44,{Hips:[-.24,.1,.75],Spine:[.13,.15,.14],UpperArmL:[-.38,0,.42],UpperArmR:[.22,0,-.15],ThighL:[-.42,0,.12],ShinL:[.9,0,0],ShinR:[.38,0,0]}], [1,-.76,{Hips:[-.32,.16,1.48],Spine:[.12,.12,.03],Head:[.24,-.14,.08],UpperArmL:[-.28,0,.26],UpperArmR:[.25,0,-.22],ForearmL:[-.28,0,0],ForearmR:[.30,0,0],ThighL:[-.52,0,.05],ShinL:[.95,0,0],ThighR:[-.2,0,-.04],ShinR:[.5,0,0]}] ]},
-  gravebinder:{name:'Ossuary rites',description:'Stooped shuffling, crooked beckoning and deliberate soul-raising gestures.',stride:.25,knee:.42,crouch:.17,sway:.02,breath:.01,cloth:.12,
-    stance:{Spine:[.15,0,0],Chest:[.07,-.06,0],Head:[-.14,.04,-.04],UpperArmL:[-.38,-.16,.33],UpperArmR:[-.20,.10,-.23],ForearmL:[-1.03,.1,-.24],ForearmR:[-.56,0,.08],HandL:[.28,-.12,.18]},
-    attack:[ [.22,-.025,{Spine:[.09,0,0],Chest:[.04,-.16,0],UpperArmR:[-.30,-.28,-.15],ForearmR:[-.65,0,0],Head:[.11,0,0]}], [.4,-.035,{Spine:[.13,0,0],Chest:[.03,.25,0],UpperArmR:[-.92,.25,-.27],ForearmR:[.25,0,0],UpperArmL:[-.52,0,.18],HandL:[.22,0,.12]}], [.64,-.03,{Chest:[.07,.18,0],UpperArmR:[-.61,.12,-.15],UpperArmL:[-.30,0,.21]}] ],
-    cast:[ [.22,-.07,{Spine:[.16,0,0],Head:[.12,0,0],UpperArmL:[-.34,-.20,.22],UpperArmR:[-.36,.15,-.18],ForearmL:[.14,0,-.18],HandL:[.25,0,.24]}], [.4,.02,{Spine:[-.12,0,0],Chest:[-.09,0,0],Head:[-.12,0,0],UpperArmL:[-1.04,-.22,.34],UpperArmR:[-.86,.15,-.28],ForearmL:[-.18,0,-.3],ForearmR:[-.14,0,.20],HandL:[.36,0,.2]}], [.64,0,{UpperArmL:[-.92,-.2,.33],UpperArmR:[-.72,.12,-.26],HandL:[-.18,0,.26],Head:[.03,.08,0]}] ],
-    hit:[ [.18,-.09,{Spine:[.24,0,-.08],Chest:[.12,-.12,0],Head:[.17,.08,0],UpperArmL:[.15,0,.3],UpperArmR:[.10,0,-.24]}], [.62,-.04,{Spine:[.10,0,.03],Head:[.05,0,0]}] ],
-    death:[ [.24,-.17,{Spine:[.28,0,0],Head:[.25,0,0],UpperArmL:[.08,0,.18],UpperArmR:[.12,0,-.14],ThighL:[-.35,0,0],ShinL:[.7,0,0],ShinR:[.55,0,0]}], [.57,-.53,{Hips:[.65,-.1,-.08],Spine:[.28,0,0],Head:[.24,0,0],ThighL:[-.4,0,0],ShinL:[.85,0,0],ThighR:[-.2,0,0],ShinR:[.65,0,0],UpperArmL:[-.32,0,.30]}], [1,-.73,{Hips:[1.42,-.07,-.1],Spine:[.06,0,0],Chest:[-.06,0,0],Head:[.2,.18,0],UpperArmL:[-.4,0,.3],UpperArmR:[-.4,0,-.3],ForearmL:[.25,0,0],ForearmR:[.15,0,0],ThighL:[-.30,0,.06],ShinL:[.6,0,0],ThighR:[-.45,0,-.08],ShinR:[.85,0,0]}] ]},
-  wildkeeper:{name:'Primal weight',description:'Broad grounded strides, brutal sweeps and an earth-calling rise.',stride:.49,knee:.84,crouch:.24,sway:.035,breath:.019,cloth:.09,
-    stance:{Spine:[.095,0,0],Chest:[.035,-.05,0],Head:[-.07,0,0],UpperArmL:[-.19,-.08,.34],UpperArmR:[-.24,.06,-.33],ForearmL:[-.38,0,0],ForearmR:[-.45,0,0]},
-    attack:[ [.22,-.075,{Spine:[-.08,0,0],Chest:[-.04,-.40,.04],UpperArmR:[-1.02,-.42,-.30],ForearmR:[-.40,0,0],UpperArmL:[-.40,0,.20]}], [.4,-.10,{Spine:[.18,0,0],Chest:[.08,.39,-.06],UpperArmR:[-.64,.58,-.61],ForearmR:[.20,0,0],UpperArmL:[-.36,0,.42],Head:[.10,.10,0]}], [.64,-.065,{Spine:[.12,0,0],Chest:[.04,.26,-.04],UpperArmR:[-.30,.38,-.45],UpperArmL:[-.24,0,.22]}] ],
-    cast:[ [.22,-.15,{Spine:[.20,0,0],Chest:[.08,0,0],UpperArmL:[-.57,-.16,.40],UpperArmR:[-.52,.17,-.4],ForearmL:[.18,0,0],ForearmR:[.12,0,0],Head:[.16,0,0]}], [.4,.015,{Spine:[-.11,0,0],Chest:[-.12,0,0],Head:[-.13,0,0],UpperArmL:[-.98,-.1,.77],UpperArmR:[-.99,.1,-.68],ForearmL:[-.28,0,0],ForearmR:[-.2,0,0]}], [.64,-.02,{Spine:[-.04,0,0],UpperArmL:[-.60,0,.59],UpperArmR:[-.65,0,-.52]}] ],
-    hit:[ [.16,-.105,{Spine:[.18,0,-.10],Chest:[0,.16,0],Head:[.12,-.12,0],UpperArmL:[-.22,0,.21],UpperArmR:[-.08,0,-.25]}], [.46,-.035,{Spine:[-.045,0,.04],Chest:[-.03,-.08,0]}] ],
-    death:[ [.23,-.2,{Spine:[.20,0,0],Head:[.13,0,0],ThighL:[-.4,0,.1],ShinL:[.85,0,0],ThighR:[-.3,0,-.1],ShinR:[.65,0,0]}], [.55,-.48,{Hips:[.40,.10,-.60],Spine:[.16,0,0],UpperArmR:[-.48,0,-.4],ThighL:[-.42,0,.1],ShinL:[1.05,0,0],ShinR:[.55,0,0]}], [1,-.72,{Hips:[.35,.15,-1.48],Spine:[.10,0,0],Head:[.18,.16,0],UpperArmL:[.18,0,.44],UpperArmR:[-.55,0,-.20],ForearmL:[-.12,0,0],ForearmR:[.24,0,0],ThighL:[-.48,0,.09],ShinL:[.95,0,0],ThighR:[-.15,0,-.06],ShinR:[.4,0,0]}] ]},
-  veilranger:{name:'Veil footwork',description:'Low quiet steps, quick precise releases and an evasive recoil.',stride:.44,knee:.86,crouch:.30,sway:.012,breath:.008,cloth:.13,
-    stance:{Spine:[.08,0,-.035],Chest:[.025,-.12,.025],Head:[-.06,.1,0],UpperArmL:[-.24,-.08,.2],UpperArmR:[-.26,.13,-.20],ForearmL:[-.50,0,0],ForearmR:[-.68,0,0]},
-    attack:[ [.22,-.055,{Spine:[.045,0,0],Chest:[-.02,-.28,.04],UpperArmR:[-.62,-.18,-.08],ForearmR:[-.30,0,0],UpperArmL:[-.35,0,.15]}], [.4,-.085,{Spine:[.13,0,0],Chest:[.02,.29,-.07],UpperArmR:[-.91,.45,-.24],ForearmR:[.43,0,0],UpperArmL:[-.26,0,.25]}], [.64,-.025,{Chest:[0,.10,0],UpperArmR:[-.18,.14,-.12],ForearmR:[.12,0,0]}] ],
-    cast:[ [.22,-.12,{Spine:[.14,0,.13],Chest:[.07,-.20,0],UpperArmL:[-.43,-.12,.12],ForearmL:[-.33,0,-.12],UpperArmR:[-.20,.08,-.10]}], [.4,-.035,{Spine:[.03,0,-.07],Chest:[0,.20,-.04],UpperArmL:[-1.04,-.18,.25],ForearmL:[.35,0,-.10],HandL:[-.25,0,.10],UpperArmR:[-.45,.12,-.15]}], [.64,-.05,{Chest:[.02,.08,0],UpperArmL:[-.37,0,.24],ForearmL:[-.13,0,0]}] ],
-    hit:[ [.13,-.13,{Spine:[.16,0,-.20],Chest:[.04,.19,0],Head:[.02,-.14,.13],UpperArmL:[-.40,0,.24],UpperArmR:[-.32,0,-.16]}], [.43,-.045,{Spine:[.06,0,.06],Chest:[0,-.09,0],UpperArmL:[-.15,0,.08]}] ],
-    death:[ [.2,-.15,{Spine:[.20,0,-.15],Chest:[0,.16,0],ThighL:[-.30,0,.05],ShinL:[.65,0,0],ThighR:[-.4,0,-.08],ShinR:[.7,0,0]}], [.5,-.5,{Hips:[.18,-.2,-.82],Spine:[.19,0,-.1],UpperArmR:[-.45,0,-.12],ThighL:[-.58,0,.1],ShinL:[1.1,0,0],ThighR:[-.38,0,0],ShinR:[.85,0,0]}], [1,-.76,{Hips:[-.15,-.18,-1.52],Spine:[.22,0,-.03],Head:[.12,-.22,0],UpperArmL:[-.18,0,.25],UpperArmR:[-.30,0,-.12],ForearmL:[-.3,0,0],ForearmR:[-.18,0,0],ThighL:[-.68,0,.08],ShinL:[1.20,0,0],ThighR:[-.43,0,-.06],ShinR:[.8,0,0]}] ]}
-};
+import {gaitProfile,footPath} from './character_motion3d.mjs?v=heraldry-1';
+import {gatherHuman} from './character_wildshape3d.mjs?v=heraldry-1';
+import {applyCinematicBody} from './character_cinematic3d.mjs?v=heraldry-1';
+import {CLASS_ANIMATIONS} from './character_choreography3d.mjs';
+export {CLASS_ANIMATIONS};
 const TAU=Math.PI*2,clamp=v=>Math.max(0,Math.min(1,v));
 export const smooth=v=>{const x=clamp(v);return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;
 const pulse=(t,start,peak,end)=>smooth((t-start)/(peak-start))*(1-smooth((t-peak)/(end-peak)));
 const balance={
-  vanguard:   {step:.043, drive:1.00, castX:.029, castZ:.078},
-  emberwitch: {step:.032, drive:.67,  castX:-.077,castZ:.047},
-  gravebinder:{step:.027, drive:.56,  castX:.036, castZ:-.064},
-  wildkeeper: {step:.060, drive:1.15, castX:.058, castZ:.088},
-  veilranger: {step:.039, drive:.82,  castX:-.064,castZ:.058},
+  vanguard:   {step:.046, drive:1,    castX:.031, castZ:.092, lean: 1, arm:.267, glance: .165, tilt:-.035, wrist:.48},
+  emberwitch: {step:.034, drive:.68,  castX:-.076,castZ:.033, lean:-1, arm:.22,  glance: .24,  tilt: .094, wrist:1.4},
+  gravebinder:{step:.036, drive:.61,  castX:.047, castZ:-.061,lean:-1, arm:.14,  glance:-.23,  tilt:-.12,  wrist:1.9},
+  wildkeeper: {step:.059, drive:1.06, castX:.053, castZ:.085, lean: 1, arm:.325, glance: .187, tilt: .055, wrist:.72},
+  veilranger: {step:.029, drive:.92,  castX:-.064,castZ:.081, lean:-1, arm:.31,  glance:-.32,  tilt:-.07,  wrist:1.05},
 };
 // Chamber the right knee, drive the sole forward at 50%, then plant it again.
 // Deltas layer over each class's guard; the left foot remains the support foot.
@@ -107,7 +70,7 @@ const HEAVY_CUTS={
     [.16,-.016,{hilt:[-.09,.076,-.012],angles:[.12,-.64,-.19]}],
     [.24,-.035,{hilt:[-.15,.151,-.031],angles:[.31,-1.09,-.31]}],
     [.30,-.026,{hilt:[-.112,.137,.065],angles:[.46,-.86,-.22]}],
-    [.40,-.010,{hilt:[-.114,.031,.168],angles:[.80,.99,-.03]}],
+    [.40,-.010,{hilt:[-.13,-.011,.179],angles:[.696,1.034,-.03]}],
     [.53,-.049,{hilt:[.242,-.072,.042],angles:[1.17,2.31,.29]}],
     [.64,-.045,{hilt:[.264,-.088,.003],angles:[1.28,2.55,.40]}],
     [.80,-.022,{hilt:[.137,-.054,.024],angles:[.32,1.98,.42]}],
@@ -130,7 +93,7 @@ const HEAVY_CUTS={
 function heavyWeaponMotion(motion,id,category,state,t){
   const axe=category==='axe',attacking=state==='attack',falling=state==='death'||state==='dead';
   const carry=falling?1-smooth((state==='dead'?1:t)/.36):1;
-  const hilt=axe?[-.12,-.18,.403]:[-.10,-.16,.375];
+  const hilt=axe?[-.12,-.18,.403]:[-.123,-.171,.388];
   const angles=axe?[.65,-1.18,-1.15]:[.78,-.90,.12];
   const load=attacking?pulse(t,0,.205,.40):0,turn=attacking?pulse(t,.21,.52,1):0;
   let drop=0;
@@ -163,110 +126,151 @@ function heavyWeaponMotion(motion,id,category,state,t){
   const force=.75+.25*balance[id].drive;
   motion.weightShift=[force*(-.062*load+.066*turn),carry*(axe?-.054:-.040)+drop,
     force*(-.055*load+.076*turn)];
-  if(attacking){
-    const hipsBack=pulse(t,0,.17,.365),hipsThrough=pulse(t,.27,.505,1);
-    const chestBack=pulse(t,0,.23,.419),chestThrough=pulse(t,.31,.56,1);
-    const stance=CLASS_ANIMATIONS[id].stance;
-    const fromStance=(bone,x,y,z)=>{
-      const [rx,ry,rz]=stance[bone]||[0,0,0];
-      return [rx+x,ry+y,rz+z];
-    };
-    motion.bodyWeight=1;
-    motion.body={
-      Hips:fromStance('Hips',-.035*hipsBack+.065*hipsThrough,-.10-.31*hipsBack+.46*hipsThrough,.048*hipsBack-.047*hipsThrough),
-      Spine:fromStance('Spine',(axe?-.070:-.035)*chestBack+.083*chestThrough,-.11*chestBack+.16*chestThrough,.025*chestBack),
-      Chest:fromStance('Chest',(axe?-.11:-.04)*chestBack+.072*chestThrough,-.11-.35*chestBack+.49*chestThrough,.061*chestBack-.069*chestThrough),
-      Head:fromStance('Head',.072*chestBack-.065*chestThrough,.12+.23*chestBack-.32*chestThrough,-.035*chestBack+.055*chestThrough)
-    };
-  }else{
-    motion.extra.Hips=[0,-.10*carry,0];
-    motion.extra.Chest=[0,-.11*carry,0];
-    motion.extra.Head=[0,.12*carry,0];
-  }
+  // The heavy guard has its own base rotation. The class turn is already
+  // accounted for in the hilt path, so don't apply that turn a second time.
+  const hipsBack=attacking?pulse(t,0,.166,.37):0,hipsThrough=attacking?pulse(t,.26,.51,1):0;
+  const chestBack=attacking?pulse(t,0,.227,.414):0,chestThrough=attacking?pulse(t,.304,.556,1):0;
+  const poise=CLASS_ANIMATIONS[id].stance.Spine[0]*.42;
+  motion.bodyWeight=carry;
+  motion.acting=attacking?0:.65;
+  motion.body={
+    Hips:[-.035*hipsBack+.065*hipsThrough,-.10-.31*hipsBack+.46*hipsThrough,.048*hipsBack-.047*hipsThrough],
+    Spine:[poise+(axe?-.070:-.035)*chestBack+.083*chestThrough,-.11*chestBack+.16*chestThrough,.025*chestBack],
+    Chest:[-.018+(axe?-.11:-.04)*chestBack+.072*chestThrough,-.183-.35*chestBack+.49*chestThrough,.061*chestBack-.069*chestThrough],
+    Neck:[.012,.074,0],
+    Head:[-poise+.072*chestBack-.065*chestThrough,.196+.29*chestBack-.371*chestThrough,-.035*chestBack+.055*chestThrough]
+  };
 }
+// The base layer is also baked into the inspectable THREE.AnimationClips.
+// Live posing adds weapon constraints, speed and ground contacts below.
 export function classPoseAt(id,state,u){
-  const style=CLASS_ANIMATIONS[id];if(!style)throw new Error('Unknown animation class: '+id);
-  u=clamp(u);const rotations=Object.fromEntries(Object.entries(style.stance).map(([k,v])=>[k,[...v]]));
-  const add=(name,x=0,y=0,z=0)=>{const r=rotations[name]||(rotations[name]=[0,0,0]);r[0]+=x;r[1]+=y;r[2]+=z;};
-  const breath=Math.sin(u*TAU),weight=balance[id];
-  let height=.94,offsetX=0,offsetZ=0;
-  for(const side of ['L','R']){rotations['Thigh'+side]=[-style.crouch*.5,0,side==='L'?.035:-.035];rotations['Shin'+side]=[style.crouch,0,0];rotations['Foot'+side]=[-style.crouch*.5,0,0];}
-  height-=.81*(1-Math.cos(style.crouch*.5));
+  const style=CLASS_ANIMATIONS[id],weight=balance[id];
+  if(!style)throw new Error('Unknown animation class: '+id);
+  u=state==='dead'?1:clamp(u);
+  const rotations={};
+  for(const [joint,e] of Object.entries(style.stance))rotations[joint]=e.slice();
+  const add=(joint,x=0,y=0,z=0)=>{
+    const r=rotations[joint]||(rotations[joint]=[0,0,0]);
+    r[0]+=x;r[1]+=y;r[2]+=z;
+  };
+  const a=u*TAU,wave=Math.sin(a),rise=1-Math.cos(a);
+  const {crouch,stride,sway,breath}=style;
+  let height=.923-.81*(1-Math.cos(crouch*.5)),offsetX=0,offsetZ=0;
+  for(const side of ['L','R']){
+    const s=side==='L'?1:-1;
+    rotations['Thigh'+side]=[-crouch*.5-.17*s,0,.105*s];
+    rotations['Shin'+side]=[crouch,0,0];
+    rotations['Foot'+side]=[-crouch*.5+.17*s,.18*s,0];
+  }
   if(state==='idle'){
-    add('Spine',breath*style.breath);add('Chest',0,Math.sin(u*TAU)*style.sway*.4);add('Head',-breath*style.breath*.5,0,breath*style.sway*.3);
-    add('ForearmL',breath*style.breath*2);add('HandL',0,breath*style.sway,0);
-    const inhale=1-Math.cos(u*TAU);
-    offsetX=style.sway*.38*inhale;offsetZ=-style.breath*.58*inhale;
-    add('Neck',-.014*breath,style.sway*inhale);
-    add('UpperArmL',0,0,style.breath*inhale);add('UpperArmR',0,0,-style.breath*inhale);
+    // A low abdominal breath leads the chest, then the wrists. Subtract the
+    // starting sample so that every action can leave this same neutral pose.
+    const lungs=wave+.18*Math.sin(a*2),chest=Math.sin(a-.53)+Math.sin(.53);
+    const drift=Math.sin(a-.95)+Math.sin(.95);
+    const look=pulse(u,.18,.37,.73)-.47*pulse(u,.55,.81,.98);
+    height+=.0055*lungs;
+    offsetX=sway*.54*rise*weight.lean;
+    offsetZ=-breath*.41*rise;
+    add('Hips',-.005*wave,-.014*wave,sway*.37*wave);
+    add('Spine',-breath*.8*lungs,.015*drift,sway*.31*drift);
+    add('Chest',-breath*chest,sway*.65*wave,-sway*.42*wave);
+    add('Neck',.021*chest,weight.glance*look*.36,-.012*drift);
+    add('Head',breath*.56*chest-.025*look,weight.glance*look*.64-.028*wave,look*weight.tilt);
+    add('UpperArmL',-.031*chest,-sway*drift,breath*.96*chest);
+    add('UpperArmR',-.021*lungs,sway*drift,-breath*chest);
+    add('ForearmL',-.048*drift,.018*drift,-sway*wave);
+    add('ForearmR',-.032*drift,-.016*chest,sway*wave);
+    add('HandL',weight.wrist*.08*drift,-.062*lungs,weight.wrist*.044*wave);
+    add('HandR',.029*chest,.04*drift,-.023*lungs);
   }else if(state==='walk'){
-    for(const [side,offset] of [['L',0],['R',.5]]){
-      const phase=(u+offset)%1,stance=phase<.5,swing=stance?0:Math.sin((phase-.5)*TAU),stride=style.stride;
-      const thigh=stance?lerp(-stride,stride,phase*2):lerp(stride,-stride,smooth((phase-.5)*2));
-      const knee=style.crouch+swing*style.knee;
-      rotations['Thigh'+side]=[thigh-knee*.5,0,side==='L'?.035:-.035];rotations['Shin'+side]=[knee,0,0];rotations['Foot'+side]=[-thigh-knee*.5,0,0];
-      add('UpperArm'+side,-thigh*(id==='gravebinder'?.25:.6));add('Forearm'+side,-swing*.1);
+    const contact=Math.cos(a),passing=Math.sin(a-.24);
+    const bounce=-Math.cos(2*a-.71);
+    for(const side of ['L','R']){
+      const s=side==='L'?1:-1,p=(u+(s===1?0:.5))%1;
+      const swing=p<.54?0:Math.sin(Math.PI*(p-.54)/.46);
+      const thigh=-s*stride*contact,knee=crouch*.68+style.knee*swing;
+      rotations['Thigh'+side]=[thigh-knee*.58,0,s*.052];
+      rotations['Shin'+side]=[knee,0,0];
+      rotations['Foot'+side]=[-thigh-knee*.42+.21*swing,.1*s,0];
+      // Contralateral arm swing, with the forearm trailing the upper arm.
+      add('UpperArm'+side,s*weight.arm*Math.cos(a-.20),-s*.09*passing,s*(.075-.056*Math.cos(2*a)));
+      add('Forearm'+side,s*weight.arm*.31*Math.cos(a-.87)-.096*swing,0,.045*wave);
+      add('Hand'+side,-s*.092*passing,0,.058*wave);
     }
-    add('Spine',.025,Math.sin(u*TAU)*style.sway,Math.sin(u*TAU)*style.sway*.7);add('Chest',0,-Math.sin(u*TAU)*style.sway*1.7);
-    add('Head',-.015,Math.sin(u*TAU)*style.sway*.4);height-=Math.abs(Math.cos(u*TAU))*.026;
-    offsetX=weight.step*breath;offsetZ=.014*Math.sin(2*u*TAU);
-    add('Neck',.018*Math.sin(2*u*TAU),-.026*breath,-.021*breath);
+    // Distribute counter-rotation over the lumbar and thoracic spine, keeping
+    // the gaze stable. Feet are solved in the facing frame after this layer.
+    add('Hips',.019,-.54*style.stance.Hips[1]-.116*contact,.049*passing);
+    add('Spine',.032+bounce*.019,-.34*style.stance.Spine[1]+.09*Math.cos(a-.27),sway*wave);
+    add('Chest',.011-.028*bounce,-.48*style.stance.Chest[1]+.19*Math.cos(a-.32),-.064*passing);
+    add('Neck',-.03+.019*Math.cos(2*a-.45),-.052*contact,-.022*wave);
+    add('Head',-.026,-.48*style.stance.Head[1]-.096*Math.cos(a-.42),.018*wave);
+    height=.868-crouch*.061+bounce*.023;
+    offsetX=weight.step*passing;offsetZ=.019*Math.sin(a*2-.6);
   }else{
     const keys=state==='kick'?KICK_KEYS:style[state==='dead'?'death':state];
+    const falling=state==='death'||state==='dead';
     if(keys){
-      const p=sampleKeys(keys,state==='dead'?1:u,state==='death'||state==='dead');height+=p.height;for(const [name,r] of Object.entries(p.rotations))add(name,...r);
-      if(state!=='death'&&state!=='dead'&&state!=='kick'){const bend=Math.sqrt(Math.max(0,-p.height)*7);for(const side of ['L','R']){add('Thigh'+side,-bend*.5);add('Shin'+side,bend);add('Foot'+side,-bend*.5);}}
+      const p=sampleKeys(keys,u,falling);
+      height+=p.height;
+      for(const [joint,r] of Object.entries(p.rotations))add(joint,...r);
+      if(!falling&&state!=='kick'){
+        const bend=Math.sqrt(Math.max(0,-p.height)*5.5);
+        for(const side of ['L','R']){
+          add('Thigh'+side,-bend*.5);add('Shin'+side,bend);add('Foot'+side,-bend*.5);
+        }
+      }
     }
-  }
-  if(state==='attack'){
-    // Sequential weight transfer: hips wind first, chest follows, then the hand
-    // cuts through the target. Recovery retains the cut's momentum.
-    const wind=smooth(u/.22)*(1-smooth((u-.22)/.18)),drive=smooth((u-.22)/.18)*(1-smooth((u-.64)/.36));
-    const force=weight.drive;
-    // Push off the rear leg while the arm is still chambered. The pelvis
-    // takes the weight just before the weapon reaches contact at .40.
-    const load=pulse(u,0,.15,.33),impact=pulse(u,.14,.37,.89),rebound=pulse(u,.48,.70,1);
-    offsetX=force*(-.047*load+.060*impact);
-    offsetZ=force*(-.058*load+.115*impact-.025*rebound);
-    add('Neck',.037*wind-.054*impact,.085*wind-.068*impact);
-    add('Hips',.025*drive,(-.13*wind+.15*drive)*force,-.025*drive);
-    add('Chest',-.02*wind,(-.16*wind+.20*drive)*force,-.035*drive);
-    add('Head',-.03*drive,(.09*wind-.11*drive)*force);
-    add('UpperArmR',-.20*wind-.13*drive,-.10*wind+.16*drive,-.10*wind-.10*drive);
-    add('ForearmR',-.12*wind+.10*drive);
-    add('HandR',-.08*drive,0,-.12*drive);
-  }
-  if(state==='cast'){
-    const gather=smooth(u/.22)*(1-smooth((u-.22)/.18)),release=smooth((u-.22)/.18)*(1-smooth((u-.64)/.36));
-    const extension=pulse(u,.22,.40,.95)-.58*gather;
-    offsetX=weight.castX*extension;offsetZ=weight.castZ*extension;
-    add('Neck',.056*gather-.074*release,-weight.castX*release);
-    add('Hips',.035*gather,(-.07*gather+.08*release)*(id==='gravebinder'?.4:1));
-    add('Head',.035*gather-.045*release);add('HandL',-.12*release,.06*release,.09*gather);
-  }
-  if(state==='hit'){
-    const recoil=pulse(u,0,.16,.58);
-    offsetZ=-.085*weight.drive*recoil;offsetX=.026*recoil;
-  }
-  if(state==='kick')offsetX=.073*pulse(u,0,.35,.89);
-  if(state==='reach'||state==='search'){
-    const w=smooth(u/.38)*(1-smooth((u-.60)/.40)),search=state==='search';
-    // The unencumbered hand approaches the prop; the equipped hand stays guarded.
-    height-=(search?.15:.035)*w;
-    add('Spine',(search?.40:.13)*w);add('Chest',.05*w,-.07*w);add('Head',.22*w);
-    add('UpperArmL',-(search?.80:1.02)*w,0,.14*w);add('ForearmL',.38*w);add('HandL',-.18*w);
-    add('UpperArmR',.10*w);add('ForearmR',-.10*w);
-  }
-  // Let the lower arm fold onto the body during side falls, rather than acting
-  // as a rigid prop. The forward Gravebinder collapse leaves both arms trailing.
-  if(state==='death'||state==='dead'){
-    const settle=smooth(((state==='dead'?1:u)-.48)/.52);
-    if(id==='wildkeeper')add('UpperArmL',0,0,-1.54*settle);
-    if(id==='emberwitch')add('UpperArmR',0,0,.95*settle);
-    if(id==='veilranger')add('UpperArmL',0,0,-.85*settle);
-    if(id==='gravebinder'){add('UpperArmL',.7*settle);add('UpperArmR',.6*settle);add('ForearmL',.47*settle);add('ForearmR',.38*settle);}
-    const impact=Math.sin(Math.PI*clamp((u-.76)/.24));
-    if(state==='death'){add('Chest',.035*impact);add('Head',.07*impact);add('Hips',id==='vanguard'?-.025*impact:0,0,(id==='wildkeeper'||id==='veilranger'?-.025:.025)*impact);}
+    if(state==='attack'){
+      // The pelvis moves before the shoulder, with a small counter-shift on recovery.
+      const load=pulse(u,0,.166,.342),drive=pulse(u,.172,.412,.862),recover=pulse(u,.53,.77,1);
+      const wind=pulse(u,.02,.222,.405),follow=pulse(u,.29,.52,.95);
+      offsetX=weight.drive*(-.054*load+.071*drive-.013*recover);
+      offsetZ=weight.drive*(-.085*load+.134*drive-.016*recover);
+      add('Hips',.034*drive,weight.drive*(-.172*load+.262*drive),.038*load-.037*drive);
+      add('Neck',.068*wind-.063*drive,.129*wind-.17*follow);
+      add('Head',.019*wind-.057*follow,.17*wind-.23*follow,.04*follow);
+      add('HandR',-.11*wind+.108*follow,0,-.092*follow);
+    }else if(state==='cast'){
+      const gather=pulse(u,0,.205,.389),release=pulse(u,.211,.436,.92);
+      offsetX=weight.castX*(release-.71*gather);offsetZ=weight.castZ*(release-.64*gather);
+      add('Hips',.047*gather-.045*release,.12*gather-.112*release,.025*release);
+      add('Neck',.067*gather-.037*release,-weight.castX*release);
+      add('Head',.052*gather-.043*release);
+    }else if(state==='hit'){
+      const recoil=pulse(u,0,.178,.598),catchStep=pulse(u,.22,.49,.96);
+      offsetZ=-.115*weight.drive*recoil+.03*catchStep;
+      offsetX=weight.lean*(.061*recoil-.031*catchStep);
+      add('Hips',-.056*recoil,.11*recoil-.072*catchStep);
+      add('Neck',-.073*recoil+.065*catchStep,0,.03*catchStep);
+    }else if(state==='kick'){
+      const load=pulse(u,0,.247,.53),push=pulse(u,.216,.5,.81),plant=pulse(u,.5,.748,1);
+      offsetX=.115*pulse(u,0,.36,.96);offsetZ=-.02*load+.112*push;
+      add('Hips',0,.17*push-.1*load,-.047*load);
+      add('Spine',-.085*push,0,weight.lean*.062*push);
+      add('Chest',0,.18*load-.26*push);
+      add('Head',.14*push,-.08*load+.09*push);
+      add('UpperArmL',-.28*load+.22*push,0,(.28+.24*weight.arm)*push);
+      add('UpperArmR',.19*load-.43*push,0,-.18*plant);
+    }else if(state==='reach'||state==='search'){
+      const search=state==='search',w=pulse(u,0,search?.42:.355,.975);
+      const take=pulse(u,.25,.563,.85),bring=pulse(u,.44,.705,.956);
+      const scan=search?pulse(u,.18,.34,.55)-pulse(u,.4,.614,.857):0;
+      offsetX=w*weight.step*.76-.026*scan;offsetZ=.109*w-.041*bring;
+      height-=(search?.231:.063)*w+.025*take;
+      add('Hips',.094*w,-.153*w);
+      add('Spine',(search?.32:.113)*w,-.107*take,-.046*scan);
+      add('Chest',.056*w,-.14*w+.09*bring,-.074*w);
+      add('Head',(search?.34:.146)*w-.105*bring,.24*scan+.173*w,.049*take);
+      add('UpperArmL',-(search?.56:1.15)*w+.24*bring,-.26*w,-.19*w+.065*scan);
+      add('ForearmL',(-.32-style.stance.ForearmL[0])*w-.58*bring,0,.1*take);
+      add('HandL',-.31*w+.29*take,.45*w-.46*bring,-.25*scan);
+      add('UpperArmR',.18*w-.1*bring,0,-.27*w);add('ForearmR',-.16*w);
+    }else if(falling){
+      const sink=smooth(u/.76),impact=pulse(u,.68,.805,.965);
+      offsetX=-weight.lean*.12*sink;offsetZ=(id==='gravebinder'?.22:-.112)*sink;
+      add('Neck',.106*sink-.083*impact,weight.glance*.55*sink);
+      add('HandL',.24*sink,.26*impact);add('HandR',.13*sink,-.18*impact);
+    }
   }
   return {rotations,height,offsetX,offsetZ};
 }
@@ -295,47 +299,85 @@ function mantlePose(name,t,phase,run,context) {
   }else if(name==='hit'||name==='kick'||name==='airborne'){
     const lift=pulse(t,.04,.54,1);
     trail=.56*lift;swing=(name==='hit'?-.44:.20)*lift;
+    // The hem tucks in when the spine recoils toward it.
+    if(name==='hit')fold=.48*pulse(t,.01,.20,.49);
+  }
+  if(name==='spin'){
+    trail=.63+.11*Math.cos(angle*2);swing=.85+.26*Math.sin(angle*2);ripple=.55*Math.sin(angle*4);
+  }
+  if(name==='reach'||name==='search'){
+    trail=.24*pulse(t,.03,.435,1);swing=.161*Math.sin(t*TAU);
   }
   return [trail+Math.abs(lag)*.65,swing-turn*.060,ripple,fold];
+}
+
+// Author local carry and follow-through in the hand's frame. The folded
+// elbow and a heavy head lag the torso by different amounts.
+function singleHand(category,state,t,id){
+  const wand=category==='wand',small=category==='dagger';
+  const club=category==='mace'||category==='axe';
+  let tilt=wand?(id==='gravebinder'?1.29:1.04):small?1.97:2.15;
+  let heading=wand?-.43:small?-.58:-.47;
+  let roll=wand?.08:.19;
+  if(state==='attack'){
+    const load=pulse(t,0,club?.26:.225,.398);
+    const contact=pulse(t,club?.263:.234,.407,.71);
+    const cross=pulse(t,.375,club?.56:.529,.94);
+    const carry=pulse(t,.572,.736,.987);
+    tilt+=(wand?.21:small?.18:-.27)*load+(wand?1.87:.853)*contact;
+    tilt+=(wand?.65:club?.77:.349)*cross-.17*carry;
+    heading-=.34*load;
+    heading+=(wand?.27:small?.1:.264)*contact+.569*cross;
+    roll+=(club?.36:.13)*load-(small?.33:.54)*contact-.29*cross;
+  }else if(state==='cast'){
+    const draw=pulse(t,0,.207,.479),flare=pulse(t,.181,.417,.937);
+    tilt-=.23*draw;tilt+=(wand?1.33:.62)*flare;
+    heading-=.31*draw+.16*flare;roll+=.24*flare;
+  }else if(state==='walk'){
+    tilt-=.135*Math.cos(TAU*t-.18);
+    heading+=.14*Math.sin(TAU*t);
+  }else if(state==='hit'||state==='kick'||state==='reach'||state==='search'){
+    const w=pulse(t,0,state==='hit'?.21:.429,1);
+    tilt-=.24*w;heading-=.42*w;
+  }
+  return {socket:tilt,heading,roll};
 }
 
 // Weapon-aware corrections complement the class poses. Two-hand transforms are
 // targets for the existing arm IK, so neither grip is approximated by a clip.
 export function weaponMotionAt(id,state,t,family,twoHand,hasShield,bowCharge=1){
   const style=CLASS_ANIMATIONS[id],category=family?.split('_')[0],attack=state==='attack',cast=state==='cast',fall=state==='death'||state==='dead';
-  const power=attack||cast?actionWeight(t):0,release=smooth((t-.25)/.15),death=fall?smooth(state==='dead'?1:t):0;
+  const power=attack||cast?actionWeight(t):0,death=fall?smooth(state==='dead'?1:t):0;
   const melee=['sword','axe','mace','dagger'].includes(category),ranged=category==='bow'||category==='crossbow';
   const p=[0,-.16,.13],r=[0,0,0],extra={};
-  const strength={vanguard:1,emberwitch:.74,gravebinder:.68,wildkeeper:1.17,veilranger:.84}[id];
-  const heavyEdge=twoHand&&(category==='sword'||category==='axe');
-  if(twoHand&&!heavyEdge){
-    if(ranged){p[1]=-.12;p[2]=.1;r[2]=id==='veilranger'?-.08:.035;}
-    else if(category==='staff'||category==='spear')r[0]=.9;
-    else r[2]=.65;
-    if(attack){
-      if(ranged){p[1]+=.042*power;p[2]+=.015*power-(category==='crossbow'?.028:0)*Math.sin(release*Math.PI)*power;r[1]+=(id==='veilranger'?-.10:.06)*power;r[2]+=(id==='veilranger'?-.10:.02)*power;}
-      else if(category==='spear'){p[2]+=(release*.12-.035)*power;r[0]+=.5*power;r[1]+=(release-.5)*.12*power;}
-      else if(category==='staff'){p[1]+=.015*power;r[0]-=.35*power;r[2]+=(id==='gravebinder'?-.18:.14)*power;}
-      else {r[0]+=(-.85+release*1.95)*power*strength;r[1]+=(-.26+release*.52)*power;r[2]+=(.30-release*.83)*power*strength;p[1]+=(.045-release*.065)*power;}
-    }
-    if(cast){p[1]+=.035*power;r[0]-=(id==='wildkeeper'?.32:.23)*power;r[2]+=(id==='gravebinder'?-.2:id==='emberwitch'?.14:0)*power;}
-    // Weapons settle with the torso; do not hold an upright guard on the ground.
-    p[1]-=.025*death;r[2]+=({vanguard:.12,emberwitch:.22,gravebinder:-.18,wildkeeper:-.16,veilranger:.16}[id])*death;
-  }else if(!twoHand&&attack&&melee){
-    // Daggers thrust, long blades cut, axes and maces finish with a heavier drop.
-    const heavy=category==='axe'||category==='mace';
-    extra.UpperArmR=[(category==='dagger'?.24:heavy?-.16:0)*power,category==='dagger'?-.12*power:0,heavy?-.11*power:0];
-    extra.ForearmR=[category==='dagger'?.18*power:heavy?-.12*(1-release)*power:0,0,0];
+  const heavyEdge=twoHand&&['sword','axe','mace'].includes(category);
+  if(!twoHand&&attack&&melee){
+    const heavy=category==='axe'||category==='mace',stab=category==='dagger';
+    const wind=pulse(t,0,.25,.398),push=pulse(t,.235,.407,.746);
+    extra.UpperArmR=[heavy?-.227*wind:stab?.196*wind:0,stab?-.142*push:0,heavy?-.123*wind:0];
+    extra.ForearmR=[heavy?-.196*wind:stab?.124*push:0,0,0];
   }
-  const shield=hasShield?{weight:1-death,upper:[-.32-(state==='hit'?.30*Math.sin(t*Math.PI):0)-power*.12,0,.20],fore:-.95-power*.08}:null;
+  const brace=state==='hit'?pulse(t,0,.154,.782):cast?pulse(t,0,.401,.917):0;
+  const riposte=attack?pulse(t,.16,.489,.87):0;
+  const shield=hasShield?{weight:1-death,
+    upper:[-.301-.479*brace+.194*riposte,0,.244+.138*brace+.16*riposte],
+    fore:-1.123-.213*brace+.26*riposte}:null;
   const spell=(cast||attack&&['wand','staff'].includes(category))&&!fall?power:0;
-  const motion={position:p,rotation:r,extra,shield,draw:0,handDraw:0,reload:0,arrow:!attack||t<.4||t>.86,socket:melee?lerp(2.7,.65+release*1.45,power):category==='wand'?1.1+release*1.6*power:1.1,spell,cloth:style.cloth*(state==='walk'?1:power*.8),power};
-  const restingPalm=id==='emberwitch'?.45:id==='gravebinder'?.33:.18;
+  const motion={position:p,rotation:r,extra,shield,draw:0,handDraw:0,reload:0,arrow:!attack||t<.4||t>.86,...singleHand(category,state,t,id),spell,cloth:style.cloth*(state==='walk'?1:power*.8),power};
+  const restingPalm=id==='emberwitch'?.76:id==='gravebinder'?.48:.39;
   const open=cast?pulse(t,.18,.43,.96):state==='reach'||state==='search'?pulse(t,0,.31,.72):0;
+  motion.point=state==='reach'?pulse(t,0,.411,.815):0;
   motion.palmL=twoHand||hasShield?0:lerp(restingPalm,1,open);
-  motion.palmR=family?0:lerp(.18,.78,open);
+  motion.palmR=family?0:lerp(.425,.95,open)*(attack?1-power:1);
   if(heavyEdge){
-    heavyWeaponMotion(motion,id,category,state,t);
+    heavyWeaponMotion(motion,id,category==='mace'?'axe':category,state,t);
+    if(category==='mace'){
+      const drop=attack?pulse(t,.274,.456,.97):0;
+      motion.rotation[0]+=.166*drop;
+      motion.rotation[1]-=.33*drop;
+      motion.position[0]+=.049*drop;
+      motion.position[1]-=.076*drop;
+    }
   }else if(twoHand&&['bow','crossbow','staff','spear'].includes(category)){
     // Author these grips in the facing frame, not the rotating chest frame.
     // The support hand belongs ahead of the torso; the rear shaft stays outside it.
@@ -347,7 +389,7 @@ export function weaponMotionAt(id,state,t,family,twoHand,hasShield,bowCharge=1){
       // A tap can release during the lift. Sample the same height and tension
       // on both sides of that frame, even before the draw transition finishes.
       const aim=attack||cast?smooth(bowCharge/.30)*smooth(t/.22)*(1-smooth((t-.57)/.40)):0;
-      p.splice(0,3,-.08,-.17,.33);r.splice(0,3,0,0,-.30+.27*aim);
+      p.splice(0,3,-.09,-.118,.324);r.splice(0,3,0,0,-.821+.791*aim);
       const gather=Math.min(smooth(bowCharge),smooth((t-.12)/.22));
       motion.draw=attack?gather*(1-smooth((t-.4)/.045)):cast?gather*(1-smooth((t-.60)/.32)):0;
       motion.bowAim=aim;
@@ -358,11 +400,11 @@ export function weaponMotionAt(id,state,t,family,twoHand,hasShield,bowCharge=1){
       motion.gripL=[-.93-1.36*aim+.30*motion.handDraw,0,-.56-.44*aim+.32*motion.handDraw];
       // Facing-space guides keep both elbows on their own sides as the
       // shoulders open. The drawing elbow stays below the cheek.
-      motion.poleR=[-1,-.34+.16*aim,.60-.90*motion.handDraw];
-      motion.poleL=[.90,-.64,.15];
-      hip=-.12-.195*aim-.035*motion.handDraw;
+      motion.poleR=[-1,.365-.36*aim-.185*motion.handDraw,.132-.432*motion.handDraw];
+      motion.poleL=[.97,.49-.83*aim,.24];
+      hip=-.199-.116*aim-.035*motion.handDraw;
       spine=-.10-.17*aim-.045*motion.handDraw;
-      chest=-.16-.325*aim-.10*motion.handDraw;
+      chest=-.253-.232*aim-.10*motion.handDraw;
     }else if(category==='crossbow'){
       const aim=attack||cast?smooth(t/.22)*(1-smooth((t-.64)/.36)):0;
       const recoil=attack?smooth((t-.4)/.04)*(1-smooth((t-.44)/.20)):0;
@@ -373,19 +415,63 @@ export function weaponMotionAt(id,state,t,family,twoHand,hasShield,bowCharge=1){
       motion.reload=attack?smooth((t-.50)/.10)*(1-smooth((t-.84)/.14)):0;
       hip=-.16-.08*aim;spine=-.13-.05*aim;chest=-.23-.07*aim;
     }else if(category==='staff'){
-      const gather=cast?pulse(t,0,.23,.42):0,raise=cast?pulse(t,.20,.43,.97):0;
-      p.splice(0,3,-.20-.034*gather+.072*raise,-.16-.074*gather+.21*raise,.34+.035*advance+.046*raise);
-      r.splice(0,3,.18+.28*gather-.25*raise+.18*advance,-.24*gather+.18*raise,-.50-.23*gather+.32*raise);
-      hip=-.10-.052*gather;spine=-.08+.07*raise;chest=-.15-.09*gather+.12*raise;
+      const wind=attack?pulse(t,0,.216,.399):0,thrust=attack?pulse(t,.212,.421,.863):0;
+      const follow=attack?pulse(t,.348,.565,.921):0;
+      const gather=cast?pulse(t,0,.219,.423):0,raise=cast?pulse(t,.202,.437,.959):0;
+      p.splice(0,3,-.212-.041*wind-.026*gather+.057*follow+.048*raise,
+        -.207+.125*wind+.063*thrust-.089*follow-.09*gather+.286*raise,
+        .351+.036*wind+.093*thrust+.03*gather+.079*raise);
+      r.splice(0,3,.31-.376*wind+.922*thrust+.125*follow+.56*gather-.38*raise,
+        -.32*wind-.147*thrust+.24*follow-.18*gather+.23*raise,
+        -.939+.38*wind+.39*thrust-.28*follow-.06*gather+.51*raise);
+      hip=-.11-.147*wind-.076*thrust;spine=-.06+.035*raise-.061*gather;
+      chest=-.19-.16*wind-.103*thrust+.146*follow-.07*gather+.09*raise;
+      motion.gripR=[-.38,.24,1.4];motion.gripL=[-.38,-.38,-1.56];
+      motion.poleL=[.99,-.77,-.26];motion.poleR=[-.87,-.61,-.31];
     }else{
-      p.splice(0,3,-.22,-.15-.025*power,.25-.08*power+.065*advance);r.splice(0,3,.82+.68*power,0,-.50+.25*power);
-      hip=-.16-.08*power;spine=-.12-.04*power;chest=-.22-.08*power;
+      const pull=attack?pulse(t,0,.224,.395):0,follow=attack?pulse(t,.33,.56,.95):0;
+      p.splice(0,3,-.222-.09*pull-.062*advance,-.168-.045*pull-.043*advance-.031*follow,
+        .234-.046*pull+.033*advance);
+      r.splice(0,3,.88+.586*power+.158*follow,-.136*pull-.10*advance,-.585+.37*advance);
+      hip=-.16-.08*pull-.063*advance;spine=-.12-.04*power;chest=-.22-.126*pull-.037*advance;
+      motion.gripR=[-.21,.34,1.3];motion.gripL=[-.28,-.24,-1.34];
+      motion.poleL=[.91,-.77,-.21];motion.poleR=[-.87,-.61,-.31];
+    }
+    // The held object floats slightly behind the shoulders on a stride.
+    // Keep the line of sight exact while aiming.
+    if(state==='idle'||state==='walk'){
+      const step=Math.sin(TAU*t),bounce=1-Math.cos(TAU*t*2);
+      const travel=state==='walk'?1:.35;
+      if(category==='bow'&&state==='walk')chest-=.122;
+      p[0]+=.028*step*travel;p[1]+=(.024*step-.019*bounce)*travel;
+      r[0]+=.051*step*travel;r[2]+=.064*step*travel;
+    }
+    if(state==='hit'||state==='kick'){
+      const recoil=state==='hit'?pulse(t,0,.18,.66):pulse(t,0,.441,.915);
+      p[1]+=.101*recoil;p[2]+=.018*recoil;r[2]-=.171*recoil;
     }
     const guardWeight=fall?1-smooth((state==='dead'?1:t)/.52):1;
+    const poise=style.stance.Spine[0]*.5;
     motion.bodyWeight=guardWeight;
-    motion.body={Hips:[0,hip,0],Spine:[style.stance.Spine[0]*.6,spine,0],Chest:[0,chest,0],Head:[-.035,-hip-spine-chest,0]};
+    motion.acting=ranged?.39*(1-power):.48;
+    motion.body={Hips:[0,hip,0],Spine:[poise,spine,0],Chest:[0,chest,0],
+      Neck:[0,0,0],Head:[-.035,-hip-spine-chest,0]};
   }
   return motion;
+}
+
+// The face, jaw and hair use the same absolute clock as the rest of the pose.
+function expressionAt(id,pose,name,t,phase,drape){
+  const film=pose.ex?.cinematic;
+  const clock=film?.time??pose.ex?.animation?.elapsed??(name==='idle'?t*3:0);
+  const offset={vanguard:.31,emberwitch:.77,gravebinder:1.16,wildkeeper:.62,veilranger:.18}[id];
+  const cycle=((clock+offset)%3+3)%3;
+  const shut=name==='dead'?1:name==='death'?smooth((t-.2)/.26):0;
+  const exert=name==='hit'?pulse(t,0,.17,.48):name==='attack'||name==='cast'?pulse(phase,.10,.36,.73):0;
+  const blink=Math.max(pulse(cycle,1.42,1.49,1.59),name==='hit'?exert:0,shut);
+  const speaking=film?.conversation?(film.gesture||0)*(.56+.24*Math.sin(clock*24)+.2*Math.sin(clock*15)):0;
+  return [blink,lerp(Math.max(speaking,exert*.49),.07,shut),exert,
+    drape[1]*.85+drape[2]*.16,drape[0]+shut*.24];
 }
 
 // One cheap pose evaluation, including transitions, before solving the skeleton.
@@ -395,7 +481,7 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
   const name=pose.ex?.airborne&&!['death','dead'].includes(requested)?'airborne':requested;
   const cycle=context?.phase??pose.ex?.walkPh??(pose.t||0)*TAU;
   const time=name==='walk'||name==='charge'?((cycle/TAU)%1+1)%1:name==='idle'?((pose.t||0)/3%1+1)%1:clamp(pose.t||0);
-  const family=equipment.main?.family,category=family?.split('_')[0],gait=gaitProfile(id,null,context?.speed??pose.ex?.speed??3,family);
+  const family=equipment.main?.family,category=family?.split('_')[0],gait=gaitProfile(id,null,context?.speed??pose.ex?.speed??(name==='walk'?3:name==='charge'?5:0),family);
   const charge=name==='draw'?time:name==='attack'?context?.drawCharge:undefined;
   const heldPhase=charge===undefined?null:.22+.16*smooth(charge);
   let source=name,phase=time;
@@ -407,7 +493,7 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
   else if(name==='channel'){source='cast';phase=.42+Math.sin((pose.t||0)*2)*.018;}
   else if(name==='airborne'){source='idle';phase=0;}
   else if(name==='charge'){source='walk';}
-  else if(name==='spin'){source='attack';phase=.49;}
+  else if(name==='spin'){source='attack';phase=.447-.067*Math.cos(time*TAU*2);}
   else phase=animationPhase(name,time,family,context?.releases);
   // The string can release immediately while the torso finishes the pose the player held.
   const releaseFromHold=category==='bow'&&name==='attack'&&heldPhase!==null&&context?.releases?.[0]===0;
@@ -419,7 +505,8 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
     body.offsetX+=motion.weightShift[0];body.height+=motion.weightShift[1];body.offsetZ+=motion.weightShift[2];
   }
   if(motion.body)for(const [joint,r] of Object.entries(motion.body)){
-    const original=body.rotations[joint]||[0,0,0];body.rotations[joint]=r.map((v,i)=>lerp(original[i],v,motion.bodyWeight));
+    const original=body.rotations[joint]||[0,0,0],guard=CLASS_ANIMATIONS[id].stance[joint]||[0,0,0];
+    body.rotations[joint]=r.map((v,i)=>lerp(original[i],v+(original[i]-guard[i])*motion.acting,motion.bodyWeight));
   }
   if(category==='bow'||category==='crossbow'){
     if(source==='attack'||source==='cast')body.height=classPoseAt(id,'idle',0).height-.022*motion.power;
@@ -430,18 +517,21 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
   if(!['death','dead','airborne'].includes(name)){
     feet=context?.feet?.map(f=>({...f}))||gait.feet.map(f=>source==='walk'?footPath(time,gait,f):{...f,y:0,pitch:0,contact:true});
     if(source==='walk'){
-      const wave=Math.sin(time*TAU),bounce=Math.cos(time*TAU*2);
-      body.height=.845-CLASS_ANIMATIONS[id].crouch*.09+bounce*.013+(motion.weightShift?.[1]||0);
-      add('Hips',.035,-wave*.045,wave*.035);add('Chest',-.015,wave*.07,-wave*.022);
-      add('Head',-.02,-wave*.025,-wave*.014);
+      const run=gait.run,step=Math.sin(time*TAU),bounce=-Math.cos(time*TAU*2-.7);
+      body.height-=run*(.024-.011*bounce);
+      add('Spine',run*.129);add('Head',-run*.101,-.018*step);
+      add('UpperArmL',run*.124*Math.cos(time*TAU));
+      add('UpperArmR',-run*.124*Math.cos(time*TAU));
     }
   }
   if(name==='kick'){
-    const wind=smooth(time/.24)*(1-smooth((time-.24)/.26));
-    const drive=smooth((time-.24)/.26)*(1-smooth((time-.5)/.5));
-    const foot=feet.find(f=>f.id==='R'),extension=motion.edgeRoll===undefined?.76:.85;
-    if(motion.edgeRoll!==undefined)body.offsetZ+=.065*drive;
-    foot.z=lerp(foot.z,extension,drive);foot.y=.55*drive+.24*wind;foot.pitch=-.2*wind+.12*drive;foot.contact=wind+drive<.001;
+    const wind=pulse(time,.026,.29,.5),drive=pulse(time,.248,.5,.788),plant=pulse(time,.528,.735,.963);
+    const foot=feet.find(f=>f.id==='R');
+    const extension=Math.max(.81,feet.find(f=>f.id==='L').z+.625);
+    foot.z=lerp(foot.z+.152*wind+.22*plant,extension,drive);
+    foot.y=.612*drive+.272*wind+.226*plant;
+    foot.pitch=-.32*wind-.56*drive-.23*plant;
+    foot.yaw*=1-.92*drive;foot.contact=wind+drive+plant<.001;
   }
   if(name==='reach'||name==='search'){
     // Keep two-handed grips solved and show searching through torso and head.
@@ -449,15 +539,57 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
     if(equipment.main?.twoHand){add('Spine',(name==='search'?.27:.12)*w);add('Head',.18*w);}
     motion.spell=0;
   }
-  if(name==='draw'){motion.arrow=true;motion.power=1;motion.spell=0;}
-  if(name==='channel'){motion.spell=.88+Math.sin((pose.t||0)*4)*.08;motion.power=1;add('HandL',Math.sin((pose.t||0)*3)*.045);}
-  if(name==='charge'){add('Spine',.21);add('Head',-.13);add('UpperArmL',-.2);add('UpperArmR',-.18);}
-  if(name==='spin'){add('UpperArmL',-.35,0,.35);add('UpperArmR',-.25,0,-.28);body.height-=.05;}
+  if(name==='draw'){
+    motion.arrow=true;motion.power=1;motion.spell=0;
+  }
+  if(name==='channel'){
+    const clock=pose.t||0,beat=Math.sin(clock*4.3),wave=Math.sin(clock*2.15-.43);
+    motion.spell=.88+beat*.101;motion.power=1;
+    add('HandL',beat*.139,0,.125*wave);add('ForearmL',wave*.103,0,-.075*beat);
+    add('UpperArmR',-.097*wave,0,.092*beat);
+    add('Chest',.018*wave,0,.028*beat);add('Head',-.043*beat,.066*wave);
+    body.height+=.019*beat;body.offsetX+=.018*wave;
+  }
+  if(name==='charge'){
+    const drive=Math.sin(time*TAU),rise=Math.cos(time*TAU*2);
+    if(category==='bow')motion.position[2]+=.048;
+    add('Spine',.21);add('Head',-.156+.027*rise);
+    add('UpperArmL',-.31-.08*drive,0,.078);
+    add('UpperArmR',.287-.148*drive,0,-.171);
+    add('ForearmR',-.287+.123*drive);
+    if(motion.shield){motion.shield.upper[0]-=.41;motion.shield.fore-=.21;}
+    body.height-=.047;body.offsetZ+=.041;
+  }
+  if(name==='spin'){
+    const turn=time*TAU*2,wind=Math.cos(turn),drive=Math.sin(turn);
+    add('UpperArmL',-.18+.23*wind,0,.43+.17*drive);
+    add('UpperArmR',-.214*wind,0,-.358);
+    add('Head',.08*drive,-.136*wind);add('Hips',0,0,.065*drive);
+    body.height-=.062-.046*drive;body.offsetX+=.046*wind;
+    if(!equipment.main?.twoHand){motion.heading-=.58;motion.socket-=.22*drive;}
+    for(const foot of feet){
+      const s=foot.id==='R'?1:-1,step=Math.max(0,s*wind);
+      foot.y+=.097*step*step;foot.pitch+=.246*step;foot.contact=foot.contact&&step<.06;
+    }
+  }
   if(name==='airborne'){
-    const tuck=Math.sin(time*Math.PI),land=smooth((time-.7)/.3);
-    body.height=.88-.07*tuck;
-    add('Spine',.13*tuck-.08*land);add('Head',-.09*tuck);add('UpperArmL',-.3*tuck,0,.12*tuck);add('UpperArmR',-.25*tuck,0,-.12*tuck);
-    for(const side of ['L','R']){body.rotations['Thigh'+side]=[-.4*tuck-.12*land,0,side==='L'?.08:-.08];body.rotations['Shin'+side]=[.9*tuck+.24*land,0,0];body.rotations['Foot'+side]=[-.24*tuck,0,0];}
+    // One knee leads take-off, the trailing foot curls back and both soles
+    // rotate under the hips before the simulation reports a landing.
+    const tuck=Math.sin(time*Math.PI),rise=pulse(time,0,.28,.79),land=smooth((time-.7)/.3);
+    const reach=pulse(time,.29,.768,1);
+    body.height=.891-.081*tuck+.022*rise;
+    add('Spine',.13*tuck-.08*land,0,.043*rise);
+    add('Chest',0,-.117*rise+.09*reach);
+    add('Head',-.124*tuck+.054*land,.133*rise);
+    add('UpperArmL',-.663*rise+.19*reach,0,.358*tuck);
+    add('UpperArmR',.391*rise-.64*reach,0,-.396*tuck);
+    add('ForearmL',.349*tuck);add('ForearmR',-.129*rise+.31*reach);
+    body.rotations.ThighL=[-1.12*tuck-.26*land,.13*tuck,.12+.08*tuck];
+    body.rotations.ThighR=[.19*rise-.379*reach-.26*land,-.1*tuck,-.118];
+    body.rotations.ShinL=[1.22*tuck+.48*land,0,0];
+    body.rotations.ShinR=[1.44*rise+.57*reach+.48*land,0,0];
+    body.rotations.FootL=[.268*rise-.41*reach-.21*land,0,0];
+    body.rotations.FootR=[.43*rise-.184*reach-.21*land,0,0];
   }
   const falling=name==='death'||name==='dead';
   if(context&&!falling){
@@ -468,7 +600,13 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
     if(reaction){const w=reaction.weight,dir=reaction.direction||0;add('Spine',-.12*Math.cos(dir)*w,0,.09*Math.sin(dir)*w);add('Head',-.06*w);if(reaction.kind==='block'){add('UpperArmL',-.25*w);motion.shield&&(motion.shield.fore-=.12*w);}}
   }
   const drape=mantlePose(name,time,phase,gait.run,context);
-  const result={body,motion,feet,name,time,phase,gait,drape};
+  const expression=expressionAt(id,pose,name,time,phase,drape);
+  const result={body,motion,feet,name,time,phase,gait,drape,expression};
+  if(name==='death'&&time<.41){
+    // Brace through the initial recoil, then release both legs into the fall.
+    result.plants=gait.feet.map(f=>({...f,y:0,pitch:0,contact:true}));
+    result.release=smooth((time-.105)/.305);
+  }
   const blend=context?.blend;
   if(blend&&blend.weight<1&&depth<6){
     const old=sampleHumanoid(id,blend.from,equipment,depth+1),w=blend.weight;
@@ -477,8 +615,9 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
     // poses, carry the old foot targets into the new stance with the torso.
     if(feet&&old.feet&&!context.feet)for(const foot of feet){
       const from=old.feet.find(f=>f.id===foot.id);
-      if(from)for(const axis of ['x','y','z','pitch'])foot[axis]=lerp(from[axis]??0,foot[axis]??0,w);
+      if(from)for(const axis of ['x','y','z','pitch','yaw'])foot[axis]=lerp(from[axis]??0,foot[axis]??0,w);
     }
+    for(let i=0;i<expression.length;i++)expression[i]=lerp(old.expression[i],expression[i],w);
     for(let i=0;i<drape.length;i++)drape[i]=lerp(old.drape[i],drape[i],w);
     for(const key of ['position','rotation'])motion[key]=motion[key].map((v,i)=>lerp(old.motion[key][i],v,w));
     if(motion.edgeRoll!==undefined){
@@ -489,9 +628,9 @@ export function sampleHumanoid(id,pose,equipment={},depth=0){
       motion.bowAim=lerp(old.motion.bowAim,motion.bowAim,w);
       motion.bowFollow=lerp(old.motion.bowFollow,motion.bowFollow,w);
     }
-    if(motion.bowAim!==undefined||motion.edgeRoll!==undefined)for(const key of ['gripR','gripL','poleR','poleL'])motion[key]=motion[key].map((v,i)=>lerp(old.motion[key][i],v,w));
-    for(const key of ['socket','draw','handDraw','reload','power','spell','cloth','palmL','palmR'])motion[key]=lerp(old.motion[key],motion[key],w);
+    for(const key of ['gripR','gripL','poleR','poleL'])if(motion[key])motion[key]=motion[key].map((v,i)=>lerp(old.motion[key][i],v,w));
+    for(const key of ['point','socket','heading','roll','draw','handDraw','reload','power','spell','cloth','palmL','palmR'])motion[key]=lerp(old.motion[key],motion[key],w);
     if(motion.rootSpace)motion.rootWeight=lerp(old.motion.rootWeight,motion.rootWeight,w);
   }
-  return applyCinematicBody(result,pose.ex?.cinematic);
+  return gatherHuman(applyCinematicBody(result,pose.ex?.cinematic,id),pose.ex?.shiftBody);
 }

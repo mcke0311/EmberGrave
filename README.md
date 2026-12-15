@@ -330,6 +330,15 @@ Uniques receive their revised stats and powers when loaded. See the
 or run `node tests/unique_validation.mjs --browser` for combat, drops, saves,
 regressions and visual checks.
 
+Open the [standalone character gallery](output/character-gallery/Embergrave.html)
+in a WebGL2 browser to rotate all nine models, switch outfits, scrub through
+gameplay and cinematic poses, and save transparent PNGs. With `python serve.py`
+running, the [local gallery](http://localhost:8741/tests/character_showcase.html)
+also links to the armory and motion comparison. You can
+[watch the 34-second reel](tests/qa/character_redesign/characters.mp4)
+or see the [lineup](tests/qa/character_redesign/lineup.webp) and
+[armor and cloaks](tests/qa/character_redesign/wardrobe.webp).
+
 Players use live 3D animation with planted-foot IK, stride matched to actual
 movement, weight transfer, braking, and smooth transitions. All five classes
 and four Wildkeeper forms have distinct movement and combat motion. Weapon
@@ -454,44 +463,31 @@ shields, seven helmets, eight chest pieces, seven glove pairs and eight boot
 pairs. Their canonical IDs select individual geometry recipes, palettes and
 attachment metadata from `js/character_unique_catalog3d.mjs`; the shared builders
 in `js/character_unique_equipment3d.mjs` supply the same designs in gameplay,
-co-op, armory previews, afterimages and cinematics. Rings, amulets, belts and
-ordinary/set equipment retain their existing models. Two-handed grips use
-arm IK, bows animate their string and arrow, and melee weapons use swing poses.
+co-op, armory previews, afterimages and cinematics. The class wardrobe covers
+ordinary gear, set pieces, belts and jewelry. Every hero has a sculpted
+face with blinking, speech and expression, layered hair or a cowl, articulated
+hands and a heraldic cloak. Fitted sleeves bend over the elbows and split coat
+panels follow the legs. The twelve standard weapon families share the attachment
+points of their unique counterparts.
 
-Equipment now uses a grounded dark-fantasy art treatment: fitted breastplates,
-overlapping shoulder defenses, hanging thigh plates, visor helmets, articulated
-gauntlets and greaves, riveted shields, wrapped grips and tapered steel blades.
-Deterministic surface maps add metal wear, leather grain, cloth weave and chain
-mail. Tier palettes use aged steel and muted brass; magical accents stay small.
-Static detail meshes are combined by material within each bone attachment.
+Each wardrobe changes silhouette as the hero progresses through light, mail,
+plate and mythic gear. The Vanguard wears fluted legion plate and a sun crest.
+The Ember Witch gains a flame crown and gold phoenix wings. The Gravebinder
+wears ivory ribs and a bone crown. The Wildkeeper's layered pelts frame a
+branching headdress. The Veil Ranger gains a crested cowl, overlapping silver
+feathers and long split tails. Compare twenty outfits at
+`tests/class_armor_styles.html`. The [art notes](docs/CHARACTER_ART.md)
+explain how the geometry and painted surfaces fit together.
 
-Ordinary and set armor appearance is class-specific at every tier. Vanguard keeps legion plate;
-Ember Witch uses split robes, flame embroidery and bronze circlets; Gravebinder
-uses cowls, burial cloth, rib bones and skull charms; Wildkeeper uses fur, hides,
-bark and antlers; Veil Ranger uses a shadow hood, fitted leather and utility
-gear. The treatment covers chest, head, gloves, boots, belt, shield and jewelry.
-Item names, stats and equip requirements stay unchanged, and named-item colors
-remain accents within the class palette for these items. Unique armor owns its
-shell, shoulders, hems and palette; the class rig supplies fitting and animation.
-Compare twenty ordinary outfits at
-`tests/class_armor_styles.html`, or use the comparison link in the armory.
-
-The four other classes now have pronounced silhouette and palette progression:
-the Witch gains flame fans and phoenix regalia, the Gravebinder gains bone
-crowns and skull pauldrons, the Wildkeeper gains branching antlers and broad
-fur-and-bark defenses, and the Ranger gains crested cowls, layered leather and
-long split tails. Head, chest, gloves, boots and belts follow the equipped tier;
-field, reinforced, veteran and mythic outfits have individual style names in
-the previews. Vanguard's approved armor geometry and materials are unchanged.
-
-Every class has its own eight-state animation set: Vanguard's planted guard,
-the Witch's fluid gestures, the Gravebinder's stooped rituals, the Wildkeeper's
-heavy strides and the Ranger's low, precise footwork. Weapon-specific movement
-preserves both grips; release markers follow each skill's actual timing. Shoulder
-defenses hinge over the sleeves, split cloth clears the stride, and feet settle
-onto the ground. Death poses relax the arms, flatten held equipment and cloth,
-and match the persistent dead pose. Casting focuses have class-specific shapes
-and honor the skill's element color. Gameplay durations and damage are unchanged.
+Each class has ten base animation states covering idle, walk, attack, cast,
+kick, reach, search, hit, death and the resting pose. The Vanguard marches
+behind a planted guard, the Witch sweeps her hands in wide arcs and the
+Gravebinder leans into his rituals. The Wildkeeper takes heavy strides and
+the Ranger moves low to the ground. Held attacks, running, channels, spins
+and airborne actions adapt to the game clock. Each casting focus follows the
+hand or staff and takes the skill's color. Both hands stay on their animated
+grips, and the release markers follow each skill's timing. Death poses settle
+the body, cloth and equipment onto the ground.
 
 Open `tests/class_animation_styles.html` to compare live animations and their
 key moments for all five classes, change the weapon or armor tier, view from
@@ -529,8 +525,8 @@ articulated gauntlets and tapered greaves with overlapping toe plates. Each item
 retains an individually authored refinement profile and artwork palette. Unique
 surfaces use 128 × 128 procedural maps, painted vertex wear and an atlas carrying
 roughness, metalness and restrained emission. Static batches retain these colors;
-animated bow limbs, arrows and strings remain separate. Ordinary materials are
-unchanged. The refinement contract enforces 10,904 triangles per unique and 73
+animated bow limbs, arrows and strings remain separate. The refinement
+contract enforces 10,904 triangles per unique and 73
 draw calls for the animation matrix. Close-up comparisons frame the actual
 equipment, including each glove or boot separately, beside gameplay thumbnails.
 The original captures stay in `tests/qa/unique_models3d/`; refined evidence and
@@ -557,23 +553,20 @@ package install is required. 3D mode requires HTTP and WebGL2. Opening the
 game requires the local HTTP server, including older URLs and saves. Wildkeeper
 transformations use the current 3D form renderer and recover the equipped outfit.
 
-Implementation: `js/character_catalog3d.mjs` resolves the item catalog;
-`js/character_equipment3d.mjs` builds equipment; `js/character_materials3d.mjs`
-builds surface materials and disposes their textures; `js/character3d.mjs` contains
-class models, skinning, animations, IK and rendering; `js/player3d.js` provides
-the game asset facade; `tests/character_armory.mjs`
-controls the armory. The original Ember Witch study remains a reference fixture.
+`js/character_catalog3d.mjs` resolves items and `js/character_equipment3d.mjs`
+builds them. `js/character3d.mjs` manages the skeletons, fitting and rendering.
+`js/player3d.js` connects the models to the game. The armory is in
+`tests/character_armory.mjs`, and `tests/character_showcase.mjs` adds the
+gallery cameras and playback controls. The original Ember Witch study remains
+a reference fixture.
 
-`js/character_armor3d.mjs` owns the four non-Vanguard armor themes;
-`js/character_animation3d.mjs` authors the class poses and weapon motion;
-`js/character_mesh3d.mjs` holds shared geometry and batching helpers. The catalog
-contract verifies distinct geometry for each class in every armor slot at all
-four family levels; the render contract also checks GPU cleanup for all classes.
-
-Checks:
+Run the following checks from the project root or open the two browser pages
+with the local server running.
 
 ```text
+npm run test:characters
 npm run test:unique-models
+node tests/character_rebuild_contract.mjs
 node tests/character_catalog3d_contract.mjs
 node tests/character_animation3d_contract.mjs
 http://localhost:8741/tests/character_armory_render_contract.html
@@ -730,7 +723,7 @@ Death (normal): respawn in town, lose 10% gold. Death (hardcore): the character 
 Design notes:
 - **Data-driven**: new enemies, affixes, uniques, skills, and quests are added by editing `data.js` only.
 - **Deterministic worlds**: each hero gets a world seed; map layouts are reproducible per hero.
-- **Rendering**: Three.js renders all five humanoid player classes and their equipment by default over HTTP. Other actors, terrain, walls, props, hazards, pickups, and icons use checked-in 2D frames. Canvas also draws dynamic effects, lighting, weather, maps, markers, and UI layout. `?player3d=0` selects the original sprite player renderer.
+- **Rendering**: Three.js renders all five player classes, their equipment and the four Wildkeeper forms over HTTP. Other actors, terrain, walls, props, hazards, pickups, and icons use checked-in 2D frames. Canvas also draws dynamic effects, lighting, weather, maps, markers, and UI layout. Older renderer preferences and links also use 3D.
 - **Session persistence**: cleared areas and dropped loot persist per map while the game runs; bosses stay dead across saves.
 
 ## Crafting at the Forge Altar (in town, beside the smithy)

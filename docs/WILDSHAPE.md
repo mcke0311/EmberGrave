@@ -1,28 +1,41 @@
-# Wildkeeper visual refinement
+# Wildkeeper forms
 
-The four live Three.js forms retain their gameplay footprint and existing
-movement and combat rigs. Wolf has a tapered muzzle, silver ruff, separated
-toes and a swept tail; Bear has a deeper chest, shoulder hump, tawny breast
-and heavier claws. Stone has overlapping shale, carved brows, moss, roots
-and luminous cracks. Apex has a broader branching crown, bark bindings,
-shoulder thorns and a grove sigil.
+Wolf, Bear, Stone and Wrath of the Wild have their own geometry and movement
+while retaining the gameplay footprints of the original forms. The
+[character gallery](http://localhost:8741/tests/character_showcase.html?hero=form_apex)
+lets you turn each form and inspect its face, gait and gestures.
 
-Fur locks are flattened and swept, with directional surface grain. Rigid
-detail is combined by material beneath each animated joint to limit draw
-calls. Existing foot contacts and IK remain intact. Grounding now blends
-through takeoff and landing, including the revised silhouette bounds.
+`js/character_creatures3d.mjs` builds the four skeletons and their surfaces.
+Wolf has a silver ruff, a tapered muzzle, separate toes and a long articulated
+tail. Bear carries a pronounced shoulder hump over a broad tawny chest.
+Stone has overlapping slabs, carved brows, moss and luminous cracks. Wrath
+combines a branching crown, bark bindings, shoulder thorns and a heartstone.
+
+`js/character_form_motion3d.mjs` coordinates the head, torso, pelvis and
+limbs. The quadrupeds have a skinned back and separate foreleg and hindleg
+bends. The paws roll through the stride. Ears, eyelids, jaws and tails move
+with each animal's breathing, alertness and effort. The two upright forms
+use broad gestures with their free arms. Each form has a distinct cast and
+a collapse that settles into its resting pose.
+
+`js/character_forms3d.mjs` uses each paw's sole, toe and rear edge to place
+a tilted foot. The leg solver sets the hock angle, keeps the body within
+reach of its contacts and locates the knee or elbow. Support blends out at
+takeoff and back in on landing. The rebuild test measures the actual mesh
+under every planted paw.
 
 ## Transformation presentation
 
 `js/character_wildshape3d.mjs` owns the transition sampler, controller and
 effects. The source model gathers down, dissolves into the destination,
 and the destination unfolds before settling into its current action.
-This uses posed model deformation and a silhouette crossfade, not a
-topology morph between incompatible human, quadruped and stone meshes.
+The sampler applies the gathering and rising poses to the skeleton before
+solving contacts. A short crossfade and a small uniform scale change connect
+the two silhouettes.
 
-Entry durations: Wolf 0.84 s, Bear 1.00 s, Stone 1.12 s and Apex 1.08 s.
+Entry takes 0.84 s for Wolf, 1.00 s for Bear, 1.12 s for Stone and 1.08 s for Wrath.
 Reverting uses the departing form's duration. Leaf spirals, a ground ring
-and a restrained central glow share each form's palette; Stone sheds
+and a restrained central glow share each form's palette. Stone sheds
 angular fragments. Both model layers are rendered only during their overlap.
 Human weapon grips remain solved while the torso gathers.
 
@@ -49,9 +62,10 @@ and in-memory saves. It exercises actual form skills, reversion, immediate
 gameplay effects, equipment restoration, repeated draws, rapid changes,
 death cancellation and save isolation.
 
-Regression commands:
+Run the regression checks from the project root.
 
 ```text
+node tests/character_rebuild_contract.mjs
 node tests/character_forms3d_contract.mjs
 node tests/wildshape_transition_contract.mjs
 node tests/player_motion_contract.mjs
@@ -59,6 +73,6 @@ node tests/character_animation3d_contract.mjs
 node tests/player_animation_timing_contract.mjs
 ```
 
-The existing `tests/character_game_integration.html` also passes its 150
+The existing `tests/character_game_integration.html` also passes its 798
 checks for equipment transactions, all classes and forms, older saves,
 mandatory 3D rendering and WebGL failure handling.

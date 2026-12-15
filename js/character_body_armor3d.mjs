@@ -1,26 +1,99 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import {UNIQUE_MODELS3D} from './character_unique_catalog3d.mjs?v=forged-1';
-import {CLASS_STYLES} from './character_catalog3d.mjs?v=forged-1';
 import {paintArmorLimbs} from './character_unique_paint3d.mjs';
-import {armorRank,classMaterials} from './character_armor3d.mjs?v=mantles-1';
-import {equipmentMaterials,disposeMaterials} from './character_materials3d.mjs?v=painted-1';
-import {mesh,plate,rod,rivet,band,combineStatic} from './character_mesh3d.mjs?v=body-armor-1';
-import {isStarterVest,paintStarterLimbs} from './character_painted3d.mjs?v=mantles-1';
-import {paintGarment} from './character_finish3d.mjs?v=mantles-1';
+import {armorRank,livery} from './character_armor3d.mjs?v=heraldry-1';
+import {disposeMaterials} from './character_materials3d.mjs?v=painted-1';
+import {mesh,plate,rod,rivet,combineStatic} from './character_mesh3d.mjs?v=body-armor-1';
+import {isStarterVest} from './character_painted3d.mjs?v=heraldry-1';
+import {Sculpt,TAU,arc,ease,mix,sculptMaterial} from './character_sculpt3d.mjs';
+import {limbProfile} from './character_tailoring3d.mjs';
+import {paintGarment,swatch,tailorMap} from './character_finish3d.mjs?v=heraldry-1';
 import {box,domedPlate} from './character_unique_mesh3d.mjs?v=forged-1';
 import {uniqueMaterials,uniqueSurface,shadeUnique,packUniqueSurfaces} from './character_unique_surfaces3d.mjs?v=forged-1';
 
 const group=name=>{const g=new THREE.Group();g.name=name;return g;};
-function profile(item,id){
-  if(item.modelId){const recipe=UNIQUE_MODELS3D[item.modelId];if(!recipe?.limbs)throw Error('Missing or invalid unique 3D model: '+item.modelId);return {...recipe.limbs,unique:recipe,rank:armorRank(item)};}
-  const rank=armorRank(item),style={vanguard:['leather','mail','plate','heraldic'],emberwitch:['wraps','embroidered','flame','phoenix'],gravebinder:['shroud','bone','ossuary','reliquary'],wildkeeper:['hide','fang','bark','elder'],veilranger:['trail','stitched','layered','veil']}[id][rank];
-  return {style,rank,surface:id==='vanguard'?(rank===1?'mail':rank===0?'leather':'cloth'):['emberwitch','gravebinder'].includes(id)?'cloth':'leather',arms:1+rank*.025,legs:1+rank*.025,cuff:.92};
-}
-function materials(item,id,p){
-  if(p.unique){const m=uniqueMaterials(item,p.unique);if(p.surface==='mail')m.mail=uniqueSurface(item.material.metal,'mail',p.unique.refinement);return m;}
-  if(id!=='vanguard')return classMaterials(item,id);
-  const palette={...item.material,cloth:'#'+new THREE.Color(item.material.cloth).lerp(new THREE.Color(CLASS_STYLES[id].cloth),.55).getHexString()};
-  return equipmentMaterials({...item,material:palette});
+// Ordinary sleeves, trousers and their defenses use a single fitted surface.
+// Coverage ranges are in triangle order, like the bespoke batches below, so
+// a change of glove or boot only switches the live index list.
+function fittedLimbs(item,id,bind,bones){
+  const k=livery(item,id),{rank,trim,plate,leather,steel}=k,starter=isStarterVest(item);
+  const m=new Sculpt(),parts={},regions=[],guardRanges=[],indices=[],weights=[];
+  const cloth=swatch(id,3,starter?'#f8e7de':'#c7bdba'),hide=swatch('vanguard',3,{
+    emberwitch:'#eab7b7',gravebinder:'#b69eac',veilranger:'#b6c4ca',vanguard:'#efd9c4',wildkeeper:'#ffeed3'
+  }[id]);
+  const specs=[
+    ['UpperArm','Forearm',.091,.067],['Forearm','Hand',.068,.044],
+    ['Thigh','Shin',.095,.071],['Shin','Foot',.072,.049]
+  ];
+  for(const side of ['L','R'])for(const [kind,next,a,b] of specs){
+    const start=kind+side,end=next+side,from=bind[start],delta=bind[end].clone().sub(from);
+    const dir=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),delta.clone().normalize());
+    const bone=bones.indexOf(start),tip=bones.indexOf(end),sign=side==='L'?1:-1;
+    const upper=kind==='UpperArm'||kind==='Thigh',leg=kind==='Thigh'||kind==='Shin';
+    const fit=upper?cloth:hide;
+    const point=(angle,t,pad=0)=>{
+      const folds=1+.033*Math.sin(t*29+Math.sin(3*angle+sign*t))*Math.sin(t*Math.PI);
+      const r=mix(a*(1+rank*.018),b,t)*limbProfile(kind,t,angle,id)*folds+pad;
+      const v=new THREE.Vector3(r*Math.sin(angle),0,.97*r*Math.cos(angle)).applyQuaternion(dir).addScaledVector(delta,t).add(from);
+      return v.toArray();
+    };
+    const base=m.indices.length;
+    m.patch(14,12,fit,(u,v)=>{
+      const t=1-v,angle=(u-.5)*TAU,w=ease((t-.71)/.29);
+      indices.push(bone,tip,0,0);weights.push(1-w,w,0,0);
+      return [...point(angle,t),u,v,.64+.27*Math.sin(t*Math.PI)+.12*Math.cos(angle)];
+    },true);
+    regions.push({start,end,firstVertex:base,vertices:m.indices.length-base});
+    const guard=group(item.name+' / '+start);parts[start]=guard;
+    guard.userData.bodyArmorLimb=true;guard.userData.modelId=null;
+    const slot=upper?null:leg?'boots':'gloves';
+    if(slot)guard.userData.armorOverlapSlot=slot;
+    const first=m.indices.length,vertex=m.count;
+    const loops=upper?[.69]:(starter?[.18,.69,.84]:[.15,.72]);
+    for(const h of loops){
+      const line=arc(14,t=>point(t*TAU,h+.034*sign*Math.sin(t*TAU),.005));
+      m.cord(h>.8?trim:leather,line,h>.8?.004:.011,5);
+      if(h<.8)m.cord(trim,line.map(([x,y,z])=>[x,y+.008,z]),.0027,4);
+    }
+    const plated=!starter&&(rank>0||!upper),n=plated?(upper?1:2)+Number(rank>1):starter&&leg&&!upper?1:0;
+    for(let j=0;j<n;j++){
+      const facet=(u,v)=>{
+        const angle=(u-.5)*(rank===3?3.5:2.78);
+        const lead=kind==='Thigh'?.28:upper?.38:.09,span=upper?.42:.61;
+        const drop=(id==='emberwitch'||id==='veilranger'?.146:.08)*Math.cos(angle);
+        const t=lead+span*(j+1-v)/n+(drop+.012)*(1-v)-.046*v;
+        const raised=.008+.007*(1-v)+.007*Math.max(0,Math.cos(angle))**4;
+        return [...point(angle,t,raised),u,.10+.76*v,.69+.35*v];
+      };
+      m.patch(10,4,starter?hide:plate,facet);
+      m.cord(trim,arc(10,u=>facet(u,0).slice(0,3)),.0036,5);
+      if(steel||!upper)for(const u of [.09,.91])m.oval(trim,facet(u,.37),[.005,.005,.005],6,3);
+    }
+    if(kind==='Thigh'&&(!starter||steel)){
+      const knee=(u,v)=>{
+        const angle=(u-.5)*2.69,c=Math.cos(angle);
+        return [...point(angle,.944-(.07+.056*c)*(2*v-1),.01+.023*c*c*Math.sin(v*Math.PI)),
+          u,v,.67+.36*v];
+      };
+      m.patch(12,6,steel&&rank>=2?k.metal:plate,knee);
+      for(const v of [0,1])m.cord(trim,arc(12,u=>knee(u,v).slice(0,3)),.0045,5);
+      if(rank>=2)m.cord(k.edge,arc(6,t=>knee(.5,t).slice(0,3)),.004,5);
+    }
+    for(let i=vertex;i<m.count;i++){indices.push(bone,0,0,0);weights.push(1,0,0,0);}
+    guardRanges.push({bone:start,slot,first,count:m.indices.length-first});
+  }
+  const indexed=m.geometry();
+  indexed.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));
+  indexed.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
+  const g=indexed.toNonIndexed();indexed.dispose();
+  const count=g.attributes.position.count;
+  g.setIndex(new THREE.BufferAttribute(Uint16Array.from({length:count},(_,i)=>i),1));
+  g.setDrawRange(0,count);
+  const material=sculptMaterial(tailorMap());material.userData.tailored=id;
+  const shell=new THREE.Mesh(g,material);shell.name=item.name+' / sleeves and trousers';
+  shell.userData={itemKey:item.key,modelId:null,bodyArmorLimb:true,limbRegions:regions,guardRanges,coverageMask:0,coverageIndices:new Map()};
+  if(!starter)paintGarment(shell,id,rank,'limbs');
+  return {shell,parts};
 }
 
 // Open, tapered garment tubes are authored in the original rest pose. A single
@@ -51,8 +124,7 @@ function panel(parent,mat,width,top,bottom,z,style,bevel=.002){
 }
 function decorate(parent,m,p,id,kind){
   const arm=kind==='UpperArm'||kind==='Forearm',upper=kind==='UpperArm'||kind==='Thigh',w=arm?(upper?.072:.061):(upper?.082:.065),z=arm?(upper?.091:.076):(upper?.099:.077),top=upper?-.09:-.036,bottom=upper?(arm?-.218:-.315):-.245;
-  const style=p.style,rank=p.rank,solid=p.unique?m.metal:id==='gravebinder'?m.bone:id==='wildkeeper'?m.bark:id==='emberwitch'?m.cloth:rank<2?m.leather:m.metal;
-  const trim=p.unique?m.edge:m.trim;
+  const style=p.style,solid=m.metal,trim=m.edge;
   if(style==='quilt'){
     for(let row=0;row<3;row++)for(const s of [-1,1]){
       const y=top-.029-row*(upper?.052:.044),tile=box(parent,m.cloth,[s*w*.44,y,z],[w*.79,.039,.009]);tile.rotation.y=s*.18;
@@ -90,24 +162,6 @@ function decorate(parent,m,p,id,kind){
     panel(parent,m.metal,w*1.04,top,bottom,z,style,.003);
     box(parent,m.trim,[0,(top+bottom)*.5,z+.024],[.018,top-bottom+.033,.015]);
     for(const s of [-1,1]){box(parent,m.edge,[s*w*.76,(top+bottom)*.5,z+.022],[.012,top-bottom-.03,.012]);box(parent,m.trim,[s*w*.76,top-.02,z+.024],[.025,.032,.021]);}
-  }else{
-    // Ordinary armor inherits its class's garment and defense language.
-    panel(parent,solid,w,top,bottom,z,style,rank>=2?.003:.001);
-    if(id==='emberwitch'){
-      for(const s of [-1,1])rod(parent,m.trim,[s*w*.6,top-.02,z+.016],[0,bottom+.04,z+.021],.0025);
-      if(rank>=2)plate(parent,m.lining,[[0,top-.025],[-w*.3,top-.09],[0,bottom+.027],[w*.3,top-.09]],.004,[0,0,z+.022],0);
-    }else if(id==='gravebinder'){
-      for(const s of [-1,1])rod(parent,rank?m.bone:m.leather,[s*w*.45,top-.027,z+.018],[s*w*.38,bottom+.016,z+.02],rank?.008:.003);
-      if(rank>=2)for(let i=0;i<3;i++)box(parent,m.bone,[0,top-.048-i*.060,z+.022],[w*1.4,.016,.014]);
-    }else if(id==='wildkeeper'){
-      for(let i=0;i<rank+1;i++)plate(parent,rank>=2?m.bark:m.leather,[[-w*.75,.015],[w*.75,.02],[w*.5,-.032],[0,-.054],[-w*.65,-.036]],.009,[0,top-.034-i*.048,z+.017],.002);
-      for(const s of [-1,1])rivet(parent,m.bone,s*w*.65,top-.028,z+.027,.005);
-    }else if(id==='veilranger'){
-      for(let i=0;i<2+rank;i++)rod(parent,i%2?m.lining:m.trim,[-w*.72,top-.036-i*.033,z+.016],[w*.72,top-.048-i*.033,z+.017],.0025);
-    }else{
-      for(let i=0;i<rank+1;i++)box(parent,trim,[0,top-.025-i*.051,z+.019],[w*1.62,.011,.012]);
-      for(const s of [-1,1])rivet(parent,m.trim,s*w*.67,top-.026,z+.029,.004);
-    }
   }
   if(kind==='Thigh'){
     // The last articulated plate covers the knee while the calf stays free.
@@ -116,32 +170,28 @@ function decorate(parent,m,p,id,kind){
 }
 
 export function createArmorLimbs(item,classId,bindPositions,boneNames){
-  const p=profile(item,classId),m=materials(item,classId,p),shell=group(item.name+' / sleeves and trousers'),parts={},regions=[];
-  const starter=isStarterVest(item);
-  const cloth=starter?m.cloth:p.surface==='mail'?(m.mail||m.metal):m[p.surface],legMat=p.surface==='mail'?cloth:m.cloth;
+  if(!item.modelId)return fittedLimbs(item,classId,bindPositions,boneNames);
+  const recipe=UNIQUE_MODELS3D[item.modelId];
+  if(!recipe?.limbs)throw Error('Missing or invalid unique 3D model: '+item.modelId);
+  const p={...recipe.limbs,unique:recipe,rank:armorRank(item)},m=uniqueMaterials(item,recipe);
+  if(p.surface==='mail')m.mail=uniqueSurface(item.material.metal,'mail',p.unique.refinement);
+  const shell=group(item.name+' / sleeves and trousers'),parts={},regions=[];
+  const cloth=p.surface==='mail'?(m.mail||m.metal):m[p.surface],legMat=p.surface==='mail'?cloth:m.cloth;
   for(const side of ['L','R']){
     for(const [start,end,radii,mat] of [
-      ['UpperArm','Forearm',[.091*p.arms,.067],cloth],['Forearm','Hand',[.069,.044*p.cuff],starter?m.leather:cloth],
-      ['Thigh','Shin',[.096*p.legs,.071],legMat],['Shin','Foot',[.072,.048*p.cuff],starter?m.leather:legMat]
+      ['UpperArm','Forearm',[.091*p.arms,.067],cloth],['Forearm','Hand',[.069,.044*p.cuff],cloth],
+      ['Thigh','Shin',[.096*p.legs,.071],legMat],['Shin','Foot',[.072,.048*p.cuff],legMat]
     ]){
       const before=shell.children.reduce((n,o)=>n+(o.geometry.index?.count||o.geometry.attributes.position.count),0),region=garment(shell,mat,start+side,end+side,radii,bindPositions,boneNames,p);region.firstVertex=before;regions.push(region);
       const part=group(item.name+' / '+start+side);part.userData.bodyArmorLimb=true;part.userData.modelId=item.modelId||null;
       if(start==='Forearm')part.userData.armorOverlapSlot='gloves';if(start==='Shin')part.userData.armorOverlapSlot='boots';
-      if(starter){
-        const lower=start==='Forearm'||start==='Shin',length=bindPositions[start+side].distanceTo(bindPositions[end+side]);
-        for(const t of (lower?[.14,.47,.76]:[.80])){
-          const radius=THREE.MathUtils.lerp(radii[0],radii[1],t)+.004;
-          const cuff=band(part,lower?m.leather:m.cloth,-length*t,radius,lower?.026:.041,.94);
-          cuff.rotation.z=(side==='L'?1:-1)*.083;
-        }
-      }else decorate(part,m,p,classId,start);
+      decorate(part,m,p,classId,start);
       parts[start+side]=part;
     }
   }
   const roots=[shell,...Object.values(parts)],finish=p.unique?.refinement||{wear:.35};
   for(const r of roots)shadeUnique(r,finish);
-  if(starter)paintStarterLimbs(roots,classId,m);
-  else packUniqueSurfaces(roots);
+  packUniqueSurfaces(roots);
   for(const r of roots){combineStatic(r);r.traverse(o=>{if(o.isMesh)o.userData.bodyArmorLimb=true;});}
   disposeMaterials(Object.values(m).filter(mat=>mat?.isMaterial));
   // Rigid defenses use one bone at weight 1; flexible garments retain blended
@@ -157,8 +207,7 @@ export function createArmorLimbs(item,classId,bindPositions,boneNames){
   combineStatic(shell);
   const batch=shell.children.find(o=>o.isMesh);batch.removeFromParent();batch.name=item.name+' / sleeves and trousers';batch.userData.itemKey=item.key;batch.userData.modelId=item.modelId||null;batch.userData.limbRegions=regions;batch.userData.guardRanges=guardRanges;
   batch.geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(Array.from({length:offset},(_,i)=>i)),1));
-  if(p.unique)paintArmorLimbs(batch,p.unique);
-  else if(!starter)paintGarment(batch,classId,armorRank(item),'limbs');
+  paintArmorLimbs(batch,recipe);
   batch.userData.coverageMask=0;batch.userData.coverageIndices=new Map();
   return {shell:batch,parts};
 }

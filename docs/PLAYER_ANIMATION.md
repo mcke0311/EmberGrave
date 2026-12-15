@@ -1,24 +1,54 @@
-# Player animation refinement
+# Character animation
 
-The five human classes and four Wildkeeper forms use the existing geometry and
-equipment with revised motion. There are no new runtime dependencies or build
-steps. This improves motion quality within the current procedural models; it
-does not replace them with production character sculpts or motion capture.
+Five playable heroes and four Wildkeeper forms share a simulation clock.
+Each has its own model, poses and movement. The game constructs the meshes and
+rigs in Three.js at runtime. See [Character art](CHARACTER_ART.md) for the
+model sources and painted surfaces.
 
 ## Review
 
-Run `python serve.py`, then open
+Run `python serve.py` and open the
+[character gallery](http://localhost:8741/tests/character_showcase.html).
+Select **Portrait** and **Conversation** for facial and hand motion, or use
+**Game angle** and quarter speed to follow footwork and cloth. Select an
+outfit to inspect how movement changes under armor. The gallery offers 16
+gameplay choices, dialogue and 14 cinematic clips. The guardian forms omit
+the held draw and use their own natural surfaces.
+
+For side-by-side review, open
 [the animation comparison](http://localhost:8741/tests/class_animation_styles.html).
 Enable **Show baseline** to compare the saved original renderer and the refined
 renderer at the same time. The fixture is frozen under
 `tests/fixtures/animation_before/` and is loaded only by review/tests.
 
-The gallery covers nine rigs, all eight original states, held draw/channel,
+The comparison covers nine rigs, all ten base states, held draw/channel,
 charge/spin, airborne poses, and a twelve-second movement/combat/death sequence.
 Use quarter speed, frame stepping, front/side/back views, field/veteran/mythic
 equipment, contact rings, and gameplay-sized rendering. **Save comparison PNG**
 creates a full-resolution image preview and a download link for the displayed
-before/after boards.
+before/after boards. The saved renderer predates reach and search, so the
+baseline panel holds idle for those two gestures.
+
+## Poses and performance
+
+`js/character_choreography3d.mjs` holds class stances and action keyframes.
+`js/character_animation3d.mjs` evaluates 50 class clips across idle, walk,
+attack, cast, kick, reach, search, hit, death and dead. Running adjusts stride
+and the phase of the arm swing. Each action shifts the pelvis and shoulders
+through anticipation, contact and recovery. During a fall the last pose also
+serves as the held pose, with eyelids shut and cloth settled.
+
+`js/character_cinematic3d.mjs` uses the scene clock for eye line, head tilt,
+voice gestures, prop contact and kneeling. The performer can stow equipment,
+point, open a palm or close a hand. Speech follows the gesture envelope and
+class tempo. Hair, the four cape shapes and sixteen coat bones follow turns
+and changes of speed. `js/character_focus3d.mjs` places the class spell effect
+at the animated hand or staff.
+
+`js/character_form_motion3d.mjs` samples each transformed pose. The wolf and
+bear transfer weight through a skinned back. The Stone and Wrath forms move
+their arms, fingers or fists independently of their planted legs. The
+[Wildkeeper notes](WILDSHAPE.md) cover transitions and paw placement.
 
 ## Motion and ownership
 
@@ -37,17 +67,15 @@ preview callers without that context sample deterministic standalone poses.
 Contacts lock in the same ground coordinate system as the game's isometric
 projection. Swing feet lift and travel to their next support position. On a
 stop, lifted feet settle and feet step back into a comfortable stance one at a
-time. Leg IK lowers the pelvis within reach; it does not stretch the skeleton.
+time. Leg IK lowers the pelvis as needed to keep each foot within reach.
 Footstep audio follows contacts, with simultaneous paw contacts combined into
 one sound. Hops suspend foot locking. Transitions into and out of flight blend
 the solved leg poses, avoiding a switch back to unsolved joint angles.
 
-Vanguard keeps a disciplined gait; Witch stays poised; Gravebinder shuffles;
-Wildkeeper carries broader weight; Ranger uses low footwork. Wolf moves through
-walk/trot support patterns, Bear has staggered four-foot contacts, Stone Form
-uses deliberate bipedal steps, and Apex has a longer predatory stride. Each form
-has its own strike, cast, reaction, and collapse. Cloth panels, cape, hair
-attachments and tails have restrained deterministic follow-through.
+The Vanguard marches, the Ember Witch glides and the Gravebinder shuffles.
+The Wildkeeper carries weight through a broader stance. The Veil Ranger
+stays low. Wolf changes from walk to trot, Bear staggers its paw contacts,
+Stone takes deliberate steps and Wrath has a longer predatory stride.
 
 Controllers reset on loading a new player, changing map/form, explicit blinks,
 afterimage travel, debug teleporting, and discontinuous position changes. No
@@ -104,10 +132,21 @@ weapon part, preserving deterministic previews and afterimages.
 
 ## Verification
 
-Run from the project root:
+Run `npm run test:characters` from the project root to exercise the rebuilt
+surfaces, class and guardian motion, timing, transitions, cinematic poses and
+gallery. The browser check uses the project's Playwright dependency, a local
+Chrome installation and an ephemeral loopback server. It checks six viewport
+sizes, keyboard controls, reduced motion, equipment restoration, transparent
+PNG export and 8,870 full-length WebGL samples across all six outfits.
+
+The following commands run individual checks and related regressions.
 
 ```text
+node tests/character_rebuild_contract.mjs
 node tests/character_animation3d_contract.mjs
+node tests/character_showcase_browser.cjs
+node tests/cinematic_pose_contract.mjs
+node tests/wildshape_transition_contract.mjs
 node tests/character_forms3d_contract.mjs
 node tests/player_motion_contract.mjs
 node tests/player_weapon_pose_contract.mjs
@@ -120,13 +159,18 @@ node tests/three_character_contract.mjs
 node tests/player_animation_benchmark.mjs --write
 ```
 
+The rebuild contract checked 679 geometries over 3,534 sampled frames.
+It verifies skin weights, mesh indices, deformed hems, robe lining, fingers,
+expression and cast placement. It measures the visible surfaces of planted paws at
+three speeds and tests repeatability after a fall or a change of outfit.
+
 The animation contracts cover every class and weapon family, exact grips,
 grounding, loop endpoints, corpses, finite transforms, and deterministic
 scrubbing. New checks cover planted-foot drift, stop/start, reversals, repeated
 attacks, held release, channel interruption, takeoff/landing, reactions,
 teleports, death, render-order isolation, and 30/60/120 Hz consistency.
 
-The weapon-specific contract adds 460,804 checks over all five classes, field
+The weapon-specific contract adds 644,324 checks over all five classes, field
 and mythic outfits, base and held/traversal states, and interrupted actions.
 It checks shaft clearance against pelvis/spine/chest armor envelopes, exact
 wrist attachment, a 0.58-unit full bow draw, bow-tip/string/nock alignment,
@@ -151,22 +195,23 @@ The timing regression executes both original and revised Player code and
 compares accepted skills, action durations, scheduled callbacks, and resulting
 event order/timestamps across 25 skill/ranged cases plus held-shot release.
 The browser integration page `tests/character_game_integration.html` passed
-150 checks covering all classes/forms, equipment transactions, afterimages,
-old saves, and save/reload using an isolated in-memory store.
-The full armory browser contract also passed 46,100 rendered checks across all
-five classes, twelve weapon families, eight base states, eight directions and
-six timeline samples, including GPU resource disposal. The form gallery passed
-768 visibility/clipping checks across twelve states and all eight directions.
+798 checks covering every class and form, equipment changes, all 118 bespoke
+items, afterimages, old saves and save/reload using an isolated in-memory store.
+The armory passed 57,620 rendered checks across five classes, twelve weapon
+families, ten states, eight directions and six samples, including GPU cleanup.
+The form gallery passed 2,112 visibility and clipping checks. The cinematic
+browser test covered all 20 scenes, including skip, fallback and replay.
 
-Recorded maximum planted-foot drift is 0.0191 model ground units per frame
-(about 0.84 screen pixels at ordinary actor scale); maximum IK target error is
-0.0247 units. Exact two-hand grip error remains below 0.000001 units.
+The motion test measured planted-anchor drift and IK target error below
+0.000001 model units. These measurements track the controller's target
+positions. The rebuild test also checks the lowest deformed point of every
+support paw against a separate tolerance of 0.008 units.
 
-The saved `tests/player_animation_performance.json` measures nine equipped rigs
-per batch with controller updates and skeleton evaluation included. After
-warmup, alternating baseline/refined runs recorded p95 costs of 1.089 ms and
-0.979 ms respectively, a 10.1% reduction on this machine after the weapon-grip
-follow-up. It excludes GPU
-rendering and does not claim a whole-game frame-rate improvement. The main
-optimization updates only the affected arm branch during IK rather than
-repeatedly updating the entire skeleton and its equipment.
+The saved [CPU benchmark](../tests/player_animation_performance.json) measures
+nine equipped rigs per batch over 120 frames, with three warmups and nine
+alternating runs. The 95th percentile was 0.985 ms for the saved baseline
+and 0.717 ms for the new rigs, a 27.3% reduction on the test machine. The
+measurement includes controller and skeleton updates and excludes GPU
+rendering. It measures pose evaluation only. The renderer limits matrix
+updates to the affected branches during IK and caches bounds on boot
+vertices to skip parts that cannot touch the ground.

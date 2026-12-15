@@ -1,6 +1,6 @@
 // Simulation-owned motion. Rendering consumes snapshots and never advances them.
 // Ground units use the same 40 px/model unit and 1.1 actor scale as the game.
-import {CLASS_STYLES} from './character_catalog3d.mjs';
+import {CLASS_STYLES} from './character_catalog3d.mjs?v=forged-1';
 
 const TAU=Math.PI*2,unit=32/44;
 export const saturate=x=>Math.max(0,Math.min(1,x));
@@ -10,29 +10,47 @@ const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export const groundPosition=(x,y)=>({x:(x-y)*unit,z:(x+y)*unit});
 export const motionYaw=a=>Math.atan2(Math.cos(a),Math.sin(a)*2);
 
+// A planted guard has a wider, angled base than a travelling step.
 const steps={
-  vanguard:   {stride:1,   lift:.14, width:.151, lead:.084},
-  emberwitch: {stride:.96, lift:.16, width:.109, lead:.062},
-  gravebinder:{stride:.85, lift:.09, width:.121, lead:.095},
-  wildkeeper: {stride:1.02,lift:.17, width:.166, lead:.059},
-  veilranger: {stride:.98, lift:.15, width:.132, lead:.106},
+  vanguard:   {stride:1,    lift:.159, width:.211, lead:.177, yaw:[.18,-.48]},
+  emberwitch: {stride:.965, lift:.164, width:.132, lead:.137, yaw:[.10,-.36]},
+  gravebinder:{stride:.84,  lift:.108, width:.171, lead:.113, yaw:[.32,-.28]},
+  wildkeeper: {stride:1.05, lift:.181, width:.242, lead:.146, yaw:[.33,-.51]},
+  veilranger: {stride:.99,  lift:.166, width:.187, lead:.231, yaw:[.13,-.72]},
 };
 
 export function gaitProfile(classId,form=null,speed=3,family=null){
   const run=ease((speed-1.7)/2.8),profile=CLASS_STYLES[classId]||CLASS_STYLES.vanguard;
   if(form){
     const bear=form==='form_brute',wolf=form==='form_fang',quad=bear||wolf;
-    return {width:1,height:1,quad,stride:quad?(bear?mix(.9,1.45,run):mix(.95,1.7,run)):form==='form_stone'?mix(1.15,1.65,run):mix(1.3,1.95,run),
-      stance:quad?(bear?mix(.67,.44,run):mix(.62,.32,run)):mix(.62,.44,run),lift:bear?.10:wolf?.14:.17,run,
-      feet:quad?[{id:'L0',x:bear?.28:.20,z:.39,offset:0},{id:'R0',x:bear?-.28:-.20,z:.39,offset:.5},
-        {id:'L1',x:bear?.28:.20,z:-.40,offset:bear?.25:.5},{id:'R1',x:bear?-.28:-.20,z:-.40,offset:bear?.75:0}]:
-        [{id:'L',x:.23,z:0,offset:0},{id:'R',x:-.23,z:0,offset:.5}]};
+    const stone=form==='form_stone',sprint=wolf?ease((run-.47)/.53):0;
+    const fore=bear?.438:.429,hip=bear?.424:.452;
+    const frontWidth=bear?.29:.178,rearWidth=bear?.245:.164;
+    const stance=quad?(bear?mix(.673,.452,run):mix(.596,.309,run)):mix(.627,.432,run);
+    // A wolf changes from a diagonal trot into a collected gallop. A bear
+    // keeps a four-beat rolling walk with a shorter period of suspension.
+    return {width:1,height:1,quad,stance,run,sprint,
+      stride:bear?mix(.94,1.48,run):wolf?mix(1.03,1.849,run):stone?mix(1.134,1.57,run):mix(1.31,1.895,run),
+      lift:bear?.12:wolf?.16:stone?.135:.189,
+      feet:quad?[
+        {id:'L0',x:frontWidth,z:fore,offset:0},
+        {id:'R0',x:-frontWidth,z:fore-.025,offset:.5-.365*sprint},
+        {id:'L1',x:rearWidth,z:-hip,offset:bear?.24:.5-.09*sprint},
+        {id:'R1',x:-rearWidth,z:-hip-.027,offset:bear?.74:-.407*sprint}
+      ]:[
+        {id:'L',x:stone?.276:.235,z:stone?.098:.16,offset:0,yaw:.215},
+        {id:'R',x:stone?-.276:-.235,z:stone?-.117:-.177,offset:.5,yaw:-.37}
+      ]};
   }
   const step=steps[classId]||steps.vanguard;
   const heavy=family==='sword_2h'||family==='axe_2h',brace=heavy?1-.64*run:0;
-  const width=mix(step.width,.11,run)+.057*brace,lead=step.lead*(1-.75*run)+(family==='axe_2h'?.161:.148)*brace;
-  return {width:profile.width,height:profile.height,quad:false,heelRoll:true,stride:mix(1.22,1.9,run)*step.stride*profile.width,
-    stance:mix(.62,.43,run),lift:step.lift,run,feet:[{id:'L',x:width,z:.025+lead,offset:0},{id:'R',x:-width,z:.025-lead,offset:.5}]};
+  const travel=ease(speed/1.7);
+  const width=mix(heavy?.197:step.width,.129,travel)-.025*run+.012*brace;
+  const lead=mix(heavy?.223:step.lead,.027,travel)*(1-.76*run);
+  const turnout=sign=>mix(step.yaw[sign>0?0:1],sign*.09,travel);
+  return {width:profile.width,height:profile.height,quad:false,heelRoll:true,stride:mix(1.19,1.91,run)*step.stride*profile.width,
+    stance:mix(.621,.404,run),lift:step.lift*(.83+.35*run),run,
+    feet:[{id:'L',x:width,z:.021+lead,offset:0,yaw:turnout(1)},{id:'R',x:-width,z:.021-lead,offset:.5,yaw:turnout(-1)}]};
 }
 
 // Canonical local foot paths used by scrubbable previews and contact overlays.
@@ -44,7 +62,7 @@ export function footPath(phase,gait,foot){
   const pitch=gait.heelRoll
     ? (stance?-.14*(1-ease(u/.20))+.25*ease((u-.67)/.33):mix(.25,-.14,ease(u/.82)))
     : (stance?mix(-.12,.18,ease(u)):mix(.18,-.12,ease(u)));
-  return {id:foot.id,x:foot.x,z:foot.z+(stance?mix(half,-half,u):mix(-half,half,ease(u))),
+  return {id:foot.id,x:foot.x,yaw:foot.yaw||0,z:foot.z+(stance?mix(half,-half,u):mix(-half,half,ease(u))),
     y:stance?0:Math.sin(Math.PI*u)**2*gait.lift,contact:stance,
     pitch};
 }
@@ -128,7 +146,7 @@ export function createAnimationController(){
       if(reach>maxReach){const k=maxReach/reach;point={x:hip.x+(point.x-hip.x)*k,z:hip.z+(point.z-hip.z)*k};}
       const dx=point.x-position.x,dz=point.z-position.z;
       contacts.push({id:foot.id,x:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/gait.width,z:(dx*Math.sin(yaw)+dz*Math.cos(yaw))/gait.width,
-        y:lift,pitch:active?path.pitch:0,contact,worldX:point.x,worldZ:point.z});
+        y:lift,yaw:foot.yaw||0,pitch:active?path.pitch:0,contact,worldX:point.x,worldZ:point.z});
       feet.set(foot.id,{...point,y:lift,contact,settle,start:contact?null:old?.contact?{x:old.x,z:old.z}:old?.start});
       if(touchdown&&moving&&!air&&!dead&&previous)onFootstep?.(foot.id);
     }
@@ -139,7 +157,7 @@ export function createAnimationController(){
       transition=duration>0?{from:frame,age:0,duration}:null;
     }else if(transition){transition.age+=dt;if(transition.age>=transition.duration)transition=null;}
     const releases=action?.visual?.releases?.slice()||null;
-    const context={phase:phase*TAU,speed:smoothedSpeed,run:gait.run,locomotion:ease(smoothedSpeed/.7),turn,lean,secondary,
+    const context={elapsed:time,phase:phase*TAU,speed:smoothedSpeed,run:gait.run,locomotion:ease(smoothedSpeed/.7),turn,lean,secondary,
       feet:contacts,landing:1-ease(landingAge/.18),releases,drawCharge:action?.visual?.drawCharge,actionId:action?.visual?.id||0,style:action?.visual?.style||null,
       reaction:!dead&&reactionAge<.22&&lastReaction?{...lastReaction,weight:Math.sin(Math.PI*saturate(reactionAge/.22))*(1-reactionAge/.22)}:null,
       blend:transition?{from:transition.from,weight:ease(transition.age/transition.duration)}:null};

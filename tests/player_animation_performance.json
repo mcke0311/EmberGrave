@@ -1,12 +1,12 @@
 {
   "baseline": {
-    "medianMs": 0.8582999999998719,
-    "p95Ms": 1.089100000000144
+    "medianMs": 0.834400000000187,
+    "p95Ms": 0.9854000000000269
   },
   "refined": {
-    "medianMs": 0.722400000000107,
-    "p95Ms": 0.9790000000002692
+    "medianMs": 0.4652000000000953,
+    "p95Ms": 0.7165999999997439
   },
-  "p95ChangePercent": -10.109264530333329,
+  "p95ChangePercent": -27.278262634491135,
   "method": "Nine equipped rigs per batch, 120 frames, three warmups, nine alternating runs; includes controller updates and skeleton evaluation; excludes GPU rendering, same process."
 }

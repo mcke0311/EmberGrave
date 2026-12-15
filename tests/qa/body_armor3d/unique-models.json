@@ -15,7 +15,7 @@
       "revision": 3
     },
     "vanguard/u_cinder": {
-      "geometry": "4b75cf3297bb9f6dcbbae407eb3c58bc24a1884fdecd30f03545842f38c1e69e",
+      "geometry": "5755477f10c5fb3770d4da81eb6640e9de6568db1da727d231639a7183d46c49",
       "triangles": 8620,
       "beforeTriangles": 1112,
       "modelId": "u_cinder",
@@ -323,49 +323,49 @@
       "revision": 3
     },
     "vanguard/u_gen_6_0": {
-      "geometry": "94ac0c8d591069c10afc5cb99611134d58f824680757406252e096bbd7d848d0",
+      "geometry": "6c942ebc2fad3418613b15dd2c96ef83145b82bea2aba52669ed47d3166eee73",
       "triangles": 4964,
       "beforeTriangles": 1000,
       "modelId": "u_gen_6_0",
       "revision": 4
     },
     "vanguard/u_gen_6_2": {
-      "geometry": "a7aac86b3a593a02fd5dd1b9bd4868176e77d375808ae4808a04d812ffaa3393",
+      "geometry": "3d2c01e41af6574ca74f78afc7244a9c523b9c2b85bbf9d24c4cd9d0c20f077c",
       "triangles": 5524,
       "beforeTriangles": 1248,
       "modelId": "u_gen_6_2",
       "revision": 4
     },
     "vanguard/u_gen_6_4": {
-      "geometry": "24668d7d1c3b7282fddd557ed855364124aebe53e5679cc0730144cbb7662007",
+      "geometry": "1dc321a906624c0907251b7e768a6862a5b82ef827ce63eadb2117e1c98dec2e",
       "triangles": 7076,
       "beforeTriangles": 496,
       "modelId": "u_gen_6_4",
       "revision": 4
     },
     "vanguard/u_gen_6_6": {
-      "geometry": "d6d4d3b3b7bc61c7b879ed7a0284286e56f9f8bb5c50fbfa8cc4f0d4646c324e",
+      "geometry": "1138368d3c20f8f635a58c4c92d5351648275b1964d4b836d1009e4bded64952",
       "triangles": 7200,
       "beforeTriangles": 1508,
       "modelId": "u_gen_6_6",
       "revision": 4
     },
     "vanguard/u_gen_6_8": {
-      "geometry": "57f824d158a3f12d59b77c3a36f756e263536389eac78abe9f9359ad47cc6b4e",
+      "geometry": "0d95db1f25eefa52892d7f026b89024aceed73043fd689dd46b6354310f11450",
       "triangles": 7060,
       "beforeTriangles": 884,
       "modelId": "u_gen_6_8",
       "revision": 4
     },
     "vanguard/u_gen_6_10": {
-      "geometry": "de051952fc44e69715f8e4b44ed09588fc2063f19205d3b8f16084174c210588",
+      "geometry": "13253bff0332fe3d795bdd04fcd752c540de37482232cf80f31d7719f474acb7",
       "triangles": 5324,
       "beforeTriangles": 968,
       "modelId": "u_gen_6_10",
       "revision": 4
     },
     "vanguard/u_gen_6_12": {
-      "geometry": "71770bd0410aab3a02808ccf401995644a183bade5d5a934cfa5c98aaa0055df",
+      "geometry": "ec39e5d0fdec692cf525dcfecdb9a4055dd500d318f842f602a0750d9c563376",
       "triangles": 6276,
       "beforeTriangles": 852,
       "modelId": "u_gen_6_12",
@@ -841,7 +841,7 @@
       "revision": 3
     },
     "emberwitch/u_cinder": {
-      "geometry": "6ab4560c8b46209a90c28f63b3737413ddcf51cc8f623f7e754d23e8605944c6",
+      "geometry": "8fe199b248ffdda2dc543dfe9dd14247fe832c1240ee5211d42be34b06101f85",
       "triangles": 8620,
       "beforeTriangles": 1112,
       "modelId": "u_cinder",
@@ -1149,49 +1149,49 @@
       "revision": 3
     },
     "emberwitch/u_gen_6_0": {
-      "geometry": "6b4b7b858d8019f7a5b5cc2739f74ba3841ceb7d1c57c7e5953217fff4221fae",
+      "geometry": "8babe668a45813ce715c989cfe4be4b8f94bcbabc43060f740733251fe9256eb",
       "triangles": 4964,
       "beforeTriangles": 1000,
       "modelId": "u_gen_6_0",
       "revision": 4
     },
     "emberwitch/u_gen_6_2": {
-      "geometry": "cd066d7f7c27642c54e5f8944e783dd1bc1e8fa02fb2fb10c4c42f92fbd63078",
+      "geometry": "2452f8436cfb64bf84d056f3d7559aa7f77e16eaf625bacf98c5449e10e6d95f",
       "triangles": 5524,
       "beforeTriangles": 1248,
       "modelId": "u_gen_6_2",
       "revision": 4
     },
     "emberwitch/u_gen_6_4": {
-      "geometry": "4a87aa80d1a83b207c3739219dca88fecab34834b4e39e05cf35d84a404c92ee",
+      "geometry": "11cba1f35ce360025606c7bf98a49b37acd4a0ae6b6778dca5743dfba2c504b0",
       "triangles": 7076,
       "beforeTriangles": 496,
       "modelId": "u_gen_6_4",
       "revision": 4
     },
     "emberwitch/u_gen_6_6": {
-      "geometry": "55bcbf19152b222bd6b9c4872bf14f3a8fb829f8d47f59c76c2ffaabb17ef912",
+      "geometry": "1d4ae65df33380fa98376ddb4d826573601a7a0a3d966c946cf92b2efaf9bf14",
       "triangles": 7200,
       "beforeTriangles": 1508,
       "modelId": "u_gen_6_6",
       "revision": 4
     },
     "emberwitch/u_gen_6_8": {
-      "geometry": "cda581b0c9ac209a61648d50cd62472345ddd428572bc52d516bafbe1ca70c3d",
+      "geometry": "24da107d547889dfc6a68d28a02b1bfd948b20134c2c064ecfb85c99d2013c8d",
       "triangles": 7060,
       "beforeTriangles": 884,
       "modelId": "u_gen_6_8",
       "revision": 4
     },
     "emberwitch/u_gen_6_10": {
-      "geometry": "5f0451cac2921cc0c8a8e81f0dab0adb8351e405bd6937e5d0aa9c89f19abef0",
+      "geometry": "fc033510da1d81c4c196eddd9e2aafa26a2e2e2b711c6edcab62fd9ff982e293",
       "triangles": 5324,
       "beforeTriangles": 968,
       "modelId": "u_gen_6_10",
       "revision": 4
     },
     "emberwitch/u_gen_6_12": {
-      "geometry": "31c621ebf902e971da98da33f35265d9d0c8452109405771de3262461bb39813",
+      "geometry": "5a715957f71fdfbc13eadf43ff643d2dbc95a5605d7b25434a26ea4ab3f35648",
       "triangles": 6276,
       "beforeTriangles": 852,
       "modelId": "u_gen_6_12",
@@ -1667,7 +1667,7 @@
       "revision": 3
     },
     "gravebinder/u_cinder": {
-      "geometry": "fdc70fdf3fda8f67ad903685b70131082700e57c064fd03d7b01a9831175e3ca",
+      "geometry": "2660a9cbac76f5917c865adee065312ae17af424a6e4af39e71e90678f65a01d",
       "triangles": 8620,
       "beforeTriangles": 1112,
       "modelId": "u_cinder",
@@ -1975,49 +1975,49 @@
       "revision": 3
     },
     "gravebinder/u_gen_6_0": {
-      "geometry": "3bd46661fc28d4268d66898d834d6ce4a49f40cd7bb0675f1e22da2f76e178da",
+      "geometry": "978122673d2b81be56cf1a2e20aa9e9bd0cf617fdbc058ceb70be33134fa9b55",
       "triangles": 4964,
       "beforeTriangles": 1000,
       "modelId": "u_gen_6_0",
       "revision": 4
     },
     "gravebinder/u_gen_6_2": {
-      "geometry": "eba610c905e3b8b97c1374822c228d2a8e2f8f0952dd9f32a3fc6d477b582711",
+      "geometry": "1f5be6dc00c0c19998fa49b44dd114bf496dddc139e54ed97e93f59cde7d2deb",
       "triangles": 5524,
       "beforeTriangles": 1248,
       "modelId": "u_gen_6_2",
       "revision": 4
     },
     "gravebinder/u_gen_6_4": {
-      "geometry": "ed9b7c497a34d8719e6e1ca64ba31f81f237d5dfd4e65673bbc9115ca558564b",
+      "geometry": "0e3c0ada3f8865fec419b40012296c2d3113c34b62c18f5b2aad161514e7a541",
       "triangles": 7076,
       "beforeTriangles": 496,
       "modelId": "u_gen_6_4",
       "revision": 4
     },
     "gravebinder/u_gen_6_6": {
-      "geometry": "8d095d3732ca644ce361a4847d2ab1b4564ff9b8634cc10d942cc19ca13407e1",
+      "geometry": "5d9e59b9a5c0793d01cc9754b011d2f217a8ac69d5404bc1203ee2b46cbcec4a",
       "triangles": 7200,
       "beforeTriangles": 1508,
       "modelId": "u_gen_6_6",
       "revision": 4
     },
     "gravebinder/u_gen_6_8": {
-      "geometry": "ca95183dad1e5336945c3bee01f62d67acc17c82fde31d424b75fcd3380ec313",
+      "geometry": "7ddd49f0cda6177b49e4cf991263f446144682f30e1df2ec314387a58273f81a",
       "triangles": 7060,
       "beforeTriangles": 884,
       "modelId": "u_gen_6_8",
       "revision": 4
     },
     "gravebinder/u_gen_6_10": {
-      "geometry": "5d5021397ef5e498f1275027a39e6661ab0def0b665035444f195571b317b37d",
+      "geometry": "76ccce5dfb1094fc54e8290f81380ea829bb69939cccd18d6562d2deeed41a07",
       "triangles": 5324,
       "beforeTriangles": 968,
       "modelId": "u_gen_6_10",
       "revision": 4
     },
     "gravebinder/u_gen_6_12": {
-      "geometry": "3badc54e49a9be53bdc23491739ee78468417678075b11307ff624b0559b1801",
+      "geometry": "d9fa3f7f1e374a09b16adf2da9af5b67445490fa780d2f01fe1f877844074280",
       "triangles": 6276,
       "beforeTriangles": 852,
       "modelId": "u_gen_6_12",
@@ -2493,7 +2493,7 @@
       "revision": 3
     },
     "wildkeeper/u_cinder": {
-      "geometry": "dc245a436d8638ea366d81ab1821eb9ea9309287a0c266542e896479bdc47f51",
+      "geometry": "417a14692aae267634ea2275d70c2b82f9af0f2b364196c0a14d1671d7cd6570",
       "triangles": 8620,
       "beforeTriangles": 1112,
       "modelId": "u_cinder",
@@ -2801,49 +2801,49 @@
       "revision": 3
     },
     "wildkeeper/u_gen_6_0": {
-      "geometry": "70d69a0624de34937afaffc2e4b674dd0e4b83206bba101dbd9da34a9aa8199c",
+      "geometry": "13b58266b57f8bc3fb7fb485fc2a2face23696925fe6c999e1e063633dd5528c",
       "triangles": 4964,
       "beforeTriangles": 1000,
       "modelId": "u_gen_6_0",
       "revision": 4
     },
     "wildkeeper/u_gen_6_2": {
-      "geometry": "6f7255c2b0d1e374ce74c7579fd0398b2c2c767c29dc9d981eace6bc621a2e8a",
+      "geometry": "5c9cc37ca2c53d0071444153ae9b0cceffa66c7af4fddcf7114d7b21253c686a",
       "triangles": 5524,
       "beforeTriangles": 1248,
       "modelId": "u_gen_6_2",
       "revision": 4
     },
     "wildkeeper/u_gen_6_4": {
-      "geometry": "f805948b53f5fa119b4b3942005cf3ee2913dd0fc10f9620d196ab333a2df12b",
+      "geometry": "b32e67aa6d695413db7f279f6bcecad21a372faca7434b35d24595f0bebba5ee",
       "triangles": 7076,
       "beforeTriangles": 496,
       "modelId": "u_gen_6_4",
       "revision": 4
     },
     "wildkeeper/u_gen_6_6": {
-      "geometry": "be0c219ac42b30bce31c9e5aff1d7a7b082d3ab25866cb13a44389b981145287",
+      "geometry": "df2e4532030eb4e1457de9d3d08b7db961cb6f56a8d7ba39f8abec96e1321288",
       "triangles": 7200,
       "beforeTriangles": 1508,
       "modelId": "u_gen_6_6",
       "revision": 4
     },
     "wildkeeper/u_gen_6_8": {
-      "geometry": "a15db9e974cb8eb0fec0186253d3f1d525f9456f6aeb36f9817d377f16c45cbd",
+      "geometry": "cf3a51d0d8f69b4b4b1f7c6247cd2a591e998e64e3ab2b3a857e0f7798303600",
       "triangles": 7060,
       "beforeTriangles": 884,
       "modelId": "u_gen_6_8",
       "revision": 4
     },
     "wildkeeper/u_gen_6_10": {
-      "geometry": "bf36c107567e9e219cf19fcec6a6ef36db55c553eac8e1a5255f1184bb31fd88",
+      "geometry": "97f8bc356cbb3168377a8a021ca17664049caed17079f77999a8b2b2316ed239",
       "triangles": 5324,
       "beforeTriangles": 968,
       "modelId": "u_gen_6_10",
       "revision": 4
     },
     "wildkeeper/u_gen_6_12": {
-      "geometry": "d580fde8cd77edc7842e7cd288e6d153620e1d8387dc2f388e96c0f958862656",
+      "geometry": "2a1b17d812d9ae38b5e2dafd53086858bdab3efa7ec3780c76f83086e2b8809d",
       "triangles": 6276,
       "beforeTriangles": 852,
       "modelId": "u_gen_6_12",
@@ -3319,7 +3319,7 @@
       "revision": 3
     },
     "veilranger/u_cinder": {
-      "geometry": "48097a29acb49820cc2c8eb2b08a5ce9d6127900fd8a9e35714f0678c7bdd5e3",
+      "geometry": "6abe5f52f07297cc783a0d7aadb40a8c3d69bd6a4bc31db4a5a5deeb5487dfc7",
       "triangles": 8620,
       "beforeTriangles": 1112,
       "modelId": "u_cinder",
@@ -3627,49 +3627,49 @@
       "revision": 3
     },
     "veilranger/u_gen_6_0": {
-      "geometry": "efca9e55006a4b4baf387e1d3fe7309971fb9e0e48afdc424083d224051219c1",
+      "geometry": "bcc1378008cf2e05993f250d469ba9994f861225de94810fba8d9b798adc952f",
       "triangles": 4964,
       "beforeTriangles": 1000,
       "modelId": "u_gen_6_0",
       "revision": 4
     },
     "veilranger/u_gen_6_2": {
-      "geometry": "4fe3f7ce9a937add49c354561992c0a27284fefc9372e9fdb956c1f73b3639d4",
+      "geometry": "fe9d13558d65525a7caa06bee52d8526341f36da3d975c4b3992a2cd164ff88e",
       "triangles": 5524,
       "beforeTriangles": 1248,
       "modelId": "u_gen_6_2",
       "revision": 4
     },
     "veilranger/u_gen_6_4": {
-      "geometry": "4110295c5ca8fe9d161b9fa4ba763572d4fa027bc2ae52a3e9ed55c9b4ec3139",
+      "geometry": "133fb071d574fbf113d397565ab7587d0710d0bdffe75f2344de81e370e41934",
       "triangles": 7076,
       "beforeTriangles": 496,
       "modelId": "u_gen_6_4",
       "revision": 4
     },
     "veilranger/u_gen_6_6": {
-      "geometry": "bbc3e4d27bb36cb6ccc4356fd27d99a3bc7544b78889c05072e4e564ee908ef4",
+      "geometry": "29546400edd1f4a621ff91ecf7adea8103bb5f61df0581701965ac634b1d75aa",
       "triangles": 7200,
       "beforeTriangles": 1508,
       "modelId": "u_gen_6_6",
       "revision": 4
     },
     "veilranger/u_gen_6_8": {
-      "geometry": "34c980e996d6cb95d856601c22c5841453e0bef24f837b976a3143619d1d469b",
+      "geometry": "28e46550b8473c0c7d89377c0e06aff214b94f5abfe9ac61731536d98368ad6b",
       "triangles": 7060,
       "beforeTriangles": 884,
       "modelId": "u_gen_6_8",
       "revision": 4
     },
     "veilranger/u_gen_6_10": {
-      "geometry": "5676d30e4be2883be0084f62d6055bac873a33bf27f1bcd730425e34722278cf",
+      "geometry": "c9955f071248861e96df0decfdd6b9c8c9d06c6a2fe46b8c168e9e8522bb19c1",
       "triangles": 5324,
       "beforeTriangles": 968,
       "modelId": "u_gen_6_10",
       "revision": 4
     },
     "veilranger/u_gen_6_12": {
-      "geometry": "a33f082102e421985bdf13002c1c0c7a64b0e6ef974867aa423abe1ca63ad64d",
+      "geometry": "e343242919ec0a80b987065035528c91c1ec5de302d0915892bf72febcb9f3f8",
       "triangles": 6276,
       "beforeTriangles": 852,
       "modelId": "u_gen_6_12",
@@ -4149,6 +4149,6 @@
   },
   "ordinaryCombinations": 1785,
   "checks": 76302,
-  "maxGripError": 1.1663999956178394e-15,
+  "maxGripError": 1.1591899422437094e-15,
   "maxEquipmentTriangles": 10252
 }

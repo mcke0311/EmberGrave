@@ -1,7 +1,7 @@
-import {createCharacterRenderer,loadUniquePainting,STATES} from '../js/character3d.mjs?v=bow-draw-1';
-import {CLASS_ANIMATIONS} from '../js/character_animation3d.mjs?v=bow-draw-1';
+import {createCharacterRenderer,loadUniquePainting,STATES} from '../js/character3d.mjs?v=heraldry-1&bindings=1';
+import {CLASS_ANIMATIONS} from '../js/character_animation3d.mjs?v=heraldry-1';
 import {CLASS_STYLES,EQUIPMENT_SLOTS,resolveCharacterVisual,catalogEntries} from '../js/character_catalog3d.mjs?v=forged-1';
-import {ARMOR_THEMES,ARMOR_LEVELS,armorRank} from '../js/character_armor3d.mjs?v=mantles-1';
+import {ARMOR_THEMES,ARMOR_LEVELS,armorRank} from '../js/character_armor3d.mjs?v=heraldry-1';
 import {UNIQUE_MODELS3D} from '../js/character_unique_catalog3d.mjs?v=forged-1';
 const data=window.CharacterPreviewData;
 const ui=id=>document.getElementById(id),ctx=ui('stage').getContext('2d'),dx=ui('directions').getContext('2d');

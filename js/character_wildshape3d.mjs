@@ -1,9 +1,9 @@
 // Presentation only: shifting never delays stats, damage, input or cooldowns.
 import * as THREE from './vendor/three/three.module.min.js';
-import {ease} from './character_motion3d.mjs';
+import {ease} from './character_motion3d.mjs?v=heraldry-1';
 
 const durations={form_fang:.84,form_brute:1.0,form_stone:1.12,form_apex:1.08};
-const colors={form_fang:['#b6d7c6','#dfeccc'],form_brute:['#c9a36a','#efcf92'],form_stone:['#80baa2','#c2e8ca'],form_apex:['#a0ce70','#e1efaa']};
+const colors={form_fang:['#8ab8f2','#ebfaff'],form_brute:['#c9a36a','#efcf92'],form_stone:['#4ac6be','#b1f8f5'],form_apex:['#a0ce70','#e1efaa']};
 export const shiftDuration=(from,to)=>durations[to||from]||.9;
 const copyPose=p=>({...p,ex:{...p?.ex,wildshape:null}});
 
@@ -30,32 +30,87 @@ export function createWildshapeController(){
 // The source gathers into a low, compact silhouette; the destination unfolds
 // into a howl/roar, then yields smoothly to the current movement/combat pose.
 export function shiftLayers(shift,pose){
-  const t=Math.max(0,Math.min(1,shift.t)),reveal=ease((t-.27)/.36);
+  const t=Math.max(0,Math.min(1,shift.t)),reveal=ease((t-.253)/.374);
   return [
     {form:shift.from,alpha:1-reveal,amount:ease(t/.50),entering:false,pose:shift.pose||pose},
-    {form:shift.to,alpha:reveal,amount:1-ease((t-.43)/.57),entering:true,pose}
+    {form:shift.to,alpha:reveal,amount:1-ease((t-.336)/.664),entering:true,pose}
   ];
+}
+
+// Add the gathering and emergence to the authored pose before grounding.
+// This keeps the ankles planted and the hands on their solved grips.
+export function gatherHuman(sample,shift){
+  if(!shift?.amount)return sample;
+  const {body,motion,drape}=sample,w=shift.amount;
+  const spring=(shift.entering?1:0)*Math.sin(Math.PI*w);
+  const add=(joint,x,y=0,z=0)=>{
+    const r=body.rotations[joint]||(body.rotations[joint]=[0,0,0]);
+    r[0]+=x;r[1]+=y;r[2]+=z;
+  };
+  body.height-=.213*w-.064*spring;
+  body.offsetZ-=.076*w-.049*spring;
+  add('Hips',.123*w,.134*w);
+  add('Spine',.256*w-.226*spring,-.103*w,.041*w);
+  add('Chest',.153*w-.149*spring,-.195*w);
+  add('Head',.274*w-.195*spring,.194*w);
+  add('UpperArmR',-.23*w-.646*spring,.213*w,-.528*spring);
+  add('UpperArmL',-.22*w-.698*spring,-.19*w,.504*spring);
+  if(motion.rootSpace){
+    motion.position[1]+=.11*w+.18*spring;
+    motion.position[2]+=.114*w+.04*spring;
+    motion.rotation[0]+=.311*w-.274*spring;
+    motion.rotation[2]-=.23*w;
+  }
+  drape[0]+=.35*w+.49*spring;drape[1]+=.44*spring;drape[2]+=.24*w;
+  sample.expression[0]=Math.max(sample.expression[0],ease((w-.49)/.51));
+  sample.expression[1]+=.51*spring;sample.expression[4]+=.28*w;
+  return sample;
+}
+
+export function gatherGuardian(sample,form,shift){
+  if(!shift?.amount)return sample;
+  const w=shift.amount,rise=(shift.entering?1:0)*Math.sin(Math.PI*w);
+  const bear=form==='form_brute',wolf=form==='form_fang',stone=form==='form_stone',quad=bear||wolf;
+  const add=(joint,x=0,y=0,z=0)=>{
+    const r=sample.rot[joint]||(sample.rot[joint]=[0,0,0]);
+    r[0]+=x;r[1]+=y;r[2]+=z;
+  };
+  const move=(joint,y,z)=>{
+    const p=sample.pos[joint]||(sample.pos[joint]=[0,0,0]);
+    p[1]+=y;p[2]+=z;
+  };
+  move('Pelvis',-(quad?.123:.199)*w,-.078*w);
+  move('Torso',-(quad?.174:.268)*w+(bear?.143:.063)*rise,.091*w-.041*rise);
+  add('Pelvis',.076*w,.127*w);
+  add('Torso',.223*w-(bear?.285:.19)*rise,.091*w-.14*rise);
+  add('Neck',.125*w-(wolf?.288:.166)*rise);
+  add('Head',.207*w-(wolf?.424:.267)*rise,-.195*w+.12*rise);
+  if(!stone){
+    add('Jaw',.075*w+.482*rise);add('Tail',.269*rise-.122*w,-.321*w);
+    for(const s of [-1,1])add('Ear'+s,-.37*w+.19*rise);
+  }
+  if(!quad)for(const s of [-1,1]){
+    add('Arm'+s,-.356*w-.741*rise,0,s*(.196*w+.637*rise));
+    add('Forearm'+s,-.364*w-.173*rise);
+    add('Fist'+s,-.16*w+.313*rise);
+  }
+  sample.light+=w+.94*rise;
+  sample.blink=Math.max(sample.blink,ease((w-.621)/.379));
+  return sample;
 }
 
 const bounds=new THREE.Box3();
 export function applyShiftPose(model,amount,entering){
   if(amount<=0)return;
-  const j=model.joints,biped=!model.formId||model.formId==='form_stone'||model.formId==='form_apex';
-  const torso=j.Torso||j.Spine,head=j.Head;
-  if(torso){torso.rotation.x+=(entering?-.16:.27)*amount;torso.rotation.y+=(entering?-.11:.14)*amount;}
-  if(head)head.rotation.x+=(entering?-.24:.24)*amount;
-  if(j.Jaw)j.Jaw.rotation.x+=entering?.48*amount:0;
-  // Human hands have already been solved onto the equipped weapon. Fold the
-  // spine as a unit; independently rotating those arms would break the grip.
-  if(biped&&model.formId)for(const sign of [-1,1]){
-    const arm=j['Arm'+sign];
-    if(arm){arm.rotation.x-=(entering?.8:.35)*amount;arm.rotation.z+=sign*(entering?.38:-.12)*amount;}
-  }
-  model.root.scale.x*=1+(entering?-.18:.13)*amount;model.root.scale.y*=1-(entering?.30:.26)*amount;model.root.scale.z*=1+(entering?-.14:.10)*amount;
+  // Preserve proportions throughout the reveal. The bend and stretch are
+  // carried by the skeleton, with a small uniform change of silhouette.
+  model.root.scale.multiplyScalar(1-(entering?.091:.064)*amount);
   model.root.updateMatrixWorld(true);
-  // Human soles already sit just above the floor. Keep their foot anchor;
-  // equipment and the cached bounds of a skinned mesh are not floor contacts.
-  if(model.formId){bounds.setFromObject(model.root);model.root.position.y-=bounds.min.y;model.root.updateMatrixWorld(true);}
+  if(model.formId){
+    bounds.setFromObject(model.root);
+    model.root.position.y-=bounds.min.y;
+    model.root.updateMatrixWorld(true);
+  }
 }
 
 export function drawShiftEffect(ctx,shift,scale=1,front=false){

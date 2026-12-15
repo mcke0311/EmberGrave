@@ -1,8 +1,8 @@
-import {createCharacterRenderer,STATES} from '../js/character3d.mjs?v=15';
+import {createCharacterRenderer,STATES} from '../js/character3d.mjs?v=heraldry-1&bindings=1';
 import {CLASS_STYLES,WEAPON_FAMILIES,resolveCharacterVisual} from '../js/character_catalog3d.mjs';
-import {CLASS_ANIMATIONS} from '../js/character_animation3d.mjs?v=10';
-import {FORM_STYLES} from '../js/character_forms3d.mjs?v=8';
-import {createAnimationController,groundPosition,motionYaw,gaitProfile,footPath} from '../js/character_motion3d.mjs';
+import {CLASS_ANIMATIONS} from '../js/character_animation3d.mjs?v=heraldry-1';
+import {FORM_STYLES} from '../js/character_forms3d.mjs?v=heraldry-1';
+import {createAnimationController,groundPosition,motionYaw,gaitProfile,footPath} from '../js/character_motion3d.mjs?v=heraldry-1';
 
 const ui=id=>document.getElementById(id),classes=Object.keys(CLASS_STYLES),forms=Object.keys(FORM_STYLES),ids=[...classes,...forms],data=window.AnimationData;
 const signature={vanguard:'sword_1h',emberwitch:'wand_1h',gravebinder:'staff_2h',wildkeeper:'axe_2h',veilranger:'bow_2h'};
@@ -10,7 +10,7 @@ const cx=ui('live').getContext('2d'),beforeCx=ui('before').getContext('2d'),stri
 let view,beforeView,state='walk',phase=0,paused=false,last=0,dirty=true,renderedPhase=-1,sequenceTime=-1;
 const name=id=>CLASS_STYLES[id]?.name||FORM_STYLES[id].name;
 const states=[...STATES,'draw','channel','charge','spin','airborne','sequence'];
-const durations={idle:3,walk:.75,attack:.7,cast:.85,kick:.56,hit:.22,death:.8,dead:1,draw:1.5,channel:3,charge:.75,spin:1.2,airborne:.5,sequence:12};
+const durations={idle:3,walk:.75,attack:.7,cast:.85,kick:.56,reach:1,search:1.6,hit:.22,death:.8,dead:1,draw:1.5,channel:3,charge:.75,spin:1.2,airborne:.5,sequence:12};
 for(const s of states){const b=document.createElement('button');b.textContent=s==='sequence'?'Gameplay sequence':s[0].toUpperCase()+s.slice(1);b.dataset.state=s;b.setAttribute('aria-pressed',s===state);b.onclick=()=>{state=s;phase=0;dirty=true;sequenceTime=-1;document.querySelectorAll('#states button').forEach(el=>el.setAttribute('aria-pressed',el===b));};ui('states').append(b);}
 for(const f of WEAPON_FAMILIES)ui('weapon').add(new Option(f.replaceAll('_',' '),f));
 for(const id of ids){
@@ -61,6 +61,8 @@ function sequence(time){
 function simplePose(id,u,old=false){
   const family=gear[id]?.main?.family,impact=state==='cast'?.55:['bow_2h','crossbow_2h'].includes(family)?.45:.5;
   const pose={state,t:state==='idle'||state==='channel'?u*3:u,ang:+ui('facing').value,ex:{walkPh:u*Math.PI*2}};
+  // The saved comparison rig predates both exploration gestures.
+  if(old&&(state==='reach'||state==='search'))pose.state='idle';
   if(!old&&(state==='attack'||state==='cast'))pose.ex.animation={releases:[impact]};
   if(state==='airborne')pose.ex.airborne=true;
   return pose;
@@ -95,6 +97,7 @@ function render(){
   const sample=state==='sequence'?actors.get('vanguard').frame:simplePose('vanguard',phase),markers=sample.ex.animation?.releases||[];
   ui('markers').textContent=state==='sequence'?`Sequence ${(phase*12).toFixed(1)}s / 12s · ${sample.state} · actual displacement drives grounded contacts`:
     `${state} · ${Math.round(phase*100)}%${markers.length?' · release '+markers.map(n=>Math.round(n*100)+'%').join(', '):''} · ${ids.length} rigs`;
+  if(ui('compare').checked&&(state==='reach'||state==='search'))ui('markers').textContent+=' · The baseline shows idle for this newer gesture.';
   ui('timeline').value=phase;ui('phase').textContent=Math.round(phase*100)+'%';renderedPhase=phase;dirty=false;
 }
 function tick(ms){
@@ -112,5 +115,5 @@ ui('export').onclick=()=>{
   const url=canvas.toDataURL('image/png'),link=result.querySelector('a');
   result.querySelector('img').src=url;link.href=url;link.download='player-animation-'+state+'-'+Math.round(phase*100)+'.png';result.open=true;
 };
-try{view=createCharacterRenderer({size:384});updateGear();ui('result').textContent='Ready · five classes · four forms · eight base states + held actions, traversal, and gameplay sequence';document.body.dataset.testStatus='ready';requestAnimationFrame(tick);}catch(e){ui('result').textContent=e.stack;document.body.dataset.testStatus='failed';}
+try{view=createCharacterRenderer({size:384});updateGear();ui('result').textContent='Ready · five classes · four forms · ten base states + held actions, traversal, and gameplay sequence';document.body.dataset.testStatus='ready';requestAnimationFrame(tick);}catch(e){ui('result').textContent=e.stack;document.body.dataset.testStatus='failed';}
 window.addEventListener('pagehide',e=>{if(!e.persisted){view?.dispose();beforeView?.dispose();}});

@@ -17,8 +17,9 @@ async function loadAtlas(file,columns,rows) {
   }
   return {source,columns,rows};
 }
-const [wardrobe,wildshapes] = await Promise.all([
-  loadAtlas('hero-wardrobe.webp',5,10), loadAtlas('wildshape-surfaces.webp',4,4)
+const [wardrobe,wildshapes,heraldry,tailoring] = await Promise.all([
+  loadAtlas('hero-wardrobe.webp',5,10), loadAtlas('guardian-mantles.webp',4,4),
+  loadAtlas('hero-heraldry.webp',5,2), loadAtlas('hero-tailoring.webp',5,4)
 ]);
 
 function view(atlas) {
@@ -32,29 +33,33 @@ function crop(map,atlas,column,row,[x,y,w,h]) {
   map.offset.set((column+x+w*inset)/atlas.columns,(atlas.rows-1-row+y+h*inset)/atlas.rows);
   map.repeat.set(w*(1-2*inset)/atlas.columns,h*(1-2*inset)/atlas.rows);
 }
-function panel(atlas,column,row,rect,extra) {
-  const map = view(atlas);
-  crop(map,atlas,column,row,rect);
-  const material = new THREE.MeshStandardMaterial({map,roughness:.93,side:THREE.DoubleSide,...extra});
-  material.userData.paintedPanel = true;
-  return material;
+// These panels are registered to the actual pixels. The division between
+// portraits and cloth is slightly above the geometric centre of the sheet.
+export function heraldryMap(id,face=false){
+  const i=heroes.indexOf(id),map=view(heraldry),edges=[0,355,710,1065,1420,1774];
+  map.offset.set((edges[i]+3)/1774,face?455/887:3/887);
+  map.repeat.set((edges[i+1]-edges[i]-6)/1774,(face?429:445)/887);
+  return map;
 }
-export const heroPanel = (id,row,rect=full,extra={}) => panel(wardrobe,heroes.indexOf(id),row,rect,extra);
-// A single draw can use several paintings from the same hero's column.
-export function heroColumn(id,extra={}) {
-  const material=heroPanel(id,0,full,extra);
-  material.map.offset.y=0;
-  material.map.repeat.y=1;
-  return material;
+export function wardrobeMap(id,row=4){
+  const map=view(wardrobe);
+  crop(map,wardrobe,heroes.indexOf(id),row,full);
+  return map;
 }
-export const heroPanelV=(row,v)=>(wardrobe.rows-1-row+inset+v*(1-2*inset))/wardrobe.rows;
-export const formPanel = (id,row,rect=full,extra={}) => panel(wildshapes,forms.indexOf(id),row,rect,extra);
-// The mythic yoke and heraldry form a single long panel in the source art.
-export const hemRegion=rank=>[.01,.01,.98,rank===3?.815:rank===2?.49:.43];
-export function setHemRank(material,id,rank) {
-  crop(material.map,wardrobe,heroes.indexOf(id),rank,hemRegion(rank));
+export const tailorMap=()=>view(tailoring);
+// Cut from the breastplate, hanging cloth, overlapping defenses or fabric
+// rows. Keep all four edges clear of the neighbouring cell when mipmapped.
+export function swatch(id,row,color='#ffffff',metal=0,rough=.76){
+  const col=heroes.indexOf(id),x=[0,283,561,841,1121,1402],y=[0,281,559,840,1122];
+  const uv=[(x[col]+6)/1402,1-(y[row+1]-6)/1122,(x[col+1]-x[col]-12)/1402,(y[row+1]-y[row]-12)/1122];
+  return {color:new THREE.Color(color),metal,rough,paint:1,uv};
 }
-
+export const guardianMap=()=>view(wildshapes);
+export function guardianSwatch(id,row,color='#ffffff',metal=.01,rough=.89){
+  const column=forms.indexOf(id),bleed=.017;
+  const uv=[(column+bleed)/4,(3-row+bleed)/4,(1-2*bleed)/4,(1-2*bleed)/4];
+  return {color:new THREE.Color(color),metal,rough,paint:1,uv};
+}
 // Keep the original dye, metal response and bump/vertex shading. Each
 // attachment samples its own piece of the painting within the same draw.
 function addPigment(material) {
@@ -99,7 +104,7 @@ export function paintGarment(root,id,rank,part) {
     // Keep brass edging and pale bone proud of the dyed fabric underneath.
     const bright=Math.max(material.color.r,material.color.g,material.color.b);
     const brass=metal&&material.color.r>material.color.g*1.35;
-    const strength=brass?.21:metal?.48:bright>.48?.34:.88;
+    const strength=material.userData.tailored?.08:brass?.21:metal?.48:bright>.48?.34:.88;
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
       const s=(x-box.min.x)/width, t=(y-box.min.y)/height;
@@ -113,7 +118,7 @@ export function paintGarment(root,id,rank,part) {
             const instep=.54-.48*unit((z-.021)/.138);
             v=y>.055?.54+.44*unit((y-.055)/.25):instep*(.80+.20*unit((y+.072)/.127));
           }else v=unit((y+.096)/.236);
-          weight=.87;
+          weight=material.userData.tailored?.28:.87;
         }else {u=.72+.26*s; v=.53+.44*t;}
       }else if(part==='belt'){u=.07+.85*s;v=.47+.13*t;}
       else if(part==='head'){u=.04+.23*s;v=.60+.35*t;}

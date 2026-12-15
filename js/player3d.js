@@ -6,7 +6,7 @@ window.Player3D=(()=>{
   async function init(){
     if(!pending)pending=(async()=>{
       if(new URL(document.baseURI).protocol==='file:')throw new Error('3D characters need the local server. Run python serve.py, then open http://localhost:8741/index.html');
-      const [module,definitions,shapes]=await Promise.all([import('./character3d.mjs?v=bow-draw-1&bindings=1'),import('./character_catalog3d.mjs?v=forged-1'),import('./character_forms3d.mjs?v=bow-draw-1')]);
+      const [module,definitions,shapes]=await Promise.all([import('./character3d.mjs?v=heraldry-1&bindings=1'),import('./character_catalog3d.mjs?v=forged-1'),import('./character_forms3d.mjs?v=heraldry-1')]);
       catalog=definitions;forms=shapes.FORM_STYLES;rendererFactory=module.createCharacterRenderer;controllerFactory=module.createAnimationController;shiftFactory=module.createWildshapeController;loadUniquePainting=module.loadUniquePainting;view=rendererFactory();
     })();
     return pending;
@@ -120,11 +120,20 @@ window.Player3D=(()=>{
         }
         if(bounds){
           const frame=stage.render({state:'idle',t,ang,ex:{}},looks.get(key).equipment,classId);
-          const fitKey=key+':'+ang;
-          if(!fitBoxes.has(fitKey))fitBoxes.set(fitKey,stage.presentationBounds());
+          // Drag angles are continuous. Reuse crops within a half degree
+          // and keep a bounded history while a model is spinning.
+          const fitKey=key+':'+Math.round(ang*360/Math.PI)%720;
+          if(!fitBoxes.has(fitKey)){
+            if(fitBoxes.size>=96)fitBoxes.delete(fitBoxes.keys().next().value);
+            fitBoxes.set(fitKey,stage.presentationBounds());
+          }
           const crop=fitBoxes.get(fitKey),factor=Math.max(0,Math.min(bounds.width/crop.width,bounds.height/crop.height));
           const w=crop.width*factor,h=crop.height*factor;
-          if(factor)ctx.drawImage(frame,crop.x,crop.y,crop.width,crop.height,bounds.x+(bounds.width-w)/2,bounds.y+(bounds.height-h)/2,w,h);
+          if(factor){
+            ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+            ctx.drawImage(frame,crop.x,crop.y,crop.width,crop.height,bounds.x+(bounds.width-w)/2,bounds.y+(bounds.height-h)/2,w,h);
+            ctx.restore();
+          }
         }else stage.draw(ctx,{state:'idle',t,ang,ex:{}},looks.get(key).equipment,{classId,scale});
       },
       dispose(){stage.dispose();looks.clear();fitBoxes.clear();}

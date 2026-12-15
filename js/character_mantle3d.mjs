@@ -1,178 +1,235 @@
+/* Each mantle has its own pattern, fastening, collar and shoulder pieces.
+   The shoulders are anchored to the chest, the two loose ends catch up
+   independently as the actor turns. One material covers all five finishes. */
 import * as THREE from './vendor/three/three.module.min.js';
-import {surface} from './character_painted3d.mjs?v=mantles-1';
-import {hemRegion,heroColumn,heroPanelV} from './character_finish3d.mjs?v=mantles-1';
+import {heraldryMap,swatch,tailorMap} from './character_finish3d.mjs?v=heraldry-1';
+import {Sculpt,TAU,arc,unit,mix,ease,ink,gilt,enamel,dye,sculptMaterial} from './character_sculpt3d.mjs';
 
-const pi=Math.PI;
-const mix=THREE.MathUtils.lerp;
-const point=(u,center,width)=>Math.max(0,1-Math.abs(u-center)/width);
-
-// Angles run from the left shoulder around the back to the right shoulder.
-// Each cut has its own pattern pieces, attachment points and hemline.
-const patterns={
-  vanguard: {
-    width:.258, flare:.066, folds:4, flex:.72,
-    pieces:[[.19,1.53]], length:u=>.93-.43*u+.055*point(u,.31,.22),
-  },
-  emberwitch: {
-    width:.218, flare:.105, folds:3, flex:1,
-    pieces:[[.27,.99],[1.01,1.73]], length:u=>.43+.57*point(u,.58,.58),
-  },
-  gravebinder: {
-    width:.242, flare:.054, folds:6, flex:.82,
-    pieces:[[.30,1.70]], length:u=>.70+.30*Math.max(point(u,.5,.19),.74*point(u,.16,.16),.74*point(u,.84,.16)),
-  },
-  wildkeeper: {
-    width:.278, flare:.044, folds:4, flex:.50,
-    pieces:[[.24,1.76]], length:u=>.30+.34*point(u,.54,.55)+.09*point((u*7)%1,.5,.5),
-  },
-  veilranger: {
-    width:.245, flare:.087, folds:4, flex:.90,
-    pieces:[[.16,1.52]], length:u=>.31+.53*point(u,.31,.69)-.065*point(u,.70,.075),
-  },
+const cuts={
+  vanguard:   {width:.308,flare:.082,length:1.072,folds:5,flex:.84,metal:'#dfae57',gem:'#569abe'},
+  emberwitch: {width:.240,flare:.19,length:1.14,folds:4,flex:1.06,metal:'#f6b449',gem:'#ff571a'},
+  gravebinder:{width:.284,flare:.108,length:1.17,folds:6,flex:.79,metal:'#bfa584',gem:'#3bd09c'},
+  wildkeeper: {width:.311,flare:.067,length:.846,folds:4,flex:.55,metal:'#bda066',gem:'#73b68b'},
+  veilranger: {width:.285,flare:.099,length:.87,folds:4,flex:1.10,metal:'#9cb4ba',gem:'#58bdda'}
 };
 
-export function createMantle(id) {
-  const cut=patterns[id];
-  const positions=[],uv=[],indices=[],free=[],sections=[];
-  function panel(columns,rows,section,flex,sample) {
-    const patch=surface(columns,rows,sample);
-    const first=free.length;
-    positions.push(...patch.attributes.position.array);
-    uv.push(...patch.attributes.uv.array);
-    for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++)free.push(flex*(1-j/rows)**1.8);
-    for(const i of patch.index.array)indices.push(first+i);
-    sections.push({first,end:free.length,section});
-    patch.dispose();
-  }
+const side=(s,rows)=>rows.map(([x,...r])=>[x*s,...r]);
 
-  for(const [piece,[start,end]] of cut.pieces.entries()){
-    panel(36,12,'hem',cut.flex,(u,v)=>{
-      const drop=1-v;
-      const along=piece===1?1-u:u;
-      const a=mix(start,end,u)*pi;
-      const fold=along*cut.folds+drop*(.12+.23*Math.sin(pi*along));
-      const pleat=Math.cos(fold*2*pi)*(.007+.023*drop);
-      const width=cut.width+cut.flare*drop+pleat;
-      const front=Math.max(0,Math.cos(a));
-      const z=Math.cos(a)*(.150+.047*drop+pleat)-.030-.090*drop*(1-front);
-      const seam=.113-.045*Math.sin(pi*u)**2-.027*front;
-      return [Math.sin(a)*width,seam-drop*cut.length(along),z,
-        (piece+u)/cut.pieces.length,.02+.96*v];
-    });
-  }
-  const backIndices=indices.length;
+// A domed, chased clasp with a fluted rim, an inset stone and pointed rays.
+export function clasp(m,centre,r,alloy,jewel,points=8,aspect=1){
+  const [x,y,z]=centre;
+  m.patch(points*4,5,alloy,(u,v)=>{
+    const a=u*TAU,outer=1+.22*Math.cos(points*a),w=r*mix(outer,.48,v);
+    return [x+Math.sin(a)*w,y+Math.cos(a)*w*aspect,z+r*(v*.37+.13*Math.sin(3*Math.PI*v)),u,v,.60+.45*v];
+  },true);
+  m.oval(jewel,[x,y,z+r*.30],[r*.53,r*.53*aspect,r*.30],10,5);
+}
 
-  // The shoulder yoke overlaps the hanging panels. Its two front ends fasten
-  // above the chest painting and leave a clear path for the weapon arm.
-  panel(44,6,'yoke',.055,(u,v)=>{
-    const drop=1-v,a=(.085+1.83*u)*pi;
-    const side=Math.abs(Math.sin(a)),front=Math.max(0,Math.cos(a));
-    const fold=.006*Math.sin(drop*2.5*pi)*Math.sin(drop*pi);
-    const outer=cut.width+.020;
-    return [Math.sin(a)*(mix(.088,outer,drop)+fold),
-      .157-drop*(.068+.092*front+.038*(1-side)),
-      Math.cos(a)*(mix(.085,.157,drop)+fold)-.018,
-      .035+.93*u,.64+.33*v];
-  });
-
-  if(id==='emberwitch'){
-    // Two turned-up collar leaves frame the hair above the phoenix tails.
-    for(const s of [-1,1])panel(14,6,'yoke',.04,(u,v)=>{
-      const a=(.30+.68*(s>0?u:1-u))*pi;
-      const crest=Math.sin(u*pi);
-      return [s*Math.sin(a)*(.144+v*(.032+crest*.042)),
-        .103+v*(.075+.108*crest),Math.cos(a)*(.137+.053*v)-.018,
-        .035+.28*u,.59+.39*v];
-    });
-  }else if(id==='gravebinder'){
-    // Paired ivory stays curve around the cowl and close at the sternum.
-    for(const s of [-1,1])for(let rib=0;rib<3;rib++)panel(12,6,'bone',0,(u,v)=>{
-      const along=s>0?u:1-u,a=v*2*pi;
-      const girth=(.004+.007*Math.sin(along*pi))*(1-rib*.10);
-      return [s*mix(.028,.195,along),.100-.055*along-.033*Math.sin(pi*along)-rib*.030+Math.cos(a)*girth,
-        .166-.086*along*along+.011*Math.sin(pi*along)+Math.sin(a)*girth,
-        .49+.035*Math.cos(a),.76+.14*along];
-    });
-  }else if(id==='wildkeeper'){
-    // Two overlapping hide edges break into broad locks over the shoulders.
-    for(let layer=0;layer<2;layer++)panel(96,5,'pelt',.17,(u,v)=>{
-      const drop=1-v,a=(.10+1.8*u)*pi,tip=point((u*(layer?12:16)+layer*.5)%1,.5,.5);
-      const width=(layer?.16:.208)+drop*(layer?.122:.104);
-      return [Math.sin(a)*(width+tip*.011*drop),
-        .146-layer*.008-drop*(layer?.082+.089*tip:.12+.118*tip),
-        Math.cos(a)*(.104+drop*(layer?.078:.094))-.017,
-        .025+.27*(.5+.5*Math.cos(a*2)),.77+.21*v];
-    });
-  }else{
-    // The Vanguard's baldric and Ranger's folded scarf take different paths
-    // across the front of the harness.
-    const scarf=id==='veilranger';
-    panel(8,16,'yoke',.09,(u,v)=>{
-      const drop=1-v,width=scarf?.046:.034;
-      return [mix(.172,scarf?-.152:-.068,drop)+(u-.5)*2*width,
-        .116-drop*(scarf?.235:.284)+(u-.5)*.040,
-        .109+.071*Math.sin(drop*pi*.88)+.010*Math.sin(u*pi),
-        .04+.21*u,.57+.39*v];
-    });
+function gorget(m,id,base,accent,metal,jewel){
+  const witch=id==='emberwitch',grave=id==='gravebinder',ranger=id==='veilranger';
+  const dark=ink('#211a20'),bone=ink('#dec393',.08,.49);
+  // Rolled, overlapping scarf loops make a seamless transition into the neck.
+  for(let j=0;j<3;j++){
+    const fold=(a,v)=>{
+      const front=Math.max(0,Math.cos(a)),bias=Math.sin(a)*(.023-j*.017);
+      const w=.173-.025*j+.016*Math.sin(v*Math.PI),dip=front**2*(ranger?.084:grave?.056:.041);
+      return [w*Math.sin(a),.078+j*.029+.053*v-dip+bias,
+        (w+.025*front)*Math.cos(a)-.012];
+    };
+    m.patch(32,5,j===1?base:accent,(u,v)=>[...fold((u-.5)*TAU,v),u,v,.48+.42*v+.18*Math.sin(v*Math.PI)],true);
+    if(j===0)m.cord(metal,arc(32,u=>fold(u*TAU,.14)),.003);
+    if(j===2){
+      // Turn the inner fold under the collar. From above this closes the
+      // space between the rolled edge, the neck and the top of the doublet.
+      const lining=(a,v)=>{
+        const [x,y,z]=fold(a,1),t=v*Math.PI*.5,front=Math.max(0,Math.cos(a));
+        const inside=.049+.017*front;
+        const drop=front*(ranger?0:witch?.027:.019);
+        return [mix(x,.052*Math.sin(a),1-Math.cos(t)),mix(y,.194-.017*front-drop,Math.sin(t))+.006*Math.sin(2*t),
+          mix(z,inside*Math.cos(a)-.01,1-Math.cos(t))];
+      };
+      m.patch(32,6,accent,(u,v)=>[...lining((u-.5)*TAU,v),u,.69+.31*v,.85-.62*v],true);
+      if(id!=='wildkeeper')m.cord(base,arc(32,u=>lining(u*TAU,.27)),.0032);
+    }
   }
-
-  // Raised clasps join the two cloth surfaces above the breastbone or shoulder.
-  const clasps={
-    vanguard:[.146,.087,.142,.029,.030],emberwitch:[0,.057,.155,.021,.037],
-    gravebinder:[0,.044,.170,.023,.058],wildkeeper:[0,.064,.160,.021,.043],
-    veilranger:[.134,.083,.147,.023,.032],
-  };
-  const [cx,cy,cz,rx,ry]=clasps[id];
-  panel(24,6,id==='gravebinder'?'bone':'clasp',0,(u,v)=>{
-    const a=u*2*pi,r=1-v,edge=id==='vanguard'?1+.14*Math.cos(a*8):1-.14*Math.cos(a*4);
-    return [cx+rx*r*edge*Math.cos(a),cy+ry*r*edge*Math.sin(a),cz+.014*v+.004*Math.sin(v*2*pi)**2,
-      .50+.095*r*Math.cos(a),(id==='gravebinder'?.80:.32)+.085*r*Math.sin(a)];
-  });
-
-  const g=new THREE.BufferGeometry();
-  const attribute=(values,size)=>new THREE.Float32BufferAttribute(values,size);
-  g.setAttribute('position',attribute(positions,3));
-  g.setAttribute('uv',attribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
-  // Morphs deform the cut pieces below the seam. Bake the corresponding
-  // normals once so the highlights travel with each fold at every frame rate.
-  const shapes={trail:[],swing:[],ripple:[],fold:[]};
-  for(let i=0;i<free.length;i++){
-    const w=free[i],x=positions[i*3],z=positions[i*3+2];
-    shapes.trail.push(x*.19*w,.20*w,-.35*w);
-    shapes.swing.push(.23*w,.045*x*w,.43*x*w);
-    shapes.ripple.push(.052*Math.cos(z*19+w*4)*w,.064*Math.sin(x*20+w*4)*w,.082*Math.sin(x*18+w*3.7)*w);
-    shapes.fold.push(-.12*x*w,.052*w,-z*.70*w);
-  }
-  g.morphTargetsRelative=true;
-  g.morphAttributes.position=[];g.morphAttributes.normal=[];
-  for(const [name,deltas] of Object.entries(shapes)){
-    const displacement=attribute(deltas,3);displacement.name=name;
-    g.morphAttributes.position.push(displacement);
-    const bent=new THREE.BufferGeometry();
-    bent.setAttribute('position',attribute(positions.map((p,i)=>p+deltas[i]),3));
-    bent.setIndex(g.index);bent.computeVertexNormals();
-    const normals=bent.attributes.normal.array;
-    for(let i=0;i<normals.length;i++)normals[i]-=g.attributes.normal.array[i];
-    g.morphAttributes.normal.push(bent.attributes.normal);bent.dispose();
-  }
-  const mesh=new THREE.Mesh(g,heroColumn(id));mesh.name='ClassCape';
-  let lastRank=-1;
-  function fit(rank,bespoke) {
-    mesh.visible=!bespoke;
-    if(rank===lastRank)return;
-    lastRank=rank;
-    const [,base,,span]=hemRegion(rank);
-    const map=g.attributes.uv;
-    for(const {first,end,section} of sections){
-      const row=section==='bone'||section==='clasp'?3:section==='pelt'?0:rank;
-      for(let i=first;i<end;i++){
-        const v=uv[i*2+1];
-        map.setY(i,heroPanelV(row,section==='hem'?base+span*v:v));
+  if(witch){
+    for(const s of [-1,1]){
+      for(let j=0;j<3;j++){
+        const blade=(u,v)=>{
+          const a=.92+j*.55+u*.94,tip=(.45+.55*Math.sin(u*Math.PI))*(.8+.16*j);
+          const r=.12+v*(.086+.075*tip)+.020*Math.sin(Math.PI*u);
+          return [s*Math.sin(a)*r,.058-.045*u+v*tip*(.278+.027*j),Math.cos(a)*(r-.024)-.024*v];
+        };
+        m.patch(10,6,j===1?accent:base,(u,v)=>[...blade(u,v),u,v,.53+.68*v]);
+        m.cord(metal,arc(11,t=>blade(t,1)),.005);
+        m.cord(metal,arc(6,t=>blade(.50,t)),.003);
       }
     }
-    map.needsUpdate=true;
-    g.setDrawRange(0,rank<2?indices.length:backIndices);
-    mesh.scale.x=1+rank*.036;
+  }else if(grave){
+    for(const s of [-1,1])for(let j=0;j<4;j++){
+      // Paired collar bones curl back around the nape.
+      const y=.124-j*.035;
+      const ribs=side(s,[[.012,y-.066,.201,.005],[.073,y-.064,.189,.009],
+        [.142,y-.033,.156,.012],[.194,y,.11,.015],[.212,y+.013,.016,.013],
+        [.171,y+.035,-.093,.010],[.096,y+.078,-.133,.001]]);
+      m.sweep(bone,ribs);
+      m.oval(metal,ribs[1],[.012,.011,.012],7,4);
+    }
+  }else if(ranger){
+    for(let j=0;j<3;j++){
+      const scarf=arc(14,t=>{
+        const a=.32+t*2.2,h=.08-.052*j-.074*Math.sin(t*Math.PI)+.08*t;
+        const p=[.222*Math.cos(a),h,.184*Math.sin(a)+.019];
+        return [p,[p[0]+.01,p[1]+.069,p[2]-.008],.7+.29*t];
+      });
+      m.ribbon(j===2?accent:base,scarf,.012);
+      m.cord(j===2?metal:dark,scarf.map(row=>row[0]),.003);
+    }
+  }
+  if(id!=='wildkeeper'){
+    const centre=id==='vanguard'?[.151,.065,.172]:ranger?[-.156,.041,.16]:grave?[0,.013,.209]:[0,.032,.202];
+    clasp(m,centre,grave?.042:ranger?.033:.041,metal,jewel,grave?4:ranger?6:8,witch||grave?1.45:1);
+  }
+}
+
+function shoulders(m,id,base,accent,metal,jewel){
+  const surface=swatch(id,2,'#fff4e9',id==='vanguard'?.47:.13,.55);
+  for(const s of [-1,1]){
+    if(id==='wildkeeper'){
+      const ivory=ink('#d7be94',.06,.60);
+      const fur=['#9a856a','#d0b897','#eed5a7','#fff3d9'].map(color=>swatch(id,3,color));
+      // A pelt is longer at the outer seam and worn over the left arm.
+      for(let j=0;j<3;j++)for(let i=0;i<15;i++){
+        const a=-1.42+i*.21+j*.095,h=.122+.043*j+.024*Math.sin(i*7.41);
+        const length=(s>0?.27:.21)-j*.035+.035*Math.cos(i*1.71);
+        m.sweep(fur[j+(i%4===1?1:0)],arc(5,t=>{
+          const b=a+.14*Math.sin(i*4+t*3),r=.134+.118*t+.046*Math.sin(t*2)-j*.015;
+          const w=.0004+.055*(1-t*t)*(.66+.47*Math.sin(t*3));
+          return [s*(.106+r*Math.cos(b)),h-t*length,.85*r*Math.sin(b)-.024-.029*t,w,w*.48,.60+.61*Math.sin(t*2.45)];
+        }),6,[-s*Math.sin(a),0,Math.cos(a)]);
+      }
+      for(let j=0;j<4;j++){
+        const x=.049+j*.037,y=.028+.014*j;
+        m.sweep(ivory,side(s,[[x,y,.20,.011],[x+.008,y-.03,.201,.015],[x+.009,y-.062,.198,.01],[x-.004,y-.098,.184,.0003]]),7);
+      }
+      continue;
+    }
+    const ranger=id==='veilranger',witch=id==='emberwitch',grave=id==='gravebinder';
+    if(ranger||witch){
+      // Small overlapping vanes, each with its own raised quill.
+      for(let j=0;j<(ranger?3:2);j++)for(let i=0;i<5;i++){
+        const a=-1.24+i*.64+.1*j,r=.11+.015*j,h=.152-j*.038;
+        const length=(witch?.17:ranger&&s<0?.231:.136)-.029*j;
+        const feather=(u,v)=>{
+          const t=1-v,b=a+.32*(u-.5)*2*(1-t**3)+t*.22;
+          const w=r+length*(.56*t+.28*Math.sin(t*2.64))+.012*Math.sin(Math.PI*u);
+          return [s*(.101+w*Math.cos(b)),h-length*t*(1+.054*Math.sin(i*3.1)),.91*w*Math.sin(b)-.016-.038*t];
+        };
+        m.patch(5,6,surface,(u,v)=>[...feather(u,v),.29+.45*u,.28+.40*v,.61+.40*Math.sin(u*3.14)+.27*v]);
+        m.cord(metal,arc(5,t=>feather(.5,t)),.0027,4);
+      }
+      continue;
+    }
+
+    for(let j=0;j<3;j++){
+      const shell=(u,v)=>{
+        const a=(u-.5)*3.86,r=.146+.016*j+.002*Math.cos(a*5);
+        const bevel=1-.54*v*v,down=grave?.123:.070;
+        return [s*(.237+r*Math.cos(a)*bevel),.046+.105*v-j*down*.57-.025*Math.cos(a*3)*(1-v),
+          Math.sin(a)*r*bevel-.016];
+      };
+      m.patch(22,6,surface,(u,v)=>[...shell(u,v),u,.30+.59*v,.67+.42*v]);
+      m.cord(metal,arc(22,t=>shell(t,.01)),.005);
+      for(let i=0;i<5;i++)m.oval(metal,shell(.1+i*.20,.12),[.007,.007,.007],6,3);
+    }
+  }
+  if(id==='wildkeeper')clasp(m,[0,.012,.216],.049,metal,jewel,6,1.27);
+}
+
+export function createMantle(id){
+  const cut=cuts[id],m=new Sculpt();
+  const witch=id==='emberwitch',grave=id==='gravebinder',wild=id==='wildkeeper',ranger=id==='veilranger';
+  const metal=gilt(cut.metal),jewel=enamel(cut.gem,.55);
+  const base=swatch(id,3,id==='vanguard'?'#9ebbee':'#ffeddd');
+  const accent=swatch(id==='vanguard'?'emberwitch':id,3,id==='vanguard'?'#d3ada7':'#c3bcc8');
+  const crest=heraldryMap(id),free=[];
+  const heraldry={...dye('#faede3',2),uv:[...crest.offset.toArray(),...crest.repeat.toArray()]};
+  // View from behind: the whole emblem crosses a single continuous panel.
+  // Slits and dags are made by shaping the lower edge, leaving the yoke intact.
+  function train(u,v){
+    const x=u*2-1,drop=1-v,abs=Math.abs(x),wave=x*cut.folds*Math.PI+drop*.66;
+    const dart=1-Math.pow(Math.abs(Math.cos(3*x*Math.PI)),4);
+    const shape=witch?1-.27*abs**3-.23*(1-ease(abs/.21)):
+      grave?1-.32*abs+.057*dart:wild?1-.23*abs+.062*dart:ranger?.85-.31*x-.21*abs**3:.94-.15*x-.12*abs**4;
+    const crown=.103-.072*(1-abs);
+    const pleat=(.013+.016*drop)*Math.sin(wave)+.012*Math.sin(2*wave)*drop;
+    const z=-.237+.105*abs**2-.107*drop+.024*drop*abs-pleat;
+    const width=cut.width+cut.flare*drop+.019*Math.sin(drop*4.2);
+    return [x*width+(ranger?-.084:witch?0:.046)*drop**2,crown-drop*cut.length*shape,z,
+      1-u,.014+.972*v,.82+.19*Math.sin(wave-.6)-.34*v**6];
+  }
+  m.patch(44,15,heraldry,train);
+  // A turned hem remains visible edge-on and covers the cut at a grazing angle.
+  for(const line of [t=>train(t,0),t=>train(0,t),t=>train(1,t)]){
+    const points=arc(38,t=>line(t).slice(0,3));
+    m.cord(accent,points,.009,6);
+    m.cord(metal,points.map(([x,y,z])=>[x,y+.002,z-.007]),.0032,5);
+  }
+  for(let i=0;i<m.count;i++){
+    const y=m.positions[3*i+1];
+    // Use positions at the seam so the embroidery and piping share weights.
+    free.push(cut.flex*unit((.024-y)/cut.length)**1.58);
+  }
+  if(witch||grave||ranger){
+    for(const s of [-1,1]){
+      const start=m.count,colour=witch?accent:base;
+      const end=(u,v)=>{
+        const drop=1-v,w=.066*(1-.42*drop);
+        const length=ranger?(s>0?.78:1.17):grave?.94:1.23;
+        return [s*(.215+.14*drop+.041*Math.sin(drop*3.4))+w*(u*2-1),
+          .082-drop*length*(1-.16*u),-.171-.21*drop-.021*Math.sin(u*Math.PI),u,v,.64+.4*u];
+      };
+      m.patch(7,10,colour,end);
+      m.cord(metal,arc(10,t=>end(s>0?1:0,t).slice(0,3)),.004);
+      for(let i=start;i<m.count;i++)free.push(cut.flex*unit((.08-m.positions[3*i+1])/1.05)**1.44);
+    }
+  }
+  const panelEnd=m.count;
+  // Shoulder bridge. It covers the top seam at the high isometric angle.
+  m.patch(36,7,base,(u,v)=>{
+    const a=(.11+1.78*u)*Math.PI,c=Math.cos(a);
+    const outer=(1-v)*(.22+.78*ease(Math.min(u,1-u)/.135));
+    return [Math.sin(a)*mix(.092,cut.width+.042,outer),.155-outer*(.11+.025*c)+.02*Math.sin(Math.PI*v),
+      c*mix(.093,.228,outer)-.022,u,v,.64+.4*v];
+  });
+  gorget(m,id,base,accent,metal,jewel);
+  const yokeCount=m.indices.length;
+  shoulders(m,id,base,accent,metal,jewel);
+  const mesh=m.mesh('ClassCape',new THREE.Group(),sculptMaterial(tailorMap(),crest),{
+    trail(x,y,z,i){const w=free[i]||0;return [.16*x*w,.24*w,-.46*w];},
+    swing(x,y,z,i){const w=free[i]||0;return [.30*w,.11*x*w,.41*x*w];},
+    ripple(x,y,z,i){
+      const w=free[i]||0,phase=5*w+15*x;
+      return [.039*Math.sin(phase)*w,.059*Math.cos(phase)*w,.101*Math.sin(phase-1)*w];
+    },
+    fold(x,y,z,i){const w=free[i]||0;return [-x*.20*w,.119*w,-z*.83*w];}
+  });
+  // Keep only the undyed panel colours. The temporary sculpt also contains
+  // the entire collar and pauldrons, which never change colour at runtime.
+  const colors=mesh.geometry.attributes.color;
+  const panelColors=m.colors.slice(0,3*panelEnd),allIndices=mesh.geometry.index.count;
+  let last=-1;
+  function fit(rank,bespoke,starter=false){
+    mesh.visible=!bespoke;
+    const variant=rank+(starter?4:0);
+    if(last===variant)return;
+    last=variant;
+    // The higher-tier cuirasses have their own overlapping shoulder shells.
+    mesh.geometry.setDrawRange(0,starter||rank===0?allIndices:yokeCount);
+    const gain=[.64,.78,.92,1.07][rank];
+    for(let i=0;i<panelColors.length;i++)colors.array[i]=panelColors[i]*gain;
+    colors.needsUpdate=true;
+    mesh.scale.set(1+.053*rank,.86+rank*.045,1+.055*rank);
   }
   return {mesh,fit};
 }

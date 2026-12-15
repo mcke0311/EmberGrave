@@ -1,397 +1,292 @@
+/* The standard carried props use the same paint and inlay as the clothing.
+   Local origins and the moving children's pivots are the rig's contract. */
 import * as THREE from './vendor/three/three.module.min.js';
-import {mesh, orb, combineStatic} from './character_mesh3d.mjs?v=body-armor-1';
-import {heroPanel,heroColumn,heroPanelV} from './character_finish3d.mjs?v=mantles-1';
-
-// Rows hold faces, chest swatches, outer garments and wraparound vests. The image is
-// decoded before the first frame. CPU-only rig tools need only the geometry.
-const source = new THREE.Source();
-if (typeof Image !== 'undefined') {
-  const sheet = new Image();
-  sheet.src = new URL('assets/characters/hero-surfaces.webp', new URL('../', import.meta.url)).href;
-  await sheet.decode();
-  source.data = sheet;
-  source.needsUpdate = true;
-}
-const classes = ['vanguard', 'emberwitch', 'gravebinder', 'wildkeeper', 'veilranger'];
-const atlasRows = 4;
-const cuts = {
-  vanguard:   {jaw:1.14, cheek:1.04, brow:1.34, nose:1.03, chin:1.13, hair:.064, shoulder:.128, hem:.072, vest:.14},
-  emberwitch: {jaw:.82,  cheek:.96,  brow:.78,  nose:.86,  chin:.92,  hair:.24,  shoulder:.104, hem:.090, vest:.19},
-  gravebinder:{jaw:.86,  cheek:1.04, brow:1.26, nose:1.38, chin:1.04, hair:.12,  shoulder:.106, hem:.080, vest:.23},
-  wildkeeper: {jaw:1.10, cheek:1.08, brow:1.12, nose:1.20, chin:1.12, hair:.17,  shoulder:.139, hem:.098, vest:.16},
-  veilranger: {jaw:.86,  cheek:1.00, brow:.94,  nose:.98,  chin:.96,  hair:.14,  shoulder:.101, hem:.066, vest:.21}
-};
-const pi = Math.PI, tau = pi * 2;
-const clamp = THREE.MathUtils.clamp;
+import {Sculpt,TAU,arc,ink,gilt,sculptMaterial} from './character_sculpt3d.mjs';
+import {tailorMap,swatch} from './character_finish3d.mjs?v=heraldry-1';
+import {clasp} from './character_mantle3d.mjs?v=heraldry-1';
 
 export function isStarterVest(item) {
-  return item?.baseId === 'quiltvest' && !item.namedId && item.family === 'light';
+  return item?.baseId==='quiltvest'&&!item.namedId&&item.family==='light';
 }
 
-export function paintedMaterial(id, row) {
-  const tile = 256, inset = 1.5 / tile;
-  const map = new THREE.Texture();
-  // Mark the new view for initialization before attaching the immutable
-  // source. An outfit swap can then reuse the atlas already on the GPU.
-  if (source.data) map.needsUpdate = true;
-  map.source = source;
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.offset.set((classes.indexOf(id) + inset) / 5, (atlasRows - 1 - row + inset) / atlasRows);
-  map.repeat.set((1 - 2 * inset) / 5, (1 - 2 * inset) / atlasRows);
-  return new THREE.MeshStandardMaterial({map, roughness:row === 0 ? .91 : .96, side:THREE.DoubleSide});
+const sides=[-1,1],mirror=(s,rows)=>rows.map(([x,...p])=>[s*x,...p]);
+const rays={vanguard:8,emberwitch:6,gravebinder:4,wildkeeper:5,veilranger:3};
+const set=(m,name,root)=>m.mesh(name,root,sculptMaterial(tailorMap()));
+
+function finish(item,k){
+  const p=item.material,chrome=new THREE.Color(p.metal),bright=chrome.clone().lerp(new THREE.Color('#e6edf4'),.53);
+  const wood=new THREE.Color(p.wood).lerp(new THREE.Color('#bb8560'),.15);
+  const dye=k.id==='emberwitch'?'#dd7a39':k.id==='gravebinder'?'#c0ae88':k.id==='wildkeeper'?'#a39a54':'#7c9ba4';
+  const inlay=new THREE.Color(dye).lerp(new THREE.Color(p.trim),.5);
+  return {...k,
+    steel:ink(chrome,.62,.34),edge:ink(bright,.62,.29),bronze:gilt(inlay),
+    wood:ink(wood,.07,.62),shade:ink(chrome.clone().multiplyScalar(.21),.46,.49),
+    grip:swatch('vanguard',3,'#ceb3a4',.01,.73),
+    glow:p.glow?{...k.gem,color:new THREE.Color(p.glow)}:k.gem
+  };
 }
 
-function swatch(id,row,x,y,w,h) {
-  const material=paintedMaterial(id,row),map=material.map;
-  map.offset.x+=map.repeat.x*x;map.offset.y+=map.repeat.y*y;
-  map.repeat.x*=w;map.repeat.y*=h;
-  return material;
+function ring(m,mat,y,w,h,d=w){
+  m.loft(mat,[[y-h,.82*w,.82*d,0,0,.69],[y-h*.68,w,d],[y+h*.64,w,d],[y+h,.85*w,.85*d]],12);
 }
-export const skinMaterial=id=>heroPanel(id,5,[.10,.09,.15,.22]);
-export const bootMaterial=id=>heroPanel(id,8,[.02,.01,.96,.96],{vertexColors:true});
-
-// A shared UV grid lets the face, folds and stitching follow their silhouettes.
-export function surface(columns, rows, sample) {
-  const positions = [], uv = [], triangles = [];
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= columns; i++) {
-      const u = i / columns, v = j / rows;
-      const [x,y,z,s=u,t=v] = sample(u,v);
-      positions.push(x,y,z); uv.push(s,t);
-      if (i < columns && j < rows) {
-        const a = j * (columns + 1) + i, b = a + columns + 1;
-        triangles.push(a,a+1,b, b,a+1,b+1);
-      }
+function winding(m,k,y1,y2,w,loops){
+  const spiral=arc(loops*9,t=>{
+    const a=t*TAU*loops;
+    return [Math.sin(a)*w,y1+(y2-y1)*t,Math.cos(a)*w];
+  });
+  m.cord(k.grip,spiral,.0048,5);
+}
+function carvedWood(m,k,start,end,radius){
+  m.loft(k.wood,[[start,radius*.61,radius*.61],[start+.027,radius,radius],
+    [start+.158,radius*.96,radius],[end-.161,radius,radius*.95],[end-.014,radius*1.15,radius*1.13],[end,radius*.73,radius*.73]],10);
+  for(const s of sides){
+    m.cord(k.bronze,arc(12,t=>{
+      const a=s*1.38+1.26*t;
+      return [radius*Math.sin(a),start+.07+(end-start-.12)*t,radius*Math.cos(a)];
+    }),.0028,4);
+  }
+}
+function finial(m,k,y,r){
+  const {trim,steel,glow}=k;
+  m.loft(steel,[[-1.16,.04],[-.83,.72],[-.46,.97],[0,1.02],[.56,.83],[1,.53]]
+    .map(([h,w])=>[y+h*r,w*r,w*r*.87]),8);
+  ring(m,trim,y,r*1.052,.009,r*.92);
+  if(k.rank>0)for(const s of sides)m.oval(glow,[0,y,s*r*.83],[r*.47,r*.63,.007],8,4);
+}
+function sword(m,k,small,two,plain){
+  const wide=(small?.037:two?.058:.046)*(1+.038*k.rank),length=small?.35:two?1.02:.73;
+  // Four independent bevels retain their hard normals in changing light.
+  for(const side of sides)for(const face of sides){
+    const rows=[[0,.68],[.063,1.04],[.18,.908],[.68,.789],[.874,.583],[1,.001]];
+    const grid=(v,t)=>{
+      const [h,w]=rows[v],ridge=.0117*(.75+.36*w)*Math.min(1,w*6);
+      return [side*wide*w*t,.09+length*h,face*ridge*(1-t*.96)];
+    };
+    for(const [start,end,color] of [[0,.21,k.shade],[.21,.74,k.steel],[.74,1,k.edge]]){
+      m.patch(1,5,color,(u,v,i,j)=>[...grid(j,start+(end-start)*u),u,v,.7+.31*Math.sin(3*v)]);
+    }
+    m.cord(k.bronze,rows.slice(0,-2).map((_,i)=>grid(i,.17)),.002,4);
+  }
+  if(plain){
+    for(const side of sides){
+      m.cord(k.edge,[[side*.041,.143,0],[side*.041,.214,0],[side*.036,.581,0],[side*.024,.73,0],[0,.818,0]],.0023,5);
+    }
+    clasp(m,[0,.112,.032],.031,k.trim,k.glow,rays[k.id],1.29);
+  }
+  const reach=small?.097:two?.177:.14;
+  for(const s of sides){
+    m.sweep(k.trim,mirror(s,[[0,.093,0,.029,.026],[reach*.26,.092,0,.028,.023],
+      [reach*.62,.066,0,.019,.016],[reach*.88,.043,0,.017,.014],[reach,.052,0,.009,.009],
+      [reach*1.095,.074,0,.0002]]),8,[0,1,0]);
+    for(let j=0;j<k.rank;j++){
+      const y=.11-.013*j;
+      m.sweep(j%2?k.trim:k.steel,mirror(s,[[.012,.079,.008,.017,.012],[reach*.41,y,.007,.021,.008],
+        [reach*.62,y+.017,.006,.012,.006],[reach*(.59+.119*j),y+.052,.005,.0004]]),6);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
-  g.setIndex(triangles); g.computeVertexNormals();
-  return g;
-}
-
-function faceGeometry(id) {
-  const cut = cuts[id];
-  // Chin, jaw angle, mouth, nose, cheekbone, brow, forehead, crown.
-  const rings = [[-.104,.034,.066,.029],[-.083,.066,.086,.023],[-.052,.090,.096,.017],
-    [-.027,.099,.101,.012],[.003,.105,.101,.011],[.025,.111,.104,.008],
-    [.054,.114,.102,.006],[.078,.115,.101,.003],[.105,.116,.104,-.001],
-    [.145,.111,.099,-.005],[.170,.091,.086,-.009],[.193,.050,.058,-.010],[.201,.005,.009,-.010]];
-  return surface(40,rings.length-1,(u,v) => {
-    const [y,rx,rz,offset] = rings[Math.round(v*(rings.length-1))];
-    const a = (u-.5)*tau, side = Math.sin(a), front = Math.cos(a);
-    const width = rx * THREE.MathUtils.lerp(cut.jaw, cut.cheek, clamp((y+.08)/.115,0,1));
-    const x = width * side, mask = Math.max(0,front);
-    const bump = (cx,cy,wx,wy) => Math.exp(-(((Math.abs(x)-cx)/wx)**2 + ((y-cy)/wy)**2));
-    const sculpt = cut.nose*(.033*bump(0,.014,.025,.022) + .023*bump(0,.040,.017,.042))
-      + .017*bump(.064,.026,.032,.020) - .013*bump(.049,.060,.025,.012)
-      + .014*cut.brow*bump(.045,.078,.034,.015) + .010*bump(0,-.030,.041,.013)
-      + .014*cut.chin*bump(0,-.078,.043,.019);
-    // Match the front painting to the cheekbones, then unwrap past the ears
-    // to the painted hairline at the center back.
-    const projected = .5+Math.asin(clamp(x/.123,-1,1))/tau;
-    const s = THREE.MathUtils.lerp(u,projected,clamp((front-.10)/.45,0,1));
-    const t = .087 + (y+.104)/.305*.90;
-    return [x,y,offset + front*rz + sculpt*mask,s,heroPanelV(9,t)];
-  });
-}
-
-// Taper a swept section along the centerline. Used for locks, fingers, antler
-// tines and weapon carving, all of which finish at a visible point.
-export function tapered(points, radii, sides=8) {
-  const centers = points.map(p=>new THREE.Vector3(...p));
-  const curve = new THREE.CatmullRomCurve3(centers);
-  const steps = (points.length-1)*4, frames = curve.computeFrenetFrames(steps,false);
-  return surface(sides,steps,(u,v) => {
-    const i = Math.round(v*steps), a = u*tau, span = v*(radii.length-1);
-    const k = Math.min(Math.floor(span),radii.length-2), r = THREE.MathUtils.lerp(radii[k],radii[k+1],span-k);
-    const p = curve.getPointAt(v).addScaledVector(frames.normals[i],r*Math.cos(a))
-      .addScaledVector(frames.binormals[i],r*Math.sin(a));
-    return [p.x,p.y,p.z,u,v];
-  });
-}
-
-export function sculptHead(head, id, materials, hairParts, headStyle) {
-  const face=new THREE.Group(),skin=heroColumn(id);
-  head.add(face);mesh(face,faceGeometry(id),skin);
-  const cut = cuts[id], hair = new THREE.Group(), hairPaint=heroPanel(id,4);
-  hair.name='Hair';head.add(hair);hairParts.push(hair);
-  const nape=new THREE.Group();nape.name='HairAtNape';head.add(nape);hairParts.push(nape);
-  const cap = surface(32,10,(u,v) => {
-    const a = (u-.5)*tau, front = (Math.cos(a)+1)/2;
-    const sideburn=Math.exp(-((Math.abs(a)-1.56)**2)/.115);
-    const edge = -.064 + .208*front**2 + .092*sideburn + (id==='vanguard'?.043*(1-front):0) - .017*Math.sin(3*a+.45)*front
-      +.006*Math.sin(a*9+.6)+.004*Math.cos(a*17);
-    const y=edge+(.216-edge)*v;
-    const ring = Math.sqrt(Math.max(.0001,1-(Math.max(0,y-.108)/.108)**2))*(1+.026*Math.cos(11*a+v*2));
-    return [.126*ring*Math.sin(a),y,-.010+.119*ring*Math.cos(a),.5-.48*Math.sin(a),.14+.84*v];
-  });
-  mesh(hair,cap,hairPaint);
-  for (let i=0;i<11;i++) {
-    const center=(.30+i*.14)*Math.PI;
-    const lock=surface(5,8,(u,v)=>{
-      const width=.035+.28*Math.sin(v*1.48),a=center+(u-.5)*width+.14*(1-v)*Math.sin(i+1.2);
-      const earCut=Math.exp(-((Math.abs(Math.cos(center))/.28)**2));
-      const tip=THREE.MathUtils.lerp(-cut.hair*(.70+.24*Math.cos(i*2.5))+.026,.085,earCut)+(id==='vanguard'?.035:0);
-      const y=.113*v+tip*(1-v);
-      const radius=.122+.009*Math.sin(u*Math.PI)+.013*Math.sin(v*Math.PI)-.016*(1-v)**3;
-      return [Math.sin(a)*radius,y,Math.cos(a)*radius*.91-.021,.5-.43*Math.sin(a)+.035*(u-.5),.02+.64*v];
-    });
-    mesh(hair,lock,hairPaint);
+  for(const f of sides){
+    m.oval(k.steel,[0,.101,.019*f],[.041,.058,.012],10,5);
+    m.oval(k.glow,[0,.103,.031*f],[.016,.026,.007],8,4);
   }
-  if(id==='emberwitch'){
-    // Wound coils lead into a tapered plait down the back of the head.
-    for(let strand=0;strand<3;strand++)mesh(hair,surface(10,30,(u,v)=>{
-      const drop=1-v,twist=drop*13+strand*tau/3,a=u*tau;
-      const r=.024*(.20+.80*v**.45);
-      return [.031*Math.cos(twist)*(.42+.58*v)+r*Math.cos(a)-.035*drop,
-        .149-.378*drop,-.117-.065*Math.sin(drop*2.3)+.022*Math.sin(twist)+r*Math.sin(a),
-        .22+.51*u,.13+.75*v];
-    }),hairPaint);
+}
+
+function moon(m,k,y){
+  const {steel,edge,plate,trim,glow}=k;
+  carvedWood(m,k,.03,y+.028,.024);finial(m,k,y+.045,.041);
+  const face=(u,v,s)=>{
+    const a=(v-.55)*2.16;
+    const x=.018+(.106+.168*u)*Math.cos(a)+.016*v;
+    return [x,y-.078+(.068+.143*u)*Math.sin(a)+.053*v,
+      s*(.034-.033*u+.014*Math.sin(u*Math.PI)),u,v,.63+.47*v];
+  };
+  m.sweep(steel,[[0,y-.052,0,.073,.024],[.086,y-.049,0,.071,.034],[.155,y-.046,0,.056,.016]],10,[0,1,0]);
+  for(const s of sides){
+    m.patch(10,14,(u,v)=>u>.81?edge:u>.62?steel:plate,(u,v)=>face(u,v,s));
+    m.cord(trim,arc(14,v=>face(.51,v,s).slice(0,3)),.005,5);
+    for(const v of [.235,.47,.72]){
+      m.oval(trim,face(.39,v,s),[.008,.009,.007],6,3);
+    }
+    if(s>0)clasp(m,[.087,y-.054,.035],.038,trim,glow,rays[k.id]);
+    else m.oval(glow,[.086,y-.054,-.037],[.022,.026,.009],8,5);
   }
-  if(id==='wildkeeper'){
-    // The moustache and forked beard follow the jaw, leaving the mouth clear.
-    // Open helmets trim scalp hair to its nape. Both cuts keep the beard.
-    const beard=geometry=>{
-      mesh(hair,geometry,hairPaint);mesh(nape,geometry.clone(),hairPaint);
+  for(const v of [0,1])m.patch(10,1,steel,(u,t)=>face(u,v,t?1:-1));
+  m.sweep(steel,[[-.013,y-.055,0,.041,.042],[-.093,y-.066,0,.048,.032],
+    [-.137,y-.092,0,.032,.022],[-.206,y-.163,0,.0002]],8,[0,1,0]);
+  ring(m,trim,y-.072,.046,.084);ring(m,trim,y-.194,.028,.015);
+}
+
+function sceptre(m,k,y,two){
+  carvedWood(m,k,.03,y+.088,.024);
+  const {trim,edge,plate,steel}=k;
+  if(two){
+    const rows=[[-.19,.049,.061],[-.174,.086,.099],[-.155,.091,.116],
+      [-.119,.081,.099],[-.084,.068,.087],[0,.083,.099],[.084,.068,.087],
+      [.119,.081,.099],[.155,.091,.116],[.174,.086,.099],[.19,.049,.061]];
+    m.patch(8,rows.length-1,(u,v)=>v<.19||v>.81?edge:steel,(u,v,i,j)=>{
+      const [x,d,h]=rows[j],a=u*TAU;
+      const flat=x=>Math.sign(x)*Math.sqrt(Math.abs(x));
+      return [x,y+flat(Math.cos(a))*h,flat(Math.sin(a))*d,u,v,.74+.28*Math.cos(a)];
+    },true);
+    for(const s of sides){
+      m.oval(plate,[s*.191,y,0],[.011,.071,.063],8,5);
+      m.oval(trim,[0,y,s*.083],[.063,.087,.014],10,5);
+      m.oval(k.glow,[0,y,s*.094],[.027,.048,.016],8,5);
+    }
+  }else{
+    m.loft(steel,[[-.126,.047],[-.052,.083],[.021,.09],[.086,.066],[.126,.044]].map(([v,r])=>[y+v,r,r]),12);
+    for(let i=0;i<7;i++){
+      const a=i*TAU/7;
+      const rows=[[-.126,.049,.006],[-.058,.102,.026],[.028,.131,.028],[.104,.089,.018],[.16,.03,.001]];
+      m.sweep(i%2?plate:edge,rows.map(([dy,r,w])=>[r*Math.sin(a),y+dy,r*Math.cos(a),w,.017]),6,[Math.sin(a),0,Math.cos(a)]);
+    }
+    finial(m,k,y+.149,.045);
+  }
+  ring(m,trim,y-.13,.051,.024);ring(m,k.bronze,y-.193,.033,.011);
+}
+function lance(m,k){
+  carvedWood(m,k,-.55,1.23,.023);winding(m,k,-.244,.091,.023,10);
+  for(const [h,r] of [[-.5,.03],[-.283,.032],[.12,.03],[1.03,.04],[1.116,.049]])ring(m,k.trim,h,r,.02);
+  const end=[[1.113,.016,.015],[1.173,.032,.02],[1.23,.067,.03],[1.31,.051,.026],[1.52,.001,.001]];
+  m.loft(k.steel,end,4);
+  for(const s of sides){
+    m.cord(k.edge,end.map(([y,x])=>[s*x,y,0]),.0035,5);
+    m.sweep(k.trim,mirror(s,[[.013,1.105,0,.024,.017],[.061,1.121,0,.023,.014],
+      [.086,1.166,0,.011,.009],[.093,1.228,0,.0003]]),6);
+  }
+  clasp(m,[0,1.196,.028],.023,k.trim,k.glow,4,1.54);
+}
+function branch(m,k,staff,plain){
+  const {id,rank,wood,trim,glow,bone}=k;
+  const h=staff?1.077:.417,r=staff?.066:.04,wild=id==='wildkeeper',grave=id==='gravebinder';
+  const coils=plain?2:3+Number(rank===3);
+  const shaft=staff?[[.012,-.55,0,.017],[-.012,-.31,0,.027],[0,.016,0,.024],[0,.30,0,.025],
+    [-.018,.61,.013,.028],[.014,.808,0,.029],[-.003,.962,-.01,.04],[0,1.011,0,.029]]:
+    [[0,.021,0,.017],[.012,.11,.006,.021],[-.017,.217,0,.016],[.009,.296,-.009,.024],[0,.355,0,.027]];
+  m.sweep(wood,shaft,10);
+  if(staff){
+    winding(m,k,-.22,.089,.024,10);
+    for(const [y,w] of [[-.492,.029],[-.259,.031],[.117,.029],[.813,.036],[.94,.044]])ring(m,trim,y,w,.016);
+    finial(m,k,-.522,.033);
+  }
+  for(let j=0;j<coils;j++){
+    const seed=j*TAU/coils;
+    const vine=t=>{
+      const a=seed+t*(wild?1.79:grave?.91:2.51);
+      const lift=t*(grave?3.36:3.8),d=r*(.43+1.13*Math.sin(Math.PI*t)**2);
+      return [Math.sin(a)*d,h+r*(lift-1.72),Math.cos(a)*d];
     };
-    beard(surface(36,9,(u,v)=>{
-      const a=(u-.5)*pi*1.18,side=Math.abs(Math.sin(a));
-      const lip=-.043+.031*side,ends=.15+.082*Math.cos(a)-.052*Math.max(0,1-Math.abs(u-.5)/.14);
-      const y=lip-(1-v)*ends*(1-.76*side);
-      const radius=(.104+.009*Math.cos(a*9+v))* (.48+.52*v);
-      return [Math.sin(a)*radius,y,.034+Math.cos(a)*(.088+.012*v)+.011*(1-v),
-        .09+.82*u,.04+.55*v];
-    }));
-    for(const s of [-1,1])beard(surface(12,5,(u,v)=>{
-      const t=s>0?u:1-u;
-      return [s*(.004+.068*t),-.018-.035*t+.016*(v-.5)*Math.sin(pi*t),
-        .127-.022*t+.006*Math.sin(pi*v),.29+.40*t,.19+.26*v];
-    }));
-  }
-  combineStatic(hair);
-  mesh(nape,surface(24,5,(u,v)=>{
-    const a=(.39+1.22*u)*Math.PI,edge=-.056-.25*cut.hair+.012*Math.cos(11*a);
-    const r=.115+.004*Math.sin(v*Math.PI);
-    return [r*Math.sin(a),edge+(.077-edge)*v,-.012+r*Math.cos(a),.5-.47*Math.sin(a),.02+.57*v];
-  }),hairPaint);
-  if(id==='wildkeeper')combineStatic(nape);
-  for (const s of [-1,1]) {
-    mesh(face,surface(20,10,(u,v)=>{
-      const a=(u-.5)*tau, h=Math.sin(v*Math.PI), earZ=Math.sin(a)*h;
-      const rim=.006*Math.sin(2*Math.PI*v)*Math.cos(a)*h;
-      return [s*(.111+.023*Math.cos(a)*h+rim),-.014+.086*v,-.002+earZ*.028-.009*v,
-        .52-.30*earZ,heroPanelV(5,.09+.80*v)];
-    }),skin);
-  }
-  combineStatic(face);face.children[0].name='Face';
-
-  if (id==='gravebinder' || id==='veilranger') {
-    const deep = id==='gravebinder';
-    const hoodShape=(u,v) => {
-      const a=(u-.5)*tau, front=Math.max(0,Math.cos(a));
-      const edge=(deep?-.182:-.121)+ (deep?.316:.265)*front**2.4+.027*front*Math.abs(Math.sin(2*a));
-      const crown=deep?.247:.237,y=edge+(crown-edge)*v;
-      const swell=Math.sqrt(Math.max(.0001,1-(Math.max(0,y-.112)/(crown-.112))**2));
-      const fold=(1+.056*Math.cos((deep?8:6)*a+1.9*v))*swell;
-      return [Math.sin(a)*.148*fold,y,Math.cos(a)*.16*fold-.015-(deep?.079:.126)*v*v*(1-.75*front)
-        +(deep?0:.044*front**6*(1-v)**2),.5+.46*Math.sin(a),v];
-    };
-    const fabric=swatch(id,2,.14,.56,.24,.38);
-    mesh(headStyle,surface(40,12,hoodShape),fabric);
-    // A turned edge gives the hood opening thickness in profile.
-    mesh(headStyle,surface(40,4,(u,v)=>{
-      const a=(u-.5)*tau,[x,y,z]=hoodShape(u,.066*v);
-      const welt=.005+.005*Math.sin(v*pi);
-      return [x+welt*Math.sin(a),y-.003,z+welt*Math.cos(a),.05+.88*u,.08+.12*v];
-    }),fabric);
-    if (!deep) {
-      const mask=surface(16,4,(u,v)=>{
-        const a=(u-.5)*Math.PI;
-        return [Math.sin(a)*.115,-.078+v*.093+Math.cos(a)*.013,Math.cos(a)*(.116+.006*Math.sin(v*Math.PI))+.004];
+    m.sweep(plain&&j===0?wood:grave?bone:trim,arc(12,t=>[...vine(t),r*(.33*(1-t**1.34)+.009),r*(.248-.24*t)]),7);
+    if(staff||rank>0){
+      const line=arc(8,t=>{
+        const [x,y,z]=vine(t*.76);
+        return [x*1.12,y,z*1.12];
       });
-      mesh(headStyle,mask,fabric);
+      m.cord(k.edge,line,.0024,5);
     }
-    combineStatic(headStyle);
+    if(wild||rank>=2){
+      const [x,y,z]=vine(.48);
+      m.sweep(wild?wood:k.plate,[[x,y,z,.009],[x*1.24,y+r*.48,z*1.31,r*.22],
+        [x*1.4,y+r*1.39,z*1.37,r*.12],[x*1.2,y+r*2,z*1.01,.0002]],6);
+    }
   }
-  if (id==='wildkeeper') {
-    for (const s of [-1,1]) {
-      const tine=(points,radii)=>mesh(headStyle,tapered(points.map(([x,y,z])=>[s*x,y,z]),radii),materials.wood);
-      tine([[.090,.146,.0],[.145,.228,-.023],[.232,.302,-.062],[.29,.409,-.095],[.269,.494,-.126]],[.031,.028,.022,.014,.001]);
-      tine([[.155,.24,-.032],[.144,.321,.006],[.112,.373,.033]],[.018,.012,.001]);
-      tine([[.227,.299,-.060],[.289,.332,-.021],[.335,.384,.005]],[.018,.012,.001]);
-      tine([[.272,.386,-.087],[.231,.420,-.059],[.218,.465,-.063]],[.014,.010,.001]);
+  const base=grave?bone:trim;
+  m.loft(glow,[[-1.29,.06],[-.57,.87],[.26,.89],[.63,.69],[1.47,.002]].map(([y,w])=>[h+y*r,r*w,r*w]),6);
+  ring(m,base,h-.123*(staff?1:.56),r*.74,.016);
+  if(grave){
+    for(const s of sides){
+      m.sweep(bone,mirror(s,[[r*.18,h-1.21*r,r*.12,.011],[r*.72,h-.57*r,r*.76,.013],
+        [r*.86,h+.524*r,r*.68,.009],[r*.56,h+1.082*r,r*.381,.0004]]),7);
     }
-    combineStatic(headStyle);
+  }
+  if(!plain){
+    m.cord(k.bronze,arc(28,t=>[Math.sin(TAU*t)*r*1.29,h+Math.cos(TAU*t)*r*1.56,-.12*r]),.0036,5);
   }
 }
-
-export function sculptHand(parent, mat, side,articulated=false) {
-  const s=side==='L'?1:-1;
-  function shape(open) {
-    const group=new THREE.Group();
-    orb(group,mat,[0,-.035,.003],[.037,.044,.029]);
-    for(let i=0;i<4;i++){
-      const x=s*(i-1.5)*.015,length=.083-Math.abs(i-1)*.006;
-      const fingers=open?[[x,-.045,.007],[x*1.20,-.067,.012],[x*1.55,-length-.022,.017],[x*1.75,-length-.038,.024]]
-        :[[x,-.045,.007],[x,-.064,.019],[x,-length,.014],[x,-length-.004,.001]];
-      mesh(group,tapered(fingers,[.011,.011,.009,.002],6),mat);
+function wing(m,k,s,plain){
+  const curve=t=>[0,s*.53*t,-.022*t-.248*t**2.36+.024*Math.sin(4*Math.PI*t)*t*(1-t)];
+  m.sweep(k.wood,arc(20,t=>[...curve(t),.023+.006*Math.sin(6*t)-.012*t,.026+.009*Math.sin(6*t)-.013*t]),10);
+  for(const f of sides){
+    const rim=(t,r)=>{const [,y,z]=curve(t);return [f*r,y,z+.018-.014*t];};
+    m.cord(k.trim,arc(16,t=>rim(t,.015-.009*t)),.0035);
+    const n=plain?1:2+k.rank;
+    for(let j=0;j<n;j++){
+      const start=.073+j*.089;
+      const vane=arc(6,t=>{
+        const [x,y,z]=rim(start+.27*t,.019);
+        return [x,y,z+.012+t*(1-t)*.134,.003+.018*Math.sin(Math.PI*t),.005];
+      });
+      m.sweep(j%2?k.trim:k.plate,vane,6,[0,0,1]);
+      m.cord(k.edge,vane.map(([x,y,z,w])=>[x,y,z+w*.84]),.0028,5);
     }
-    const thumb=open?[[-s*.023,-.024,.002],[-s*.045,-.038,.018],[-s*.057,-.048,.036]]
-      :[[-s*.023,-.024,.002],[-s*.041,-.043,.026],[-s*.033,-.064,.033]];
-    mesh(group,tapered(thumb,[.017,.013,.005]),mat);
-    return combineStatic(group);
+    m.oval(k.glow,rim(.066,.022),[.007,.019,.012],8,5);
   }
-  const hand=shape(false);hand.name='HandMesh'+side;parent.add(hand);
-  const handMesh=hand.children[0],g=handMesh.geometry,pos=g.attributes.position,uv=g.attributes.uv;
-  if(articulated){
-    const open=shape(true).children[0].geometry;
-    for(const name of ['position','normal']){
-      const delta=open.attributes[name],rest=g.attributes[name].array;
-      for(let i=0;i<rest.length;i++)delta.array[i]-=rest[i];
-      delta.name='open';g.morphAttributes[name]=[delta];
-    }
-    g.morphTargetsRelative=true;handMesh.updateMorphTargets();open.dispose();
+  m.sweep(k.trim,arc(6,t=>[...curve(.827+.173*t),.018-.01*t]),8);
+}
+function missile(k,bow,root){
+  const arrow=new THREE.Group();arrow.name=bow?'Flight':'Bolt';root.add(arrow);
+  const m=new Sculpt(),a=bow?-.08:.02,b=bow?.695:.519,y=bow?0:.055;
+  m.sweep(k.wood,[[0,y,a,.0055],[0,y,b,.0055]],6);
+  m.sweep(k.edge,[[0,y,b-.024,.004],[0,y,b,.018],[0,y,b+.062,.0002]],4);
+  for(let i=0;i<3;i++){
+    const x=Math.cos(TAU*i/3),h=Math.sin(TAU*i/3);
+    m.ribbon(k.cloth,[[[0,y,a+.019],[.021*x,y+.021*h,a+.008]],
+      [[0,y,a+.072],[.024*x,y+.024*h,a+.054]],[[0,y,a+.113],[.005*x,y+.005*h,a+.119]]],.001,2);
   }
-  for(let i=0;i<pos.count;i++)
-    uv.setXY(i,clamp(.5+s*pos.getX(i)/.092,.025,.975),clamp((pos.getY(i)+.094)/.104,.02,.98));
-  return hand;
+  set(m,'Fletching',arrow);return arrow;
 }
 
-export function bootGeometry() {
-  // The flat outsole, curved vamp and raised tongue meet the shin underlayer.
-  const rows=[[-.078,.048,.141,-.061],[-.067,.055,.148,-.065],[-.056,.055,.148,-.065],
-    [-.033,.053,.138,-.063],[-.016,.050,.108,-.060],[.013,.046,.055,-.056],
-    [.054,.051,.043,-.058],[.066,.053,.044,-.058]];
-  const g=surface(20,rows.length-1,(u,v)=>{
-    const [y,rx,toe,heel]=rows[Math.round(v*(rows.length-1))],a=(u-.5)*tau,z=Math.cos(a);
-    const x=rx*Math.sin(a), fore=(toe+heel)*.5+z*(toe-heel)*.5;
-    return [x,y,fore,.5+x/.122,clamp(.28+v*.69-.24*Math.max(0,z)*(1-v),.02,.98)];
+function ranged(m,k,bow,plain,root){
+  const bowLimbs=[];
+  if(bow){
+    m.loft(k.grip,[[-.117,.023,.025,.2],[-.087,.026,.032,.2],[0,.03,.027,.2],[.087,.026,.032,.2],[.117,.023,.025,.2]],10);
+    for(const s of sides){
+      const limb=new THREE.Group();limb.name=s>0?'BowUpperLimb':'BowLowerLimb';
+      limb.position.set(0,s*.10,.2);limb.userData.side=s;root.add(limb);
+      const arch=new Sculpt();wing(arch,k,s,plain);set(arch,'Swept wing',limb);bowLimbs.push(limb);
+    }
+  }else{
+    m.sweep(k.wood,[[0,-.034,-.17,.029,.038],[0,-.032,-.083,.043,.049],
+      [0,-.011,.037,.039,.043],[0,-.003,.207,.051,.04],[0,.007,.344,.036,.03]],10);
+    m.sweep(k.grip,[[0,-.161,-.073,.021,.018],[0,-.104,-.051,.037,.025],[0,-.009,-.057,.033,.039]],9);
+    for(const s of sides){
+      const shape=arc(12,t=>[s*.37*t,0,.36-.17*t*t]);
+      m.sweep(k.plate,shape.map(([x,y,z],i)=>[x,y,z,.029-.012*i/12,.035-.022*i/12]),8,[0,1,0]);
+      m.cord(k.trim,shape.map(([x,y,z])=>[x,y+.023,z]),.004,6);
+      m.oval(k.glow,[s*.116,.03,.349],[.018,.011,.018],8,5);
+    }
+  }
+  const g=new THREE.BufferGeometry(),pts=bow?[0,-.63,-.07,0,0,-.08,0,.63,-.07]:[-.37,0,.19,0,0,.02,.37,0,.19];
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  const string=new THREE.Line(g,new THREE.LineBasicMaterial({color:'#c8ad84'}));root.add(string);
+  Object.assign(root.userData,{bowLimbs,string,arrow:missile(k,bow,root),projectileSocket:bow?[0,0,.2]:[0,.055,.36]});
+}
+
+export function carriedProp(item,kit){
+  const k=finish(item,kit),root=new THREE.Group(),m=new Sculpt();
+  const two=item.twoHand,category=item.family.split('_')[0];
+  const plain=!item.namedId&&['ashstaff','gnarlwand','huntbow','shortsword'].includes(item.baseId);
+  const support={bow:[0,0,.2],crossbow:[0,-.045,.16],staff:[0,.30,0],spear:[0,.26,0]};
+  root.name=item.name;
+  Object.assign(root.userData,{
+    itemKey:item.key,category,
+    primary:category==='crossbow'?[0,-.07,-.065]:[0,0,0],
+    support:two?(support[category]||[0,-.2,0]):null,
+    arrow:null,string:null,bowLimbs:[]
   });
-  const tones=[],pos=g.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const y=pos.getY(i),value=y<-.065?.33:y<-.054?.66:y>.053?.78:1;
-    tones.push(value,value*.96,value*.9);
+  if(!Object.hasOwn(support,category)){
+    const gripLength=two?.32:.18;
+    m.loft(k.grip,[[-gripLength,.021,.021],[.065,.021,.021]],10);
+    winding(m,k,-gripLength,.046,.021,two?11:7);
+    ring(m,k.trim,-gripLength,.026,.012);
+    ring(m,k.trim,.048,.027,.013);
+    finial(m,k,-gripLength-.027,.032);
   }
-  g.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
-  return g;
-}
-
-export function coatGeometry(id,index) {
-  const cut=cuts[id], skew=(index%2?1:-1), robe=id==='emberwitch'||id==='gravebinder';
-  return surface(6,7,(u,v)=>{
-    const drop=1-v, w=.067+drop*cut.hem*.55;
-    const fold=Math.cos((u*2.1+.21*drop)*Math.PI);
-    return [(u-.5)*2*w+skew*drop*drop*.022,-drop*(.49+(robe?.085:.045)*(1-Math.abs(u-.44)*1.5)),
-      drop*(.103+.042*drop)+.015*fold*(.4+drop),u,v];
-  });
-}
-
-// One rigid weight per moving hem preserves its original pivot, including
-// nonuniform rank scaling. All eight panels share a single material and draw.
-export function createSplitCoat(hips,id) {
-  const panels=[],ranges=[],positions=[],normals=[],uv=[],joints=[],weights=[],indices=[];
-  for(let i=0;i<8;i++){
-    const angle=i*tau/8,pivot=new THREE.Bone();
-    pivot.name='CoatPanel'+i;
-    pivot.position.set(Math.sin(angle)*.14,-.025,Math.cos(angle)*.115);
-    pivot.rotation.y=angle;hips.add(pivot);panels.push(pivot);pivot.updateMatrix();
-    const part=coatGeometry(id,i).applyMatrix4(pivot.matrix);
-    const first=positions.length/3,count=part.attributes.position.count;
-    ranges.push({first,count,start:indices.length,indices:part.index.count});
-    positions.push(...part.attributes.position.array);normals.push(...part.attributes.normal.array);
-    for(let j=0;j<count;j++){
-      const t=part.attributes.uv.getY(j);
-      uv.push(((i+2)%4+part.attributes.uv.getX(j))/4,id==='vanguard'||id==='gravebinder'?.66+.32*t:t);
-      joints.push(i,0,0,0);weights.push(1,0,0,0);
-    }
-    for(const index of part.index.array)indices.push(first+index);
-    part.dispose();
-  }
-  const g=new THREE.BufferGeometry(), colors=new THREE.BufferAttribute(new Float32Array(positions.length).fill(1),3);
-  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  g.setAttribute('color',colors);g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(joints,4));
-  g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));g.setIndex(indices);
-  const material=heroPanel(id,0,undefined,{vertexColors:true});
-  const cloth=new THREE.SkinnedMesh(g,material);cloth.name='SplitCoat';cloth.frustumCulled=false;
-  hips.add(cloth);hips.updateWorldMatrix(true,true);cloth.bind(new THREE.Skeleton(panels));
-  let lastMask=-1;
-  function tint(index,color) {
-    const {first,count}=ranges[index];
-    for(let j=first;j<first+count;j++)colors.setXYZ(j,color.r,color.g,color.b);
-    colors.needsUpdate=true;
-  }
-  function fit() {
-    const mask=panels.reduce((bits,p,i)=>bits|(p.visible?1<<i:0),0);
-    if(mask===lastMask)return;
-    lastMask=mask;cloth.visible=!!mask;
-    let count=0;
-    panels.forEach((p,i)=>{
-      if(!p.visible)return;
-      const r=ranges[i];
-      for(let j=r.start;j<r.start+r.indices;j++)g.index.array[count++]=indices[j];
-    });
-    g.index.needsUpdate=true;g.setDrawRange(0,count);
-  }
-  return {panels,material,tint,fit,skeleton:cloth.skeleton};
-}
-
-export function vestGeometry(id) {
-  const cut=cuts[id], profile=[[.95,.172,.126],[1.012,.178,.129],[1.096,.159,.129],
-    [1.19,.177,.139],[1.278,.213,.148],[1.37,.222,.145],[1.424,.211,.122],[1.482,.079,.076]];
-  return surface(32,profile.length-1,(u,v)=>{
-    const [y,rx,rz]=profile[Math.round(v*(profile.length-1))];
-    const a=(u-.5)*tau,x=Math.sin(a),z=Math.cos(a), front=Math.max(0,z);
-    const t=(y-.95)/.532;
-    const padding=.004*Math.cos(a*10+t*8)*Math.sin(t*Math.PI);
-    return [(rx+padding)*x,y-(1-v)**4*(.028+cut.vest*.35*front**4),
-      (rz+padding)*z+.005, u, t];
-  });
-}
-
-export function starterShoulders(item,id) {
-  const parts={}, fabric=paintedMaterial(id,1), cut=cuts[id];
-  const collar=new THREE.Group(); collar.name=item.name+' / collar';parts.Chest=collar;
-  mesh(collar,surface(24,4,(u,v)=>{
-    const a=u*tau,r=.118-v*.045,front=(Math.cos(a)+1)/2;
-    return [r*Math.sin(a),.065+v*(.098-front*.033),r*Math.cos(a)*.84,u,.69+v*.29];
-  }),fabric);
-  for(const [side,s] of [['L',1],['R',-1]]) {
-    const part=new THREE.Group(); part.name=item.name+' / '+side+' shoulder';
-    const cap=surface(20,6,(u,v)=>{
-      const a=u*tau, outward=(1+s*Math.sin(a))/2, size=cut.shoulder;
-      const radius=Math.max(.006,Math.sqrt(1-v*v));
-      return [Math.sin(a)*size*radius+s*.012,
-        .074*v-(1-v)*(.015+cut.vest*.53*outward),Math.cos(a)*size*radius,
-        .18+u*.64,.15+v*.72];
-    });
-    mesh(part,cap,fabric); parts['UpperArm'+side]=part;
-  }
-  return parts;
-}
-
-// Starter sleeves, breeches and cuffs use one skinned draw. Map cloth to the
-// edges of its class's quilt, and wrist/ankle bindings to the hide swatch.
-export function paintStarterLimbs(roots,id,materials) {
-  const batch=paintedMaterial(id,1);
-  batch.map.offset.set(0,0);batch.map.repeat.set(1,1);batch.vertexColors=true;
-  for(const root of roots)root.traverse(o=>{
-    if(!o.isMesh)return;
-    const hide=o.material===materials.leather,trim=o.material===materials.trim;
-    const column=hide||trim?3:classes.indexOf(id),uv=o.geometry.attributes.uv;
-    for(let i=0;i<uv.count;i++){
-      const u=clamp(uv.getX(i),0,1),v=clamp(uv.getY(i),0,1);
-      const s=hide?.02+u*.34:trim?.47+u*.07:.035+u*.27;
-      const t=hide?.03+v*.30:trim?.57+v*.055:.27+v*.55;
-      uv.setXY(i,(column+s)/5,(atlasRows-2+t)/atlasRows);
-      if(hide){
-        const colors=o.geometry.attributes.color;
-        colors.setXYZ(i,colors.getX(i)*.66,colors.getY(i)*.68,colors.getZ(i)*.67);
-      }
-    }
-    o.material=batch;
-  });
+  if(category==='sword'||category==='dagger')sword(m,k,category==='dagger',two,plain);
+  else if(category==='axe')moon(m,k,two?.9:.54);
+  else if(category==='mace')sceptre(m,k,two?.84:.53,two);
+  else if(category==='spear')lance(m,k);
+  else if(category==='wand'||category==='staff')branch(m,k,category==='staff',plain);
+  else if(category==='bow'||category==='crossbow')ranged(m,k,category==='bow',plain,root);
+  set(m,item.name,root);
+  return root;
 }

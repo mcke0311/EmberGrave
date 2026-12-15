@@ -1,42 +1,58 @@
-/* Original five-class characters. Geometry, skeleton and clips are authored here;
+/* Shared assembly, skeleton and renderer for the five playable classes.
    Three.js is pinned in vendor/three. Coordinates: Y up, character faces +Z. */
 import * as THREE from './vendor/three/three.module.min.js';
 import {CLASS_STYLES,ARMOR_FAMILIES} from './character_catalog3d.mjs?v=forged-1';
-import {createWeapon,createWearable,createArmorDetails,disposeObject,rod} from './character_equipment3d.mjs?v=forged-1';
+import {createWeapon,createWearable,createArmorDetails,disposeObject} from './character_equipment3d.mjs?v=heraldry-1';
 import {uniqueTorsoGeometry,uniqueTorsoMaterial,poseUniqueFlex} from './character_unique_equipment3d.mjs?v=forged-1';
 import {disposeUniquePainting} from './character_unique_paint3d.mjs';
 export {loadUniquePainting} from './character_unique_paint3d.mjs';
-import {surfaceMaterial,disposeMaterials} from './character_materials3d.mjs?v=painted-1';
-import {isStarterVest,paintedMaterial,skinMaterial,bootMaterial,bootGeometry,sculptHead,sculptHand,createSplitCoat,vestGeometry,tapered} from './character_painted3d.mjs?v=mantles-1';
-import {heroPanel,setHemRank,paintGarment} from './character_finish3d.mjs?v=mantles-1';
-import {createMantle} from './character_mantle3d.mjs';
-import {combineStatic} from './character_mesh3d.mjs?v=body-armor-1';
-import {armorPalette,armorRank} from './character_armor3d.mjs?v=mantles-1';
-import {createArmorLimbs,updateArmorLimbCoverage} from './character_body_armor3d.mjs?v=forged-1';
-import {CLASS_ANIMATIONS,classPoseAt,sampleHumanoid,smooth} from './character_animation3d.mjs?v=bow-draw-1';
-import {createWildshape} from './character_forms3d.mjs?v=bow-draw-1';
-import {shiftLayers,applyShiftPose,drawShiftEffect} from './character_wildshape3d.mjs';
-export {createWildshapeController} from './character_wildshape3d.mjs';
-export {createAnimationController} from './character_motion3d.mjs?v=bow-draw-1';
+import {disposeMaterials} from './character_materials3d.mjs?v=painted-1';
+import {isStarterVest} from './character_painted3d.mjs?v=heraldry-1';
+import {paintGarment} from './character_finish3d.mjs?v=heraldry-1';
+import {doublet,undressedLimb,createHands,orientGrasp,createQuiver,createBoot,createWaist,createSurcoat} from './character_tailoring3d.mjs';
+import {lowestBoxY} from './character_sculpt3d.mjs';
+import {createFocus} from './character_focus3d.mjs';
+import {buildPortrait,neckline} from './character_portrait3d.mjs';
+import {createMantle} from './character_mantle3d.mjs?v=heraldry-1';
+import {createPlinth} from './character_plinth3d.mjs';
+import {armorPalette,armorRank} from './character_armor3d.mjs?v=heraldry-1';
+import {createArmorLimbs,updateArmorLimbCoverage} from './character_body_armor3d.mjs?v=heraldry-1';
+import {CLASS_ANIMATIONS,classPoseAt,sampleHumanoid,smooth} from './character_animation3d.mjs?v=heraldry-1';
+import {createWildshape} from './character_forms3d.mjs?v=heraldry-1';
+import {shiftLayers,applyShiftPose,drawShiftEffect} from './character_wildshape3d.mjs?v=heraldry-1';
+export {createWildshapeController} from './character_wildshape3d.mjs?v=heraldry-1';
+export {createAnimationController} from './character_motion3d.mjs?v=heraldry-1';
 export {CLASS_STYLES} from './character_catalog3d.mjs?v=forged-1';
 
-const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp;
 export const ARMOR = ARMOR_FAMILIES;
 export const STATES = ['idle', 'walk', 'attack', 'cast', 'kick', 'reach', 'search', 'hit', 'death', 'dead'];
+
+// Pose evaluation in the game uses the curves directly. Build the much larger
+// sampled Three.js tracks on demand for inspection or export, once per rig.
+function bakeClassClips(classId,bones){
+  const accents=['attack','cast','hit','death'].flatMap(s=>CLASS_ANIMATIONS[classId][s].map(k=>k[0]));
+  const times=[...new Set([...Array.from({length:65},(_,i)=>i/64),.24,.5,.7,...accents])].sort((a,b)=>a-b);
+  const rotation=new THREE.Euler(),q=new THREE.Quaternion();
+  return STATES.map(state=>{
+    const samples=times.map(u=>classPoseAt(classId,state,u)),tracks=[];
+    for(const bone of bones){
+      const quats=[];
+      for(const sample of samples){
+        rotation.set(...(sample.rotations[bone.name]||[0,0,0]));
+        q.setFromEuler(rotation).toArray(quats,quats.length);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(bone.name+'.quaternion',times,quats));
+    }
+    tracks.push(new THREE.VectorKeyframeTrack('Hips.position',times,samples.flatMap(p=>[p.offsetX,p.height,p.offsetZ])));
+    return new THREE.AnimationClip(state,1,tracks);
+  });
+}
 
 export function createCharacter(classId='emberwitch') {
   const profile=CLASS_STYLES[classId];if(!profile)throw new Error(`Unknown 3D class: ${classId}`);
   const root = new THREE.Group(); root.name = profile.name;
   const bones = [], joints = {}, rest = {};
-  const material = (color, extra = {}) => new THREE.MeshStandardMaterial({color, roughness: .83, ...extra});
-  const materials = {
-    skin: skinMaterial(classId),
-    cloth: surfaceMaterial(profile.cloth,'cloth'), lining: surfaceMaterial(profile.lining,'cloth'), dark: surfaceMaterial('#25252b','cloth'),
-    leather: surfaceMaterial('#3a2b24','leather'), gold: surfaceMaterial(profile.trim,'metal',{metalness:.65,roughness:.55}),
-    ember: material(profile.magic, {emissive:profile.magic, emissiveIntensity:1.3}),
-    wood: surfaceMaterial(classId==='wildkeeper'?'#a28559':'#695037','wood')
-  };
   function joint(name, parent, x, y, z) {
     const bone = new THREE.Bone(); bone.name = name; bone.position.set(x,y,z);
     (parent || root).add(bone); bones.push(bone); joints[name] = bone; rest[name] = bone.position.clone(); return bone;
@@ -68,90 +84,40 @@ export function createCharacter(classId='emberwitch') {
     const mesh = new THREE.SkinnedMesh(geometry,mat); mesh.name=name; mesh.frustumCulled=false;
     root.add(mesh); mesh.bind(skeleton,bindMatrix); return mesh;
   }
-  function rings(name, rows, mat, weight, segments=12) {
-    const p=[], indices=[],uv=[];
-    for(const [y,rx,rz,z=0] of rows)for(let j=0;j<=segments;j++) {
-      const a=j/segments*TAU;p.push(Math.sin(a)*rx,y,Math.cos(a)*rz+z);uv.push(j/segments,(y-.85)*2);
-    }
-    for(let r=0;r<rows.length-1;r++)for(let j=0;j<segments;j++) {
-      const a=r*(segments+1)+j,b=a+segments+1;indices.push(a,a+1,b,b,a+1,b+1);
-    }
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
-    return skinGeometry(g,weight,mat,name);
-  }
   const torsoWeight = p => {
     if(p.y<1.16){const w=clamp((p.y-.95)/.21,0,1);return [['Hips',1-w],['Spine',w]];}
     const w=clamp((p.y-1.16)/.22,0,1);return [['Spine',1-w],['Chest',w]];
   };
-  rings('Body',[[.88,.16,.11],[1.04,.14,.10],[1.17,.15,.105],[1.32,.215,.125],[1.43,.205,.105],[1.48,.075,.07]],materials.dark,torsoWeight);
-  const armor = {
-    light:rings('LightArmor',[[.97,.174,.13],[1.05,.158,.127],[1.18,.171,.133],[1.33,.231,.148],[1.43,.225,.125],[1.47,.094,.08]],surfaceMaterial(profile.cloth,'leather'),torsoWeight,20),
-    mail:rings('MailArmor',[[.97,.18,.135],[1.06,.165,.134],[1.18,.181,.14],[1.33,.235,.15],[1.43,.23,.125],[1.47,.098,.085]],surfaceMaterial('#5e6467','mail'),torsoWeight,20),
-    plate:rings('PlateArmor',[[.96,.175,.13],[1.05,.169,.13],[1.18,.178,.136],[1.31,.221,.151],[1.43,.22,.12],[1.48,.088,.08]],surfaceMaterial('#43484a','mail'),torsoWeight,20),
-    mythic:rings('MythicArmor',[[.96,.175,.13],[1.05,.169,.13],[1.18,.178,.136],[1.31,.221,.151],[1.43,.22,.12],[1.48,.088,.08]],surfaceMaterial('#43484a','mail'),torsoWeight,20)
-  };
-  if(classId!=='vanguard')for(const family of ARMOR_FAMILIES){
-    disposeMaterials([armor[family].material]);
-    armor[family].material=surfaceMaterial(profile.cloth,['emberwitch','gravebinder'].includes(classId)?'cloth':'leather');
+  function torso(name,rank){
+    const {geometry,material}=doublet(classId,rank);
+    return skinGeometry(geometry,torsoWeight,material,name);
   }
-  const fieldArmor=armor.light;
-  ARMOR_FAMILIES.forEach((family,rank)=>paintGarment(armor[family],classId,rank,'torso'));
-  const quiltedVest=skinGeometry(vestGeometry(classId),torsoWeight,paintedMaterial(classId,3),'QuiltedVest');
-  function mesh(parent, geometry, mat, pos=[0,0,0], scale=[1,1,1], name='') {
-    const m=new THREE.Mesh(geometry,mat);m.position.set(...pos);m.scale.set(...scale);m.name=name;parent.add(m);return m;
-  }
-  const ellipsoid=(parent,mat,pos,scale,name)=>mesh(parent,new THREE.SphereGeometry(1,12,8),mat,pos,scale,name);
-  const box=(parent,mat,pos,size,name)=>mesh(parent,new THREE.BoxGeometry(...size),mat,pos,[1,1,1],name);
-  function limb(start,end,r1,r2,mat,name) {
-    const a=bindPositions[start],b=bindPositions[end],length=a.distanceTo(b);
-    const g=new THREE.CylinderGeometry(r1,r2,length,10,5);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),a.clone().sub(b).normalize()));
-    g.translate(...a.clone().add(b).multiplyScalar(.5).toArray());
-    return skinGeometry(g,p=>{
-      const t=clamp(p.clone().sub(a).dot(b.clone().sub(a))/(length*length),0,1);
-      const w=clamp((t-.72)/.28,0,1)*.55;return [[start,1-w],[end,w]];
-    },mat,name);
-  }
-  const bareHands=[],baseBoots=[],hairParts=[],shoulderPadding=[],baseArmorLimbs=[],baseCuffs=[];
-  const bootLeather=bootMaterial(classId),hands=heroPanel(classId,6);
-  for(const side of ['L','R']) {
+  const underlayer=torso('Body',-2),armor={};
+  ARMOR_FAMILIES.forEach((family,rank)=>{
+    armor[family]=torso(family[0].toUpperCase()+family.slice(1)+'Armor',rank);
+    paintGarment(armor[family],classId,rank,'torso');
+  });
+  const fieldArmor=armor.light,quiltedVest=torso('QuiltedVest',-1);
+  const bareHands=[],baseBoots=[],baseArmorLimbs=[];
+  for(const side of ['L','R']){
     const sign=side==='L'?1:-1;
-    baseArmorLimbs.push(limb(`UpperArm${side}`,`Forearm${side}`,.086,.064,materials.cloth,`Sleeve${side}`));
-    baseArmorLimbs.push(limb(`Forearm${side}`,`Hand${side}`,.066,.042,materials.leather,`Bracer${side}`));
-    bareHands.push(sculptHand(joints[`Hand${side}`],hands,side,true));
-    baseArmorLimbs.push(limb(`Thigh${side}`,`Shin${side}`,.086,.062,materials.dark,`Leg${side}`));
-    baseArmorLimbs.push(limb(`Shin${side}`,`Foot${side}`,.068,.047,materials.leather,`BootShaft${side}`));
-    baseBoots.push(mesh(joints[`Foot${side}`],bootGeometry(),bootLeather,[0,0,0],[1,1,1],`Boot${side}`));
-    shoulderPadding.push(ellipsoid(joints[`UpperArm${side}`],materials.cloth,[0,0,0],[.12,.09,.127]));
-    baseCuffs.push(mesh(joints[`Forearm${side}`],new THREE.CylinderGeometry(.069,.069,.023,10),materials.gold,[0,-.07,0]));
-  }
-  const coat=createSplitCoat(hips,classId),coatPanels=coat.panels;
-  // Belt, clasp, front seam and pendant follow the actual torso bones.
-  const baseWaist=[mesh(hips,new THREE.CylinderGeometry(.171,.171,.065,14,1,true),materials.leather,[0,.079,0],[1,1,.78]),
-    box(hips,materials.gold,[0,.08,.139],[.077,.05,.024])];
-  const torsoTrims=[];
-  for(let i=0;i<4;i++)torsoTrims.push(ellipsoid(spine,materials.gold,[0,-.016+i*.065,.15],[.017,.016,.008]));
-  const pendant=mesh(chest,new THREE.OctahedronGeometry(.046),materials.ember,[0,.053,.143],[.65,1,.4]);
-  mesh(neck,new THREE.CylinderGeometry(.056,.071,.142,16),materials.skin,[0,-.002,0]);
-  const headStyle=new THREE.Group();headStyle.name='ClassHeadStyle';head.add(headStyle);
-  sculptHead(head,classId,materials,hairParts,headStyle);
-  if(classId==='emberwitch'){
-    const circlet=mesh(headStyle,new THREE.TorusGeometry(.115,.012,5,18),materials.gold,[0,.12,.013]);circlet.rotation.x=Math.PI/2;
-    mesh(headStyle,new THREE.OctahedronGeometry(.025),materials.ember,[0,.125,.127],[.7,1,.5]);
-  }
-  const mantle=createMantle(classId);chest.add(mantle.mesh);
-  if(classId==='veilranger'){
-    const quiver=new THREE.Group();quiver.name='Quiver';chest.add(quiver);
-    quiver.position.set(-.121,-.095,-.233);quiver.rotation.z=-.40;
-    mesh(quiver,new THREE.CylinderGeometry(.068,.041,.47,12),materials.leather);
-    mesh(quiver,new THREE.CylinderGeometry(.073,.072,.028,12),materials.gold,[0,.218,0]);
-    for(let i=0;i<4;i++){
-      const x=(i-1.5)*.022,tip=.34+.027*Math.sin(i*2);
-      rod(quiver,materials.wood,[x,.185,0],[x,tip+.035,0],.005);
-      for(const s of [-1,1])mesh(quiver,tapered([[x,tip-.036,0],[x+s*.018,tip,.002],[x+s*.024,tip+.038,0]],[.002,.009,.001],5),materials.cloth);
+    for(const [from,to,name] of [['UpperArm','Forearm','Sleeve'],['Forearm','Hand','Bracer'],['Thigh','Shin','Leg'],['Shin','Foot','BootShaft']]){
+      const a=bindPositions[from+side],b=bindPositions[to+side],axis=b.clone().sub(a);
+      const {geometry,material}=undressedLimb(classId,from+side,a,b);
+      baseArmorLimbs.push(skinGeometry(geometry,p=>{
+        const t=p.sub(a).dot(axis)/axis.lengthSq(),w=smooth((t-.71)/.29);
+        return [[from+side,1-w],[to+side,w]];
+      },material,name+side));
     }
-    combineStatic(quiver);
+    bareHands.push(createHands(joints['Hand'+side],classId,side));
+    baseBoots.push(createBoot(joints['Foot'+side],classId,sign));
   }
+  const coat=createSurcoat(hips,classId),waist=createWaist(hips,classId);
+  neckline(neck,classId);
+  const headStyle=new THREE.Group();headStyle.name='ClassHeadStyle';head.add(headStyle);
+  const portrait=buildPortrait(head,classId,headStyle);
+  const mantle=createMantle(classId);chest.add(mantle.mesh);
+  if(classId==='veilranger')createQuiver(chest);
   // Socket origin is inside the right palm, so weapons cannot drift from hands.
   const socket=new THREE.Group();socket.name='WeaponSocket';socket.position.set(0,-.045,.026);joints.HandR.add(socket);
   socket.rotation.x=1.1;
@@ -160,40 +126,21 @@ export function createCharacter(classId='emberwitch') {
   const rightPalm=new THREE.Group();rightPalm.position.copy(palmOffset);joints.HandR.add(rightPalm);
   let equipment={},equipmentKey='',weapon=null,uniqueTorso=null,armorLimbs=null;
   const attachments=new Map();
-  const spell=new THREE.Group();spell.name='ClassCastingFocus';joints.HandL.add(spell);spell.position.set(0,-.03,.13);spell.visible=false;
-  const focusMaterial=new THREE.MeshBasicMaterial({color:profile.magic,transparent:true,opacity:.8,depthWrite:false});
-  if(classId==='vanguard'){
-    mesh(spell,new THREE.TorusGeometry(.11,.009,5,24),focusMaterial);mesh(spell,new THREE.OctahedronGeometry(.042),focusMaterial);
-  }else if(classId==='emberwitch'){
-    for(let i=0;i<3;i++){const flame=mesh(spell,new THREE.ConeGeometry(.033,.15-i*.025,6),focusMaterial,[(i-1)*.038,.035,0]);flame.rotation.z=(i-1)*-.25;}
-  }else if(classId==='gravebinder'){
-    mesh(spell,new THREE.TorusGeometry(.096,.005,4,24),focusMaterial).rotation.x=Math.PI/2;
-    for(let i=0;i<3;i++)mesh(spell,new THREE.IcosahedronGeometry(.031,0),focusMaterial,[Math.sin(i*TAU/3)*.087,0,Math.cos(i*TAU/3)*.087],[.8,1.3,.8]);
-  }else if(classId==='wildkeeper'){
-    for(let i=0;i<5;i++){const leaf=mesh(spell,new THREE.SphereGeometry(.04,5,4),focusMaterial,[Math.sin(i*TAU/5)*.08,Math.cos(i*TAU/5)*.08,0],[.46,1.35,.2]);leaf.rotation.z=-i*TAU/5;}
-  }else{
-    for(let i=0;i<2;i++){const arc=mesh(spell,new THREE.TorusGeometry(.07+i*.034,.005,4,20,Math.PI*1.4),focusMaterial);arc.rotation.z=i*Math.PI;}
-  }
-  combineStatic(spell);
-  const auraMaterial=new THREE.MeshBasicMaterial({color:'#ffa343',transparent:true,opacity:.18,depthWrite:false});
-  const aura=mesh(joints.HandL,new THREE.IcosahedronGeometry(.13,1),auraMaterial,[0,-.03,.13]);aura.visible=false;
+  let hands=bareHands;
+  const slung=new WeakMap();
+  const focus=createFocus(root,classId,profile.magic);
 
-  const clips=STATES.map(state=>{
-    const times=[...new Set([...Array.from({length:65},(_,i)=>i/64),.24,.5,.7,...['attack','cast','hit','death'].flatMap(s=>CLASS_ANIMATIONS[classId][s].map(k=>k[0]))])].sort((a,b)=>a-b),samples=times.map(u=>classPoseAt(classId,state,u)),tracks=[];
-    for(const bone of bones) {
-      const quats=[];for(const sample of samples){const e=sample.rotations[bone.name]||[0,0,0];quats.push(...new THREE.Quaternion().setFromEuler(new THREE.Euler(...e)).toArray());}
-      tracks.push(new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`,times,quats));
-    }
-    tracks.push(new THREE.VectorKeyframeTrack('Hips.position',times,samples.flatMap(p=>[p.offsetX,p.height,p.offsetZ])));
-    return new THREE.AnimationClip(state,1,tracks);
-  });
+  let clips;
   // Evaluate the authored curves directly. Scrubbing backwards, revisiting a
   // completed death, or rendering eight views cannot leave a mixer action frozen.
   function animate(pose) {
     // Stowed gear is a presentation transform; restore it before every sample.
     for(const object of [weapon,...(attachments.get('off')?.objects||[])].filter(Boolean)){
-      const home=object.userData.cinematicHome;
-      if(home){home.parent.add(object);object.position.copy(home.position);object.quaternion.copy(home.rotation);}
+      const home=slung.get(object);
+      if(home){
+        home.parent.add(object);object.position.copy(home.position);object.quaternion.copy(home.rotation);
+        slung.delete(object);
+      }
     }
     const sample=sampleHumanoid(classId,pose,equipment),{name,time:t,phase,body,motion,feet}=sample;
     const airborne=name==='airborne',twoHand=!!equipment.main?.twoHand,category=equipment.main?.family.split('_')[0];
@@ -223,6 +170,14 @@ export function createCharacter(classId='emberwitch') {
       for(const bone of bones){bone.position.copy(rest[bone.name]);bone.rotation.set(...(s.body.rotations[bone.name]||[0,0,0]));}
       hips.position.set(s.body.offsetX,s.body.height,s.body.offsetZ);
       if(s.feet)solveFeet(s.feet,s.motion);
+      if(s.plants){
+        const y=hips.position.y;
+        const legs=['ThighL','ThighR','ShinL','ShinR','FootL','FootR'].map(name=>joints[name]);
+        const free=legs.map(bone=>bone.quaternion.clone());
+        solveFeet(s.plants,s.motion);
+        legs.forEach((bone,i)=>bone.quaternion.slerp(free[i],s.release));
+        hips.position.y=THREE.MathUtils.lerp(hips.position.y,y,s.release);
+      }
       if(s.from){
         const target=bones.map(b=>({position:b.position.clone(),quaternion:b.quaternion.clone()}));
         applyBody(s.from);
@@ -233,22 +188,15 @@ export function createCharacter(classId='emberwitch') {
       }
     }
     if(motion.shield){const s=motion.shield,arm=joints.UpperArmL;arm.rotation.x=THREE.MathUtils.lerp(arm.rotation.x,s.upper[0],s.weight*.78);arm.rotation.z=THREE.MathUtils.lerp(arm.rotation.z,s.upper[2],s.weight*.78);joints.ForearmL.rotation.x=THREE.MathUtils.lerp(joints.ForearmL.rotation.x,s.fore,s.weight*.86);}
-    socket.rotation.x=motion.socket;twoHandRig.position.set(...motion.position);
+    socket.rotation.set(motion.socket,motion.heading,motion.roll,'YXZ');twoHandRig.position.set(...motion.position);
     const edged=motion.edgeRoll!==undefined;
     twoHandRig.rotation.set(...motion.rotation,edged?'YXZ':'XYZ');
     if(edged)twoHandRig.rotateY(motion.edgeRoll);
-    for(let i=0;i<coatPanels.length;i++){
-      const angle=i/8*TAU,leg=name==='walk'||name==='charge'?Math.sin(t*TAU+(Math.sin(angle)>0?0:Math.PI)):0;
-      // Front and rear panels move away from the advancing knee. Long stoles
-      // remain attached to the hips while the split cloth clears the legs.
-      const kick=name==='kick'?smooth(t/.24)*(1-smooth((t-.7)/.3)):0;
-      coatPanels[i].rotation.x=-(Math.max(0,leg*Math.cos(angle))*.32+Math.abs(Math.sin(t*TAU-angle-.55))*motion.cloth+kick*Math.max(0,Math.cos(angle))*.95);
-      coatPanels[i].rotation.z=(pose.ex?.animation?.secondary||0)*Math.sin(angle)*.5;
-    }
-    spell.visible=aura.visible=motion.spell>.005;spell.rotation.y=t*TAU*(classId==='gravebinder'?1:2);
-    spell.scale.setScalar(.45+motion.spell*.65);aura.scale.setScalar(.6+motion.spell*.65);auraMaterial.opacity=motion.spell*.18;
-    const color=pose.ex?.castColor||profile.magic;materials.ember.emissive.set(color);auraMaterial.color.set(color);focusMaterial.color.set(color);focusMaterial.opacity=motion.spell*.8;
-    root.updateMatrixWorld(true);
+    coat.animate(joints,sample);
+    // Until the floor pass only the chest and carrying hand need world
+    // transforms. The two-handed solver updates its own arm branches.
+    chest.updateWorldMatrix(true,false);
+    if(!twoHand&&weapon)joints.UpperArmR.updateWorldMatrix(false,true);
     if(twoHand&&motion.rootSpace){
       const location=new THREE.Vector3(...motion.position);
       location.x+=hips.position.x;location.z+=hips.position.z;
@@ -264,14 +212,15 @@ export function createCharacter(classId='emberwitch') {
       }
       twoHandRig.position.lerp(chest.worldToLocal(root.localToWorld(location)),motion.rootWeight);
       twoHandRig.quaternion.slerp(relativeQuaternion(chest).invert().multiply(twoHandRig.quaternion),motion.rootWeight);
-      root.updateMatrixWorld(true);
     }
     const settling=name==='dead'?1:name==='death'?smooth((t-.28)/.72):0;
-    const secondary=pose.ex?.animation?.secondary||0,falling=name==='death'||name==='dead';
     for(let i=0;i<sample.drape.length;i++)mantle.mesh.morphTargetInfluences[i]=sample.drape[i];
-    bareHands[0].children[0].morphTargetInfluences[0]=motion.palmL;
-    bareHands[1].children[0].morphTargetInfluences[0]=motion.palmR;
-    hairParts.forEach((part,i)=>{part.rotation.z=falling?0:secondary*.10+Math.sin(t*TAU-.6+i*.3)*motion.cloth*.035;});
+    for(const [i,palm] of [motion.palmL,motion.palmR].entries()){
+      const shapes=hands[i].children[0].morphTargetInfluences;
+      const point=i===0?motion.point:0;
+      shapes[0]=palm*(1-point);shapes[1]=palm*point;
+    }
+    portrait.animate(sample.expression);
     if(settling){
       const yaw={vanguard:.22,emberwitch:.65,gravebinder:-.12,wildkeeper:-.58,veilranger:.35}[classId];
       const flat=new THREE.Quaternion().setFromEuler(category==='bow'?new THREE.Euler(0,yaw,Math.PI/2):category==='crossbow'?new THREE.Euler(0,yaw,0):new THREE.Euler(Math.PI/2,yaw,0));
@@ -282,14 +231,24 @@ export function createCharacter(classId='emberwitch') {
         twoHandRig.position.lerp(new THREE.Vector3(0,-.15,.12).sub(middle),settling);
       }
       else if(weapon){const q=relativeQuaternion(joints.ForearmR).invert().multiply(flat).multiply(socket.quaternion.clone().invert());joints.HandR.quaternion.slerp(q,settling);}
-      if(equipment.off){const shield=attachments.get('off').objects[0],q=relativeQuaternion(joints.ForearmL).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,yaw,0))).multiply(shield.quaternion.clone().invert());joints.HandL.quaternion.slerp(q,settling);}
-      root.updateMatrixWorld(true);
+      if(equipment.off){
+        joints.ForearmL.updateWorldMatrix(true,false);
+        const shield=attachments.get('off').objects[0];
+        const q=relativeQuaternion(joints.ForearmL).invert()
+          .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,yaw,0)))
+          .multiply(shield.quaternion.clone().invert());
+        joints.HandL.quaternion.slerp(q,settling);
+      }
+      if(!twoHand)joints.HandR.updateWorldMatrix(false,true);
     }
     if(twoHand&&weapon){
       if(!motion.rootSpace&&(category==='bow'||category==='crossbow')&&motion.power>0){
         const aim=relativeQuaternion(chest).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,motion.rotation[2])));
-        twoHandRig.quaternion.slerp(aim,motion.power);root.updateMatrixWorld(true);
+        twoHandRig.quaternion.slerp(aim,motion.power);
       }
+      // The pose above changed the carried prop, not its parent skeleton.
+      twoHandRig.updateWorldMatrix(false,false);
+      weapon.updateWorldMatrix(false,false);
       let right=new THREE.Vector3(...weapon.userData.primary),left=new THREE.Vector3(...weapon.userData.support);
       if(category==='bow'){
         const ranged=weapon.userData.ranged,rest=ranged?.handRest||[0,0,-.08],travel=ranged?.drawDistance??.30;
@@ -323,41 +282,52 @@ export function createCharacter(classId='emberwitch') {
         for(let i=0;i<8;i++){let changed=false;for(const {center,radius} of limits){const delta=origin.clone().sub(center),distance=delta.length();if(distance>radius){origin.addScaledVector(delta,(radius-distance)/distance);changed=true;}}if(!changed)break;}
         if(origin.distanceToSquared(start)>1e-14){twoHandRig.position.copy(chest.worldToLocal(root.localToWorld(origin)));twoHandRig.updateWorldMatrix(false,true);}
       }
-      solveArm('R',root.worldToLocal(weapon.localToWorld(right)),rightGrip,motion.poleR,category==='bow');
-      solveArm('L',root.worldToLocal(weapon.localToWorld(left)),leftGrip,motion.poleL,category==='bow');
-      root.updateMatrixWorld(true);
+      if(!sample.cinematic?.stow){
+        solveArm('R',root.worldToLocal(weapon.localToWorld(right)),rightGrip,motion.poleR,category==='bow');
+        solveArm('L',root.worldToLocal(weapon.localToWorld(left)),leftGrip,motion.poleL,category==='bow');
+      }
     }
-    const film=pose.ex?.cinematic;
-    if(film&&(sample.cinematic?.stow||film.conversation)){
+    const film=pose.ex?.cinematic,acting=sample.cinematic;
+    if(acting?.stow){
       for(const object of [weapon,...(attachments.get('off')?.objects||[])].filter(Boolean)){
-        object.userData.cinematicHome||={parent:object.parent,position:object.position.clone(),rotation:object.quaternion.clone()};
-        chest.add(object);object.position.set(object===weapon ? .13 : -.16,.04,-.19);object.rotation.set(.15,0,object===weapon?-.55:.25);
+        slung.set(object,{parent:object.parent,position:object.position.clone(),rotation:object.quaternion.clone()});
+        chest.add(object);
+        if(object!==weapon){
+          object.position.set(-.105,-.143,-.329);object.rotation.set(.13,Math.PI,.24);
+        }else if(category==='bow'||category==='crossbow'){
+          object.position.set(-.071,-.201,-.343);object.rotation.set(.16,Math.PI,-.56,'ZXY');
+        }else if(category==='staff'||category==='spear'){
+          object.position.set(-.053,-.425,-.346);object.rotation.set(.11,0,-.61);
+        }else{
+          object.position.set(.174,.086,-.307);object.rotation.set(.21,0,2.56);
+        }
       }
-      root.updateMatrixWorld(true);
-      if(film.hand){
-        const pixels=44,target=new THREE.Vector3((film.hand.x-film.hand.y)*32/pixels,film.hand.lift/(Math.sqrt(3)/2*pixels),(film.hand.x+film.hand.y)*32/pixels);
-        solveArm('R',root.worldToLocal(target),new THREE.Quaternion(),[-1,-.1,-.4]);
+      if(film.hand&&acting.contact>0){
+        const {x,y,lift}=film.hand,pixels=44;
+        const aim=new THREE.Vector3((x-y)*32/pixels,lift/(Math.sqrt(3)/2*pixels),(x+y)*32/pixels);
+        const point=root.worldToLocal(aim);
+        const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(...acting.wrist));
+        if(acting.contact<1){
+          const start=root.worldToLocal(rightPalm.getWorldPosition(new THREE.Vector3()));
+          point.lerp(start,1-acting.contact);
+          q.slerp(relativeQuaternion(joints.HandR),1-acting.contact);
+        }
+        solveArm('R',point,q,[-1,-.51,-.22]);
       }
-      if(['examine','offer','ward'].includes(film.clip))solveArm('L',new THREE.Vector3(-.20,1.06,.38),new THREE.Quaternion(),[1,-.2,-.3]);
-      if(film.conversation){
-        // Release both grips after the equipment solver. Leave the hands at
-        // rest while listening and turn one palm up as the hero asks a question.
-        const g=film.gesture, beat=Math.sin(film.time*3.6);
-        joints.UpperArmL.rotation.set(-.02,0,.20);
-        joints.ForearmL.rotation.set(-.19,0,-.04);
-        joints.HandL.rotation.set(0,0,0);
-        joints.UpperArmR.rotation.set(-.05-.24*g,0,-.2-.13*g);
-        joints.ForearmR.rotation.set(-.17-g*(.87+.09*beat),-.1*g,.04);
-        joints.HandR.rotation.set(-.07*g,-1.12*g,.05*g);
-        joints.Head.rotation.x+=.035*beat*g;
-        bareHands[0].children[0].morphTargetInfluences[0]=.12;
-        bareHands[1].children[0].morphTargetInfluences[0]=.12-.1*g;
+      if(acting.target){
+        const target=root.worldToLocal(chest.localToWorld(new THREE.Vector3(...acting.target)));
+        const palm=new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.32,-.11,-.37));
+        solveArm('L',target,palm,[1,-.53,-.25]);
       }
     }
+    const held=acting?.stow?null:weapon;
+    focus.animate(pose,sample,joints.HandL,held);
+    orientGrasp(hands[0],twoHand&&category!=='crossbow'?held:null,-1);
+    orientGrasp(hands[1],category==='crossbow'||category==='bow'?null:held,1);
     // Pauldrons hinge over the sleeve instead of swinging through the head.
     for(const object of attachments.get('chest')?.objects||[])object.traverse(part=>{if(part.userData.armorPauldron)part.quaternion.copy(object.parent.quaternion).invert().slerp(neutralRotation,.32);});
+    if(!airborne)groundPose(name,(name==='dead'||name==='death'&&t===1)&&!sample.from&&!film);
     root.updateMatrixWorld(true);
-    if(!airborne)groundPose(name);
   }
   function soleHeight(foot){return .084+Math.abs(Math.sin(foot.pitch||0))*.12+(foot.y||0);}
   const thighOffset=new THREE.Vector3(),legTarget=new THREE.Vector3(),legDirection=new THREE.Vector3(),kneeBend=new THREE.Vector3(),kneePoint=new THREE.Vector3();
@@ -368,7 +338,11 @@ export function createCharacter(classId='emberwitch') {
     legInverse.copy(hips.quaternion).invert();
     legTarget.set(foot.x,soleHeight(foot),foot.z).sub(hips.position).applyQuaternion(legInverse).sub(thigh.position);
     const l1=.42,l2=rest['Foot'+side].length(),distance=clamp(legTarget.length(),.1,l1+l2-.00001);
-    legDirection.copy(legTarget).normalize();kneeBend.set(0,0,1).addScaledVector(legDirection,-legDirection.z).normalize();
+    legDirection.copy(legTarget).normalize();
+    // Guide the kneecap over the turned-out toe even as the pelvis twists.
+    const yaw=(foot.yaw||0)*.83+(side==='L'?.076:-.076);
+    kneeBend.set(Math.sin(yaw),0,Math.cos(yaw)).applyQuaternion(legInverse);
+    kneeBend.addScaledVector(legDirection,-kneeBend.dot(legDirection)).normalize();
     const along=(l1*l1-l2*l2+distance*distance)/(2*distance),height=Math.sqrt(Math.max(0,l1*l1-along*along));
     kneePoint.copy(legDirection).multiplyScalar(along).addScaledVector(kneeBend,height);
     thigh.quaternion.setFromUnitVectors(down,legDirection.copy(kneePoint).normalize());
@@ -377,21 +351,23 @@ export function createCharacter(classId='emberwitch') {
     legChain.copy(hips.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert();
     footRotation.setFromEuler(footEuler.set(foot.pitch||0,foot.yaw||0,0,'YXZ'));ankle.quaternion.copy(legChain).multiply(footRotation);
   }
-  // Keep the sole on the foot and the tall cuff on the shin. Use the original
-  // bind pose even when the player equips boots in the middle of a stride.
-  const bootParts=new WeakMap();
-  function fitBoot(boot,side){
-    const foot=joints['Foot'+side],shin=joints['Shin'+side],footIndex=bones.indexOf(foot),shinIndex=bones.indexOf(shin);
-    const ankleBind=new THREE.Matrix4().setPosition(bindPositions[foot.name]),vertex=new THREE.Vector3(),pieces=[];
-    boot.updateMatrixWorld(true);boot.traverse(o=>{if(o.isMesh)pieces.push(o);});
+  // The sole follows the foot and the cuff follows the shin. Likewise the
+  // glove turns at the wrist while the bracer stays on the forearm. Always
+  // build weights in the original bind pose, even during equipment changes.
+  const cuffParts=new WeakMap();
+  function fitCuff(object,side,boot){
+    const end=joints[(boot?'Foot':'Hand')+side],start=joints[(boot?'Shin':'Forearm')+side];
+    const lower=bones.indexOf(end),upper=bones.indexOf(start);
+    const anchor=new THREE.Matrix4().setPosition(bindPositions[end.name]),vertex=new THREE.Vector3(),pieces=[];
+    object.updateMatrixWorld(true);object.traverse(o=>{if(o.isMesh&&(boot||o.userData.cuff))pieces.push(o);});
     for(const part of pieces){
       const g=part.geometry,positions=g.attributes.position;
       const indices=new Uint16Array(positions.count*4),weights=new Float32Array(positions.count*4);
       let hasCuff=false;
       for(let i=0;i<positions.count;i++){
         vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
-        const bend=smooth((vertex.y-.035-.40*Math.max(0,vertex.z-.015))/.075);
-        indices[i*4]=footIndex;indices[i*4+1]=shinIndex;
+        const bend=boot?smooth((vertex.y-.035-.40*Math.max(0,vertex.z-.015))/.075):smooth((vertex.y+.005)/.036);
+        indices[i*4]=lower;indices[i*4+1]=upper;
         weights[i*4]=1-bend;weights[i*4+1]=bend;if(bend>0)hasCuff=true;
       }
       if(!hasCuff)continue;
@@ -399,52 +375,130 @@ export function createCharacter(classId='emberwitch') {
       const fitted=new THREE.SkinnedMesh(g,part.material);
       fitted.name=part.name;fitted.userData=part.userData;fitted.frustumCulled=false;
       fitted.position.copy(part.position);fitted.quaternion.copy(part.quaternion);fitted.scale.copy(part.scale);
-      const bind=ankleBind.clone().multiply(part.matrixWorld);
-      fitted.bind(skeleton,bind);bootParts.set(fitted,{shin,fromBind:skeleton.boneInverses[shinIndex].clone().multiply(bind)});
+      const bind=anchor.clone().multiply(part.matrixWorld);
+      fitted.bind(skeleton,bind);cuffParts.set(fitted,{start,fromBind:skeleton.boneInverses[upper].clone().multiply(bind)});
       const parent=part.parent,index=parent.children.indexOf(part);
       part.removeFromParent();parent.add(fitted);
-      // Retain the authored ordering of the boot's material batches.
+      // Preserve the authored order of the material batches.
       parent.children.pop();parent.children.splice(index,0,fitted);
     }
   }
   const floorMatrix=new THREE.Matrix4(),shinFloor=new THREE.Matrix4(),inverseRoot=new THREE.Matrix4(),floorVertex=new THREE.Vector3(),neutralRotation=new THREE.Quaternion();
-  function lowestBoxY(e,b){
-    return e[1]*(e[1]<0?b.max.x:b.min.x)+e[5]*(e[5]<0?b.max.y:b.min.y)+e[9]*(e[9]<0?b.max.z:b.min.z)+e[13];
+  // Only the Y component is needed to place a fallen character. Move the
+  // projection into each bone's bind frame once, then take the weighted
+  // height. This gives the same surface as getVertexPosition without doing
+  // three full matrix products per influence on every stitch of the coat.
+  const projection=new THREE.Matrix4(),transform=new THREE.Matrix4(),rows=[];
+  let restingFloor=null;
+  function skinFloor(o,low){
+    const {position,skinIndex,skinWeight}=o.geometry.attributes;
+    const {bones,boneInverses}=o.skeleton;
+    projection.multiplyMatrices(floorMatrix,o.bindMatrixInverse);
+    for(let j=0;j<bones.length;j++){
+      const m=transform.multiplyMatrices(projection,bones[j].matrixWorld)
+        .multiply(boneInverses[j]).multiply(o.bindMatrix).elements;
+      rows[j*4]=m[1];rows[j*4+1]=m[5];rows[j*4+2]=m[9];rows[j*4+3]=m[13];
+    }
+    const p=position.array,b=skinIndex.array,w=skinWeight.array;
+    for(let i=0,k=0;i<p.length;i+=3,k+=4){
+      let y=0;
+      for(let j=k;j<k+4;j++){
+        const weight=w[j];if(!weight)continue;
+        const n=b[j]*4;
+        y+=weight*(rows[n]*p[i]+rows[n+1]*p[i+1]+rows[n+2]*p[i+2]+rows[n+3]);
+      }
+      low=Math.min(low,y);
+    }
+    return low;
   }
-  function groundPose(name){
+  function morphFloor(o,low){
+    const e=floorMatrix.elements,p=o.geometry.attributes.position.array;
+    const morphs=o.geometry.morphAttributes.position,weights=o.morphTargetInfluences;
+    for(let i=0;i<p.length;i+=3){
+      let y=e[1]*p[i]+e[5]*p[i+1]+e[9]*p[i+2]+e[13];
+      for(let j=0;j<morphs.length;j++){
+        const w=weights[j];if(!w)continue;
+        const d=morphs[j].array;
+        y+=w*(e[1]*d[i]+e[5]*d[i+1]+e[9]*d[i+2]);
+      }
+      low=Math.min(low,y);
+    }
+    return low;
+  }
+  // A boot has far more stitches and trim vertices than contact points.
+  // Cache short runs in bind space. A lower bound on both endpoint poses
+  // lets us skip the entire run unless it could be below the current sole.
+  const floorRanges=new WeakMap();
+  function fittedFloor(mesh,sole,shin,low){
+    const g=mesh.geometry,{position,skinWeight}=g.attributes;
+    let ranges=floorRanges.get(g);
+    if(!ranges){
+      ranges=[];
+      for(let i=0;i<position.count;i+=48){
+        const end=Math.min(i+48,position.count),box=new THREE.Box3();
+        let min=1,max=0;
+        for(let n=i;n<end;n++){
+          box.expandByPoint(floorVertex.fromBufferAttribute(position,n));
+          const w=shin?skinWeight.getY(n):0;
+          min=Math.min(min,w);max=Math.max(max,w);
+        }
+        ranges.push({box,min,max,i,end});
+      }
+      floorRanges.set(g,ranges);
+    }
+    for(const {box,min,max,i,end} of ranges){
+      const a=lowestBoxY(sole,box),b=max?lowestBoxY(shin,box):a;
+      if(a+(b-a)*(a>b?max:min)>=low)continue;
+      for(let n=i;n<end;n++){
+        const x=position.getX(n),y=position.getY(n),z=position.getZ(n);
+        const bottom=sole[1]*x+sole[5]*y+sole[9]*z+sole[13];
+        if(!max){low=Math.min(low,bottom);continue;}
+        const top=shin[1]*x+shin[5]*y+shin[9]*z+shin[13];
+        low=Math.min(low,bottom+(top-bottom)*skinWeight.getY(n));
+      }
+    }
+    return low;
+  }
+  function groundPose(name,resting){
     const falling=name==='death'||name==='dead';let low=Infinity;
+    if(resting&&restingFloor!==null){
+      hips.position.y+=.006-restingFloor;return;
+    }
     inverseRoot.copy(root.matrixWorld).invert();
     function measure(o){
-      if(!o.isMesh||o===spell||o===aura||!o.geometry.attributes.position)return;
+      if(!o.isMesh||!o.geometry.attributes.position)return;
       floorMatrix.multiplyMatrices(inverseRoot,o.matrixWorld);const e=floorMatrix.elements,position=o.geometry.attributes.position;
-      const boot=bootParts.get(o);
-      if(boot||!o.isSkinnedMesh&&!o.morphTargetInfluences){
+      const cuff=cuffParts.get(o);
+      if(cuff||!o.isSkinnedMesh&&!o.morphTargetInfluences){
         if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;
-        if(boot){
-          // A two-bone blend is bounded by its endpoint transforms. The same
-          // weights used by the GPU give exact floor contact, even in a fall.
-          const s=shinFloor.multiplyMatrices(inverseRoot,boot.shin.matrixWorld).multiply(boot.fromBind).elements;
-          if(Math.min(lowestBoxY(e,b),lowestBoxY(s,b))>=low)return;
-          const weights=o.geometry.attributes.skinWeight;
-          for(let i=0;i<position.count;i++){
-            const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-            const sole=e[1]*x+e[5]*y+e[9]*z+e[13],cuff=s[1]*x+s[5]*y+s[9]*z+s[13];
-            low=Math.min(low,sole+(cuff-sole)*weights.getY(i));
-          }
+        if(cuff||!falling){
+          const shin=cuff?shinFloor.multiplyMatrices(inverseRoot,cuff.start.matrixWorld).multiply(cuff.fromBind).elements:null;
+          if(lowestBoxY(e,b)>=low&&(!shin||lowestBoxY(shin,b)>=low))return;
+          low=fittedFloor(o,e,shin,low);
         }else{
           if(lowestBoxY(e,b)>=low)return;
           for(let i=0;i<position.count;i++)low=Math.min(low,e[1]*position.getX(i)+e[5]*position.getY(i)+e[9]*position.getZ(i)+e[13]);
         }
+      }else if(o.isSkinnedMesh&&!o.morphTargetInfluences&&!o.geometry.attributes.skinWeight.normalized){
+        low=skinFloor(o,low);
+      }else if(!o.isSkinnedMesh&&o.geometry.morphTargetsRelative){
+        low=morphFloor(o,low);
       }else{
         for(let i=0;i<position.count;i++){o.getVertexPosition(i,floorVertex);low=Math.min(low,floorVertex.applyMatrix4(floorMatrix).y);}
       }
     }
-    if(falling)root.traverseVisible(measure);
-    else{
-      baseBoots.filter(o=>o.visible).forEach(measure);
+    if(falling){
+      root.updateMatrixWorld(true);
+      root.traverseVisible(measure);
+    }else{
+      // Foot soles and greaves are the only possible supports in ordinary motion.
+      joints.ThighL.updateWorldMatrix(false,true);
+      joints.ThighR.updateWorldMatrix(false,true);
+      for(const boot of baseBoots)if(boot.visible)measure(boot);
       attachments.get('boots')?.objects.forEach(o=>o.traverseVisible(measure));
     }
-    if(Number.isFinite(low)){hips.position.y+=.006-low;root.updateMatrixWorld(true);}
+    if(resting)restingFloor=low;
+    if(Number.isFinite(low))hips.position.y+=.006-low;
   }
   function relativeQuaternion(object){return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(object.matrixWorld));}
   function elbowPosition(side,shoulder,target,pole){
@@ -482,14 +536,14 @@ export function createCharacter(classId='emberwitch') {
     if(!facingSpace)pole.applyQuaternion(relativeQuaternion(chest));
     const elbow=elbowPosition(side,shoulder,target,pole);
     const localElbow=upper.parent.worldToLocal(root.localToWorld(elbow));
-    upper.quaternion.setFromUnitVectors(rest[`Forearm${side}`].clone().normalize(),localElbow.sub(upper.position).normalize());upper.updateWorldMatrix(false,true);
+    upper.quaternion.setFromUnitVectors(rest[`Forearm${side}`].clone().normalize(),localElbow.sub(upper.position).normalize());
     const localTarget=fore.parent.worldToLocal(root.localToWorld(target));
-    fore.quaternion.setFromUnitVectors(rest[`Hand${side}`].clone().normalize(),localTarget.sub(fore.position).normalize());fore.updateWorldMatrix(false,true);
+    fore.quaternion.setFromUnitVectors(rest[`Hand${side}`].clone().normalize(),localTarget.sub(fore.position).normalize());fore.updateWorldMatrix(false,false);
     hand.quaternion.copy(relativeQuaternion(fore).invert().multiply(rotation));hand.updateWorldMatrix(false,true);
   }
   function equip(next={}) {
     if(next===equipment)return;
-    const key=JSON.stringify(next);if(key===equipmentKey)return;equipmentKey=key;equipment=next;
+    const key=JSON.stringify(next);if(key===equipmentKey)return;equipmentKey=key;equipment=next;restingFloor=null;
     const bespokeChest=!!next.chest?.modelId;
     const starter=isStarterVest(next.chest);
     fieldArmor.visible=quiltedVest.visible=false;
@@ -503,38 +557,16 @@ export function createCharacter(classId='emberwitch') {
     }
     for(const family of ARMOR_FAMILIES)armor[family].visible=!bespokeChest&&next.chest?.family===family;
     const rank=armorRank(next.chest);
-    mantle.fit(rank,bespokeChest);
-    if(next.chest&&!bespokeChest&&!starter){const chosen=armor[next.chest.family],p=next.chest.material;chosen.material.color.set(next.chest.family==='light'?p.cloth:p.metal);
-      if(classId!=='vanguard')chosen.material.color.set(armorPalette(next.chest,classId).cloth);
-      else if(next.chest.family==='light')chosen.material.color.lerp(new THREE.Color(profile.cloth),.55);
-      else chosen.material.color.multiplyScalar(.75);
+    mantle.fit(rank,bespokeChest,starter);
+    coat.fit(rank,bespokeChest,starter);
+    if(next.chest&&!bespokeChest&&!starter){
+      const surface=armor[next.chest.family].material;
+      const tint=classId==='vanguard'?next.chest.material.metal:armorPalette(next.chest,classId).cloth;
+      surface.color.set(0xffffff).lerp(new THREE.Color(tint),.18);
     }
-    const heavy=['plate','mythic'].includes(next.chest?.family);
-    setHemRank(coat.material,classId,rank);
-    const palette=next.chest&&!bespokeChest&&!starter&&classId!=='vanguard'?armorPalette(next.chest,classId):null;
-    const dye=new THREE.Color();
-    coatPanels.forEach((p,i)=>{
-      if(bespokeChest){p.visible=false;return;}
-      p.scale.set(1,1,1);
-      if(classId==='vanguard'){p.scale.y=profile.coat*(heavy?.64:next.chest?.family==='mail'?.85:1);p.visible=!heavy||(i>=2&&i<=6);}
-      else {
-        const length={emberwitch:[.68,1.05,1.28,1.5],gravebinder:[.8,1.1,1.32,1.48],wildkeeper:[.45,.66,.8,.9],veilranger:[.3,.48,.76,1]};
-        const contrast=rank>=1&&(i===1||i===7||classId==='veilranger'&&(i===3||i===5));
-        p.scale.y=next.chest?length[classId][rank]*(classId==='veilranger'&&(i===1||i===7)?.65:1):profile.coat;
-        p.scale.x=next.chest?1+rank*(classId==='emberwitch'?.09:.035):1;p.visible=classId!=='veilranger'||i!==0;
-        dye.set(0xffffff);
-        if(palette)dye.lerp(new THREE.Color(contrast?palette.contrast:palette.cloth),.32);
-        coat.tint(i,dye);
-        if(starter)p.scale.y={emberwitch:1.37,gravebinder:1.18,wildkeeper:.71,veilranger:.67}[classId];
-      }
-      if(!p.visible)p.scale.setScalar(0);
-    });
-    coat.fit();
-    torsoTrims.forEach(p=>p.visible=!next.chest);pendant.visible=!next.chest&&!next.amulet;
-    headStyle.visible=!next.head;
+    underlayer.visible=!next.chest;
     bareHands.forEach(p=>p.visible=!next.gloves);baseBoots.forEach(p=>p.visible=!next.boots);
-    baseCuffs.forEach(p=>p.visible=!next.gloves);baseWaist.forEach(p=>p.visible=!next.belt);
-    shoulderPadding.forEach(p=>p.visible=!next.chest);
+    waist.visible=!next.belt;
     baseArmorLimbs.forEach(p=>p.visible=!next.chest);
     for(const slot of ['chest','main','off','head','gloves','boots','belt','ring1','ring2','amulet']){
       const item=next[slot],installed=attachments.get(slot);
@@ -547,13 +579,13 @@ export function createCharacter(classId='emberwitch') {
         armorLimbs=skinGeometry(limbs.shell.geometry,null,limbs.shell.material,limbs.shell.name,new THREE.Matrix4());armorLimbs.userData={...limbs.shell.userData};
         for(const [joint,object] of Object.entries(createArmorDetails(item,classId,limbs.parts))){joints[joint].add(object);objects.push(object);}
       }
-      else if(slot==='main'){weapon=createWeapon(item);(item.twoHand?twoHandRig:socket).add(weapon);objects.push(weapon);}
+      else if(slot==='main'){weapon=createWeapon(item,classId);(item.twoHand?twoHandRig:socket).add(weapon);objects.push(weapon);}
       else {
         const parents=slot==='head'?[head]:slot==='off'?[joints.HandL]:slot==='gloves'?[joints.HandL,joints.HandR]:
           slot==='boots'?[joints.FootL,joints.FootR]:slot==='belt'?[hips]:slot==='amulet'?[chest]:[slot==='ring1'?joints.HandL:joints.HandR];
         for(const parent of parents){
           const side=parent.name.endsWith('R')?'R':'L',object=createWearable(item,classId,side);
-          if(slot==='boots')fitBoot(object,side);
+          if(slot==='boots'||slot==='gloves'&&object.userData.articulated)fitCuff(object,side,slot==='boots');
           parent.add(object);objects.push(object);
           if(slot==='off'){object.position.set(...(object.userData.attachment?.position||[.075,-.07,.03]));object.rotation.set(...(object.userData.attachment?.rotation||[1.05,0,0]));}
         }
@@ -561,21 +593,18 @@ export function createCharacter(classId='emberwitch') {
       attachments.set(slot,{key:item.key,objects});
     }
     for(const object of attachments.get('chest')?.objects||[])if(object.userData.armorOverlapSlot)object.visible=!next[object.userData.armorOverlapSlot];
+    const gloves=attachments.get('gloves')?.objects;
+    hands=gloves?.[0]?.userData.articulated?gloves.map(o=>o.children[0]):bareHands;
     updateArmorLimbCoverage(armorLimbs,next);
     root.updateMatrixWorld(true);
-    const hooded=classId==='gravebinder'||classId==='veilranger';
-    let hair=hooded?'':'Hair';
-    if(next.head){
-      if(next.head.modelId)hair=attachments.get('head')?.objects[0]?.userData.openHelmet?'Hair':'';
-      else if(classId==='wildkeeper'||classId==='vanguard'&&armorRank(next.head)<2)hair='HairAtNape';
-      else hair=classId==='emberwitch'?'Hair':'';
-    }
-    hairParts.forEach(part=>part.visible=part.name===hair);
+    portrait.dress(next.head,attachments.get('head')?.objects[0]?.userData.openHelmet);
   }
   root.scale.set(profile.width,profile.height,profile.width);
   equip();animate({state:'idle',t:0});
   function dispose(){skeleton.dispose();coat.skeleton.dispose();const geometries=new Set(),mats=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)mats.add(o.material);});geometries.forEach(g=>g.dispose());disposeMaterials(mats);}
-  return {root,classId,bones,joints,skeleton,socket,supportSocket,rightPalm,armor,clips,animate,equip,dispose,rest,attachments,get weapon(){return weapon;},get uniqueTorso(){return uniqueTorso;},get armorLimbs(){return armorLimbs;}};
+  return {root,classId,bones,joints,skeleton,socket,supportSocket,rightPalm,armor,animate,equip,dispose,rest,attachments,
+    get clips(){return clips??=bakeClassClips(classId,bones);},
+    get weapon(){return weapon;},get uniqueTorso(){return uniqueTorso;},get armorLimbs(){return armorLimbs;}};
 }
 
 // Game angles describe screen vectors; undo the 2:1 ground foreshortening.
@@ -593,28 +622,26 @@ export function weaponProjectileOrigin(model,scale=1) {
 export function createCharacterRenderer({size=384,classId='emberwitch',presentation=false,cinematic=false}={}) {
   const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
   renderer.setPixelRatio(1);renderer.setSize(size,size,false);renderer.setClearColor(0x000000,0);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=presentation||cinematic?1.13:1.31;
   const scene=new THREE.Scene(), span=presentation?3.8:5;
   const camera=new THREE.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,30);
   const target=new THREE.Vector3(0,presentation?1:.83,0);
   camera.position.set(0,target.y+(presentation?1.8:5),presentation?10:Math.sqrt(75));camera.lookAt(target);
-  const ambient=new THREE.HemisphereLight('#d5e0ed','#675649',cinematic?1.05:1.38);scene.add(ambient);
+  const ambient=new THREE.HemisphereLight('#d5e0ed','#675649',cinematic?1.05:presentation?1.38:1.66);scene.add(ambient);
   const key=new THREE.DirectionalLight('#ffe5c9',3.1);key.position.set(-3.5,4,4);scene.add(key);
   const rim=new THREE.DirectionalLight('#b9d6eb',2.0);rim.position.set(2.6,3,-4);scene.add(rim);
-  if(cinematic){const fill=new THREE.DirectionalLight('#cbd5e0',.7);fill.position.set(4,3,5);scene.add(fill);key.position.set(-3,5,2);}
+  if(!presentation){
+    // A cool fill across the dark flank keeps leather and the face readable
+    // when the world camera reduces the entire figure to roughly 80 pixels.
+    const fill=new THREE.DirectionalLight('#cbdff1',cinematic?.70:.86);
+    fill.position.set(4,cinematic?3:1.2,5);scene.add(fill);
+    if(cinematic)key.position.set(-3,5,2);
+  }
   const filmLight=cinematic?new THREE.PointLight('#ffdda3',0,8,1):null;if(filmLight)scene.add(filmLight);
   // The selection portrait has a physical floor, visible from its lower camera.
   // The world renderer retains its existing terrain and foot anchor.
-  let pedestal=null;
-  if(presentation){
-    pedestal=new THREE.Group();
-    const stone=new THREE.MeshStandardMaterial({color:'#252d32',roughness:.92,metalness:.15});
-    const brass=new THREE.MeshStandardMaterial({color:'#796747',roughness:.52,metalness:.7});
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(.97,1.05,.13,64),stone);base.position.y=-.075;pedestal.add(base);
-    for(const radius of [.82,.95]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.009,5,64),brass);ring.rotation.x=Math.PI/2;ring.position.y=-.007;pedestal.add(ring);}
-    for(let i=0;i<16;i++){const mark=new THREE.Mesh(new THREE.BoxGeometry(.012,.008,.045),brass);const a=i*Math.PI/8;mark.position.set(Math.sin(a)*.887,-.005,Math.cos(a)*.887);mark.rotation.y=a;pedestal.add(mark);}
-    scene.add(pedestal);
-  }
+  const plinth=presentation?createPlinth():null,pedestal=plinth?.mesh;
+  if(pedestal)scene.add(pedestal);
   // Broad reflected light distinguishes forged steel from painted plastic.
   // This tiny studio environment is generated locally and stays off-camera.
   const studio=new THREE.Scene();
@@ -642,7 +669,8 @@ export function createCharacterRenderer({size=384,classId='emberwitch',presentat
     if(regionKey===region)return;regionKey=region;
     const [sky,ground,sun,edge]=lightPalettes[region];
     ambient.color.set(sky);ambient.groundColor.set(ground);key.color.set(sun);rim.color.set(edge);
-    key.intensity=cinematic?3.45:2.75;rim.intensity=cinematic?1.85:1.55;
+    key.intensity=cinematic?3.45:3.08;
+    rim.intensity=cinematic?1.85:region==='mine'||region==='marsh'?2.68:2.15;
   }
   const models=new Map(),baseScales=new WeakMap();let model=null;
   function refineFilmGeometry(body){
@@ -686,17 +714,26 @@ export function createCharacterRenderer({size=384,classId='emberwitch',presentat
   }
   function render(pose,equipment,id=classId,form=null) {
     if(filmLight){const light=pose.ex?.cinematic?.light;filmLight.intensity=light?.intensity||0;if(light)filmLight.position.set((light.x-light.y)*32/44,light.lift/(Math.sqrt(3)/2*44),(light.x+light.y)*32/44);}
-    prepare(pose,equipment,id,form);renderer.render(scene,camera);
+    prepare(pose,equipment,id,form);plinth?.place(model);renderer.render(scene,camera);
     return renderer.domElement;
   }
   function presentationBounds() {
     // This is only requested by menu previews after rendering. Ignore hidden gear
     // and effects, and include the pedestal when fitting the portrait rectangle.
-    const box=new THREE.Box3(),part=new THREE.Box3();
+    const box=new THREE.Box3(),part=new THREE.Box3(),point=new THREE.Vector3();
     for(const root of [model.root,pedestal].filter(Boolean))root.traverseVisible(object=>{
       if(!object.isMesh)return;
-      if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
-      part.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld);box.union(part);
+      if(object.isSkinnedMesh||object.morphTargetInfluences){
+        // A bind-pose box includes every possible cloth shape. Sample only
+        // the displayed pose, once per framing angle, including the hands.
+        const count=object.geometry.attributes.position.count;
+        for(let i=0;i<count;i+=3){
+          object.getVertexPosition(i,point);box.expandByPoint(point.applyMatrix4(object.matrixWorld));
+        }
+      }else{
+        if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+        part.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld);box.union(part);
+      }
     });
     let x0=size,y0=size,x1=0,y1=0;
     for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){

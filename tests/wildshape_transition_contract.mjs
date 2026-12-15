@@ -38,7 +38,11 @@ for(let n=0;n<180;n++){
   player.buffs=form?[{id:form}]:[];player.animT=n/60;
   const current=motion.update(player,1/60),shift=controller.update(form,current,1/60,{map});
   for(const layer of shift?shiftLayers(shift,current):[{form,pose:current,amount:0,entering:true}]){
-    const model=models.get(layer.form);model.root.scale.copy(scales.get(layer.form));model.animate(layer.pose);applyShiftPose(model,layer.amount,layer.entering);
+    const model=models.get(layer.form);model.root.scale.copy(scales.get(layer.form));
+    // Exercise the gather and rise on the actual skeleton before the uniform reveal.
+    const shiftBody={amount:layer.amount,entering:layer.entering};
+    model.animate({...layer.pose,ex:{...layer.pose.ex,shiftBody}});
+    applyShiftPose(model,layer.amount,layer.entering);
     const box=new Box3().setFromObject(model.root);
     ok(Number.isFinite(box.max.y)&&box.max.y<3.3,'invalid or clipped interrupted shift');
     ok(Math.abs(box.min.y)<(layer.form?1e-6:.007),`shift loses ground anchor: frame ${n}, form ${layer.form}, amount ${layer.amount}, y ${box.min.y}`);
