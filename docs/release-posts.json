@@ -8,5 +8,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1868040/a-doorway-you-can-read-without-the-label",
       "youtube": "https://www.youtube.com/post/Ugkx6eX5aTpJduRIz0gjVR2T3ug9FIG_xdfd"
     }
+  },
+  {
+    "version": 38,
+    "commit": "10b4756fe3b8d154bf68fb06000ec4ef7af36641",
+    "contentHash": "sha256:ec24f3f77feaf919278a1f9854c0c8f912e78602d7de7501ebfacdaa84bc1f6c",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxmujOPVs5ppnEZD4AVfyluHho5a9FbOa2",
+      "kofi": "https://ko-fi.com/post/Why-would-a-guardian-break-her-own-seal-L4W22CJH02",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1870623/one-voice-at-the-start-of-each-act"
+    }
   }
 ]
