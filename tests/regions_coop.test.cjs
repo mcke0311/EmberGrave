@@ -92,24 +92,41 @@ test('a guest recovers the memories, only the host can commit the shared vow',as
 
 
 test('area introductions are acknowledged individually, another area stays live',async()=>{
-  const f=await party(c=>{c.quests.q10.state='active';});
-  const {r,travel,world}=f,w=await travel('guest','weeping_marsh'),town=world('host');
+  const f=await party(c=>{
+    c.quests={q9:{state:'done'},q10:{state:'offered'}};
+    c.shrines=['frosthaven','marshcamp'];
+  });
+  const {r,travel,world}=f,w=await travel('guest','marshcamp'),town=world('host');
   r.tick(.04);
   const id=w._cinematic.id;
-  assert.equal(w._cinematic.scene,'quieting');
+  assert.equal(w._cinematic.scene,'act2');
   assert.deepEqual([...w._cinematic.pending],['guest']);
   const t=town.time,t2=w.time;
   r.tick(.04);assert.ok(town.time>t);assert.equal(w.time,t2);
-  await travel('host','weeping_marsh');
+  await travel('host','marshcamp');
   assert.deepEqual([...w._cinematic.pending],['guest','host']);
   await r.receive('guest',{kind:'cinematicDone',id});r.tick(.04);
   assert.equal(w.time,t2);
   await r.receive('host',{kind:'cinematicDone',id});r.tick(.04);
   assert.ok(!w._cinematic);assert.ok(w.time>t2);
   await r.checkpoint();
-  assert.equal(f.saves.at(-1).campaign.flags.partyScenes.quieting,true);
+  assert.equal(f.saves.at(-1).campaign.flags.partyScenes.act2,true);
 });
-test('a failed rescue save cannot play its scene, the successful retry plays once',async()=>{
+test('old films migrate without suppressing the first cathedral visit when q16 is active',async()=>{
+  const f=await party(c=>{
+    c.flags.partyScenes={dig:true,ilyan:true};
+    c.quests={q15:{state:'done'},q16:{state:'active'}};
+    c.shrines=['frosthaven','marshcamp','khalcamp','cathedral1'];
+  });
+  const {r,travel}=f;
+  assert.deepEqual(f.saves.at(-1).campaign.flags.partyScenes,{act1:true,act2:true,act3:true});
+  const w=await travel('guest','cathedral1');
+  r.tick(.04);
+  assert.equal(w._cinematic?.scene,'act4');
+  await r.receive('guest',{kind:'cinematicDone',id:w._cinematic.id});
+  assert.ok(!w._cinematic);
+});
+test('a rescue is retried after a failed save without interrupting gameplay',async()=>{
   const f=await party(c=>{c.quests={q12:{state:'done'},q13:{state:'done'},q14:{state:'active'}};c.shrines.push('sand_tombs');});
   const {r,travel,send,move}=f,w=await travel('guest','sand_tombs');
   f.Game.coop.withWorld(w,()=>{
@@ -123,14 +140,11 @@ test('a failed rescue save cannot play its scene, the successful retry plays onc
   const save=f.context.saveRecords;
   f.context.saveRecords=()=>{throw Error('Storage full');};
   await send('guest',cmd,false);
-  assert.ok(!w._cinematic&&!w.flags.partyScenes.ilyan);
+  assert.ok(!w._cinematic);
   assert.ok(w.npcs.some(n=>n.storyId==='imprisoned_scholar'));
   assert.ok(!f.DATA.CAMPAIGN.found(w,'sand_tombs','imprisoned_scholar'));
-  assert.ok(!f.messages.some(m=>m.payload?.scene==='ilyan'));
   f.context.saveRecords=save;await r.retrySave();
   await send('guest',cmd);
-  assert.equal(w._cinematic?.scene,'ilyan');
-  await r.receive('guest',{kind:'cinematicDone',id:w._cinematic.id});
-  assert.ok(!w._cinematic&&w.flags.partyScenes.ilyan);
-  assert.equal(f.messages.filter(m=>m.payload?.scene==='ilyan').length,1);
+  assert.ok(!w._cinematic&&f.DATA.CAMPAIGN.found(w,'sand_tombs','imprisoned_scholar'));
+  assert.ok(!f.messages.some(m=>m.payload?.type==='cinematic'));
 });

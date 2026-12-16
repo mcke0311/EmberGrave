@@ -23,6 +23,7 @@ const {fixture}=require('./coop_runtime_fixture.cjs');
    at(id,shrine?w.map.props.find(o=>o.interact==='shrine'):{x:(e.x0+e.x1)/2,y:(e.y0+e.y1)/2});
    await cmd(id,{type:'travel',zone,via:shrine?'shrine':'exit'});
    assert.equal(world(id).map.id,zone);
+   await f.skipArrival(zone);
  }
  async function quest(questId,type){
    at('host',world('host').npcs.find(n=>n.id==='edran'));
@@ -90,10 +91,13 @@ const {fixture}=require('./coop_runtime_fixture.cjs');
  await use('bastion_oath');await travel('guest','cathedral2');
  await boss('malthoron');await use('hell_portal');
  assert.equal(world('guest').map.id,'hellgate');
+ await f.skipArrival('hellgate');
+ assert.deepEqual(f.messages.filter(m=>m.payload?.type==='cinematic').map(m=>m.payload.scene),['act4','act5']);
  await r.checkpoint();
  const saved=structuredClone(f.saves.at(-1).campaign);
  for(const id of ['q17','opt_cathedral_1','opt_cathedral_2'])assert.equal(saved.quests[id].coopRewarded.length,2);
  const resumed=fixture();await resumed.runtime.start({hostId:'host',hero,campaign:saved,seed:902});
  assert.equal(resumed.runtime.worlds.get('frosthaven').quests.q17.state,'done');
+ assert.ok(['act1','act2','act3','act4','act5'].every(id=>resumed.saves.at(-1).campaign.flags.partyScenes[id]));
  console.log('PASS Act III handoff to Act V, replicated warning, both memories, boss retries, shared rewards and reload');
 })().catch(e=>{console.error(e);process.exitCode=1;});

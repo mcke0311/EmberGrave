@@ -1,7 +1,11 @@
 'use strict';
 (()=>{
   const $=id=>document.getElementById(id);
-  const memory=(key,title)=>['../../assets/cinematics/visions/'+key+'.png',title];
+  const illustration=(d,panel)=>['../../assets/cinematics/introductions/'+panel.art+'.webp',d.title+' · '+panel.id];
+  const cover=id=>{
+    const d=CinematicScenes.get(id);
+    return illustration(d,d.shots[0]);
+  };
   const shot=(key,title)=>[key+'.jpg',title];
   const scene=(id,index)=>{
     const c=CinematicScenes.get(id).captions[index];
@@ -10,31 +14,28 @@
   const tale=DATA.RESIDENT_TALES.resident_khalcamp_4;
   const chapters=[
     {
-      tab:'The ledger',tag:'Act I   ·   Frosthaven',title:'The last cart',
-      body:'Six wagons went out for the wounded. One came back. Ask Iven about the driver in the red coat, then look for her name when Seraneth opens the wagon book.',
-      pictures:[memory('lastcart','The Oathsworn Rise'),shot('ledger','The Missing Passengers'),memory('north','The northern road')],
-      tracks:[
-        ['Iven','opening_iven',DATA.NPCS.opening_iven.talk[0].a],
-        ['Seraneth',...scene('ledger',1)]
-      ]
+      tab:'Introductions',tag:'Embergrave   ·   Prologue and Acts I–V',title:'The Sunderstone',
+      body:'Seraneth kept watch over a single stone for three centuries. Now its pieces are falling across the world. Hear the voices that guide you from the snows of Frosthaven to the gates of Hell.',
+      pictures:CinematicScenes.all.map(d=>illustration(d,d.shots[0])),
+      tracks:[['Seraneth',...scene('game_intro',0)],['Bryn',...scene('act1',0)]]
     },
     {
       tab:'Greywater',tag:'Act II   ·   Five passengers',title:'Greywater Landing',
       body:'Oris keeps a list of the missing at the ferry bell. Hold your ground at a landing until the boat arrives. Back at the docks, listen for what changes after you bring a passenger home.',
-      pictures:[shot('greywater','The ferry quays'),shot('marsh','A bell in the marsh'),shot('passengers','Five passengers home'),shot('landing','The ferry quays from above'),memory('greywater','The Quieting')],
+      pictures:[shot('greywater','The ferry quays'),shot('marsh','A bell in the marsh'),shot('passengers','Five passengers home'),shot('landing','The ferry quays from above'),cover('act2')],
       tracks:[['Oris','oris',DATA.NPCS.oris.talk[1].a],['Nell',...DATA.REGIONS[2].sites.weeping_marsh.lines[0]]]
     },
     {
       tab:'Khal-Zahir',tag:'Act III   ·   Six crossings',title:'The sun roads',
       body:'Follow the mosaic from the orrery to the buried city. Align the dials to open a shortcut. Ask Zara what she can read in a bill of sale before and after you connect the market.',
-      pictures:[shot('survey','The survey camp'),shot('sun-court','The full excavation'),shot('caravan','The caravan court'),shot('mechanism','The first three dials'),memory('khal','What the Quakes Uncovered')],
+      pictures:[shot('survey','The survey camp'),shot('sun-court','The full excavation'),shot('caravan','The caravan court'),shot('mechanism','The first three dials'),cover('act3')],
       tracks:[['Zara · Before','Zara',tale.before[1]],['Zara · After','Zara',tale.after[1]]]
     },
     {
       tab:'Cathedral',tag:'Act IV   ·   Four lives',title:'A name of their own',
       body:'The Cathedral holds streets, homes and voices borrowed from the dead. Find the two halves of a memory. When the speaker remembers who they are, choose a vow for the rest of the act.',
-      pictures:[shot('mirror','The singing school'),shot('vow','Shelter or Defiance'),memory('cathedral','The Suspended Fortress')],
-      tracks:[['Nessa',...DATA.REGIONS[4].sites.cathedral1.lines[0]],['Edran Vael',...scene('cathedral',0)]]
+      pictures:[shot('mirror','The singing school'),shot('vow','Shelter or Defiance'),cover('act4')],
+      tracks:[['Nessa',...DATA.REGIONS[4].sites.cathedral1.lines[0]],['Ilyan',...scene('act4',0)]]
     },
     {
       tab:'Endgame',tag:'Beyond the ending   ·   Fifteen charts',title:'The Lost Atlas',

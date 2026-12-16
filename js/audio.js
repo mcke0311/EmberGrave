@@ -193,10 +193,15 @@ const Sfx = (() => {
     const bus=ac.createGain();bus.gain.value=.8;bus.connect(sfxBus);filmBus=bus;let released=false;
     return ()=>{if(released)return;released=true;bus.gain.setTargetAtTime(0,ac.currentTime,.01);for(const source of [...filmSources])if(source._filmBus===bus){try{source.stop(ac.currentTime+.04);}catch{}}if(filmBus===bus)filmBus=null;setTimeout(()=>bus.disconnect(),80);};
   }
-  function cinematicEnvelope(visual,time){
+  function cinematicEnvelope(visual,time,sceneId){
     let gain=.65;
-    if(visual==='quieting')gain*=1-Math.min(1,Math.max(0,(time-12)/6));
-    else if(visual==='destroy'&&time>=9&&time<16)gain=time<14?.28:.1;
+    const ramp=(start,length)=>Math.min(1,Math.max(0,(time-start)/length));
+    // Leave the last line clear over the snow, water and borrowed faces.
+    if(sceneId==='game_intro')gain-=.48*ramp(15.8,2);
+    if(sceneId==='act1'||sceneId==='act4')gain-=.56*ramp(13.8,1.2);
+    if(sceneId==='act2')gain*=1-ramp(13.5,1.5);
+    if(sceneId==='act3')gain-=.41*ramp(8.8,1.2)*(1-ramp(14.7,1.5));
+    if(sceneId==='act5')gain-=.44*ramp(8.8,1.15);
     if(gain===cinematicGain)return;
     cinematicGain=gain;
     applyRecordedVolume();if(musBus)musBus.gain.setTargetAtTime(vol.music*cinematicGain*duck,ac.currentTime,.12);
@@ -208,16 +213,76 @@ const Sfx = (() => {
     switch(id){
       case 'coreHum':tone(47,3.5,.09,43);tone(94,3.3,.035,88);tone(705,2.5,.012,660);break;
       case 'crystal':tone(970,.6,.055,480);tone(1455,.9,.03,700);grain(.22,.08,3300,1200);break;
-      case 'fracture':grain(.12,.2,3100,750);grain(.32,.09,650,180,'lowpass');tone(160,.18,.16,70);for(let i=0;i<4;i++)osc('sine',1500+i*470,t+i*.023,.24,.025,b,500+i*130);break;
-      case 'coreBreak':grain(.24,.26,3300,900);grain(1.6,.25,800,80,'lowpass');tone(82,2.4,.22,29);tone(123,1.1,.065,45);for(let i=0;i<7;i++)osc('sine',1800+i*310,t+i*.05,.4,.018,b,500);break;
+      case 'fracture':
+        // A dry crack, followed by smaller fractures propagating outwards.
+        grain(.19,.48,3800,600);tone(122,.48,.16,48);
+        for(const [i,dt] of [0,.026,.079,.116,.224,.39,.47,.65].entries()){
+          noise(t+dt,.115,.38-i*.035,'highpass',1800,470,1,b);
+          noise(t+dt,.4,.36-i*.03,'lowpass',1080,195,1,b);
+        }break;
+      case 'coreBreak':
+        grain(.31,.32,3300,900);tone(84,2.4,.22,29);tone(123,1.1,.065,45);
+        for(const [i,dt] of [0,.038,.15,.26,.49,.78,1.03,1.39].entries()){
+          noise(t+dt,1.5,.45-i*.041,'lowpass',1220,80,1,b);
+          noise(t+dt,.56,.21-i*.02,'bandpass',3400-i*123,550,2,b);
+          osc('sine',1700+i*139,t+dt,.72,.009,b);
+        }break;
       case 'stone':grain(.8,.14,430,90,'lowpass');tone(70,.7,.075,40);break;
       case 'settle':grain(1.4,.09,1700,180);break;
-      case 'armor':grain(.35,.13,1500,450);tone(240,.4,.04,150);break;
+      case 'footsteps':
+        for(const dt of [0,.63,1.17]){
+          noise(t+dt,.38,.19,'bandpass',1460,370,1,b);
+          noise(t+dt+.032,.5,.22,'lowpass',530,128,1,b);
+          osc('sine',98,t+dt,.28,.048,b,61);
+        }break;
+      case 'bell':
+        for(const [freq,dur,vol] of [[166,4,.082],[337,3.2,.045],[409,2.7,.029],[565,2.5,.032],[861,1,.017]])
+          tone(freq,dur,vol);
+        grain(.08,.117,1200,380);break;
+      case 'submerge':
+        grain(2.1,.43,440,65,'lowpass');tone(89,2.6,.13,37);
+        for(const [i,f] of [250,310,265,377,345,570].entries())
+          osc('sine',f,t+.13*i+.024*i*i,.17,.027,b,f*1.45);
+        break;
+      case 'collapse':
+        for(const [i,dt] of [0,.22,.38,.9,1.35,1.74,2.3].entries()){
+          noise(t+dt,2.2,.4-i*.039,'lowpass',650,70,1.1,b);
+          noise(t+dt+.14,1.8,.093,'bandpass',3600,750,1,b);
+          osc('sine',74+i*5,t+dt,1.4,.112,b,29);
+        }break;
+      case 'chime':
+        grain(.08,.06,1600,560);tone(776,1.48,.026);tone(1137,.87,.019);tone(1774,.36,.013);break;
+      case 'drums':
+        for(const [dt,a] of [[0,1],[.56,.64],[.82,.9],[1.72,.74]]){
+          osc('sine',89,t+dt,1.7,.146*a,b,39);
+          osc('sine',140,t+dt,.72,.06*a,b,84);
+          noise(t+dt,.63,.135*a,'lowpass',520,90,1,b);
+          noise(t+dt+.17,1.83,.05*a,'lowpass',255,90,1,b);
+        }break;
+      case 'wood':grain(.17,.17,920,240);tone(122,.36,.085,76);break;
+      case 'cloth':grain(.79,.076,2400,650);noise(t+.24,.56,.04,'highpass',1800,600,1,b);break;
+      case 'rope':grain(.16,.22,3600,840);tone(252,.23,.09,85);grain(.46,.15,530,155);break;
+      case 'gate':
+        grain(1.1,.33,330,65,'lowpass');tone(68,.84,.145,33);
+        for(let i=0;i<12;i++){
+          const at=t+.043*i+i*i*.002;
+          noise(at,.25,.17-i*.009,'bandpass',330+58*Math.sin(i),135,3,b);
+          noise(at,.12,.081-i*.005,'bandpass',1090-i*46,490,2,b);
+        }break;
+      case 'latch':
+        grain(.24,.18,2400,875);
+        noise(t+.12,.35,.15,'bandpass',920,260,1,b);
+        noise(t+.32,.26,.38,'lowpass',1550,190,1,b);
+        osc('sine',141,t+.32,.32,.064,b,78);break;
       case 'chains':for(let i=0;i<6;i++)noise(t+i*.08,.07,.08,'bandpass',1900-i*140,500,3,b);tone(175,.55,.025,145);break;
       case 'chainBreak':grain(.08,.22,2600,1400);tone(470,.4,.07,220);grain(.32,.09,1200,400);break;
       case 'water':grain(2.5,.085,730,300,'lowpass');grain(1.1,.03,3100,1600);break;
       case 'lastRipple':grain(1.6,.065,920,290,'lowpass');noise(t+1,2.8,.025,'bandpass',520,145,1.1,b);break;
       case 'paper':grain(.35,.08,2300,1300,'highpass');break;
+      case 'quill':
+        for(const [i,dt] of [0,.22,.35,.66,.84].entries())
+          noise(t+dt,i%2?.11:.21,.049,'bandpass',3100-i*130,1800,2.7,b);
+        break;
       case 'ward':for(const [i,f]of [220,330,440,660].entries())osc('sine',f,t+i*.08,2,.045,b,f*.94);grain(1.5,.045,650,1200);break;
       case 'mechanism':tone(93,2,.08,116);for(let i=0;i<5;i++)noise(t+i*.27,.12,.07,'bandpass',700,200,2,b);break;
       case 'portalOpen':grain(2.8,.12,180,1500);tone(60,2.4,.08,145);tone(121,2,.035,280);break;

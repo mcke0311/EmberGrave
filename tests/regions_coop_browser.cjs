@@ -58,14 +58,14 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     await Promise.all(pages.map(p=>p.evaluate(()=>{Game.options.cinematics=true;})));
     await both('khalcamp');
     await Promise.all(pages.map(async p=>{
-      await p.waitForFunction(()=>Cinematics.state?.id==='dig'&&Cinematics.state.ready&&Sfx.speaking?.scope==='cinema'&&Sfx.speaking.playing,null,{timeout:40000});
-      assert.ok(await p.evaluate(()=>{Cinematics.setPaused(true);return !Cinematics.state.fallback&&Cinematics.presentationWorld.player.heroId===Game.state.player.heroId;}));
+      await p.waitForFunction(()=>Cinematics.state?.id==='act3'&&Cinematics.state.ready&&Sfx.speaking?.scope==='cinema'&&Sfx.speaking.playing,null,{timeout:40000});
+      assert.ok(await p.evaluate(()=>{Cinematics.setPaused(true);return !Cinematics.state.fallback&&Cinematics.state.presentation==='illustrated'&&!Cinematics.presentationWorld;}));
     }));
     await guest.getByRole('button',{name:'Skip scene'}).tap();
     assert.ok(await guest.evaluate(()=>!Cinematics.playing&&CoopUI.waitingForFilm));
     await host.getByRole('button',{name:'Skip scene'}).click();
     await Promise.all(pages.map(p=>p.waitForFunction(()=>!CoopUI.waitingForFilm&&!Cinematics.playing)));
-    console.log('PASS narrated dig, late arrival, individual skip and shared resume');
+    console.log('PASS narrated Act III introduction, late arrival, individual skip and shared resume');
     await both('desert_wastes');await visit(guest,0);
     const dial=guest.locator('.road-wheels button');
     for(let i=0;i<3;i++)for(let n=0;n<3&&!(await dial.nth(i).getAttribute('class'))?.includes('aligned');n++)await dial.nth(i).click();

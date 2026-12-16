@@ -1,7 +1,7 @@
 # Embergrave English dialogue
 
-The game includes 1,119 local recordings, about 82 minutes of speech at
-24 kHz mono. The cast uses 96 synthetic voices created with VoxCPM2. The
+The game includes 1,076 local recordings, about 79 minutes of speech at
+24 kHz mono. The cast uses 95 synthetic voices created with VoxCPM2. The
 five playable classes each have their own readings of 88 player lines.
 Playing the game needs no speech service, microphone or model download.
 
@@ -13,7 +13,8 @@ also support replay.
 
 Open [Voices of Embergrave](../../tests/dialogue_review.html) to listen
 without starting a game. **Five heroes** compares any player line across
-the five classes. **Scenes** plays each exchange in order. **All lines**
+the five classes. **Introductions** plays the prologue and each act’s
+narration with the corresponding illustrations. **All lines**
 lets you filter the recordings by speaker and search the captions. The
 last two collections contain story spoilers.
 
@@ -26,9 +27,14 @@ Residents who share a sprite can have different voices. A narrator reads
 Sella’s written testimony. The Empty Archangel and the wounded impostor
 borrow Seraneth’s voice, with distinct direction and room sound.
 
+Seraneth narrates the 24-second prologue. Bryn, Oris, Edran Vael, Ilyan
+and the Last Watchman each introduce one act in 20 seconds. Each of the
+six introductions has four spoken lines, one per illustration. All
+classes hear the same 24 recordings.
+
 Each recording is keyed by the speaker and the exact text shown to players.
-The [script](../../tools/voice_lines.cjs) covers alternate quests, optional
-topics, changes after rescues, all endings and older saves. It passes the
+The [script](../../tools/voice_lines.cjs) covers introductions, alternate quests,
+optional topics, changes after rescues and older saves. It passes the
 available time in each film shot to the [renderer](../../tools/render_dialogue.py).
 Long takes have to be performed again to fit. The mix preserves pitch,
 allows time between speakers and keeps whispers softer than battle calls.
@@ -48,8 +54,6 @@ allows time between speakers and keeps whispers softer than battle calls.
    catch a mispronounced name or an unconvincing performance.
 4. Render and verify the full selection before installing it. Ship
    [the catalogue](../../js/voice_catalog.js) and the MP3s together.
-   Update the [scene reel](../../docs/roads/introductions.mp4) if a featured
-   performance changes.
 
 ## Optional offline build
 
@@ -78,7 +82,7 @@ From the project root, audition or try a different take for a single scene.
 
 ```text
 python tools/render_dialogue.py --audition --filter oris
-python tools/render_dialogue.py --filter "scene[.]quieting" --take 2
+python tools/render_dialogue.py --filter "scene[.]act2" --take 2
 ```
 
 The build cache defaults to `tmp/voice-pass/studio/`. It contains cast

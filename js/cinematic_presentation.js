@@ -153,8 +153,6 @@ const CinematicPresentation=(()=>{
     const d=s.d,m=world.map,g={id,world,extras:[],props:[],named:{},visible:new Set(),islands:[]};
     const hero=actor(s,world.player);g.hero=hero;g.visible.add(world.player);
     let focus=id==='main'?(s.replay?null:s.context.subject)||(d.boss&&world.monsters.find(a=>a.defId===d.boss))||(d.object&&m.props.find(a=>a.storyId===d.object))||(d.object&&world.npcs.find(a=>a.storyId===d.object)):null;
-    if(d.id==='ledger'&&id==='main')focus=world.npcs.find(n=>n.id==='sera')||focus;
-    if(d.id==='oathsworn')focus=s.context.anchor||world.quests.q8b?.trioAnchor||m.frontier?.anchors.beacons?.[0]||focus;
     focus=focus||m.bossArena&&{x:m.bossArena.cx,y:m.bossArena.cy}||{x:hero.x+1.5,y:hero.y-1.5};
     g.focus=pt(focus);
     if(d.visual==='excavation'||d.visual==='breach')g.focus=pt(landmark(m,d.visual==='excavation'?/saga_orrery|excavat|mechanism/:/gate|fort|tower/,focus));
@@ -167,10 +165,9 @@ const CinematicPresentation=(()=>{
     let mark=safe(m,g.focus.x-.5,g.focus.y+.5,hero.surfaceId),start=safe(m,mark.x-1,mark.y+1,hero.surfaceId);
     if(d.boss&&distance>.5)start=safe(m,g.focus.x+dx*reach,g.focus.y+dy*reach,hero.surfaceId);
     Object.assign(hero,start);g.named.heroStart=pt(start);g.named.heroMark=pt(mark);
-    if(id==='main'&&['ledger','rescue','shard','map','seal','give','core'].includes(d.visual))Object.assign(hero,mark);
+    if(id==='main'&&['rescue','shard','map','seal','give','core'].includes(d.visual))Object.assign(hero,mark);
     g.named.vista=pt(landmark(m,/tower|colossus|gate|crane|palace/,g.focus));
     g.named.defenses=pt(landmark(m,/pillar|ruin|wall|barricade/,g.focus));
-    g.named.waystone=pt(m.props.find(p=>p.type==='shrine')||g.focus,28);
     g.named.mechanism=pt(landmark(m,/mechanism|relay|machine|crane/,g.focus),35);
     g.named.gateway=pt(landmark(m,/gateway|gate|portal|entrance/,g.focus),55);
     g.named.core={x:mark.x+.42,y:mark.y-.42,surfaceId:mark.surfaceId,lift:36};
@@ -207,13 +204,13 @@ const CinematicPresentation=(()=>{
       if(['destroy','seal','give','core','portal','shard'].includes(d.visual))g.core=prop(g,'core',g.named.core,{height:d.visual==='give'?22:d.visual==='shard'?23:42});
       if(d.visual==='destroy')g.held=prop(g,'heldShard',g.named.core,{height:34});
       if(d.visual==='seal')g.named.sealCase=pt(g.named.core,42);
-      if(['ledger','map','shard'].includes(d.visual))g.document=prop(g,'document',g.named.document,{frame:d.visual==='ledger'?4:d.visual==='map'?5:6,height:d.visual==='ledger'?32:d.visual==='map'?42:34});
-      if(d.visual==='ledger'||d.visual==='give'){
-        const pos=d.visual==='ledger'?g.focus:{x:mark.x+1.6,y:mark.y-.4};
+      if(['map','shard'].includes(d.visual))g.document=prop(g,'document',g.named.document,{frame:d.visual==='map'?5:6,height:d.visual==='map'?42:34});
+      if(d.visual==='give'){
+        const pos={x:mark.x+1.6,y:mark.y-.4};
         g.warden=npc(s,g,'Seraneth','warden',0,pos);g.named.warden=g.warden;g.named.wardenEyes={...pos,lift:78};
         g.named.pair={x:(hero.x+pos.x)/2,y:(hero.y+pos.y)/2,lift:40};
         g.named.shadow={x:pos.x-1,y:pos.y+1,lift:0};
-        if(d.visual==='give'){g.gateway=prop(g,'gateway',{x:pos.x+.2,y:pos.y-.2,lift:0},{height:130});}
+        g.gateway=prop(g,'gateway',{x:pos.x+.2,y:pos.y-.2,lift:0},{height:130});
       }
       if(d.id==='vethriss'){
         // The combat sprite is scaled for boss readability. Its human disguise
@@ -241,16 +238,6 @@ const CinematicPresentation=(()=>{
           const start=safe(m,g.focus.x-3.3+i*1.25,g.focus.y+3.3+i*.2),v=npc(s,g,'The Quieted','walkers',i*4,start);
           v.walkStart=start;v.walkEnd={x:g.focus.x+i*.75,y:g.focus.y-i*.45};v.row=i;g.walkers.push(v);g.named['walker'+i]=v;
         }
-      }
-      if(d.visual==='rise'){
-        prop(g,'beaconRuin',g.focus,{height:84});
-        g.warriors=[];
-        for(const [i,[x,y]]of [[1.4,-1.3],[-1.6,.6],[1.1,2]].entries()){
-          const pos=safe(m,g.focus.x+x,g.focus.y+y),v=npc(s,g,'The Oathsworn','warriors',i*4,pos);v.row=i;
-          g.warriors.push(v);g.named['warrior'+i]=v;
-        }
-        const ring=composedBounds([pt(hero,40),...g.warriors.map(v=>pt(v,42))]);g.named.ring=ring;
-        prop(g,'debris',g.focus,{height:52});
       }
       if(d.visual==='assembly'){
         const rooms=m.cathedral?.rooms||[];
@@ -313,13 +300,12 @@ const CinematicPresentation=(()=>{
     else if(id==='home')stillPoints.splice(0,2,pt(hero,40),pt(g.focus,50));
     else if(d.visual==='assembly')stillPoints.splice(0,2,g.named.bridgeGap,g.named.bridgeEnd);
     else{
-      for(const v of [g.warden,g.scholar,...(g.warriors||[])].filter(Boolean))stillPoints.push(pt(v,50));
+      for(const v of [g.warden,g.scholar].filter(Boolean))stillPoints.push(pt(v,50));
       if(g.core)stillPoints.push(g.named.core);
-      if(d.visual==='ledger')stillPoints.push(g.named.waystone);
       if(g.gateway)stillPoints.push(pt(g.gateway,g.gateway.height*.48));
     }
     g.reducedFrame=composedBounds(stillPoints);
-    g.sightlines=[hero,g.focusActor,g.warden,g.scholar,g.guardian,...(g.walkers||[]),...(g.warriors||[]),...g.props].filter(Boolean);
+    g.sightlines=[hero,g.focusActor,g.warden,g.scholar,g.guardian,...(g.walkers||[]),...g.props].filter(Boolean);
     for(const v of [hero,g.focusActor,...g.extras].filter(Boolean)){
       v.base=pt(v);
       const aim=v===g.focusActor&&d.boss?hero:v===hero&&['destroy','seal','core','shard','map','portal'].includes(d.visual)?g.named.core:g.focus;
@@ -386,15 +372,9 @@ const CinematicPresentation=(()=>{
       if(v.cinematicClip==='rise')v.cinematicZ=s.reduced?0:-30*(1-progress(s,'armorRise'));
       const box=SpriteAssets.actorGeometry(v.spriteOpts,v.pose(),0,0,1.1);
       g.named.bossFace=bossDetail(v,box,.50,.17);g.named.bossChest=bossDetail(v,box,.50,.43);
-      if(d.boss==='korvath'){
-        const raised=v.spriteOpts.bossPose==='windup';
-        g.named.fireHilt=bossDetail(v,box,raised?.60:.40,raised?.29:.65);
-        g.named.bossWeapon=bossDetail(v,box,raised?.10:.21,raised?.07:.91);
-        g.named.fireEdge=between(g.named.fireHilt,g.named.bossWeapon,progress(s,'oathfire'));
-      }
     }
     if(g.warden){
-      const v=g.warden;v.cineFrame=d.visual==='ledger'?(t<5?2:0):(t<5?0:t<11.5?2:t<16?3:t<22?4:t<25?5:6);
+      const v=g.warden;v.cineFrame=(t<5?0:t<11.5?2:t<16?3:t<22?4:t<25?5:6);
       if(d.visual==='give'){v.cinematicAlpha=smooth(t/1.5)*(1-smooth((t-25)/3));v.x+=s.reduced?0:smooth((t-22)/6)*.6;v.y-=s.reduced?0:smooth((t-22)/6)*.6;}
       g.named.wardenEyes=across(v,-2,80);g.named.shadow=across(v.base,66,9);
     }
@@ -407,11 +387,6 @@ const CinematicPresentation=(()=>{
     if(g.walkers){
       const lead=g.walkers[0];g.named.waterline=pt(lead,44*(1-lead.submerge)+4);
       g.named.lastRipple=pt(g.walkers.at(-1).walkEnd);
-    }
-    for(const [i,v]of (g.warriors||[]).entries()){
-      const u=progress(s,'awakening',i*2);v.cinematicAlpha=u;v.cinematicZ=s.reduced?0:-28*(1-u);
-      v.visAng=facing(h.x-v.x,h.y-v.y);v.cinematicClip=u<1?'kneel':'raise';v.clipU=u;
-      v.cineFrame=i*4+(u<.3?0:u<.8?1:t<7?2:3);
     }
     for(const [i,v]of (g.rivals||[]).entries()){
       const lane=i%4,enemy=g.rivals[(i+4)%8].base,elapsed=t-effect(s,'distantConflict').from;
@@ -446,13 +421,6 @@ const CinematicPresentation=(()=>{
     }
     if(g.document){
       Object.assign(g.document,g.hand);g.document.alpha=d.visual==='shard'?progress(s,'plansReveal'):1;
-      if(d.visual==='ledger'){
-        const hand=across(g.warden,-16,59);
-        Object.assign(g.document,between(hand,g.hand,progress(s,'ledgerTransfer')));
-        const insert=t>=5&&t<14;
-        g.document.height=insert?72:25;g.document.alpha=t<14&&!(insert&&s.ledger)?1:0;
-        g.document.depth=Math.max(h.x+h.y,g.warden.x+g.warden.y)+.4;
-      }
       if(d.visual==='map'){g.document.alpha=progress(s,'mapReveal');g.document.unfold=progress(s,'mapUnfold');}
       if(d.visual==='shard')g.document.unfold=progress(s,'plansUnfold');
       g.named.document={...g.document};
@@ -490,6 +458,7 @@ const CinematicPresentation=(()=>{
     const mobile=innerHeight<500||innerWidth<900;
     if(mobile)zoom*=Math.max(.52,Math.min(.86,innerHeight/660));
     if(shot.target==='mirror')zoom=Math.min(zoom,innerHeight*.0055);
+    if(shot.target==='ring')zoom=Math.min(zoom,innerWidth*.86/q.width,innerHeight*.67/q.height);
     if(shot.target==='gateway'&&s.d.visual==='excavation')zoom=Math.min(zoom,innerHeight*.00395);
     if(shot.target==='bridgeGap'&&g.bridgeBounds)zoom=Math.min(zoom,innerWidth*.84/g.bridgeBounds.width,innerHeight*.66/g.bridgeBounds.height);
     if(s.reduced){
@@ -546,17 +515,12 @@ const CinematicPresentation=(()=>{
       ctx.translate(x,y);ctx.rotate(angle-Math.atan2(-f.h,f.w));ctx.globalAlpha*=p.alpha;
       ctx.drawImage(f.image,f.x,f.y,f.w,f.h,-f.w*.12*scale,-f.h*.88*scale,f.w*scale,f.h*scale);
     }
-    else if(p.kind==='beaconRuin'){
-      const k=progress(s,'beaconCollapse');if(k<1){ctx.globalAlpha*=1-k;ctx.translate(x,y);ctx.rotate(s.reduced?0:k*.22);ctx.scale(1,1-k*.35);SpriteAssets.drawFrame(ctx,SpriteAssets.getFrame(SpriteAssets.maps.props.beacon,0),0,0);}
-    }
     else if(p.kind==='document'){
       if(p.unfold!==undefined){ctx.translate(x,y);ctx.scale(.18+.82*p.unfold,1);ctx.translate(-x,-y);}
       if(s.d.visual==='shard')glow(ctx,x,y,39,'#f9bd6f99',p.alpha*(1-.65*smooth((t-9)/4)));
       art(ctx,'props',p.frame,x,y,p.height,p.alpha);
-      if(s.d.visual==='ledger'&&!s.ledger&&t>=5&&t<14)ledgerRoute(ctx,x,y,progress(s,'southernRoute'));
     }else if(p.kind==='reliquary')art(ctx,'props',p.closed?9:8,x,y,85,p.alpha);
     else if(p.kind==='binding')art(ctx,'props',10,x,y,48,p.alpha);
-    else if(p.kind==='debris')art(ctx,'props',11,x,y,p.height,p.alpha);
     else if(p.kind==='orrery')orreryLight(s,ctx,x,y);
     else if(p.kind==='reflection')glassMemory(s,ctx,x,y);
     else if(p.kind==='inscription')art(ctx,'props',14,x,y,p.height,p.alpha);
@@ -696,86 +660,6 @@ const CinematicPresentation=(()=>{
     }
     ctx.restore();
   }
-  // A table insert, separate from the little book passed between the actors.
-  // All marks are sampled from scene time, including the ink and the lamplight.
-  function ledgerInsert(s,ctx,W,H){
-    const t=s.time,k=progress(s,'southernRoute'),narrow=W/H<1.4;
-    const size=Math.min(W/(narrow?995:1170),Math.max(H/815,Math.min(H/730,W/1668)));
-    const room=Math.max(0,836-W/(2*size)-1);
-    const cx=s.reduced||narrow?836:U.clamp(lerp(779,900,smooth((t-8.5)/4.5)),836-room,836+room);
-    ctx.save();ctx.fillStyle='#170e0b';ctx.fillRect(0,0,W,H);
-    ctx.translate(W*.5-size*cx,H*.449-size*402);ctx.scale(size,size);
-    ctx.drawImage(s.ledger,0,0,1672,941);
-    glow(ctx,145,147,307,'#fb942c55',s.reduced?.55:.52+.08*Math.sin(t*4)+.04*Math.sin(t*9));
-    ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    ctx.globalCompositeOperation='multiply';ctx.fillStyle='#4e321e';
-    ctx.font='bold 31px Georgia';ctx.fillText('WAGON   VI',588,170);
-    ctx.font='italic 31px Georgia';ctx.fillText('For the wounded',588,218);
-    ctx.strokeStyle='#754b2e';ctx.lineWidth=1.5;
-    for(const y of [186,238,470]){
-      ctx.beginPath();ctx.moveTo(427,y);ctx.lineTo(752,y-3);ctx.stroke();
-    }
-    ctx.font='italic 36px Georgia';
-    for(const [i,name] of ['Halla','Sten','Enid','Tomas'].entries()){
-      const y=288+i*51;
-      ctx.save();ctx.translate(578,y);ctx.rotate((noise(i+1)-.58)*.075);
-      ctx.fillStyle='#392719';ctx.fillText(name,0,0);
-      ctx.strokeStyle='#652117';ctx.lineWidth=4;ctx.lineCap='round';
-      const q=62+noise(i*3)*24;
-      ctx.beginPath();ctx.moveTo(-q,-3);ctx.quadraticCurveTo(-12,-9,q,-24);ctx.stroke();
-      ctx.globalAlpha=.72;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-q-9,-10);ctx.lineTo(q+3,-19);ctx.stroke();ctx.restore();
-    }
-    ctx.save();ctx.translate(592,548);ctx.rotate(-.056);
-    ctx.fillStyle='#792414';ctx.globalAlpha=.36+.64*smooth((t-7.1)/1.4);
-    ctx.font='bold italic 45px Georgia';ctx.fillText('Embershards',0,0);
-    ctx.strokeStyle='#8b2816';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-144,10);ctx.quadraticCurveTo(-24,6,138,14);ctx.stroke();ctx.restore();
-    // Surveyor's hatching, peaks and shoreline on the facing page.
-    ctx.strokeStyle='#6a4327';ctx.lineWidth=1.9;ctx.globalAlpha=.74;
-    for(let i=0;i<25;i++){
-      const x=897+noise(130+i)*284,y=229+noise(160+i)*96,r=10+noise(i)*14;
-      if(x<1010&&y>242)continue;
-      ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-r*1.3);ctx.lineTo(x+r,y-1);
-      ctx.moveTo(x,y-r);ctx.lineTo(x+r*.5,y-3);ctx.stroke();
-    }
-    for(let i=0;i<7;i++){
-      ctx.beginPath();ctx.moveTo(890,451+i*11);ctx.bezierCurveTo(964,419+i*10,1080,503+i*10,1239,417+i*11);ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-    const road=[[953,205],[977,251],[955,295],[1024,325],[1054,379],[1108,396],[1146,451]];
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#921e14';ctx.lineWidth=6;
-    ctx.beginPath();ctx.moveTo(...road[0]);
-    for(let i=1;i<road.length;i++){
-      const u=clamp(k*(road.length-1)-i+1),[ax,ay]=road[i-1],[bx,by]=road[i];
-      ctx.lineTo(lerp(ax,bx,u),lerp(ay,by,u));if(u<1)break;
-    }
-    ctx.stroke();ctx.fillStyle='#362719';ctx.font='bold 35px Georgia';ctx.fillText('Frosthaven',993,175);
-    ctx.fillRect(944,196,18,18);
-    ctx.globalAlpha=smooth((k-.7)/.3);ctx.fillStyle='#214846';
-    ctx.beginPath();ctx.arc(1146,451,12,0,TAU);ctx.fill();
-    ctx.font='bold italic 41px Georgia';ctx.fillText('Greywater',1070,562);
-    if(W/size>1672){
-      ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-      const shade=ctx.createLinearGradient(0,0,1672,0);
-      for(const [x,col] of [[0,'#170e0b'],[.065,'#170e0b00'],[.935,'#170e0b00'],[1,'#170e0b']])shade.addColorStop(x,col);
-      ctx.fillStyle=shade;ctx.fillRect(0,0,1672,941);
-    }
-    ctx.restore();
-  }
-  function ledgerRoute(ctx,x,y,k){
-    // Use the book's right-hand page. The waystone shares the route's final blue light.
-    ctx.save();ctx.translate(x,y);ctx.rotate(-.19);
-    const points=[[6,-20],[12,-13],[10,-6],[19,0],[15,9],[22,15]];
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=1.7;ctx.strokeStyle='#873321';
-    ctx.beginPath();ctx.moveTo(...points[0]);
-    for(let i=1;i<points.length;i++){
-      const part=clamp(k*(points.length-1)-i+1),[a,b]=points[i-1],[c,d]=points[i];
-      ctx.lineTo(lerp(a,c,part),lerp(b,d,part));if(part<1)break;
-    }
-    ctx.stroke();ctx.font='bold 4.7px Georgia';ctx.fillStyle='#372719';ctx.fillText('Frosthaven',1,-23);
-    ctx.fillRect(4.6,-21.5,3,3);
-    if(k>.82){ctx.globalAlpha=smooth((k-.82)/.18);ctx.fillStyle='#254b51';ctx.beginPath();ctx.arc(22,15,2.4,0,TAU);ctx.fill();ctx.fillText('Marsh',15,22);}
-    ctx.restore();
-  }
   function glow(ctx,x,y,r,color,alpha){
     if(alpha<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');ctx.save();ctx.globalAlpha=alpha;ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();
   }
@@ -878,12 +762,6 @@ const CinematicPresentation=(()=>{
     if(g.id==='main'&&d.visual==='seal'&&t>=13){const box=screen(g.named.sealCase,cam);art(ctx,'props',t<17?8:9,box.x,box.y,85,progress(s,'enclosure'));}
     if(d.boss&&g.focusActor){
       const chest=target(g,'bossChest'),p=screen(chest,cam);
-      if(d.boss==='korvath'&&t>=4){
-        const h=screen(g.named.fireHilt,cam),edge=screen(g.named.fireEdge,cam),k=progress(s,'oathfire');
-        ctx.save();ctx.strokeStyle='#ffb65e';ctx.globalAlpha=.8;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(edge.x,edge.y);ctx.stroke();ctx.restore();
-        glow(ctx,edge.x,edge.y,28,'#ff9d40aa',k);
-        if(!s.reduced)for(let i=0;i<6;i++){const rise=(t*13+i*4)%24;ctx.fillStyle='#edb36e';ctx.globalAlpha=.5*(1-rise/24)*k;ctx.fillRect(edge.x+(noise(i)-.5)*12,edge.y-rise,1,2);}
-      }
       if(['mire_mother','azram','malthoron'].includes(d.boss)){
         const pull=progress(s,'chains'),escape=progress(s,'souls'),count=d.boss==='azram'?3:2;
         for(let i=0;i<count;i++){
@@ -902,7 +780,6 @@ const CinematicPresentation=(()=>{
         }else glow(ctx,p.x,p.y,37,'#cbbfee55',.65);
       }
     }
-    if(d.id==='ledger'&&t>=14){const p=screen(g.named.waystone,cam);glow(ctx,p.x,p.y,65,'#a2dacf55',progress(s,'waystone'));}
     if(!s.reduced&&activeEffect(s,'dust')){
       const origin=d.visual==='destroy'?q:screen(g.focus,cam),count=innerWidth<900?22:48;
       for(let i=0;i<count;i++){const age=d.visual==='destroy'?t-14:(t+i*.31)%6,k=clamp(age/7),x=origin.x+(noise(i)-.5)*(100+k*180),y=origin.y-20-noise(i+60)*80+k*90;ctx.fillStyle=d.visual==='breach'?'#cd8656':'#c4b9a0';ctx.globalAlpha=.32*(1-k);ctx.fillRect(x,y,1+noise(i+4)*2,1+noise(i+9)*2);}
@@ -915,7 +792,6 @@ const CinematicPresentation=(()=>{
       if(hit>0)for(let j=0;j<4;j++){const angle=noise(i*4+j)*TAU,r=(1-hit)*18;ctx.fillStyle=i%2?'#c6bae3':'#efb370';ctx.globalAlpha=hit*.65;ctx.fillRect(p.x+Math.cos(angle)*r,p.y+Math.sin(angle)*r*.7,1,2);}
       ctx.globalAlpha=1;
     }
-    if(s.ledger&&d.visual==='ledger'&&t>=5&&t<14)ledgerInsert(s,ctx,W,H);
     // Transitions and exposure are short and leave the acting area readable.
     const fade=!s.reduced&&s.shot.transition==='fade'?1-smooth((t-s.shot.at)/.38):0;
     if(fade>0){ctx.fillStyle='#05080c';ctx.globalAlpha=fade;ctx.fillRect(0,0,W,H);}ctx.restore();

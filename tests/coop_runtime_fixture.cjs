@@ -10,7 +10,18 @@ function fixture(){
   vm.runInContext(fs.readFileSync('js/coop_worker.js','utf8'),context,{filename:'coop_worker.js'});
   const api=vm.runInContext('({runtime:CoopRuntime,Game,CoopCodec,DATA,Minion})',context);
   const hero=(name,cls='vanguard')=>{const p=api.Game.coop.makeHero(name,cls);p.heroId=name;return api.CoopCodec.hero(p);};
-  return {...api,hero,messages,saves,context};
+  // Simulate the local viewers skipping a first arrival before a test drives
+  // combat. This still exercises the worker's real pause and acknowledgement.
+  async function skipArrival(zone){
+    const scene=api.DATA.ACT_INTROS[zone],w=api.runtime.worlds.get(zone);
+    if(!scene||w.flags.partyScenes[scene])return;
+    api.runtime.tick(1/30);
+    const film=w._cinematic;
+    if(film?.scene!==scene)throw Error('Missing arrival scene: '+scene);
+    for(const id of [...film.pending])await api.runtime.receive(id,{kind:'cinematicDone',id:film.id});
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  return {...api,hero,messages,saves,context,skipArrival};
 }
 
 module.exports={fixture};

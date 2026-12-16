@@ -38,10 +38,10 @@ const path=require('node:path'),assert=require('node:assert/strict'),{pathToFile
   }
   await p.locator('#tracks button').first().click();
   await p.locator('#watch').click();
-  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.currentTime>0&&v.duration>57.99&&!v.paused;});
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.currentTime>0&&Math.abs(v.duration-124)<.05&&!v.paused;});
   assert.ok(await p.evaluate(()=>document.querySelector('audio').paused));
-  await p.evaluate(()=>{document.querySelector('video').currentTime=55.7});
-  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.currentTime>55.8&&v.readyState>=2;});
+  await p.evaluate(()=>{document.querySelector('video').currentTime=118.7});
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v.currentTime>118.8&&v.readyState>=2;});
   const box=await p.locator('dialog').boundingBox();
   assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1);
   if(capture&&width>1000)await p.screenshot({path:'tmp/review-video.jpg',quality:90});

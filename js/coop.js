@@ -24,7 +24,7 @@ const Coop=(()=>{
     stopped=true;clearInterval(pingTimer);clearTimeout(retry);wire('roomState',{open:false});wire('leave');ws?.close();ws=null;worker?.terminate();worker=null;active=false;loading=false;Game.coop.stop();ui()?.status('Host simulation stopped. Resume your saved campaign. '+message);
   }
   async function startWorker(record){
-    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1',document.baseURI));
+    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1&introductions=1',document.baseURI));
     worker.onerror=e=>workerFailed(e.message||'Worker failed.');worker.onmessageerror=()=>workerFailed('Worker communication failed.');
     worker.onmessage=({data:m})=>{
       if(m.type==='reply'){const p=workerPending.get(m.requestId);workerPending.delete(m.requestId);if(m.error)p?.reject(Error(m.error));else p?.resolve(m.value);return;}
@@ -102,8 +102,7 @@ const Coop=(()=>{
             const previousRoster=roster;roster=m.members;
             if(worker)worker.postMessage({type:'roster',members:roster});
             if(s())for(const p of s().players||[]){const peer=roster.find(r=>r.id===p._coopId);p.connected=!!peer?.connected;if(!p.connected){p.command=null;p.path=null;p.drawing=null;}}
-            if(host&&travel&&!travel.cinematic&&s().players.some(p=>!p.connected))cancelTravel('A player disconnected. Travel cancelled.');
-            if(host&&travel?.cinematic)finishCinematic();
+            if(host&&travel&&s().players.some(p=>!p.connected))cancelTravel('A player disconnected. Travel cancelled.');
             if(host&&!worker&&!loading){wireAdmission();for(const peer of roster)if(peer.connected&&!previousRoster.find(r=>r.id===peer.id)?.connected&&peer.id!==localId&&accepted.has(peer.id))sendSnapshot(true,peer.id);}
             if(!roster.find(r=>r.id===hostId)?.connected)paused='Waiting for the host to reconnect…';
             ui()?.refresh();
@@ -208,7 +207,6 @@ const Coop=(()=>{
         lastCommands.set(from,m.seq);enqueueCommand(from,m);
       }else if(m.kind==='resync')sendSnapshot(true,from);
       else if(m.kind==='travelAnswer')travelAnswer(from,m);
-      else if(m.kind==='cinematicDone'){if(travel?.cinematic&&travel.id===m.id){travel.answers.set(from,true);finishCinematic();}}
     }else if(from===hostId){
       lastHost=performance.now();
       if(m.kind==='prepareWorld'){
@@ -407,7 +405,7 @@ const Coop=(()=>{
   }
   function pauseReason(ignoreBusy=false){
     if(loading)return 'Loading the party…';
-    if(travel)return travel.cinematic?'Party cinematic':'Waiting for party travel';
+    if(travel)return 'Waiting for party travel';
     if(document.hidden&&host)return 'The host has switched tabs. Waiting…';
     if(ws?.readyState!==WebSocket.OPEN)return 'Reconnecting…';
     if(!host&&performance.now()-lastHost>3500)return 'Waiting for the host…';
@@ -422,7 +420,6 @@ const Coop=(()=>{
       if(worker){const status=JSON.stringify([document.hidden,ws?.readyState!==WebSocket.OPEN]);if(status!==workerStatus){workerStatus=status;worker.postMessage({type:'status',hidden:document.hidden,offline:ws?.readyState!==WebSocket.OPEN});}}
       if(!pauseReason()&&!(typeof Cinematics!=='undefined'&&Cinematics.playing))Game.coop.presentation(dt);return;
     }
-    if(travel?.cinematic&&!document.hidden){travel.elapsed+=dt;if(travel.elapsed>=45)finishCinematic(true);}
     if(pauseReason()){accumulator=0;CoopMotion.capture(s());return;}
     accumulator=Math.min(accumulator+dt,.15);
     authority=true;
@@ -526,19 +523,7 @@ const Coop=(()=>{
     try{sessionStorage.removeItem('embergrave-coop-connection');}catch{}
     for(const fn of pending.values())fn(false);pending.clear();travel=null;loading=false;paused='';ui()?.closeTravel();ui()?.close();Game.coop.stop();ui()?.refresh();
   }
-  function cinematic(src,done,anchor){
-    if(!host){done?.();return;}
-    travel={id:P.randomId(),cinematic:true,answers:new Map(),done,elapsed:0};event('cinematic',{src,id:travel.id,worldId:s().map.id,anchor,waitForParty:true});
-  }
-  function finishCinematic(expired=false){
-    if(!travel?.cinematic)return;
-    const pending=s().players.filter(p=>p.connected!==false&&!travel.answers.get(p._coopId));
-    if(!expired&&pending.length)return;
-    const {id,done}=travel;travel=null;
-    for(const p of s().players)if(p.connected!==false)event('cinematicEnd',{id},p._coopId);
-    done?.();
-  }
-  function cinematicDone(id){if(worker)return sendHost({kind:'cinematicDone',id});if(host&&travel?.cinematic&&travel.id===id){travel.answers.set(localId,true);finishCinematic();}else if(!host)data({kind:'cinematicDone',id});}
+  function cinematicDone(id){sendHost({kind:'cinematicDone',id});}
   function enqueueAction(o,p,type,committed=false){
     if(!host)return;
     C.register(s());const key=p._coopId+':'+o._coopId+':'+type;
@@ -569,7 +554,7 @@ const Coop=(()=>{
       const receipt=Game.coop.rewardQuest(q,p);if(live)event('questReceipt',{title:q.name,response:DATA.questText(q,record,true),receipt},p._coopId);record.coopRewarded.push(id);campaign.heroes[id]=C.hero(p);
     }
   }
-  return {listRooms,teleportToPlayer:targetId=>submit({type:'teleportToPlayer',targetId}),sampleFrame,diagnostics:async()=>({...diagnostics,inputResponseMs:CoopInput.responseTimes?.slice()||[],worker:worker?await workerRequest('metrics'):null}),connect,newHero,submit,runLocal,frame,event,visual,save,retrySave,died,checkpoint,requestTravel,answerTravel,leave,cinematic,cinematicDone,trackParticipants,rewardParticipants,resumeInfo,
+  return {listRooms,teleportToPlayer:targetId=>submit({type:'teleportToPlayer',targetId}),sampleFrame,diagnostics:async()=>({...diagnostics,inputResponseMs:CoopInput.responseTimes?.slice()||[],worker:worker?await workerRequest('metrics'):null}),connect,newHero,submit,runLocal,frame,event,visual,save,retrySave,died,checkpoint,requestTravel,answerTravel,leave,cinematicDone,trackParticipants,rewardParticipants,resumeInfo,
     retryArena,respawn,enqueuePickup:(g,p)=>enqueueAction(g,p,'pickup'),enqueueInteraction:(o,p)=>enqueueAction(o,p,'interact'),finishInteraction:(o,p)=>enqueueAction(o,p,'interact',true),openInteraction,
     ready:ready=>wire('ready',{ready}),notify,markCritical:()=>critical=true,register:()=>C.register(s()),
     monsterDied(mon){C.id(mon,'monster');const a=areas[s().map.id]||={};a.dead=[...new Set([...(a.dead||[]),mon._coopId])];critical=true;},

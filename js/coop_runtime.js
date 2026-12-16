@@ -83,13 +83,9 @@ const CoopRuntime=(()=>{
     if(campaign.ownerHeroId!==args.hero.id)fail('Select the hero that owns this campaign.');
     if(campaign.schemaVersion>2)fail('This campaign needs a newer game version.');
     campaign.schemaVersion=2;campaign.areas||={};campaign.heroes||={};campaign.quests||={};campaign.flags||={};campaign.shrines||=['frosthaven'];
-    // Resuming a pre-film campaign should not interrupt a fight with an
-    // introduction to a chapter the group has already finished.
-    if(!campaign.flags.partyScenes){
-      const seen=campaign.flags.partyScenes={};
-      for(const [scene,q] of Object.entries({quieting:'q10',dig:'q13',cathedral:'q16'}))
-        if(campaign.quests[q]?.state==='done')seen[scene]=true;
-    }
+    const reached=DATA.introProgress(campaign,campaign.flags.partyScenes||{});
+    campaign.flags.partyScenes={};
+    for(let i=1;i<=reached;i++)campaign.flags.partyScenes['act'+i]=true;
     delete campaign.flags.brokenWards;
     if(typeof CursedEvents!=='undefined')CursedEvents.beginSession(campaign.flags);
     if(args.echoesUnlocked)campaign.flags.echoesUnlocked=true;
@@ -169,12 +165,10 @@ const CoopRuntime=(()=>{
     const exit=w.map.exits.find(e=>e.target===zone&&CoopCommands.nearby(p,{x:U.clamp(p.x,e.x0,e.x1),y:U.clamp(p.y,e.y0,e.y1),surfaceId:e.surfaceId||0},3));
     if(options.via==='shard'&&zone==='hellgate'&&w.map.id==='arena_malthoron'&&w.quests.q17?.state==='done'&&
         w.map.props.some(o=>o.storyId==='hell_portal'&&!o.hidden&&CoopCommands.nearby(p,o,3))){
-      const enter=()=>{
+      return ()=>{
         if(p.connected&&worldOf(p)===w&&!p.dead&&!transfers.has(p._coopId))
           prepareTransfer(p,zone,'default',{via:'shard'});
       };
-      if(stageScene('hell_portal',null,enter))return true;
-      return enter;
     }
     if(options.via==='crossing'){
       const trip=Regions.crossing(w);
@@ -252,7 +246,7 @@ const CoopRuntime=(()=>{
       if(ticket.options.via==='shard'&&!from.map.props.some(o=>o.storyId==='hell_portal'&&!o.hidden&&CoopCommands.nearby(p,o,3)))fail('Move closer to the portal.');
       if(ticket.options.via==='echo'&&(campaign.flags.echoRun?.id!==ticket.options.echoRun||campaign.flags.echoRun?.phase!==ticket.options.echoPhase))fail('The expedition changed.');
       if(ticket.options.targetId&&(Math.hypot(p.x-ticket.x,p.y-ticket.y)>.05||combat(p)||combat(target)||target.worldId!==ticket.zone||target.travelGeneration!==ticket.options.targetGeneration))fail('Your teammate moved or entered combat.');
-      const to=getWorld(ticket.zone,p);if(to._busy||to._campaignBusy||to._cinematic&&!to._cinematic.arrival)fail('The destination is busy. Try again.');
+      const to=getWorld(ticket.zone,p);if(to._busy||to._campaignBusy)fail('The destination is busy. Try again.');
       if(to.map.bossArena?.sealed&&from!==to)fail('The arena is sealed. Wait for the encounter to end.');
       const point=ticket.options.position|| (target?{x:target.x+1,y:target.y,surfaceId:target.surfaceId}:to.map.spawns[ticket.spawn]||to.map.spawns.default);
       const pos=arrival(to,p,point,!!target),minions=from.minions.filter(mi=>mi.owner===p&&!mi.dead);
@@ -271,7 +265,7 @@ const CoopRuntime=(()=>{
       if(target)p.teleportUntil=clock+10;transfers.delete(id);baselines.delete(id);snapshot(p,true);
       // A second traveller can arrive while a companion is watching the
       // introduction. Send the new viewer their map before the scene.
-      if(to._cinematic?.arrival)inviteViewer(to,p);
+      if(to._cinematic)inviteViewer(to,p);
       checkpoint().catch(()=>{});
     }catch(e){cancelTransfer(id,e.message);}
   }
@@ -291,8 +285,8 @@ const CoopRuntime=(()=>{
     const copy=v=>{if(!v||typeof v!=='object')return v;if(memo.has(v))return memo.get(v);if(ArrayBuffer.isView(v))return v.slice();if(v instanceof Set)return new Set(v);if(v instanceof Map)return new Map(v);if(v instanceof WeakMap||v instanceof WeakSet)return v;const o=Array.isArray(v)?[]:Object.create(Object.getPrototypeOf(v));memo.set(v,o);for(const k of Object.keys(v))if(contextKey(k))o[k]=v[k];else if(persistentKey(k))o[k]=copy(v[k]);return o;};
     const records=actors.map(o=>[o,Object.fromEntries(Object.entries(o).filter(([k])=>persistentKey(k)).map(([k,v])=>[k,copy(v)]))]);
     const defense=copy(w.map.region?.defense);
-    const arrays=Object.fromEntries(C.groups.map(k=>[k,w[k].slice()])),stock=copy(w.vendorStock),terrain=Object.fromEntries(['blocked','walls','hazard'].map(k=>[k,w.map[k].slice()])),terrainEdits=w.map._coopTerrain,upper=w.map.layers?.[1],upperTerrain=upper&&Object.fromEntries(['blocked','walls','hazard'].filter(k=>upper[k]).map(k=>[k,upper[k].slice()])),delayed=w._delayed?.slice(),cinematic=w._cinematic,visuals=w._visuals.slice();
-    return ()=>{for(const [o,row]of records){for(const key of Object.keys(o))if(persistentKey(key)&&!(key in row))delete o[key];Object.assign(o,row);}Object.assign(w,arrays);Object.assign(w.map,terrain);if(w.map.region)w.map.region.defense=defense;if(upperTerrain)Object.assign(upper,upperTerrain);w.map._coopTerrain=terrainEdits;w.vendorStock=stock;if(w._delayed)w._delayed.splice(0,w._delayed.length,...(delayed||[]));w._cinematic=cinematic;w._visuals.splice(0,w._visuals.length,...visuals);};
+    const arrays=Object.fromEntries(C.groups.map(k=>[k,w[k].slice()])),stock=copy(w.vendorStock),terrain=Object.fromEntries(['blocked','walls','hazard'].map(k=>[k,w.map[k].slice()])),terrainEdits=w.map._coopTerrain,upper=w.map.layers?.[1],upperTerrain=upper&&Object.fromEntries(['blocked','walls','hazard'].filter(k=>upper[k]).map(k=>[k,upper[k].slice()])),delayed=w._delayed?.slice(),visuals=w._visuals.slice();
+    return ()=>{for(const [o,row]of records){for(const key of Object.keys(o))if(persistentKey(key)&&!(key in row))delete o[key];Object.assign(o,row);}Object.assign(w,arrays);Object.assign(w.map,terrain);if(w.map.region)w.map.region.defense=defense;if(upperTerrain)Object.assign(upper,upperTerrain);w.map._coopTerrain=terrainEdits;w.vendorStock=stock;if(w._delayed)w._delayed.splice(0,w._delayed.length,...(delayed||[]));w._visuals.splice(0,w._visuals.length,...visuals);};
   }
   function acknowledge(id,seq,ok,message){
     const payload={kind:'ack',seq,ok,...(message?{message}:{})},history=acknowledgments.get(id)||new Map();
@@ -387,14 +381,7 @@ const CoopRuntime=(()=>{
           }else await checkpoint(true);
         }
         if(typeof operation==='function')operation();
-        // An object activation or turn-in must survive its save before
-        // presentation can pause this area. Keep receipts audible afterwards.
-        const film=commandEvents.find(e=>e.present);
-        if(film)scope(w,film.present);
-        for(const e of commandEvents)if(!e.present){
-          if(w._cinematic&&e.type==='questReceipt'&&w._cinematic.pending.has(e.to))w._cinematic.receipts.push(e);
-          else event(e.type,e.detail,e.to);
-        }
+        for(const e of commandEvents)event(e.type,e.detail,e.to);
         if(!internalCommand)acknowledge(id,m.seq,true);
       }catch(e){if(restore)scope(w,restore);
         if(w.map.region&&typeof Regions!=='undefined')w.map.regionBonus=Regions.progress({map:w.map,flags:shared?.original.flags||w.flags});
@@ -407,8 +394,11 @@ const CoopRuntime=(()=>{
     if(!active||hidden||offline||saveError)return;clock+=dt;publish+=dt;saveClock+=dt;
     const start=performance.now();
     for(const w of worlds.values())if(w.players.length&&!w._busy&&!w._campaignBusy&&!w._cinematic)scope(w,()=>{
-      const intro=arrivals[w.worldId];
-      if(intro&&(intro!=='quieting'||w.quests.q10)&&w.players.some(p=>p.connected&&!p.dead)&&stageScene(intro))return;
+      const intro=DATA.ACT_INTROS[w.worldId];
+      if(intro&&!w.flags.partyScenes[intro]&&w.players.some(p=>p.connected&&!p.dead)){
+        startIntro(w,intro);
+        return;
+      }
       const defense=w.map.region?.defense;
       const health=new Map(w.players.map(p=>[p,p.hp]));scale(w);Game.coop.update(dt);scale(w);
       if(defense&&!w.map.region.defense){
@@ -442,33 +432,16 @@ const CoopRuntime=(()=>{
     else if(m.kind==='cinematicDone'){const w=worldOf(players.get(from));if(w?._cinematic?.id===m.id){w._cinematic.pending.delete(from);finishCinematic(w);}}
   }
   function roster(members){for(const p of players.values()){p.connected=!!members.find(m=>m.id===p._coopId)?.connected;if(!p.connected){p.command=p.path=p.drawing=null;cancelTransfer(p._coopId,'Connection lost.');}}}
-  const arrivals={weeping_marsh:'quieting',khalcamp:'dig',cathedral1:'cathedral',hellgate:'breach'};
-  const scenes={ledger:'frosthaven',quieting:'weeping_marsh',mire_mother:'arena_mire_mother',
-    mire_shard:'arena_mire_mother',dig:'khalcamp',ilyan:'sand_tombs',azram:'arena_azram',
-    fortress_map:'arena_azram',cathedral:'cathedral1',empty_archangel:'arena_empty_archangel',
-    malthoron:'arena_malthoron',hell_portal:'arena_malthoron',breach:'hellgate'};
-  function stageScene(scene,anchor,done){
-    const w=Game.state;
-    if(!w||w._cinematic||scenes[scene]!==w.worldId||w.flags.partyScenes?.[scene])return false;
-    const present=()=>{
-      (w.flags.partyScenes||={})[scene]=true;saveClock=5;
-      cinematic(null,done,anchor,scene);
-    };
-    if(committing)stagedEvents.push({present});
-    else present();
-    return true;
-  }
   function inviteViewer(w,p){
     const c=w._cinematic;
     c.pending.add(p._coopId);
-    event('cinematic',{src:c.src,scene:c.scene,id:c.id,worldId:w.worldId,anchor:c.anchor,waitForParty:true},p._coopId);
+    event('cinematic',{scene:c.scene,id:c.id,worldId:w.worldId,waitForParty:true},p._coopId);
   }
-  function cinematic(src,done,anchor,scene=null){
-    const w=Game.state;if(!w||w._cinematic)return;
-    w._cinematic={id:P.randomId(),pending:new Set(),done,at:clock,anchor,src,scene,
-      arrival:!!scene&&arrivals[w.worldId]===scene,receipts:[]};
+  function startIntro(w,scene){
+    w.flags.partyScenes[scene]=true;
+    saveClock=5;
+    w._cinematic={id:P.randomId(),pending:new Set(),at:clock,scene};
     for(const p of w.players)if(p.connected)inviteViewer(w,p);
-    finishCinematic(w);
   }
   function finishCinematic(w){
     const c=w._cinematic;if(!c||w._busy||w._campaignBusy)return;for(const id of c.pending)if(!players.get(id)?.connected)c.pending.delete(id);
@@ -476,8 +449,6 @@ const CoopRuntime=(()=>{
     w._cinematic=null;
     // Early finishers release their input hold. A timed-out viewer also closes the film.
     for(const p of w.players)if(p.connected)event('cinematicEnd',{id:c.id,worldId:w.worldId},p._coopId);
-    for(const e of c.receipts)event(e.type,e.detail,e.to);
-    scope(w,()=>c.done?.());
   }
   async function depart(id){if(transactionActive)await economyChain;const p=players.get(id);if(!p)return;campaign.heroes[p.heroId]=scope(worldOf(p),()=>C.hero(p));const w=worldOf(p);w.players=w.players.filter(h=>h!==p);w.minions=w.minions.filter(h=>h.owner!==p);if(w.players.length)w.player=w.players[0];players.delete(id);acknowledgments.delete(id);sequences.delete(id);resyncAt.delete(id);resyncRequested.delete(id);baselines.delete(id);inFlight.delete(id);transfers.delete(id);channels.delete(id);await checkpoint();}
   function died(p){if(p.dead)return;p.dead=true;p.hp=0;p.deaths++;p.gold-=Math.floor(p.gold*.1);p.command=p.path=null;p.clearSkillState({respec:false});p.computeStats();p.startAction('death',.8);for(const mi of worldOf(p).minions)if(mi.owner===p)mi.die({silent:true});event('message',{message:p.name+' has fallen. Revive them or return to Frosthaven.'});}
@@ -502,5 +473,5 @@ const CoopRuntime=(()=>{
         event('panel',{id:o._coopId,region:Regions.entry(w)},p._coopId);return true;
       }
       if(o.isNpc||o.def&&DATA.NPCS[o.id]||(['storage','forge','board','caravan','shrine'].includes(o.interact)||o.interact==='event'&&CursedEvents.eligible(o))){if(o.interact==='shrine'&&!campaign.shrines.includes(p.worldId))campaign.shrines.push(p.worldId);event('panel',{id:o._coopId},p._coopId);return true;}return false;},
-    cinematic,stageScene,notify:message=>event('message',{message})};
+    notify:message=>event('message',{message})};
 })();

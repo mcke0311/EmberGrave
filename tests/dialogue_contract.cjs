@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'
 const {DATA:D,CinematicScenes:Scenes,VoiceCatalog:takes}=vm.runInNewContext(
   ['js/data.js','js/cinematic_scenes.js','js/voice_catalog.js'].map(read).join('\n')+'\n;({DATA,CinematicScenes,VoiceCatalog})'
 );
-const script=require('../tools/voice_lines.cjs')(),recorded=new Set(),portraits=new Set();
+const script=require('../tools/voice_lines.cjs')(),recorded=new Set();
 function take(s,t){
   assert.ok(s?.trim()&&t?.trim(),'empty line for '+s);
   const key=s+'\n'+t;
@@ -169,45 +169,32 @@ for(const [id,news] of Object.entries(D.CAMP_NEWS))for(const item of news){
   const after=checkLine({id,def:D.NPCS[id]});
   assert.equal(after.greet[0],item.greet);assert.equal(after.talk[0].a,item.a);
 }
+const intros=JSON.parse(read('assets/cinematics/introductions/prompts.json')).prompts;
+const narrators=['Seraneth','Bryn','Oris','Edran Vael','Ilyan','The Last Watchman'];
 let cues=0;
-for(const scene of Scenes.all){
-  let last=0;
-  assert.ok(scene.captions.length>=2,scene.id);
-  for(const c of scene.captions){
-    assert.ok(c.at>=last&&c.to>c.at&&c.to<=scene.duration,'bad cut '+scene.id);
-    const length=take(c.speaker,c.text);
-    assert.ok(c.at+length<=c.to+.001,'clipped '+scene.id+' '+c.text);
-    last=c.to;cues++;
-  }
-  assert.ok(scene.vision,scene.id+' missing plate');
-  if(scene.vision){
-    const [key,at,to]=scene.vision;
-    assert.ok(at>=0&&at<to&&at<scene.duration,scene.id+' memory timing');
-    assert.ok(!portraits.has(key),'repeated painting '+key);
-    portraits.add(key);
-    const img=fs.readFileSync(path.join(root,'assets/cinematics/visions/'+key+'.png'));
-    assert.equal(img.toString('ascii',1,4),'PNG');
-    assert.ok(img.readUInt32BE(16)>=1200&&img.readUInt32BE(20)>=650,key+' too small');
-    assert.ok(JSON.parse(read('assets/cinematics/visions/prompts.json')).prompts[key]);
+assert.deepEqual(Array.from(Scenes.all,s=>s.id),['game_intro','act1','act2','act3','act4','act5']);
+assert.equal(script.filter(row=>row.cue.startsWith('scene.')).length,24,'unique introduction recordings');
+for(const [act,scene] of Scenes.all.entries()){
+  assert.equal(scene.captions.length,4,scene.id+' narration');
+  assert.equal(scene.shots.length,4,scene.id+' illustrations');
+  for(const [i,c] of scene.captions.entries()){
+    const shot=scene.shots[i],end=scene.shots[i+1]?.at??scene.duration;
+    assert.ok(c.at>=shot.at&&c.to>c.at&&c.to<=end,'voice runs outside '+scene.id+' shot '+i);
+    assert.equal(c.speaker,narrators[act],scene.id+' narrator');
+    assert.ok(c.at+take(c.speaker,c.text)<=c.to-.099,'clipped '+scene.id+' '+c.text);
+    cues++;
+    const key=shot.art;
+    assert.equal(key,scene.id+'_'+(i+1));
+    assert.ok(intros[key],'missing art prompt for '+key);
+    const img=fs.readFileSync(path.join(root,'assets/cinematics/introductions/'+key+'.webp'));
+    assert.equal(img.toString('ascii',0,4),'RIFF');
+    assert.equal(img.readUInt32LE(4)+8,img.length,key+' truncated');
+    assert.equal(img.toString('ascii',8,16),'WEBPVP8 ');
+    assert.ok((img.readUInt16LE(26)&0x3fff)>=1200&&(img.readUInt16LE(28)&0x3fff)>=650,key+' too small');
   }
 }
-for(const id of ['ending_give','ending_destroy','ending_seal'])assert.ok(Scenes.get(id).vision,id);
-assert.equal(Scenes.all.length,20);
-const ledger=fs.readFileSync(path.join(root,'assets/cinematics/visions/ledger.png'));
-assert.equal(ledger.toString('ascii',1,4),'PNG');
-assert.equal(ledger.readUInt32BE(16),1672,'ink anchors use the ledger spread width');
-assert.equal(ledger.readUInt32BE(20),941,'ink anchors use the ledger spread height');
-assert.ok(JSON.parse(read('assets/cinematics/visions/prompts.json')).prompts.ledger);
 const letter=fs.readFileSync(path.join(root,'assets/cinematics/visions/homecoming.png'));
 assert.equal(letter.toString('ascii',1,4),'PNG');
 assert.ok(letter.readUInt32BE(16)>=1200&&letter.readUInt32BE(20)>=650);
 assert.ok(JSON.parse(read('assets/cinematics/visions/prompts.json')).prompts.homecoming);
-for(const id of ['sea','edran']){
-  const insert=fs.readFileSync(path.join(root,'assets/cinematics/visions/'+id+'.png'));
-  assert.equal(insert.toString('ascii',1,4),'PNG');
-  assert.equal(insert.readUInt32BE(16),1024);
-  assert.equal(insert.readUInt32BE(20),1536);
-  if(id==='edran')assert.equal(insert[25],6,'The mirror needs Edran on transparency');
-  assert.ok(JSON.parse(read('assets/cinematics/visions/prompts.json')).prompts[id]);
-}
-console.log('PASS '+script.length+' dialogue lines · '+recorded.size+' recordings · '+cues+' cues in '+Scenes.all.length+' scenes · '+portraits.size+' unique memories, the ledger, sea, scholar and homecoming');
+console.log('PASS '+script.length+' dialogue lines · '+recorded.size+' recordings · '+cues+' narrated shots in '+Scenes.all.length+' introductions · Atlas homecoming');

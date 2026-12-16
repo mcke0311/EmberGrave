@@ -2,8 +2,6 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
 (async()=>{
  const {browser,context,page,errors}=await setup({manual:true}),results=[];
  try{
-  // Exercise the documented failed-video fallback after the final beacon too.
-  await page.route('**/cine_oathsworn.mp4',route=>route.abort());
   await page.evaluate(async()=>{await Game.newGame('Scripted touch fixture','vanguard',false);await (await import('/tests/completed_hero_fixture.mjs')).loadCompletedHero(Game);Game.debugFlags.god=true;const p=Game.state.player;p.lvl=30;p.equip.main=Items.fromBase('sword_t7');p.computeStats();});
   const d=await touchDriver(page,context);
   for(const type of ['oathsworn','ritual']){
@@ -32,15 +30,15 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
    let spawned=[];
    for(let n=0;n<600;n++){
     await d.step(.5);
-    const state=await page.evaluate(()=>({ids:Game.state.monsters.filter(m=>['barb_axe','barb_pole','barb_sword','choirmaster'].includes(m.defId)).map(m=>m.defId),cinematic:UI.cinematicActive()}));
+    const state=await page.evaluate(()=>({ids:Game.state.monsters.filter(m=>['barb_axe','barb_pole','barb_sword','choirmaster'].includes(m.defId)).map(m=>m.defId),scene:Cinematics.state}));
+    assert.ok(!state.scene,'the scripted encounter proceeds without a cinematic');
     if(state.ids.length){spawned=state.ids;break;}
-    if(state.cinematic)await page.waitForTimeout(100);
    }
    await d.release();assert.equal(spawned.length,type==='oathsworn'?3:1,type+' touch kill triggers boss');
    assert.equal(new Set(spawned).size,spawned.length);await d.step(3);
    assert.equal(await page.evaluate(()=>Game.state.monsters.filter(m=>['barb_axe','barb_pole','barb_sword','choirmaster'].includes(m.defId)).length),spawned.length,'no duplicate delayed spawn');
    results.push({type,spawned});console.log('spawned',type,spawned);
   }
-  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/scripted-touch-results.json',JSON.stringify({checks:7,results,errors},null,2));console.log('PASS 7 scripted boss touch checks');
+  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/scripted-touch-results.json',JSON.stringify({checks:12,results,errors},null,2));console.log('PASS 12 scripted boss touch checks');
  }catch(e){console.error(await page.evaluate(()=>({quests:Game.state.quests,p:{x:Game.state.player.x,y:Game.state.player.y,command:Game.state.player.command},monsters:Game.state.monsters.map(m=>({id:m.defId,hp:m.hp,dead:m.dead,x:m.x,y:m.y})),cinematic:UI.cinematicActive(),time:Game.state.time})));await page.screenshot({path:out+'/scripted-failure.png'});throw e}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

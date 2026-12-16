@@ -26,6 +26,7 @@ const assert=require('node:assert/strict');
       await f.runtime.receive(p._coopId,{kind:'worldReady',id:offer.id,ok:true});
       p.hp=p.stats.maxHp=100000;
     }
+    await f.skipArrival('north_wild');
     const w=f.runtime.worlds.get('north_wild'),center={x:w.players[0].x,y:w.players[0].y};
     for(let frame=0;frame<60;frame++){f.runtime.tick(1/30);for(const m of f.messages.splice(0))if(['snapshot','delta'].includes(m.payload?.kind))await f.runtime.receive(m.to||'host',{kind:'snapshotAck',seq:m.payload.seq});}
     let previousOld,previousNew,oldBytes=0,newBytes=0,oldCost=0,newCost=0,samples=0;

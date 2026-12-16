@@ -401,7 +401,7 @@ window.TitleScreen=(()=>{
     form.addEventListener('submit',e=>{
       e.preventDefault();const name=input.value.trim();if(!name){showNameError();return;}
       nameError.hidden=true;input.removeAttribute('aria-invalid');Sfx.init();
-      enter(m,()=>options.create?options.create(name,selected):Game.newGame(name,selected,check.checked));
+      enter(m,()=>options.create?options.create(name,selected):Game.newGame(name,selected,check.checked,{playIntro:true}));
     });m.append(form);
     cleanup=()=>preview?.dispose();focusClass(ORDER.indexOf(selected));
   }

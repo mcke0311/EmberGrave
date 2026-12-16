@@ -4,7 +4,13 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
  try{
   await page.getByRole('button',{name:'SINGLE PLAYER',exact:true}).tap();
   await page.locator('#nameInput').fill('Touch opening');await page.getByRole('button',{name:'ENTER THE MARCHES',exact:true}).tap();
-  await page.waitForFunction(()=>Game.state?.map?.id==='frosthaven_approach');
+  await page.waitForFunction(()=>Cinematics.state?.id==='game_intro'&&Cinematics.state.ready,null,{timeout:90000});
+  assert.ok(await page.evaluate(()=>Game.state.map.id==='frosthaven_approach'&&Game.state.flags.opening.stage==='arrival'&&
+    !document.getElementById('openingUI')&&!Game.touchReady()&&!Cinematics.state.fallback));
+  await page.getByRole('button',{name:'Skip scene'}).tap();
+  await page.waitForFunction(()=>!Cinematics.active&&document.getElementById('openingUI')&&Game.touchReady());
+  assert.ok(await page.evaluate(()=>Game.state.characterFlags.cinematics.seen.game_intro&&!Game.state.characterFlags.cinematics.seen.act1));
+  checks+=2;
   // God mode isolates input/progression from bot survival. Damage, boss health,
   // movement speed, combat cooldowns, stage logic and rewards remain production.
   await page.evaluate(()=>Game.debugFlags.god=true);

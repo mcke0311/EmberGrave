@@ -14,7 +14,8 @@ ALIASES = {
     "Seraneth, Wounded": "sera", "The Empty Archangel": "sera", "empty_archangel": "sera",
     "Mire Mother": "mire_mother", "Oris": "oris", "Korvath": "korvath",
     "Malthoron": "malthoron", "Vethriss": "vethriss", "Azram": "azram",
-    "First Oathsworn": "barb_axe", "surv_miner": "freed",  # Halvar, before and after the rescue
+    "Brokkar": "barb_axe", "Vandil": "barb_pole", "Sigrun": "barb_sword",
+    "Halla": "halla", "Halvar": "freed", "surv_miner": "freed",
 }
 
 # Stable audition seeds, vocal characteristics and natural delivery.
@@ -42,7 +43,6 @@ CAST = {
     "surv_watch": (44122, "Experienced soldier, adult male, weary and injured, American English, low and hoarse but brave"),
     "surv_elder": (47123, "A very old man, eighty years old, a tired thin elderly voice, speaks very slowly"),
     "oris": (10124, "A very old man, speaking in a low soft baritone. A gentle rough Irish accent, slow, very tired and sad"),
-    "A drowned man": (12125, "A man in his thirties with a quiet hoarse, weak breathless voice, distinctly American, a whisper"),
     "mire_mother": (3126, "Older woman. Low rich female voice, a slow chilling whisper, mysteriously comforting"),
     "anwen": (21127, "Young woman with a soft breathy female voice, a gentle English accent. Almost whispering, timid, fragile"),
     "Ilyan": (4128, "Young British man in his early twenties, soft male voice, clear and youthful, curious and thoughtful"),
@@ -131,115 +131,43 @@ def actor(speaker):
     return key
 
 
-# One note for each caption, in shot order. The same voice can move from
-# command to confession, or from disbelief to recognition, within a scene.
+# One performance note for each narrated shot, in playback order.
 SCENES = {
-    "oathsworn": [
-        "Bark a loud clipped order across the snow",
-        "Anxious, suddenly remembering the families, a real question",
-        "Firm order, drop the volume at the end",
+    "game_intro": [
+        "Quietly introduce yourself as an ancient guardian, a little pride in your duty",
+        "Measured warning, make clear how much depended on that stone",
+        "A painful admission, soft and firm on the last words",
+        "Speak intimately to the listener, the story now concerns them",
     ],
-    "korvath": [
-        "Recount a fatal mistake, quiet with shame, stress one",
-        "Grieve the dead, then a sharp angry warning",
+    "act1": [
+        "A guard remembering his brother, warm and conversational",
+        "A simple fact that still hurts, lower the voice",
+        "Quiet disbelief at a familiar sight, stress last night",
+        "A haunted recollection, almost whispering as you reach the grave",
     ],
-    "ledger": [
-        "Recognize something familiar with growing unease",
-        "Quiet disbelief, pause in horror, draw attention to the evidence",
-        "Grim recognition, then a clear urgent instruction",
+    "act2": [
+        "An old ferryman explaining the fare, warm, informal and matter of fact",
+        "Recount the morning crossing from memory, slowly growing uneasy",
+        "Shocked and helpless at a terrible memory, lower the voice",
+        "Barely able to believe it, quiet dread, stress walking",
     ],
-    "quieting": [
-        "Lost in memory, speaking slowly to a friend",
-        "Tender and wistful, small pauses as he sees them again",
-        "Numb disbelief, put the weight on straight back in",
-        "Very softly, grief finally breaks through, voice trails down",
+    "act3": [
+        "A scholar pointing out a distant object to a friend, inviting curiosity",
+        "A little amused at your own mistake, stress twenty years",
+        "Relive the sudden shock, a quick intake of breath",
+        "Delighted and astonished by the scale of the discovery, stress streetlamp",
     ],
-    "mire_mother": [
-        "Call out tentatively, then surprised childlike wonder",
-        "A mother's soothing hush, possessive and eerily gentle",
+    "act4": [
+        "A young archivist explaining a straightforward task, calmly",
+        "An astonished memory, softer as you remember home",
+        "Savouring each word slowly and carefully, a tender pause after mother",
+        "Something is terribly wrong, suppressed terror, stress myself",
     ],
-    "mire_shard": [
-        "Frail and breathless, pleading to be believed",
-        "Recovering from shock, quietly puzzled, then surprised",
-        "Sudden recognition, clear and decisive",
-    ],
-    "dig": [
-        "Explain with fond amusement, stress a single door",
-        "Animated, in awe at the scale, land on the whole city",
-        "A delighted private warning, incredulous at the end",
-    ],
-    "ilyan": [
-        "A sudden sharp warning through gritted teeth",
-        "Excited recognition, then hushed certainty",
-        "Lower the voice in horror, stress his own heart",
-    ],
-    "azram": [
-        "Indignant, almost hurt, with bitter emphasis on begged",
-        "A cold command, then immense pride and menace",
-    ],
-    "fortress_map": [
-        "Ask softly for confirmation, concentrating",
-        "Correct himself with a slow puzzled frown",
-        "A dreadful realization, astonishment turning to fear",
-        "Very quietly, the name is a warning",
-    ],
-    "cathedral": [
-        "Sudden recognition, a nostalgic smile",
-        "Smile fades, shaken and very confused",
-        "Calling happily to a childhood friend, teasing and bright",
-        "Stunned recognition, pause for breath, almost in tears",
-    ],
-    "empty_archangel": [
-        "An unnatural imitation of comfort, soft and hollow",
-        "Faltering, desperate to remember, a soft isolated please",
-    ],
-    "malthoron": [
-        "Low and bitter, a broken promise, barely contained anger",
-        "Anguish erupts, louder, desperately demanding an answer",
-    ],
-    "hell_portal": [
-        "Voice drained of strength, exhausted with grief",
-        "Startled, two increasingly urgent questions",
-        "A dying confession, pause, choking back tears about his son",
-        "Alarmed, then commanding, project the last warning",
-    ],
-    "breach": [
-        "Tense, a sharp warning to someone at her side",
-        "Tactical and direct, slight grim smile on so do we",
-        "Grave and urgent warning, rising intensity",
-        "A crisp emphatic battlefield order",
-    ],
-    "vethriss": [
-        "Faintly trembling, breathless imitation of sympathy",
-        "In pain, breathe in, plead desperately for help",
-        "A suspicious question, the distress suddenly gone",
-        "Amused realization, pause, savor the cruel joke",
-    ],
-    "core": [
-        "In hushed awe, afraid of what she sees",
-        "Remorse, then give a friend permission to choose",
-    ],
-    "ending_destroy": [
-        "Gently warn a friend of an irreversible loss",
-        "Simple, steady resolve, without bravado",
-        "Looking back, exhausted relief, a soft exhale",
-        "Uneasy and quieter, a small dark admission",
-        "Gentle warmth, a tired smile at a small victory",
-    ],
-    "ending_seal": [
-        "An old man confiding a secret, slow and low",
-        "Measured recollection of a solemn vow",
-        "Fondly recalling a trustworthy routine",
-        "Cautious and haunted, with rising dread",
-        "Very quietly, a long pause before the horrified final admission",
-    ],
-    "ending_give": [
-        "Intimate, surprised and deeply grateful",
-        "A private goodbye, voice wavering but serious",
-        "Hushed and astonished, hearing distant voices",
-        "Cold eerie serenity, a stranger behind a familiar voice",
-        "Quietly reporting a departure, conflicted",
-        "A ghost story told under the breath, afraid of the last word",
+    "act5": [
+        "An experienced officer confiding a terrible secret, low and calm",
+        "Speak with conviction, stress the word every",
+        "A trace of fear beneath the same cadence, land on my face",
+        "Look directly at a trusted friend, quiet urgent command, keep walking",
     ],
 }
 
@@ -347,7 +275,7 @@ NOTES = {
     "news.homecoming.0": "Delighted disbelief, a smile in his voice",
     "news.homecoming.1": "Softly and gratefully, at peace",
     "brief.q8": "Guilty about a broken promise, a heartfelt plea for help",
-    "brief.q8b": "Shaken, unable to forget what he saw",
+    "brief.q8b": "Sad irony at what the beacons have become, then clear instructions. A little grief on the last sentence",
     "reminder.q1.site:watch_bell": "Firm clear instructions. A quiet warning at the end",
     "after.freed.beacons": "Grateful at first. A reluctant, worried admission about old friends",
     "reminder.q10.talk:dreams": "Soft with concern for a child, gentle and worried",
@@ -374,10 +302,11 @@ NOTES = {
     "brief.q14": "Excitement at finding his apprentice alive, almost frantic with worry",
     "brief.opt_cathedral_1": "Bothered by a discrepancy, slowly recalling an old tragedy",
     "brief.opt_cinders_2": "Indignant, ask for justice for her soldiers",
-    "done.q7": "Reflective, then fearfully imagine an army",
-    "done.q8": "Almost laughing in relief as he counts, tender gratitude",
+    "done.q7": "Quiet realization, recognize the names with grief and fear",
+    "done.q8": "Warm relief with a little laugh, a gentle invitation",
     "done.q8b": "Remember dead friends, wistful",
-    "done.q9": "Controlled anger at the betrayal, clear directions",
+    "done.q9": "Controlled anger, clear directions, stress Greywater Landing",
+    "reminder.q9": "Careful instructions, lower your voice on the last words",
     "done.q10": "List the losses with mounting sorrow",
     "done.q11": "Horror grows as he reads, voice drops on the last line",
     "done.q12": "Grief and relief collide, struggle to regain composure",
@@ -416,7 +345,7 @@ NOTES = {
     "combat.empty_archangel.2": "Cold imitation, ominously calm",
     "combat.mire_mother.0": "Croon to a lost child, eerie tenderness",
     "combat.mire_mother.1": "A hushed maternal threat",
-    "combat.korvath.0": "Trembling anger, convinced the listener is a demon",
+    "combat.korvath.0": "Bellow a warning over the battle, desperate to protect the children",
     "combat.barb_sword.0": "A cruel dry joke before attacking",
 }
 
@@ -453,7 +382,7 @@ CONVERSATIONS = {
              ["Grave, take care with the instructions", "Proud, wary", "Clear military orders",
               "Surveying a battlefield, proud and grim"]),
     "freed": (["Heartfelt gratitude", "Shocked and frightened", "A sharp warning"],
-              ["Grief and disbelief", "Urgent, careful explanation", "Battle advice, warn of each danger"]),
+              ["Grief and disbelief, then relive a desperate memory", "Urgent, careful explanation", "Battle advice, warn of each danger"]),
     "Iona": (["Soft invitation", "Tired and sad"], ["Grief for a lost home, searching for the words"]),
     "Tamsin": (["A mischievous secret", "Asking seriously, scared"], ["Shy pride, showing off her doll"]),
     "Jory the apprentice": (["Quick helpful warning", "Excited pride"], ["Sober at first, then hopeful"]),
@@ -486,7 +415,7 @@ for person, (greetings, responses) in CONVERSATIONS.items():
 # The watch and the three lieutenants are threats in different stages of a
 # battle. The first challenge, escalation and last stand are distinct beats.
 PERFORMANCES = {
-    "combat.korvath": [None, "Renewed strength, proud military shout", "Furious challenge, at full volume"],
+    "combat.korvath": [None, "Rally your men with a proud military shout", "Shout in sudden terror, stress again"],
     "combat.barb_axe": ["Sudden sharp shout, mocking"],
     "combat.barb_pole": ["Loud reckless shout from above"],
     "combat.choirmaster": ["Menacing reproach, punctuate louder", "Booming, triumphant proclamation", "Icy command, barely restrained fury"],
@@ -528,7 +457,7 @@ NOTES.update({
     "after.Samir.0": "Proud, moved",
     "before.Laleh.0": "Friendly, playfully challenging",
     "after.Laleh.0": "Pleased, a bit conspiratorial",
-    "news.q9.0": "Startled recognition",
+    "news.q9.0": "A quiet promise to an absent friend, a little hope",
     "news.q14.1": "Admiration, moved by the patience of his apprentice",
     "object.cinder_roll": "Slow with recognition, very tenderly read the name",
     "object.mercy_glass": "Caught off guard, a surprising moment of tenderness",
@@ -721,7 +650,6 @@ AUDITIONS = {
     "freed": "I lost this hand in the mine. I was young then. Now I've lost everything else as well.",
     "fear": "He reached up out of his blanket and he took my hand. You should have seen it. All five fingers around my thumb.",
     "lysa": "That's where we used to meet. By the well. Some evenings, I still take a walk down there.",
-    "A drowned man": "Is that you? I thought I heard you calling me. It's so quiet down here. I can hardly breathe.",
     "Jory": "Do you remember the old house? I left the lamp burning in the window, just in case.",
     "hask": "I told you once, friend. That cart stays here. I might be old, but I can still outrun you.",
     "sutler_quarter": "Now, hold still. This is going to hurt a little. There. See? Not too bad for an old woman.",
@@ -765,6 +693,9 @@ NAMES = {
 # A comma in the spoken copy can give an actor a breath without changing
 # a single displayed word. Only the explicitly directed retakes use it.
 BREATHS = {
+    "My mother had set a place for me.": "My mother, had set a place for me.",
+    "Last night he came back to his post.": "Last night, he came back to his post.",
+    "He asked me who was in his grave.": "He asked me, who was in his grave.",
     "Fit one in a socket and you can put fire on a blade. Fit a whole set in the right order and the blade earns a name of its own.":
         "Fit one in a socket, and you can put fire on a blade. Fit a whole set, in the right order, and the blade earns a name of its own.",
     "I used to make fishhooks by the hundred. Now half the landing wants iron rings to tie themselves to at night.":

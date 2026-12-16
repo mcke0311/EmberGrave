@@ -32,9 +32,10 @@ const Conversation = (() => {
     .forEach((key,i) => bySpeaker.set(key,cell('adversaries',i)));
   for (const [name,key] of Object.entries({Bryn:'bryn',Seraneth:'sera','The Rimebound Captain':'frost_watch_captain',
     'Seraneth, Wounded':'sera',Oris:'oris','Edran Vael':'edran','The Last Watchman':'vael',
-    Korvath:'korvath','First Oathsworn':'barb_axe','Mire Mother':'mire_mother',Azram:'azram',
+    Korvath:'korvath',Brokkar:'barb_axe',Vandil:'barb_pole',Sigrun:'barb_sword',
+    'First Oathsworn':'barb_axe','Mire Mother':'mire_mother',Azram:'azram',
     'The Empty Archangel':'empty_archangel',Malthoron:'malthoron',Vethriss:'vethriss',
-    Halla:'halla',Anwen:'anwen',surv_miner:'freed'})) bySpeaker.set(name,bySpeaker.get(key));
+    Halla:'halla',Anwen:'anwen',Halvar:'freed',surv_miner:'freed'})) bySpeaker.set(name,bySpeaker.get(key));
 
   function portraitOf(person) {
     if (typeof person === 'string') return bySpeaker.get(person) || byArt.get(person);

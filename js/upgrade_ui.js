@@ -109,7 +109,6 @@ const UpgradeUI=(()=>{
     const r=Echoes.run(s),sig=r?.id+':'+r?.cleared+':'+r?.phase;
     if(refreshEcho&&(refreshEcho.action==='start'?r&&r.id!==refreshEcho.previous:!s.flags.echoAwards?.[s.player.heroId||s.player.name])){refreshEcho=false;echoes();return;}
     if(s.map.zone.echo&&r?.phase==='reward'&&notice!==sig){notice=sig;echoes();return;}
-    if(!s.map.zone.atlas&&s.map.id==='weeping_marsh'&&s.quests.q10&&typeof Cinematics!=='undefined'&&Cinematics.eligible('quieting',s))Cinematics.request('quieting');
   }
   return {event,echoes,echoAction,tick,close,panel,node,button,get active(){return !!dialog;}};
 })();

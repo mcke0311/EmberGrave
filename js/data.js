@@ -1207,8 +1207,7 @@ DATA.ENEMIES = {
     speed:2.0, atkRate:0.8, range:1.8, sight:22, boss:"act", big:1.9, sprite:"ironlord", weapon:"none",
     pal:{ bone:"#c8c1ad", steel:"#8a8a90", iron:"#16161c", eye:"#ff8a24", fur:"#070707", armor:"#16161c", trim:"#34343e" },
     slam:{ cd:7, radius:3.0, mult:1.4 }, voice:{ pitch:80, formant:560, rate:6 },
-    cutscene:"assets/cine_korvath.mp4",
-    aggroLines:["You wear the shape of a demon. They all do.","Mount Karrhal still stands. I still hold the line.","Come, then. I have killed your kind a thousand times."],
+    aggroLines:["Get the children down!","Hold the gate until dawn!","They’re coming through again!"],
     phases:[ { at:0.5, msg:["KORVATH BREAKS HIS OATH","the dead remember rage"], set:{ speedMul:1.3, atkMul:1.3, dmgMul:1.3, tint:"#ff5040", summons:{ id:"barb_guard", count:2, cd:13 } } } ],
     sounds:"boss", title:"He Still Defends the Mountain" },
   /* ---- the beacons that seal Korvath's temple (quest q8b) ---- */
@@ -1882,7 +1881,7 @@ DATA.QUESTS = [
     reminder:"Go beyond the wall. We need room to bring the wounded in.",
     brief:"When I broke the Sunderstone, I thought the war was over. Then our own watch turned on us. Drive back eight attackers beyond the wall. Tell me what you see.",
     type:"kills", target:8, zone:"north_wild",
-    done:"Our dead still know their orders. If the shards can make a soldier keep fighting, what could they do to a whole army?",
+    done:"The watch keeps calling for reinforcements. I know those names. Every one of them died in the siege ten years ago.",
     reward:{ gold:120, item:{ rarity:"enhanced", ilvl:3 } } },
   { id:"q8", name:"Those Who Hid", giver:"bryn",
     reminder:"Call out when you reach the mine. They’re hiding in the deep cuts.",
@@ -1893,19 +1892,19 @@ DATA.QUESTS = [
       3:"I promised I’d bring those three home. You kept my word for me. Come sit with us."
     },
     type:"rescue", target:3, zone:"mines",
-    done:"Three bowls. Three spoons. Tonight we’ll have to find another bench. Take this, while I still have a hand free.",
+    done:"Three bowls on the table. Halvar’s soup is getting cold. Go on, he’s waiting for you.",
     reward:{ gold:200, item:{ rarity:"rare", ilvl:4 }, glyph:true } },
   { id:"q8b", name:"The Oathsworn Beacons", giver:"freed",
     reminder:"Break all three beacons. His guards will come when the last one falls.",
-    brief:"I saw Korvath in the Shattered Temple. He’s been dead ten years. Three beacons in the Fallen North keep that barrier around him. Smash them. Then put his three guards to rest.",
+    brief:"We lit those beacons to call the watch home. Now they’re calling up the dead. Break all three in the Fallen North. Then lay Korvath’s guards to rest.",
     type:"beacons", zone:"north_wild",
     done:"I stood watch beside those three. I’d like to think they knew who opened the road for us.",
     reward:{ gold:250, item:{ rarity:"rare", ilvl:5 }, glyph:true } },
   { id:"q9", name:"The Oathbreaker", giver:"sera",
-    reminder:"The temple is open. Bring back the wagon book if you can.",
-    brief:"Korvath thinks we’re demons wearing the faces of his friends. End his watch in the Shattered Temple and bring me his wagon book. Halla led six carts out for the wounded. Only yours came back.",
+    reminder:"Find Korvath in the Shattered Temple. End his watch.",
+    brief:"Korvath died trying to reach the wounded before dawn. The shard makes him live that night over and over. Go to the Shattered Temple and end his watch.",
     type:"killBoss", target:"korvath", zone:"shattered_temple",
-    done:"They used our wagons to carry the shards south. Show the ledger to Oris at Greywater Landing. He’ll know who took them across the marsh.",
+    done:"The Silent Choir harvested Embershards and sent them south in five of Halla’s wagons. Show their orders to Oris at Greywater Landing. He runs the ferry.",
     reward:{ gold:400, item:{ rarity:"unique", ilvl:5 }, skillPts:1 } },
 
   /* ===== ACT II — The Weeping Marsh ===== */
@@ -2413,7 +2412,7 @@ DATA.NPCS = {
     voice:{ pitch: 134, formant: 770, rate: 7 },
     greet:["You got me out. Now let me return the favor.","I saw Korvath down there. He’s walking again.","Stay clear of the temple until the barrier falls."],
     talk:[
-      { q:"What did you see down there?", a:"Our old commander, Korvath. I helped bury him ten years ago. When I saw him in the temple, I called his name. He called me a demon." },
+      { q:"What did you see down there?", a:"Korvath at the temple gate. I helped bury him ten years ago. He was shouting for us to get the children onto the wagons." },
       { q:"How do I lower the barrier?", a:"Find the three green beacons in the Fallen North. They feed the barrier and call up the dead. Smash the last one and his Oathsworn will come for you.", until:"q8b",
         after:{when:"beacons",a:"You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds."} },
       { q:"Who are the Oathsworn?", a:"Korvath’s three best guards. Brokkar throws axes. Vandil leaps at you with a spear. When Sigrun starts spinning, stay clear of her blade. Put all three to rest and the temple opens.", until:"q8b" },
@@ -2513,6 +2512,29 @@ DATA.ZONES = {
 /* =====================  ACTS (saga progression)  =====================
    Each act unlocks the next on boss kill; camps are reachable from the
    previous act's boss room and via any attuned waystone. */
+// Leave room for the playable approach before the first chapter.
+DATA.ACT_INTROS = { north_wild:'act1', marshcamp:'act2', khalcamp:'act3', cathedral1:'act4', hellgate:'act5' };
+// Old saves can have the next camp's waystone before anyone has gone there.
+// Use actual visits, old films or quests that required reaching the region.
+DATA.introProgress = function(campaign, seen = {}) {
+  const {flags:f={},areas={},quests:q={},shrines=[]}=campaign;
+  const accepted=id=>q[id]&&q[id].state!=='offered';
+  const past=[
+    seen.last_cart||seen.siege_night||seen.stand_straight||seen.oathsworn||seen.korvath||seen.ledger||
+      q.q7?.count||['reward','done'].includes(q.q7?.state)||q.q8||q.q8b||q.q9||f.fn_temple_open||f.dead_korvath,
+    seen.quieting||seen.mire_mother||seen.mire_shard||accepted('q10')||q.q11||q.q12,
+    seen.dig||seen.ilyan||seen.azram||seen.fortress_map||accepted('q13')||q.q14||q.q15,
+    // Edran offers q16 at the dig, before entry into the cathedral.
+    seen.cathedral||seen.empty_archangel||seen.malthoron||seen.hell_portal||['reward','done'].includes(q.q16?.state)||q.q17,
+    seen.breach||seen.vethriss||seen.core||seen.ending_destroy||seen.ending_seal||seen.ending_give||accepted('q18')||f.ending
+  ];
+  let highest=0;
+  for(const {id,zones,camp,boss} of DATA.ACTS){
+    const visited=zones.some(z=>z!=='frosthaven'&&(areas[z]||campaign.home===z||(z!==camp&&shrines.includes(z))));
+    if(past[id-1]||seen['act'+id]||f['dead_'+boss]||visited||(id>1&&f['seen_act'+id]))highest=id;
+  }
+  return highest;
+};
 DATA.ACTS = [
   { id:1, rn:"I",  name:"The Fallen North",  camp:"frosthaven",  boss:"korvath",        next:"marshcamp",  intro:["THE FALLEN NORTH","Frosthaven — Act I"],
     zones:["frosthaven","north_wild","mines","shardpeak_shrine","deepfreeze_cavern","shattered_temple"] },
@@ -5185,7 +5207,7 @@ DATA.CAMP_NEWS = {
   bryn:[
     {when:'homecoming',greet:'Halla’s right there by the fire. I’ve checked twice already.',q:'Did you keep the wagon book?',a:'It’s back on the shelf. She put her name in first. Then we sat here till dawn, filling in the rest.'},
     {when:'ending',greet:'Five carts still out there. I haven’t given up on them.',q:'Where do we start looking?',a:'At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.'},
-    {when:'q9',greet:'I know that book. That’s my hand on the cover.',q:'Why send six carts?',a:'We needed every seat for the wounded. We only had five carts, so Halla built a sixth out of my field kitchen. That’s the one you brought back.'},
+    {when:'q9',greet:'I’m keeping Halla’s place by the fire.',q:'Why send six carts?',a:'We needed every seat for the wounded. We only had five carts, so Halla built a sixth out of my field kitchen. That’s the one you brought back.'},
     {when:'q8',greet:'I keep counting heads. All three are here.',q:'How are the survivors?',a:'Two of them slept right through the supper bell. Halvar sat up all night, watching the road to the temple.'}
   ],
   oris:[

@@ -129,7 +129,6 @@ const CoopUI=(()=>{
   function skillPick(which){UI.openSkillPick(which);}
   function travel(m){const d=shell('Travel together','travel');travelId=m.id;d.append(el('p','Journey to '+DATA.ZONES[m.zone].name+'?'));const row=el('div',null,'coop-actions');row.append(button('Ready to travel',()=>{Coop.answerTravel(true);status('Waiting for your party…');},'coop-primary'),button('Stay here',()=>{Coop.answerTravel(false);close();}));d.append(row);}
   function closeTravel(){travelId=null;if(screen==='travel')close();}
-  const partyScenes={'assets/cine_oathsworn.mp4':'oathsworn','assets/cine_korvath.mp4':'korvath'};
   const receivedFilms=new Set();
   let activeFilm=null,areaFilm=null;
   function finishFilm(id){
@@ -151,8 +150,8 @@ const CoopUI=(()=>{
     if(!e.id||receivedFilms.has(e.id))return;
     if(activeFilm)cinematicEnded(activeFilm);
     receivedFilms.add(e.id);activeFilm=e.id;
-    const scene=e.scene||partyScenes[e.src];
-    if(!scene){UI.playVideo(e.src,()=>finishFilm(e.id),true);return;}
+    const scene=DATA.ACT_INTROS[e.worldId];
+    if(!scene||scene!==e.scene){finishFilm(e.id);return;}
     if(e.waitForParty&&e.worldId===Game.state?.map?.id)areaFilm=e.id;
     if(dialog?.open)close();
     Cinematics.playPartyScene(scene,e).then(()=>finishFilm(e.id));

@@ -204,6 +204,28 @@ for(const legacy of ['arrival','awakening','guard','road','combat','gate','heart
   if(legacy==='gate')ok(controller.ready&&await G.enterMap('frosthaven','from_wild',{openingMode:'gate'}),'already-open old gate remains open');
 }
 
+// The title screen requests a film explicitly. Gameplay fixtures and
+// checkpoint restores should attach their prologue immediately.
+{
+  let finish;
+  const requests=[];
+  ctx.Cinematics={
+    cancel(){},initialize(){},
+    request(id){requests.push(id);return new Promise(resolve=>{finish=resolve;});}
+  };
+  calls.length=0;
+  await G.newGame('First arrival','vanguard',false,{playIntro:true});
+  assert.deepEqual(requests,['game_intro']);
+  ok(stage()==='arrival'&&!calls.some(([id])=>id==='showOpening'||id==='openingCaption'),'no HUD or prologue voice before the film ends');
+  finish('completed');await Promise.resolve();
+  ok(calls.filter(([id])=>id==='showOpening').length===1&&lastCaption()[1]===D.DIALOGUE.opening.arrival[1],'the first prologue line plays when the introduction ends');
+  await reload();
+  ok(requests.length===1&&stage()==='arrival','reload resumes the approach directly');
+  await G.newGame('Fixture','vanguard',false);
+  ok(requests.length===1&&stage()==='arrival','a direct gameplay fixture can start on the road');
+  delete ctx.Cinematics;
+}
+
 // Co-op keeps its existing completed opening marker and town start.
 ctx.CoopProtocol={ZONES:['frosthaven','north_wild']};
 ctx.Coop={active:true,loading:true,save(){}};

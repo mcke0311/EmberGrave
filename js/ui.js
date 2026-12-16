@@ -2593,7 +2593,7 @@ const UI = (() => {
       updatePreviews();
       return;
     }
-    const toggles = tab === "gameplay" ? [["cinematics","Automatic cinematics","Play new story scenes once per hero. Every scene can be skipped and replayed from Cinematics."],["directCast", "F1–F4: cast directly", "Cast toward the cursor. A press in the final 150 ms of an attack queues one skill; off retains classic skill selection."],["leftClickMove", "Left-click: move only", "Move and interact without attacking. Hold Shift and left-click to attack in place."]] : [
+    const toggles = tab === "gameplay" ? [["cinematics","Automatic cinematics","Play the game and act introductions once per hero. Skip any introduction or replay it from Cinematics."],["directCast", "F1–F4: cast directly", "Cast toward the cursor. A press in the final 150 ms of an attack queues one skill; off retains classic skill selection."],["leftClickMove", "Left-click: move only", "Move and interact without attacking. Hold Shift and left-click to attack in place."]] : [
       ["dmgNumbers", "Player damage numbers", "Show floating damage numbers from your attacks."],
       ["minionDamage", "Minion damage numbers", "Show your minions’ damage independently of player damage numbers."],
       ["monResist", "Monster resistances", "Show resistances when you point at a monster."],
@@ -2730,10 +2730,6 @@ const UI = (() => {
     mk("Unlock all waystones", () => { for (const z of Object.values(DATA.ZONES)) if (z.kind === "camp" && !Game.state.shrines.includes(z.id)) Game.state.shrines.push(z.id); Game.msg("All act camps attuned.", "#8fd8ff"); });
   }
 
-  /* ================================================== opening cinematic */
-  let cinTimers = [];
-  function clearCin() { cinTimers.forEach(t => clearTimeout(t)); cinTimers = []; }
-
   // Keep off-screen speakers identifiable, even on phones without a
   // message log. A disguise keeps its displayed name until the reveal.
   let spokenCaption;
@@ -2818,69 +2814,21 @@ const UI = (() => {
     if(arrivalTime>0 && (arrivalTime-=dt)<=0)openingEls.arrival.hidden=true;
   }
 
-  /* ================================================== in-game video cinematic */
-  let videoOn = false;
-  function cinematicActive() { return (typeof Cinematics!=='undefined'&&Cinematics.active) || (typeof UpgradeUI!=="undefined"&&UpgradeUI.active) || videoOn || !els.cinematic.classList.contains("hidden"); }
+  function cinematicActive() { return (typeof Cinematics!=='undefined'&&Cinematics.active) || (typeof UpgradeUI!=="undefined"&&UpgradeUI.active) || !els.cinematic.classList.contains("hidden"); }
   /* play a full-screen video, pausing the game; fade in, then fade back and call onDone */
-  function playVideo(src, onDone, coopLocal=false,anchor=null) {
-    if(typeof Coop!=="undefined"&&Coop.active&&!coopLocal)return Coop.cinematic(src,onDone,anchor);
-    closeAll();closeEsc();Game.cancelMenuInput();
-    const el = els.cinematic;
-    videoOn = true;
-    let finished = false;
-    /* duck the ambient music under the cinematic, restore after */
-    const prevMusic = Sfx.vol.music;
-    try { Sfx.setVol("music", 0); } catch (e) {}
-    el.classList.remove("hidden");
-    el.classList.add("videofade");                 // opacity 0
-    el.innerHTML = `<video class="cinevid" playsinline preload="auto"></video><div class="cinskip">click to skip</div>`;
-    const v = el.querySelector("video");
-    const skip = el.querySelector(".cinskip");
-    try { v.volume = U.clamp((Sfx.vol.master || 0.8), 0, 1); } catch (e) {}
-    const finish = () => {
-      if (finished) return; finished = true;
-      el.classList.remove("shown");                // fade out
-      setTimeout(() => {
-        el.classList.add("hidden"); el.classList.remove("videofade"); el.innerHTML = "";
-        try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
-        try { Sfx.setVol("music", prevMusic); } catch (e) {}
-        videoOn = false;
-        if (onDone) onDone();
-      }, 560);
-    };
-    v.addEventListener("ended", finish);
-    v.addEventListener("error", finish);           // missing/broken file: never soft-lock
-    el.onclick = finish;                           // click anywhere to skip
-    v.src = src;
-    /* fade the overlay in on the next frame */
-    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("shown")));
-    setTimeout(() => skip && skip.classList.add("show"), 1400);
-    const tryPlay = () => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; const p2 = v.play(); if (p2 && p2.catch) p2.catch(finish); }); };
-    tryPlay();
-    /* safety: if nothing loads within 9s, bail back to gameplay */
-    setTimeout(() => { if (!finished && v.readyState === 0) finish(); }, 9000);
-  }
-
   /* ================================================== final choice + endings */
   const ENDINGS = {
     destroy: {name:'Destroy the Core',sub:'No one can use it again. The breach stays open.'},
     seal: {name:'Seal It Away',sub:'Hide it in a vault. Someone must stand guard.'},
     give: {name:'Give It to Seraneth',sub:'She can close the breach. She must carry the core alone.'}
   };
-  function openFinalChoice(backdrop=null) {
+  function openFinalChoice() {
     const el=els.cinematic,prompt=DATA.DIALOGUE.choice;
-    el.onclick=null;clearCin();Game.cancelMenuInput();
+    el.onclick=null;Game.cancelMenuInput();
     el.classList.remove('hidden');
     el.innerHTML='<div class="cinwrap"><div class="cintext"></div><div id="choiceList"></div></div>';
     el.querySelector('.cintext').textContent=prompt;
     Sfx.voice?.('vael',prompt,'choice');
-    if(backdrop?.image){
-      const {image,coreX}=backdrop;
-      image.className='cine-choice-still';image.setAttribute('aria-hidden','true');el.prepend(image);
-      const wrap=el.querySelector('.cinwrap');wrap.classList.add('cine-choice-panel');
-      if(coreX>.5)wrap.classList.add('cine-choice-left');
-      wrap.style.setProperty('--choice-room',100*(Math.max(coreX,1-coreX)-.09)+'%');
-    }
     const list = el.querySelector("#choiceList");
     for (const key of ["give", "seal", "destroy"]) {
       const e = ENDINGS[key];
@@ -2892,32 +2840,26 @@ const UI = (() => {
     }
     list.querySelector('button')?.focus();
   }
-  async function showEnding(key) {
+  function showEnding(key) {
     const world=Game.state,el=els.cinematic;
     Game.recordEnding(key);
     if(world?.flags.ending!==key)return;
-    el.classList.add('hidden');el.onclick=null;el.replaceChildren();clearCin();
-    const result=typeof Cinematics!=='undefined'?await Cinematics.request('ending_'+key):'skipped';
-    if(result==='cancelled'||Game.state!==world)return;
+    el.replaceChildren();
     const box=textNode('div','cinwrap cine-epilogue');
-    if(result==='completed'){
-      const plate=CinematicScenes.get('ending_'+key)?.vision?.[0];
-      if(plate)el.style.backgroundImage='linear-gradient(#02070bcc,#02070bea),url(assets/cinematics/visions/'+plate+'.png)';
-    }
     const last=DATA.QUESTS.find(q=>q.id==='q18').done;
-    box.append(textNode('h2','',ENDINGS[key].name),
+    box.append(textNode('h2','',ENDINGS[key].name),textNode('p','',ENDINGS[key].sub),
       textNode('p','cine-epilogue-line','The Last Watchman  ·  '+last),
       textNode('p','','The Lost Atlas and Sunderstone Echoes are open at Frosthaven’s waystone.'),
       textNode('p','','You can still collect the spoils at the throne.'));
     Sfx.voice?.('vael',last,'epilogue');
-    const leave=()=>{Sfx.stopVoice?.('epilogue');el.classList.add('hidden');el.style.backgroundImage='';el.replaceChildren();Game.cancelMenuInput();};
+    const leave=()=>{Sfx.stopVoice?.('epilogue');el.classList.add('hidden');el.replaceChildren();Game.cancelMenuInput();};
     const resume=actionButton('Return to the throne',()=>{leave();document.getElementById('view')?.focus();},'cine-button');
     const back=actionButton('Return to title',()=>{leave();Game.saveAndQuit();},'cine-button');
     box.append(resume,back);el.append(box);el.classList.remove('hidden');resume.focus();
   }
 
   return {
-    openFinalChoice, playVideo, cinematicActive,
+    openFinalChoice, cinematicActive,
     showOpening, hideOpening, openingObjective, openingCaption, openingArrival, tickOpening, openOpeningDialog,
     init, updateMapControls, refreshHUD, refreshBelt, refreshBuffs, refreshGrids, renderIfOpen,
     msg, centerMsg, dismissCenter, questReceipt, clearQuestReceipt, togglePanel, closePanel, closeAll, anyOpen, openPanels: () => openPanels,

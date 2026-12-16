@@ -278,7 +278,7 @@ const Game = (() => {
       monsters: [], npcs: [], ground: [], projectiles: [], minions: [], traps: [],
       fx: [],   // transient world effects: fields, walls, banners, totems, weather (never saved)
       ...freshCampaign(),
-      campaignsByDifficulty: {}, characterFlags: {cinematics:{v:1,seen:{},unlocked:{}}}, difficultyTransition: null,
+      campaignsByDifficulty: {}, characterFlags: {cinematics:{v:2,seen:{},unlocked:{}}}, difficultyTransition: null,
       difficulty: 0, unlockedDiff: 0,
       vendorStock: {},
       portal: null,
@@ -397,10 +397,9 @@ const Game = (() => {
         state.npcs.push(new Npc(id,p.x,p.y,{npcArt:id}));
       });
     }
-    function attach() {
+    function attach(playIntro=false) {
       migrate();runtime={hero:state.player,map:state.map,rise:0,pulse:0,stageTime:0,caption:0,nav:0,trail:[]};
-      UI.showOpening(record().stage==="arrival");
-      if(state.map.id==="frosthaven"){caption(...lines.hearth);return;}
+      if(state.map.id==="frosthaven"){UI.showOpening(false);caption(...lines.hearth);return;}
       const sc=state.map.opening,o=record(),s=o.stage;
       if(o.rescueBypassed)state.npcs=state.npcs.filter(n=>!travelers.includes(n.id));
       for(const n of state.npcs){n.scriptedMovement=true;n.openingTraveler=travelers.includes(n.id);}
@@ -425,13 +424,22 @@ const Game = (() => {
       const cache=state.map.props.find(p=>p.interact==="opening_supply");
       if(cache){cache.opened=!!o.supply;cache.label=o.supply?"Watch supplies — empty":"Watch supplies — two healing draughts";}
       state.map.exits[0].label=s==="gate"?"Enter Frosthaven":"Frosthaven — finish the last watch";
-      const cue=stageLine(s);
-      if(cue)caption(...cue);
+      // Start the playable prologue and its first line together, after the intro.
+      const current=runtime;
+      const start=()=>{
+        if(runtime!==current||!onRoad()||record().stage!==s)return;
+        UI.showOpening(s==="arrival");
+        const cue=stageLine(s);
+        if(cue)caption(...cue);
+      };
+      if(playIntro&&s==="arrival"&&!headless&&typeof Cinematics!=='undefined'){
+        Cinematics.request('game_intro').then(result=>{if(result!=='cancelled')start();});
+      }else start();
     }
     function arrived(mode) {
       migrate();townTravelers();
       if(!active())return;
-      if(state.map.id===zone){attach();return;}
+      if(state.map.id===zone){attach(mode==="intro");return;}
       if(state.map.id==="frosthaven"&&(record().stage==="hearth"||(mode==="gate"&&record().stage==="gate"))) {
         const first=record().stage!=="hearth";
         record().stage="hearth";delete record().loot;delete record().encounter;state.flags.seen_act1=true;
@@ -621,7 +629,7 @@ const Game = (() => {
       get actor(){return onRoad()?runtime?.guard:null;},get ready(){return record()?.stage==="gate";}};
   })();
 
-  async function newGame(name, classId, hardcore) {
+  async function newGame(name, classId, hardcore, {playIntro=false}={}) {
     const lifecycleSeq = ++playerLoadoutSeq;
     const player = new Player(name, classId);
     player.hardcore = hardcore;
@@ -659,7 +667,7 @@ const Game = (() => {
     UI.hideTitle();
     running = true;
     saveGame();
-    if (!await enterMap("frosthaven_approach", "default")) {
+    if (!await enterMap("frosthaven_approach", "default", {openingMode:playIntro?"intro":null})) {
       if(state?.player===player){running=false;opening.reset();UI.showTitle();}
       return;
     }
@@ -926,18 +934,19 @@ const Game = (() => {
       saveGame();
       if(!wasOpening&&!(typeof Coop!=="undefined"&&Coop.active))msg("Autosaved.", "#6a7a5a");
     }
-    /* act intro flourish, once per act */
-    const act = !atlas&&DATA.ACTS.find(a => a.camp === zoneId);
-    if (act && !state.flags["seen_act" + act.id]) {
-      state.flags["seen_act" + act.id] = true;
-      if(!wasOpening)centerMsg(act.intro[0], act.intro[1]);
-    } else if (!wasOpening) centerZone(map.zone.name);
+    const act = !atlas&&DATA.ACTS.find(a=>a.camp===zoneId);
+    const firstVisit = act&&!state.flags['seen_act'+act.id];
+    if(firstVisit)state.flags['seen_act'+act.id]=true;
     mmRebuildT = 0;
     running = resumeRunning;
-    if(!atlas&&!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
-      const arrivalScene=({khalcamp:'dig',cathedral1:'cathedral',hellgate:'breach'})[zoneId];
-      if(arrivalScene)campaignScene(arrivalScene);
-      if(zoneId==='weeping_marsh'&&state.quests.q10)campaignScene('quieting');
+    const intro=!atlas&&DATA.ACT_INTROS[zoneId];
+    if(intro&&!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
+      Cinematics.request(intro);
+      if(Cinematics.playing)return true; // The illustration already names the chapter.
+    }
+    if(!wasOpening){
+      if(firstVisit)centerMsg(act.intro[0],act.intro[1]);
+      else centerZone(map.zone.name);
     }
     return true;
   }
@@ -1473,7 +1482,7 @@ const Game = (() => {
       if (state.quests.q17?.state === "reward") completeQuest("q17");
       msg(obj.text,"#d8c79a");
       if(typeof Coop!=='undefined'&&Coop.active)return Coop.requestTravel(obj.travel,'default',{via:'shard'},player);
-      if(!campaignScene('hell_portal',{subject:prop},()=>enterMap(obj.travel,"default")))enterMap(obj.travel,"default");
+      enterMap(obj.travel,"default");
       return;
     }
     campaignEvent({kind:"interact",zone,target:obj.id});
@@ -1490,8 +1499,6 @@ const Game = (() => {
       watchSupplies(player);
     }
     prop.completed=true;syncStoryObjects(); saveGame();
-    const cinematic=({mire_shard:'mire_shard',imprisoned_scholar:'ilyan',fortress_map:'fortress_map'})[obj.id];
-    if(cinematic&&campaignScene(cinematic,{subject:prop})&&(headless||Cinematics.playing))return;
     const speech=DATA.DIALOGUE.story[obj.id]||['narrator',obj.text];
     Sfx.voice?.(...speech,'story');
   }
@@ -1617,9 +1624,7 @@ const Game = (() => {
     if(state.flags.pinnedQuest===qid)delete state.flags.pinnedQuest;
     if(!(typeof Coop!=="undefined"&&Coop.active)){
       st.receipt=grantQuestReward(q,p);
-      // The ledger and final choice take the voice channel. Deliver their
-      // replies after the shot, when the player can actually hear them.
-      if(qid!=='q9'&&qid!=='q18')UI.questReceipt?.(q.name,DATA.questText(q,st,true),st.receipt);
+      if(qid!=='q18')UI.questReceipt?.(q.name,DATA.questText(q,st,true),st.receipt);
     }
     Sfx.play("questCompleted");
     /* turning in an act-boss quest opens the caravan road to the next act's camp */
@@ -1653,11 +1658,6 @@ const Game = (() => {
     campaignEvent(); // A prerequisite turn-in may finish an already discovered boss quest.
     UI.renderIfOpen("quest");
     saveGame();
-    if(qid==='q9'&&headless)campaignScene('ledger');
-    if(qid==='q9'&&st.receipt){
-      const receipt=()=>UI.questReceipt?.(q.name,DATA.questText(q,st,true),st.receipt);
-      if(!campaignScene('ledger',{},receipt))receipt();
-    }
   }
   /* Difficulty tiers own separate campaign progress and session area caches. */
   async function setDifficulty(d) {
@@ -1853,7 +1853,6 @@ const Game = (() => {
     state.flags.ending = key;
     state.flags.sagaComplete = true;state.characterFlags.echoesUnlocked=true;
     if (state.quests.q18?.state === "reward") completeQuest("q18");
-    if(typeof Cinematics!=='undefined')Cinematics.initialize(state).unlocked['ending_'+key]=true;
     saveGame();
   }
 
@@ -1927,9 +1926,7 @@ const Game = (() => {
       }
       /* the final boss triggers the ending choice */
       if (mon.defId === "vethriss") afterDelay(3.5, () => {
-        if(state.flags.ending)return;
-        let backdrop=null;
-        if(!campaignScene('core',{subject:mon,choiceFrame:frame=>{backdrop=frame;}},()=>UI.openFinalChoice(backdrop)))UI.openFinalChoice();
+        if(!state.flags.ending)UI.openFinalChoice();
       });
       saveGame();
     }
@@ -2073,9 +2070,7 @@ const Game = (() => {
         q.trioSpawned = true;
         q.trioLandmarkId=anchor.id;q.trioAnchor = { x: anchor.x, y: anchor.y };
         msg("The last beacon shatters — the sky tears open.", "#9fe0ff");
-        /* beat for the beacon's death-burst to read, then roll the cinematic;
-           the trio rises when it ends (or immediately if the video can't load) */
-        afterDelay(0.6, () => {if(!campaignScene('oathsworn',{anchor:q.trioAnchor},spawnTrio))UI.playVideo("assets/cine_oathsworn.mp4",spawnTrio,false,q.trioAnchor);});
+        afterDelay(0.6, spawnTrio); // Let the beacon's death burst clear.
       } else msg(`A beacon goes dark. (${q.beacons}/3)`, "#7fffe0");
       UI.renderIfOpen("quest");
     } else if (TRIO.includes(mon.defId)) {
@@ -2435,34 +2430,6 @@ const Game = (() => {
     }
   }
 
-  function campaignScene(id, context={}, done) {
-    if(headless&&id!=='oathsworn'&&typeof Coop!=='undefined'&&Coop.active){
-      const a=context.subject;
-      return Coop.stageScene?.(id,a&&{x:a.x,y:a.y,surfaceId:a.surfaceId||0},done)||false;
-    }
-    if(headless||typeof Cinematics==='undefined'||(typeof Coop!=='undefined'&&Coop.active))return false;
-    const world=state,map=state?.map;
-    Cinematics.request(id,context).then(result=>{if(result!=='cancelled'&&state===world&&state.map===map)done?.();});
-    return true;
-  }
-  function bossCinematic(mon) {
-    if(!mon)return false;
-    if(headless){
-      if(!['mire_mother','azram','empty_archangel','malthoron'].includes(mon.defId)||bossWard(mon))return false;
-    }else if(typeof Cinematics==='undefined'||!Cinematics.eligible(mon.defId)||bossWard(mon))return false;
-    return campaignScene(mon.defId,{subject:mon});
-  }
-  /* play a boss's first-sight cutscene exactly once per character */
-  function firstSightCutscene(id, src) {
-    if (!state || !state.player || state.player.dead || state.map.zone.echo || state.map.zone.atlas) return;
-    if(!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){bossCinematic(state.monsters.find(m=>m.defId===id));return;}
-    const key = "sawCine_" + id;
-    if (state.characterFlags[key]) return;
-    state.characterFlags[key] = true;
-    saveGame();
-    const boss=state.monsters.find(m=>m.defId===id);
-    UI.playVideo(src,()=>{},false,boss&&{x:boss.x,y:boss.y,surfaceId:boss.surfaceId||0});
-  }
   function onPlayerDeath(source, hero = state.player) {
     if(typeof CombatCast!=='undefined')CombatCast.clear(hero);
     if(typeof Echoes!=='undefined'&&state.map.zone.echo&&(state.players||[hero]).every(p=>p.dead||p===hero||p.connected===false))Echoes.fail(state);
@@ -2895,8 +2862,6 @@ const Game = (() => {
   }
   const replicaViews=new WeakMap();
   function renderPosition(actor) {
-    if(typeof Cinematics!=='undefined'&&Cinematics.playing)actor=Cinematics.actorView(actor);
-    if(actor.cinematicView)return actor;
     if(typeof Coop!=='undefined'&&Coop.active&&actor===state.player&&actor._presentationCorrection){
       let view=replicaViews.get(actor);if(!view){view=Object.create(actor);replicaViews.set(actor,view);}
       view.x=actor.x+actor._presentationCorrection.x;view.y=actor.y+actor._presentationCorrection.y;return view;
@@ -2922,14 +2887,14 @@ const Game = (() => {
   }
   function updateCamera(dt) {
     if (!state) return;
-    const film=snapshotFrame||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.());
+    const film=snapshotFrame;
     if(film){
       conversationView=null;
       camPos={x:U.isoX(film.x,film.y)-canvas.width/film.zoom*film.anchorX,
         y:U.isoY(film.x,film.y)-surfaceLift(film.x,film.y,film.surfaceId)-film.lift-canvas.height/film.zoom*film.anchorY};
       shakeOx=shakeOy=0;return;
     }
-    const p = (typeof Cinematics!=='undefined'&&Cinematics.cameraTarget()) || renderPosition(opening.cameraTarget() || state.player);
+    const p = renderPosition(opening.cameraTarget() || state.player);
     const zoom=playZoom(),w=canvas.width/zoom,h=canvas.height/zoom;
     let tx = U.isoX(p.x, p.y) - w / 2;
     let ty = U.isoY(p.x, p.y) - h / 2 - 20 - (p.openingLift||0) - surfaceLift(p.x,p.y,p.surfaceId);
@@ -2982,7 +2947,7 @@ const Game = (() => {
   function camera() {
     if (!camPos) updateCamera(0.016);
     if(conversationView)return conversationView;
-    return { x: camPos.x + shakeOx, y: camPos.y + shakeOy,zoom:snapshotFrame?.zoom||(typeof Cinematics!=='undefined'&&Cinematics.cameraFrame?.()?.zoom)||playZoom() };
+    return { x: camPos.x + shakeOx, y: camPos.y + shakeOy,zoom:snapshotFrame?.zoom||playZoom() };
   }
   function screenToWorld(sx, sy) {
     const cam = camera();
@@ -4419,15 +4384,9 @@ const Game = (() => {
     const theme = m.zone.theme;
     const massifTerrain = m.outdoor && MASSIF_THEMES.has(theme);
     const ev = m.elev;
-    const cinematicTerrain=typeof Cinematics!=='undefined'?Cinematics.terrainAlpha():1;
-    if(cinematicTerrain<1){ctx.save();ctx.globalAlpha=cinematicTerrain;}
     if (m.settlement) TownTerrain.draw(ctx,m,cam,reducedMotion?.matches?0:state.time);
-    const drawSceneFloor=()=>{
-      if(m.surfaceVersion&&!m.settlement)LevelTerrain.drawSurface(ctx,m,cam,tx0,tx1,ty0,ty1,inView,true);
-      if(!m.settlement&&!m.surfaceVersion)LevelTerrain.drawFloor(ctx,m,cam,tx0,tx1,ty0,ty1,inView,true);
-    };
-    if(typeof Cinematics!=='undefined'&&Cinematics.drawTerrain)Cinematics.drawTerrain(ctx,m,cam,drawSceneFloor);else drawSceneFloor();
-    if(cinematicTerrain<1)ctx.restore();
+    else if(m.surfaceVersion) LevelTerrain.drawSurface(ctx,m,cam,tx0,tx1,ty0,ty1,inView,true);
+    else LevelTerrain.drawFloor(ctx,m,cam,tx0,tx1,ty0,ty1,inView,true);
     if(m.id==='shard_flats'){
       const captain=state.monsters.find(mon=>mon.journeyActor==='quarry_captain'&&!mon.dead);
       if(captain&&!DATA.CAMPAIGN.site(state,'quarry_left')&&!DATA.CAMPAIGN.site(state,'quarry_right')){
@@ -4540,7 +4499,6 @@ const Game = (() => {
       draws.push({ d: artX + pr.y, kind: "prop", sx, sy, pr });
     }
     for (const mon of opening.actor ? [...state.monsters,opening.actor] : state.monsters) {
-      if(typeof Cinematics!=='undefined'&&Cinematics.hideEntity?.(mon))continue;
       if (mon.husk) continue;                 // corpse husks (spawnCorpse) are logical-only, never drawn
       const point=renderPosition(mon);
       const sx = U.isoX(point.x, point.y) - cam.x, sy = U.isoY(point.x, point.y) - cam.y;
@@ -4549,7 +4507,6 @@ const Game = (() => {
       draws.push({ d: point.x + point.y, kind: "mon", sx, sy, mon, geometry });
     }
     for (const mi of state.minions) {
-      if(typeof Cinematics!=='undefined'&&Cinematics.hideEntity?.(mi))continue;
       const point=renderPosition(mi);
       const sx = U.isoX(point.x, point.y) - cam.x, sy = U.isoY(point.x, point.y) - cam.y;
       if (!inView(sx, sy)) continue;
@@ -4600,21 +4557,16 @@ const Game = (() => {
       }
     }
     if(m.act5Environment)CindersBoundaries.append(draws,m,cam,p,W,H);
-    if(typeof Cinematics!=='undefined'){Cinematics.ground(ctx,cam);Cinematics.append(draws,cam);}
     draws.sort((a, b) => (a.floorOrder||0)-(b.floorOrder||0)||a.d-b.d);
     if(m.act5Environment)CindersBoundaries.merge(draws,m,cam,p);
 
     let cover=null,heroFeet=null;
     const beneathGallery=m.layers&&!p.surfaceId&&m.act3.architecture.bridges.some(b=>p.x>=b.lo&&p.x<b.hi&&p.y>b.y0-2&&p.y<b.y1+2);
     for (const d of draws) {
-      const cinematicAlpha=typeof Cinematics!=='undefined'?Cinematics.architectureAlpha(d):1;
-      if(cinematicAlpha<1){ctx.save();ctx.globalAlpha*=cinematicAlpha;}
       const fadeUpper=beneathGallery&&d.floorOrder>=1.5&&d.kind!=='imperialRail';
       if(fadeUpper){ctx.save();ctx.globalAlpha=.18;}
       switch (d.kind) {
         case 'roadChain': drawRoadChain(d.g);break;
-        case 'cinematicActor': drawEntity(d.actor,d.sx,d.sy);break;
-        case 'cinematicProp': Cinematics.drawProp(ctx,d);break;
         case 'imperialGroundFx':
           for(const f of state.fx)if(f.surfaceId&&f.type!=='slamwarning'&&f.type!=='enemywarning'&&!(typeof SkillVFX!=='undefined'&&SkillVFX.isStyled(f)))drawFx(f,cam);
           if(typeof SkillVFX!=='undefined')SkillVFX.drawGround(ctx,state,cam,1);
@@ -4822,8 +4774,8 @@ const Game = (() => {
             if(alpha>0)drawLiveActor(playerModelOpts(p),p.pose(),d.sx,y,false,alpha,null,point);
             break;
           }
-          if(!p.cinematicView&&typeof Coop!=="undefined"&&Coop.active)nameplate(p.name+(p.dead?" — fallen":""),d.sx,d.sy-88,p===state.player?"#e4ce91":"#97cbd4");
-          if(p===state.player&&!p.dead&&!p.cinematicView&&(m.act5Environment||m.id==='arena_vethriss')&&
+          if(typeof Coop!=="undefined"&&Coop.active)nameplate(p.name+(p.dead?" — fallen":""),d.sx,d.sy-88,p===state.player?"#e4ce91":"#97cbd4");
+          if(p===state.player&&!p.dead&&(m.act5Environment||m.id==='arena_vethriss')&&
               typeof Act5EnemyAnimation!=='undefined'&&!(typeof Cinematics!=='undefined'&&Cinematics.playing)){
             heroFeet={x:d.sx,y};
             cover=Act5EnemyAnimation.foreground(draws,d,d.sx,y);
@@ -4963,7 +4915,6 @@ const Game = (() => {
         }
       }
       if(fadeUpper)ctx.restore();
-      if(cinematicAlpha<1)ctx.restore();
     }
 
     if(cover)Act5EnemyAnimation.drawCover(ctx,cover);
@@ -5031,11 +4982,11 @@ const Game = (() => {
 
     /* ---- per-biome weather (snow / rain / sand / ash / fog by zone theme) ---- */
     const wk = WEATHER[m.zone.theme];
-    const atmosphereClock=(typeof Cinematics!=='undefined'?Cinematics.renderClock:null)??state.time;
+    const atmosphereClock=state.time;
     if (wk) {
       // Keep individual flakes at screen size throughout a conversation.
       const closeUp=!!conversationView;
-      const clock=typeof Cinematics!=='undefined'&&Cinematics.playing?atmosphereClock:atmosphereClock+pausedWeatherTime;
+      const clock=atmosphereClock+pausedWeatherTime;
       if(closeUp){ctx.save();ctx.scale(1/zoom,1/zoom);}
       drawWeather(wk,closeUp?canvas.width:W,closeUp?canvas.height:H,clock);
       if(closeUp)ctx.restore();
@@ -5050,7 +5001,6 @@ const Game = (() => {
 
     /* ---- restrained color grade + lens vignette ---- */
     renderScreenGrade(m.zone.theme, W, H);
-    if(typeof Cinematics!=='undefined')Cinematics.atmosphere(ctx,cam,W,H);
     if(typeof Cinematics!=='undefined'&&Cinematics.playing)return; // Scene captions replace gameplay markers and HUD.
     if(conversationView){
       drawConversation(conversationView,W,H);
@@ -5343,7 +5293,7 @@ const Game = (() => {
   }
   function drawLiveActor(opts, pose, sx, sy, flash, alpha, tint, ground, bannerAura=false, cover=null) {
     ctx.save();
-    if(ground&&!ground.cinematicView)LevelTerrain.clipBehind(ctx,state.map,camera(),ground.x,ground.y,ground.surfaceId);
+    if(ground)LevelTerrain.clipBehind(ctx,state.map,camera(),ground.x,ground.y,ground.surfaceId);
     const bodyScale = ACTOR_BODY_SCALE;
     const footprint = opts.scale == null ? 1 : opts.scale;
     /* Contact shadows share the same ground anchor for models and sprites. */
@@ -5355,7 +5305,7 @@ const Game = (() => {
       ctx.ellipse(sx+2,shadowY,16*footprint,6.5*footprint,0,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
-    if(bannerAura&&!ground.cinematicView)SkillVFX.drawBannerAura(ctx,sx,sy+lift+2,footprint,ground.kindId==='standard_bearer',reducedMotion?.matches?0:state.time);
+    if(bannerAura)SkillVFX.drawBannerAura(ctx,sx,sy+lift+2,footprint,ground.kindId==='standard_bearer',reducedMotion?.matches?0:state.time);
     /* fast path (the common case): no flash/tint composite needed, so draw the actor
        straight onto the screen — skips a scratch-canvas clear and blit per actor.
        SpriteAssets draw calls save/restore their own state, so this is isolated. */
@@ -5366,7 +5316,7 @@ const Game = (() => {
       if (alpha < 1) ctx.globalAlpha = alpha;
       ctx.translate(sx, sy);
       ctx.scale(bodyScale, bodyScale);
-      if(ground===state.player&&!ground.dead&&!ground.cinematicView&&DATA.CINDERS.route.includes(state.map.id)){
+      if(ground===state.player&&!ground.dead&&DATA.CINDERS.route.includes(state.map.id)){
         // A cool rim separates the hero from warm ash, even inside a warning.
         ctx.shadowColor='#b6ecffc4';ctx.shadowBlur=4;
       }
@@ -5402,15 +5352,12 @@ const Game = (() => {
     ctx.restore();
   }
   function drawEntity(e, sx, sy, bannerAura=false, visibility=1) {
-    if(typeof Cinematics!=='undefined'&&Cinematics.hideEntity?.(e)&&!e.cinematicView)return;
     e=renderPosition(e);
     if (e.husk) return;         // bodiless corpse husk: a logical corpse source, not a drawable figure
     const point=renderPosition(e);
     sy -= elevLift(point.x, point.y,point.surfaceId);   // stand on top of raised terrain
-    let alpha = (e.cinematicAlpha??1)*visibility;
+    let alpha = visibility;
     if(e.defId==='dune_shade'&&!e.dead&&e.imperialCombat?.withdrawUntil>state.time&&e.moving)alpha*=.48;
-    sy-=e.cinematicZ||0;
-    if(typeof Cinematics!=='undefined'&&Cinematics.drawActor?.(ctx,e,sx,sy))return;
     if (e.dead && e.corpseT !== undefined && e.corpseT < 3) alpha = Math.max(0, e.corpseT / 3);
     /* beacons are obelisks, not figures — draw the rune-stone with a barrier glow */
     if ((e.beacon || e.defId==="boss_portal")&&!e.pose().ex?.act1Animation) {
@@ -5770,7 +5717,7 @@ const Game = (() => {
     if (!lightMask) buildLightMasks();
     const m = state.map;
     // The light canvas follows the active camera, including a wide shot
-    // or an individual cinematic close-up with its own projection.
+    // or a conversation close-up with its own projection.
     const zoom=cam.zoom||1,W=canvas.width/zoom,H=canvas.height/zoom;
     lightCtx.setTransform(zoom,0,0,zoom,0,0);
     lightCtx.clearRect(0, 0, W, H);
@@ -5983,13 +5930,12 @@ const Game = (() => {
         if(talking()&&!phoneBlocked&&!reducedMotion?.matches)pausedWeatherTime+=dtRaw;
         cancelGroundHold();
       }
-      const preview=typeof Cinematics!=='undefined'&&Cinematics.presentationWorld;
-      if(preview)renderCinematicWorld(preview,dtRaw);
-      else {
-        updateCamera(dtRaw);           // camera eases on real time, even during hit-pause
-        if(typeof Coop!=='undefined'&&Coop.active)Coop.sampleFrame?.(dtRaw);
-        render();
-      }
+      // An illustrated sequence fills the game canvas itself. Keep networking
+      // and the cinematic clock running, without rendering a hidden world.
+      if(typeof Cinematics!=='undefined'&&Cinematics.drawIllustration?.(ctx,canvas.width,canvas.height))return;
+      updateCamera(dtRaw); // Camera eases on real time, even during hit-pause.
+      if(typeof Coop!=='undefined'&&Coop.active)Coop.sampleFrame?.(dtRaw);
+      render();
       if(typeof UpgradeUI!=='undefined')UpgradeUI.tick();
       if(typeof RoadUI!=='undefined')RoadUI.tick(state);
     } catch (err) {
@@ -5998,7 +5944,7 @@ const Game = (() => {
     }
   }
 
-  /* Scoped rendering only: asynchronous loads never replace the real state. */
+  /* Render a static map snapshot without changing the gameplay camera. */
   let cinematicCamera=null,snapshotFrame=null;
   function renderCinematicWorld(world,dt) {
     const origin=state,cam=camPos,oldParticles=particles,oldFloats=floats,oldNovas=novas,oldBolts=bolts,oldLabels=labelRects,oldPassages=passageLabels;
@@ -6011,24 +5957,6 @@ const Game = (() => {
     if(view)snapshotFrame={...view,zoom:canvas.height/view.height,anchorX:.5,anchorY:.5};
     try{renderCinematicWorld(world,0);const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.getContext('2d').drawImage(canvas,0,0);return copy;}
     finally{cinematicCamera=prior;snapshotFrame=null;}
-  }
-  function cinematicActor(id,pos,world) {
-    const origin=state;try{state=world;return new Monster(id,pos.x,pos.y);}finally{state=origin;}
-  }
-  async function cinematicWorld(d,party=null) {
-    const origin=state,p=Object.assign(Object.create(Object.getPrototypeOf(origin.player)),origin.player);
-    p.equip={...p.equip};p.buffs=p.buffs.map(b=>({...b}));p.stats={...p.stats};p.action=p.command=p.path=p._animationController=p._formVisual=null;p.moving=false;p.flashT=0;
-    const seed=party?(origin.map.layoutSeed??U.areaSeed(origin.sessionSeed,d.zone,origin.difficulty)):(origin.seed^(d.act*0x9e3779b9))>>>0;
-    const world=freshState(p,seed);
-    world.map=MapGen.generate(d.zone,world.seed);world.map.explored.fill(1);
-    // Replays use the district's recorded score without rerolling exploration music.
-    world.zoneMusic=world.map.zone.musicTrack||world.map.zone.music;
-    const subject=d.object?[...world.map.props,...world.map.npcs].find(a=>a.storyId===d.object):d.visual==='ledger'?world.map.npcs.find(n=>n.id==='sera'):null;
-    const pos=subject?nearWalkable(world.map,subject.x+1,subject.y+2):world.map.bossArena?{x:world.map.bossArena.cx+2,y:world.map.bossArena.cy+5,surfaceId:0}:world.map.spawns.default;
-    if(!party)Object.assign(p,pos);
-    world.npcs=(world.map.npcs||[]).map(n=>new Npc(n.id,n.x,n.y,{survivor:n.survivor,sid:n.sid,npcArt:n.npcArt,displayName:n.displayName,storyId:n.storyId}));
-    if(d.boss)world.monsters=[cinematicActor(d.boss,party?.anchor||(world.map.bossArena?{x:world.map.bossArena.cx,y:world.map.bossArena.cy}:pos),world)];
-    return world;
   }
   /* messages passthrough */
   function msg(text, color) { UI.msg(text, color); }
@@ -6227,7 +6155,7 @@ const Game = (() => {
   return {
     coop: {walkToExit,enterWorld:()=>{syncStoryObjects();campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});},withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(typeof Regions!=="undefined")Regions.prepare(state);if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
     directCast,submitCommand,playerOwner,closestPlayer,renderPosition,
-    bossCinematic,cinematicActor,cinematicWorld,cinematicSnapshot,resetCinematicCamera,
+    cinematicSnapshot,resetCinematicCamera,
     init, newGame, loadGame, saveGame, listSaves, deleteSave, saveAndQuit,
     preparePlayerEquipment, commitPlayerEquipment, discardPlayerEquipment,
     enterMap, interact, relocate, castPortal, usePortal, travelToShrine, canTradeWith, setDifficulty, canRetryArena, retryBossArena,
@@ -6235,7 +6163,7 @@ const Game = (() => {
     afterDelay, addFloat, minionFloat, playerHurtFloat, addParticle, bloodBurst, dustPuff, addNova, addWeaponSweep, lightningBolt, beamFx,
     knockMonster, detonateMark, detonateDoom, spawnCorpse, corpseFromGrave, throwUndeadLand,
     breakProp, breakPropsNear, breakPropsSeg,
-    spawnPropMonster, spawnProjectile, repath, finishTraversal, onMonsterDeath, onPlayerDeath, returnToTown, firstSightCutscene,
+    spawnPropMonster, spawnProjectile, repath, finishTraversal, onMonsterDeath, onPlayerDeath, returnToTown,
     fireProc, serializeItem, reviveItem,
     pickupGround, dropAtFeet, scatterDrops,
     debugDrop, debugSpawnElites, debugGotoBoss,

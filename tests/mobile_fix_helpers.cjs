@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium,webkit}=require('playwright');
 const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
-const out='tmp/mobile-fixes';fs.mkdirSync(out,{recursive:true});
+const out=process.env.CINEMATIC_QA_OUT||'tmp/mobile-fixes';fs.mkdirSync(out,{recursive:true});
 const settle=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 async function setup({manual=false,engine='chromium'}={}){
  const browser=await (engine==='webkit'?webkit:chromium).launch({...(engine==='webkit'?{}:{channel:'chrome'}),headless:true});

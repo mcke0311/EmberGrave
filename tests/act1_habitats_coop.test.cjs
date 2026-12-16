@@ -7,6 +7,7 @@ async function travel(f,id,zone){
   await command(f,id,{type:'travel',zone});
   const offered=f.messages.filter(m=>(m.to===id||id==='host'&&m.type==='local')&&m.payload?.kind==='prepareWorld').at(-1)?.payload;
   assert.ok(offered);await f.runtime.receive(id,{kind:'worldReady',id:offered.id,ok:true});assert.equal(p.worldId,zone);
+  await f.skipArrival(zone);
 }
 function approach(f,w,p,prop){
   const {P,N}=vm.runInContext('({P:PropInteractions,N:TerrainNavigation})',f.context);

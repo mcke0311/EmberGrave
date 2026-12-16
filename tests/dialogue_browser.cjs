@@ -22,6 +22,15 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
       const l=Sfx.speaking;return l?.playing&&l.speaker===who&&l.scope===where;
     },[speaker,scope],{timeout:8000});
     await playing('sera');
+    for(const [label,npc] of [['Halvar','freed'],['Halla','halla'],['Iven','opening_iven'],
+      ['Seraneth','sera'],['Bryn','bryn'],['Oris','oris'],['Edran Vael','edran'],['The Last Watchman','vael']]){
+      const [scene,town]=await page.evaluate(pair=>pair.map(key=>{
+        const p=Conversation.face(key);
+        return p&&[p.dataset.sheet,p.dataset.cell];
+      }),[label,npc]);
+      assert.ok(scene,label+' has a portrait');
+      assert.deepEqual(scene,town,label+' keeps the same portrait in town and on screen');
+    }
     const highlighted=()=>page.evaluate(()=>[
       document.querySelector('.dlg-question')?.classList.contains('speaking')||false,
       document.querySelector('.dlgtext')?.classList.contains('speaking')||false
@@ -111,24 +120,40 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     await playing(quest.giver,'journal');
     await page.evaluate(()=>UI.closeAll());
     assert.equal(await page.evaluate(()=>Sfx.speaking),null,'closing the journal stops the line');
-    await page.evaluate(()=>{Cinematics.request('cathedral',{replay:true});});
-    await page.waitForFunction(()=>Cinematics.state?.ready,null,{timeout:90000});
-    assert.ok(!await page.evaluate(()=>Cinematics.state.fallback));
-    await playing('Edran Vael','cinema');
-    await page.evaluate(()=>{Cinematics.setPaused(true);});
-    assert.equal(await page.evaluate(()=>Sfx.speaking),null);
-    await page.evaluate(()=>{Cinematics.seek(11.4);Cinematics.setPaused(false);});
-    await playing('Talla','cinema');
-    assert.ok(await page.locator('.cine-caption').isVisible());
-    assert.equal(await page.locator('.cine-line').innerText(),'Edran? I saved you the heel.');
-    assert.equal(await page.locator('.cine-memory').evaluate(i=>i.naturalWidth>1100&&Number(i.style.opacity)>.95),true);
-    assert.ok(!await page.locator('#mapToggle').isVisible());
-    if(process.env.SAGA_SHOTS)await page.screenshot({path:'tmp/dialogue-cathedral.jpg'});
-    await page.evaluate(()=>{Cinematics.seek(15.75);});
-    await playing('Edran Vael','cinema');
+    // One narrator carries all four shots. Check the exact clip after a seek,
+    // including a backward jump within the same voice.
+    const chapters=await page.evaluate(()=>CinematicScenes.all.map(({id,captions,shots})=>({id,captions,shots})));
+    // Failed artwork still has an accessible transcript with its original narration.
+    await page.evaluate(()=>{Cinematics.request('game_intro',{replay:true,missingAsset:true});});
+    await playing('Seraneth','cinema');
+    assert.ok(await page.locator('.cine-fallback .cine-caption').isVisible());
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!Cinematics.active);
-    assert.equal(await page.evaluate(()=>Sfx.speaking),null,'skip releases the voice');
+    assert.equal(await page.evaluate(()=>Sfx.speaking),null,'skipping the transcript releases the voice');
+    for(const {id,captions} of chapters){
+      await page.evaluate(id=>{Cinematics.request(id,{replay:true});},id);
+      await page.waitForFunction(()=>Cinematics.state?.ready,null,{timeout:90000});
+      assert.ok(!await page.evaluate(()=>Cinematics.state.fallback),id+' loaded');
+      await playing(captions[0].speaker,'cinema');
+      assert.ok(!await page.locator('#mapToggle').isVisible());
+      await page.evaluate(()=>{Cinematics.setPaused(true);});
+      assert.equal(await page.evaluate(()=>Sfx.speaking),null);
+      for(const i of [3,1,2,0]){
+        const line=captions[i];
+        await page.evaluate(t=>{Cinematics.seek(t);Cinematics.setPaused(false);},line.at);
+        await page.waitForFunction(c=>{
+          const voice=Sfx.speaking;
+          return voice?.playing&&voice.scope==='cinema'&&voice.id===VoiceCatalog[c.speaker+'\n'+c.text][0];
+        },line,{timeout:8000});
+        assert.equal(await page.locator('.cine-speaker').textContent(),line.speaker);
+        assert.equal(await page.locator('.cine-line').textContent(),line.text);
+        assert.ok(await page.locator('.cine-caption').isVisible());
+      }
+      if(process.env.SAGA_SHOTS)await page.screenshot({path:'tmp/dialogue-'+id+'.jpg'});
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!Cinematics.active);
+      assert.equal(await page.evaluate(()=>Sfx.speaking),null,'skip releases the voice');
+    }
     await page.evaluate(()=>{
       for(const id of ['barb_axe','barb_pole','barb_sword'])Sfx.voice(id,DATA.ENEMIES[id].aggroLines[0],'combat');
     });
@@ -281,6 +306,28 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
       console.log(JSON.stringify(stats));assert.deepEqual(stats.bad,[]);
       assert.ok(stats.files>700);
     }
-    assert.deepEqual(errors,[]);console.log('PASS spoken greeting, hero question, reply, replay, close, farewell, mute, real captions, scene pause, seek and skip');
+    await page.goto(base+'/tests/dialogue_review.html');
+    await page.getByRole('button',{name:'Introductions',exact:true}).click();
+    const picker=page.getByLabel('Select an introduction');
+    assert.equal(await picker.locator('option').count(),6);
+    for(const {id,captions,shots} of chapters){
+      await picker.selectOption(id);
+      assert.equal(await page.locator('#list button').count(),4);
+      for(const i of [0,1,2,3]){
+        if(i)await page.locator('#list button').nth(i).click();
+        const line=captions[i];
+        assert.equal(await page.locator('#quote').innerText(),line.text);
+        assert.ok(await page.evaluate(c=>{
+          return document.querySelector('audio').src.endsWith(VoiceCatalog[c.speaker+'\n'+c.text][0]+'.mp3');
+        },line));
+        const src=await page.locator('#art').evaluate(async image=>{
+          await image.decode();
+          return image.src;
+        });
+        assert.ok(src.endsWith('/introductions/'+id+'_'+(i+1)+'.webp'),src);
+        assert.equal(await page.locator('#art').getAttribute('alt'),shots[i].text);
+      }
+    }
+    assert.deepEqual(errors,[]);console.log('PASS spoken greeting, hero question, reply, replay, close, farewell, mute, real captions, scene pause, seek, skip and illustrated voice review');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

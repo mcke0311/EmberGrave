@@ -11,7 +11,9 @@ const {assert,setup,touchDriver,out}=require('./mobile_fix_helpers.cjs');
    await tap('SINGLE PLAYER');
    await page.locator('#nameInput').fill('Pilgrim');
    await tap('ENTER THE MARCHES');
-   await page.waitForFunction(()=>Game.state?.map?.id==='frosthaven_approach',null,{timeout:90000});
+   await page.waitForFunction(()=>Cinematics.state?.id==='game_intro',null,{timeout:90000});
+   await tap('Skip scene');
+   await page.waitForFunction(()=>!Cinematics.active&&Game.state?.map?.id==='frosthaven_approach');
    await page.evaluate(async()=>{
      await (await import('/tests/completed_hero_fixture.mjs')).loadCompletedHero(Game);
      Game.options.cinematics=false;Game.debugFlags.god=true;Sfx.setVol('master',.01);UI.closeAll();

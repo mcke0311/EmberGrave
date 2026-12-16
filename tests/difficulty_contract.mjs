@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {fixture} from './boss_fixture.mjs';
 
-const f=fixture({gameExports:['triggerEvent','interactOnSurface','firstSightCutscene','isRunning:()=>running'],dataSeed:123});
+const f=fixture({gameExports:['triggerEvent','interactOnSurface','isRunning:()=>running'],dataSeed:123});
 const {Game:G,DATA:D,MapGen:M,Monster,Items:I,ctx,store}=f;
 const plain=value=>JSON.parse(JSON.stringify(value));
 let checks=0;
@@ -65,7 +65,7 @@ s.flags['dead_vethriss@0']=true;
 D.CAMPAIGN.markSite(s,'bell_rung');
 D.CAMPAIGN.record(s,{kind:'interact',zone:'sand_tombs',target:'imprisoned_scholar'});
 s.shrines.push('hellgate');s.home='hellgate';
-G.firstSightCutscene('korvath','test.mp4');
+s.characterFlags.cinematics.seen.act1=s.characterFlags.cinematics.unlocked.act1=true;
 await G.enterMap('hellgate','default');
 await G.enterMap('shattered_temple','default');
 const oldMap=s.map,oldMonsters=s.monsters;
@@ -83,7 +83,7 @@ ok(!D.CAMPAIGN.site(s,'bell_rung'),'watch bell can be discovered again on a new 
 ok(!D.CAMPAIGN.bossDead(s,'vethriss'),'boss deaths isolated');
 equal(s.shrines,['frosthaven','town'],'higher-tier travel must be earned');
 ok(!s.portal&&!s.monstersByMap[oldMap.id]&&!s.groundByMap[oldMap.id],'outgoing cache cannot leak into Nightmare');
-ok(s.characterFlags.sawCine_korvath,'cinematic history is shared');
+ok(s.characterFlags.cinematics.seen.act1,'cinematic history is shared');
 await G.enterMap('arena_korvath','default');
 ok(!s.monsters.some(mon=>oldMonsters.includes(mon)),'regenerated monsters use fresh instances');
 equal(s.monsters.find(mon=>mon.defId==='korvath').lvl,38,'Korvath is level 38 on Nightmare');
@@ -119,7 +119,7 @@ equal(s.quests.q7.count,3,'save/reload retains partial quest');
 equal(G.pinnedQuest()?.id,'q7','Nightmare keeps this hero’s chosen pin through reload');
 equal(s.map.id,'marshcamp','save/reload retains per-tier home');
 equal(s.campaignsByDifficulty[0].quests,normalProgress.quests,'inactive campaign survives reload');
-ok(s.characterFlags.sawCine_korvath,'movie history survives reload');
+ok(s.characterFlags.cinematics.seen.act1,'movie history survives reload');
 
 // Unlock the final tier by completing this tier's finale, with its own ending.
 ok(!await G.setDifficulty(2),'Torment locked until Nightmare finale');

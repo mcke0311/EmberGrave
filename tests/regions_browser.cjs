@@ -25,7 +25,6 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
      s.quests=Object.fromEntries(DATA.QUESTS.map(q=>[q.id,{state:'done'}]));
      s.flags.fn_temple_open=true;s.flags.seen_act2=s.flags.seen_act3=true;
      s.sessionSeed=s.seed=12345;
-     Cinematics.initialize(s).seen.quieting=true;
    });
    const snap=async name=>{if(process.env.SAGA_SHOTS)await page.screenshot({path:'tmp/test-'+name+'.jpg',quality:92});};
    const travel=async id=>{

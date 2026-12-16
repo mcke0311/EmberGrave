@@ -10,12 +10,12 @@ alongside the supplied soundtrack and player death recording. The game uses HTML
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
-**[Watch Acts II–IV](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
+**[Watch all six introductions](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
 
 Follow the missing carts from Frosthaven to the ferry at Greywater, the
 survey court of Khal-Zahir and four linked cathedral memories. Listen to
 the opening or [compare all five heroes](tests/dialogue_review.html) without
-starting a game. The [English voice cast](assets/voices/README.md) uses 96
+starting a game. The [English voice cast](assets/voices/README.md) uses 95
 synthetic voices. In **Settings → Audio**, adjust **Voices** or select **Voice**
 to hear Bryn. **Listen again** replays a question and its answer.
 
@@ -83,8 +83,10 @@ New solo heroes must finish the opening; death returns them to their checkpoint,
 and travel stays locked until they speak with Seraneth. Co-op keeps its town start.
 Rescue progress, supplies, boss health,
 phase, reinforcement defeats and uncollected loot survive checkpoints, and
-established heroes never replay the opening. The **Render**, **Mount Karrhal**,
-and the shattered **Sunderstone** remain history to discover in conversation.
+established heroes never replay the opening. Seraneth introduces the **Render**
+and the breaking of the **Sunderstone** in the prologue. Talk to her in town
+to learn more about **Mount Karrhal**.
+
 The campaign's first hub is **Frosthaven, in the Fallen North** (a full starting town:
 vendors, a Forge Altar, storage and quest-givers), and runs across **five acts**,
 each with its own biome, camp hub, NPCs, quests and boss:
@@ -104,16 +106,19 @@ Completing the saga and choosing the core's fate unlocks the next **difficulty t
 Each act boss lights a **waystone** to the next act's camp. The finale ends in a
 **three-way choice** over the last Sunderstone core, each with its own ending.
 
-The main saga has **20 live cinematics** covering story discoveries, six boss introductions,
-act arrivals and all three endings. A first journey includes 17 campaign scenes
-and its chosen ending, totaling 4 minutes 49 seconds. They use your equipped hero
-and a distinct painted memory in every scene. **Skip scene** or **Escape** resumes solo play immediately.
-Turning off **Automatic cinematics** in Gameplay settings keeps reached scenes
-available in **Pause → Cinematics**, with transcripts and isolated replays.
-Viewing history carries across difficulties. In co-op, each player sees their
-own equipped hero and active form during the shared story through the Breach.
-The encounter resumes when its viewers finish or skip. The review player covers
-all 20 scenes. [Cinematic guide](docs/CINEMATICS.md) · [Review player](tests/cinematics_review.html)
+The campaign has **six narrated introductions**. Seraneth opens a new solo
+game with a 24-second prologue. The first trip out of Frosthaven begins Act I.
+Each act opens with a 20-second story told by someone who lives there or
+has seen what lies ahead. Quests, boss fights and the final decision
+continue directly in play.
+
+Choose **Skip scene** or press **Escape** to skip. Co-op starts in town
+and each viewer can skip an act introduction independently. In solo play,
+**Pause → Cinematics** lets you replay reached chapters and read their
+transcripts, even with **Automatic cinematics** turned off in Gameplay
+settings. Viewing history carries across difficulties.
+
+[Screenplay and cinematic guide](docs/CINEMATICS.md) · [Review player](tests/cinematics_review.html)
 
 Quests are handed out by the people and postings of each camp (look for the
 bobbing **!** / **?**). Bosses fight in **phases** — shedding armor, changing shape,

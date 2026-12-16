@@ -1,62 +1,26 @@
 {
-  "Korvath": {
-    "Watchmen! To your posts!": 2
-  },
-  "First Oathsworn": {
-    "Did the last cart get through?": 7
-  },
   "Seraneth": {
-    "These are the wagons Bryn sent for the wounded.": 8,
-    "If you break it, the breach will never heal.": 1,
-    "I can hear them all.": 6,
-    "They’ve been waiting for us.": 1,
     "Come closer. Let me see what the light left behind.": 1
   },
-  "Oris": {
-    "I used to pull them out with my boat hook.": 11
-  },
-  "A drowned man": {
-    "Tell my brother I tried to swim.": 4
-  },
   "Ilyan": {
-    "The Render made those marks. I’ve seen his notes.": 1,
-    "The king put a shard in his own heart.": 1,
-    "See the names beside the roads?": 1,
-    "The roads are made of their memories.": 2,
-    "They lead to Malthoron.": 2
+    "I tried to draw a map of the cathedral.": 1,
+    "My mother had set a place for me.": 40,
+    "Then I saw myself sitting there.": 9
   },
   "Edran Vael": {
-    "They tore it down forty years ago.": 1,
-    "Talla? But I was at your funeral.": 1,
-    "That gate opens into Hell. Go while it holds.": 3,
-    "Three of us knew the road into that vault.": 14,
-    "For nine years they sent the old watch home.": 9,
-    "This spring the gate was barred from the inside.": 2
-  },
-  "Malthoron": {
-    "I was promised a kingdom without grief.": 18,
-    "Why can I still hear every one of them?": 14,
-    "He said he could take the pain away.": 1,
-    "The man on the other side. He wore my son’s face.": 6
+    "For twenty years we thought it was a tomb.": 3,
+    "It’s the top of a streetlamp.": 1
   },
   "The Last Watchman": {
-    "Keep low. They’re fighting over the engine.": 20,
-    "The Legion wants the wall down. So do we.": 15,
-    "The Brood will tear that crew apart.": 11,
-    "We need that engine intact.": 19
+    "I’ve seen men come back from beyond that wall.": 10,
+    "Every one of them knew the watchword.": 1,
+    "If you see me in there, keep walking.": 5
   },
   "Seraneth, Wounded": {
-    "What are you looking at?": 1,
     "Please. I’m hurt. Can you hear me?": 2,
     "Give me the shards. I can still save you.": 2
   },
   "Bryn": {
-    "Then we’ll have to keep watch.": 7,
-    "For the first time in years, the dead stayed buried.": 14,
-    "The sky still opens some nights.": 11,
-    "We take turns at the gate now. Everyone gets a morning free.": 12,
-    "She took the stone beyond the breach.": 6,
-    "That night, her shadow came to the gate alone.": 19,
     "Listen. Someone’s calling from that wreck up ahead.": 2,
     "Lean on me, Iven. We’ll get you both inside.": 20,
     "Risen at the gate! I’ll get these two under cover.": 6,
@@ -76,7 +40,11 @@
     "Another letter from the vault. They want more guards. Edran swears he never signed it. This morning, I got better news.": 12,
     "I sent a copy of your chart to every guardhouse. Last night the south watch spotted a light on the pass.": 1,
     "At dawn a wagon came through the gate. The driver had your map on her knees. She asked me for a pen.": 1,
-    "It was Halla. I showed her the old ledger, and she wrote her name back in.": 17
+    "It was Halla. I showed her the old ledger, and she wrote her name back in.": 17,
+    "My brother and I used to walk this wall.": 4,
+    "I buried him out by the pines.": 4,
+    "Last night he came back to his post.": 19,
+    "He asked me who was in his grave.": 16
   },
   "Mara": {
     "Over here! Behind the wagon! Help us!": 3,
@@ -202,7 +170,6 @@
     "Five carts still out there. I haven’t given up on them.": 9,
     "At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.": 19,
     "I keep counting heads. All three are here.": 19,
-    "Three bowls. Three spoons. Tonight we’ll have to find another bench. Take this, while I still have a hand free.": 10,
     "Call out when you reach the mine. They’re hiding in the deep cuts.": 19,
     "Take an ember from the last pilgrim shelter up to the frozen summit waystone. The windward ascent is a guarded shortcut. The sheltered path winds behind the ridge. Carry the fire whichever way you choose.": 1,
     "Carry an ember from the shelter to the summit.": 21,
@@ -211,7 +178,8 @@
     "Find Hoarfang at the frozen spring.": 1,
     "One of the three made it back. Said you led the way. Can you go back for the other two?": 17,
     "Two people came in from the mines. They lost sight of the third in the dark. Will you go back and look?": 2,
-    "I promised I’d bring those three home. You kept my word for me. Come sit with us.": 12
+    "I promised I’d bring those three home. You kept my word for me. Come sit with us.": 12,
+    "I’m keeping Halla’s place by the fire.": 2
   },
   "opening_mara": {
     "Iven can feel his hands again. That is enough for tonight.": 1
@@ -291,7 +259,6 @@
   "freed": {
     "You got me out. Now let me return the favor.": 16,
     "I saw Korvath down there. He’s walking again.": 18,
-    "Our old commander, Korvath. I helped bury him ten years ago. When I saw him in the temple, I called his name. He called me a demon.": 11,
     "I stood watch beside those three. I’d like to think they knew who opened the road for us.": 10,
     "You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds.": 10
   },
@@ -693,10 +660,6 @@
     "Where does the channel go?": 16,
     "Did you hear Talla again?": 17,
     "Who was Talla?": 3
-  },
-  "sera": {
-    "Korvath thinks we’re demons wearing the faces of his friends. End his watch in the Shattered Temple and bring me his wagon book. Halla led six carts out for the wounded. Only yours came back.": 5,
-    "They used our wagons to carry the shards south. Show the ledger to Oris at Greywater Landing. He’ll know who took them across the marsh.": 9
   },
   "barb_pole": {
     "Look up.": 4

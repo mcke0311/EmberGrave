@@ -20,13 +20,26 @@ an optional region; it is not an extra numbered act.
 
 ## Throughline
 
-Bryn sent six wagons for the wounded. Only one returned. Halla's red coat,
-the names in Korvath's book and the ferry passenger register give the hero a
-trail to follow. In Greywater, what happened to Oris's brother gives a human
-cost to the Quieting. In Khal-Zahir, Ilyan explains what Azram could do with
-the dead. The Cathedral makes that power personal when Edran hears Talla in
-the bakery of his childhood. Malthoron's story about his son tells the hero
-how to recognize the deception at the throne.
+Seraneth guarded the Sunderstone under Mount Karrhal for three hundred
+years. When the Render turned the seal against the Waking World, she broke
+it. One of the pieces landed in the snow beside the hero.
+
+On the road to Frosthaven, the hero rescues Mara and Iven. Out beyond
+the wall, Bryn tells of burying his brother under the pines. Last night
+his brother walked back to his post and asked who was in his grave.
+The Oathsworn still answer their commander. Follow the beacons to
+Korvath and recover the Silent Choir’s orders. Five wagons carried
+harvested Embershards south to Greywater.
+
+Oris watched six passengers step off his ferry and finish the crossing
+underwater. Investigate the Quieting and follow the Choir’s trail to
+Khal-Zahir. There Edran shows how little the excavators understood of
+the buried city. The dome they studied for twenty years is a streetlamp.
+
+The Cathedral builds rooms out of memory. In one, Ilyan finds his mother
+at the supper table with another version of himself. Beyond the Breach,
+the Last Watchman has seen strangers return wearing her face. Her warning
+foreshadows the choice of whom to trust at the throne.
 
 Three endings leave three different consequences. The Lost Atlas returns
 to the missing drivers. All fifteen field notes unlock a letter from Bryn
@@ -49,7 +62,7 @@ The travelers appear safely beside the hearth after the rescue. Seraneth's
 first response at the hearth is "The light spared you. It did not spare them."
 The first campaign quest remains **The Light That Lied**, with its existing
 eight wilderness kills and rewards. The prologue's kills do not count toward it.
-Earlier history remains in optional conversations rather than an opening crawl.
+Optional conversations expand on Seraneth’s account of the breaking.
 
 The encounter uses installed art and soundtrack, nonblocking captions, and
 movement/attack/healing hints. Its first-play pacing target is 6–7 minutes, with
@@ -72,7 +85,7 @@ for checkpoints, reachability, skipping, old saves and failed-transition checks.
 
 | Act | Required story | Playable implementation |
 |---|---|---|
-| I ending | Someone harvests fragments and transports them south. | Korvath’s transport ledger explicitly confirms harvesting and the route to the Weeping Marsh in `q9`’s conclusion. |
+| I ending | Someone harvests fragments and transports them south. | The orders recovered from the temple identify the Silent Choir, five loads of Embershards and the route to Greywater at the end of `q9`. |
 | II | Fragments awaken buried spirits. The Quieting takes speech, dreams and fear; people calmly enter the swamp and disappear. | `q10` requires three separate conversations in Greywater Landing: Sella’s lost voice, Olli’s missing dreams and Ysra’s account of the disappearances. A separate narrator reads Sella’s written testimony. |
 | II | Enter flooded crypts under an abandoned monastery and hunt the Silent Choir. | The monastery entrance leads to flooded crypts. `q11` requires destroying the Drowned Ritual Heart and defeating High Choirmaster Vorthel. |
 | II boss and ending | The Mire Mother comprises the marsh’s consumed bodies and guards a fragment in her chest. Recover it before the cult transports it onward; discover a gateway under an ancient city. | `q12` requires the Choir quest, the boss kill and a separate shard recovery. Her remains carry plans for the gateway beneath Khal-Zahir. Killing her early cannot skip Oris’s quest chain. |
@@ -99,15 +112,14 @@ transitions. Their arena, warning, recovery, summon and retreat rules are descri
 in [the encounter guide](BOSS_ENCOUNTERS.md). The shard and map recoveries remain
 separate interactive story actions after the kill.
 
-## Live campaign cinematics
+## Campaign cinematics
 
-The main saga now has 20 live scenes, including the three distinct endings.
-They use the equipped hero, installed environments and authored boss poses.
-Major story-object actions, quest turn-ins, first eligible boss encounters and
-act arrivals trigger them once per hero across difficulties. The opening remains
-playable, with brief camera emphasis at the awakening, captain and hearth arrival.
-Skip, automatic-play settings, transcripts, reduced motion and isolated replay
-are described in [the cinematic guide](CINEMATICS.md).
+[The six introductions](CINEMATICS.md) each give one witness four shots
+to tell a story. A new solo hero hears Seraneth before the playable opening.
+The first departure from Frosthaven and the entrances to the next four
+acts each have one introduction in solo and co-op. Quest dialogue, boss
+encounters, the core decision and the three possible epilogues play out
+without additional films.
 
 ## Alternate routes and saved choices
 
@@ -121,7 +133,7 @@ First-time players can hear the whole story in English. The [voice bank](../asse
 contains the quest briefings and turn-ins, optional conversations, hero
 questions for each class, written testimony, ritual encounters, bosses,
 exploration notes, and every scene. The five acts and three endings are
-playable solo. Shared scenes run through the Breach in co-op.
+playable solo. Co-op parties share the five act introductions.
 
 ## Regression checks
 

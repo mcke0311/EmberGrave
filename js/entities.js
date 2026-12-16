@@ -3800,8 +3800,6 @@ class Monster extends Entity {
     if (!player.dead && !this.aggro && heroDistance < sight && U.los(walk, this.x, this.y, player.x, player.y)) {
       this.aggro = true;
       if(!this.def.aggroLines||!Sfx.vol?.voice)Sfx.play("vox_" + (this.def.sounds || "bone"));
-      /* a boss with a first-sight cutscene plays it once, ever */
-      if (this.def.cutscene) Game.firstSightCutscene(this.defId, this.def.cutscene);
       /* bosses with something to say, say it */
       if (this.def.aggroLines && !this.spoke) {
         this.spoke = true;

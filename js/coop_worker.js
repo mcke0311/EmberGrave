@@ -4,7 +4,7 @@ globalThis.COOP_WORKER=true;
 globalThis.window={matchMedia:()=>({matches:true})};
 globalThis.Player3D={assets:{},update(){}};
 const nothing=()=>{};
-globalThis.UI=new Proxy({msg:message=>CoopRuntime.event('message',{message}),centerMsg:(title,message)=>CoopRuntime.event('message',{message:title+' '+(message||'')}),escOpen:()=>false,cinematicActive:()=>false,playVideo:(src,done,_local,anchor)=>CoopRuntime.cinematic(src,done,anchor)},{get:(target,key)=>target[key]||nothing});
+globalThis.UI=new Proxy({msg:message=>CoopRuntime.event('message',{message}),centerMsg:(title,message)=>CoopRuntime.event('message',{message:title+' '+(message||'')}),escOpen:()=>false,cinematicActive:()=>false},{get:(target,key)=>target[key]||nothing});
 globalThis.Sfx=new Proxy({vol:{},voice:(speaker,line,scope)=>CoopRuntime.visual('voice',{speaker,line,scope}),
   stopCombatVoice:speaker=>CoopRuntime.visual('silenceCombatant',{speaker}),
   playSkill:(skill,phase,detail={})=>{if(detail.owner)CoopRuntime.visual('skill',{skill,phase,ownerId:detail.owner._coopId});}},{get:(target,key)=>target[key]||nothing});
@@ -12,6 +12,7 @@ importScripts(...['utils.js','data.js','unique_powers.js','data_overrides.js','c
   (['data.js','skill_perks.js','entities.js','coop_commands.js','game.js'].includes(path)?'&tempo=1':'')+'&command=1'+
   (['data.js','boss_encounters.js','entities.js','game.js'].includes(path)?'&voices=2':'')+
   (['game.js','boss_encounters.js','sprite_manifest.js'].includes(path)?'&bindings=1':'')+
+  (['game.js','coop_runtime.js','data.js','entities.js','boss_encounters.js'].includes(path)?'&introductions=1':'')+
   (path==='mapgen.js'?'&snowbanks=1':['entities.js','game.js'].includes(path)?'&banner-aura=1':'')));
 if(CoopProtocol.BUILD!=='embergrave-coop-14')throw Error('Mixed co-op worker build. Reload the game.');
 const Coop=CoopRuntime;

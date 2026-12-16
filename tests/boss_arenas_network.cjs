@@ -21,7 +21,7 @@ fs.mkdirSync(out,{recursive:true});
    if(!i)room=await page.evaluate(()=>Coop.room);ids.push(await page.evaluate(()=>Coop.localId));await page.evaluate(()=>CoopUI.close());
   }
   const host=pages[0];
-  await hostState(host,()=>{Game.state.flags.fn_temple_open=true;Game.firstSightCutscene=()=>{};for(const w of Coop.worlds.values())if(!w.map.zone.arena)w.monsters=[];});
+  await hostState(host,()=>{Game.state.flags.fn_temple_open=true;Game.state.flags.partyScenes.act1=true;for(const w of Coop.worlds.values())if(!w.map.zone.arena)w.monsters=[];});
   for(const [i,page]of pages.entries())for(const zone of ['north_wild','shattered_temple','arena_korvath']){
    await hostState(host,({id,zone})=>{const p=Coop.players.get(id),w=Coop.worlds.get(p.worldId),exit=w.map.exits.find(e=>e.target===zone);p.x=(exit.x0+exit.x1)/2;p.y=(exit.y0+exit.y1)/2;p.command=p.path=null;p.hp=p.stats.maxHp=100000;Coop.receive(id,{kind:'resync'});},{id:ids[i],zone});
    ok(await page.evaluate(zone=>Coop.requestTravel(zone),zone),`client ${i+1} travels to ${zone}`);

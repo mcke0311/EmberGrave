@@ -70,6 +70,7 @@ const base=process.env.COOP_TEST_URL||'http://127.0.0.1:8741';
       console.log('Independent network travel:',zone);
       for(const page of [a,b]){await positionAtExit(page,zone);assert.ok(await page.evaluate(zone=>Coop.requestTravel(zone),zone));await page.waitForFunction(zone=>Game.state?.map?.id===zone&&!Coop.loading,zone,{timeout:90000});}
     }
+    await hostState(a,()=>{Game.state.flags.partyScenes.act1=true;});
     await travel('north_wild');
     const enemy=await hostState(a,()=>{
       const m=Game.state.monsters.find(m=>!m.dead&&!m.isBoss),p=Game.state.players[1];p.x=m.x+1;p.y=m.y;Coop.register();

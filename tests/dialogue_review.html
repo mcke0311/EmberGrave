@@ -81,11 +81,11 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   <small id="total"></small>
 </header>
 <nav aria-label="Collection">
-  <button data-mode="road">Opening</button>
+  <button data-mode="road">On the road</button>
   <button data-mode="heroes">Five heroes</button>
-  <button data-mode="scenes">Scenes</button>
+  <button data-mode="scenes">Introductions</button>
   <button data-mode="all">All lines</button>
-  <small>Scenes and all lines include spoilers</small>
+  <small>Introductions and all lines include spoilers</small>
 </nav>
 <main>
   <section aria-label="Listen">
@@ -113,9 +113,9 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   <span>In-game recordings · Synthetic English voices · No save required</span>
   <a href="../docs/roads/index.html">Explore the scene gallery ↗</a>
 </footer>
-<script src="../js/data.js?voices=2"></script>
-<script src="../js/cinematic_scenes.js?voices=2"></script>
-<script src="../js/voice_catalog.js?voices=2"></script>
+<script src="../js/data.js?voices=5"></script>
+<script src="../js/cinematic_scenes.js?voices=5"></script>
+<script src="../js/voice_catalog.js?voices=5"></script>
 <script>
 'use strict';
 (()=>{
@@ -130,13 +130,17 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   });
   const byKey=new Map(entries.map(e=>[e.id+'\n'+e.text,e]));
   const take=(id,text)=>byKey.get(id+'\n'+text);
+  for(const scene of CinematicScenes.all)
+    for(const [i,c] of scene.captions.entries())take(c.speaker,c.text).shot=scene.shots[i];
   const heroes=Object.values(DATA.CLASSES).filter(c=>c.playable);
   // Face centres in the character-select painting, in percent.
   const faces={hero_vanguard:[18.5,23.5],hero_emberwitch:[34,28],hero_gravebinder:[50.4,25.5],
     hero_wildkeeper:[66.6,26.5],hero_veilranger:[82.3,29.5]};
   function portrait(t){
     const art=$('art'),face=faces[t?.id];
-    const src=face?'../assets/ui/title/campfire.webp':art.dataset.scene;
+    const src=face?'../assets/ui/title/campfire.webp':
+      '../assets/cinematics/introductions/'+(t?.shot?.art||'act1_1')+'.webp';
+    art.alt=t?.shot?.text||'';
     if(art.getAttribute('src')!==src)art.src=src;
     art.classList.toggle('lineup',!!face);
     art.style.transform=face?'translate(-'+face[0]+'%,-'+face[1]+'%)':'';
@@ -167,9 +171,8 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   $('next').onclick=()=>select(index+1,true);
   audio.onended=()=>{if($('through').checked&&index+1<tracks.length)select(index+1,true);};
   audio.onerror=()=>{if(audio.hasAttribute('src'))$('position').textContent='Recording unavailable';};
-  function render(title,rows,art='north'){
+  function render(title,rows){
     $('title').textContent=title;
-    $('art').dataset.scene='../assets/cinematics/visions/'+art+'.png';
     $('count').textContent=number(rows.length)+(rows.length===1?' line':' lines');
     tracks=rows;
     list.replaceChildren(...tracks.map((t,i)=>{
@@ -206,12 +209,11 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
       p.onchange=()=>render('One line, five voices',heroes.map(h=>take('hero_'+h.id,p.value)));
       p.onchange();
     }else if(mode==='scenes'){
-      const scenes=[...CinematicScenes.all].sort((a,b)=>a.act-b.act||Number(a.id.startsWith('ending_'))-Number(b.id.startsWith('ending_')));
-      const p=picker('Select a scene',scenes.map(s=>[s.id,'Act '+s.act+'  ·  '+s.title]));
-      p.value='quieting';
+      const p=picker('Select an introduction',CinematicScenes.all.map(s=>
+        [s.id,(s.act?'Act '+s.act:'Prologue')+'  ·  '+s.title]));
       p.onchange=()=>{
         const scene=CinematicScenes.get(p.value);
-        render(scene.title,scene.captions.map(c=>take(c.speaker,c.text)),scene.vision[0]);
+        render(scene.title,scene.captions.map(c=>take(c.speaker,c.text)));
       };
       p.onchange();
     }else{
