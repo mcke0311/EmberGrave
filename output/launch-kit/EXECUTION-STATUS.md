@@ -16,6 +16,7 @@ use the [release announcement checklist](../../docs/RELEASE_POSTS.md) and
 | itch.io game | https://embergravegame.itch.io/embergrave — public, free browser play, in development |
 | Ko-fi | [Embergrave](https://ko-fi.com/embergrave) · [Pinned welcome post](https://ko-fi.com/post/Would-you-follow-the-lanterns-or-the-singing-S5Q62CHX2T) |
 | Website devlog | [A doorway you can read without the label](https://embergravegame.itch.io/embergrave/devlog/1868040/a-doorway-you-can-read-without-the-label) |
+| YouTube Community | [Which would you follow first, the lanterns in the fog or the singing from the chapel?](https://www.youtube.com/post/Ugkx6eX5aTpJduRIz0gjVR2T3ug9FIG_xdfd) |
 | YouTube Short | [Which class would you pick?](https://www.youtube.com/shorts/fEaleN3d5a0) |
 
 The creator account email is embergravegame@gmail.com. No passwords or verification tokens are stored in this launch kit.

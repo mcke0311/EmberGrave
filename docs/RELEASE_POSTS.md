@@ -40,7 +40,7 @@ out, check the feed before retrying. Use only the authorized game account.
 | --- | --- |
 | [Embergrave on Ko-fi](https://ko-fi.com/embergrave) | A public post about one player-visible difference. Show it in a gameplay screenshot when useful. Invite a specific piece of feedback. Keep tips optional and leave the welcome post pinned. |
 | [Embergrave on itch.io](https://embergravegame.itch.io/embergrave/devlog) | A public devlog explaining the change and where to try it. Link to the website build and explain that website and itch.io saves are separate. Leave the itch.io game package alone unless separately requested. |
-| [@EmbergraveGame on YouTube](https://www.youtube.com/@EmbergraveGame) | A public Community post when the owner composer is available. Lead with a short question or a detail worth noticing. Use a gameplay image when useful. If Posts is unavailable, keep the draft and report the gap. Do not substitute a video upload. |
+| [@EmbergraveGame on YouTube](https://www.youtube.com/@EmbergraveGame) | A public Community post when the owner composer is available. Lead with a short question or a detail worth noticing. If YouTube shows external URLs as plain text, also direct players to the game link in the channel profile. Leave viewer discussions and account settings unchanged. If Posts is unavailable, keep the draft and report the gap. Do not substitute a video upload. |
 
 Link to **https://embergravegame.com/** and use specific, verified details
 from this release. A short disclosure for the current game is “Embergrave
