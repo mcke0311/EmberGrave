@@ -18,5 +18,15 @@
       "kofi": "https://ko-fi.com/post/Why-would-a-guardian-break-her-own-seal-L4W22CJH02",
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1870623/one-voice-at-the-start-of-each-act"
     }
+  },
+  {
+    "version": 39,
+    "commit": "629431e444db61494abd71f37bd89e5dab2b640c",
+    "contentHash": "sha256:2e8e23beef9ecc41878cd01dfb9a84aa8c45f3417eb587cae86696da71dec667",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxdOFK4cPFs5Hni8dEPUU_pJK1gZMxCE2m",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1890559/search-all-four-strongbox-pages-in-frosthaven",
+      "kofi": "https://ko-fi.com/post/Which-box-did-I-put-that-sword-in-E0J72CUM0I"
+    }
   }
 ]
