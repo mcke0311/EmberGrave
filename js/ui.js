@@ -44,6 +44,7 @@ const UI = (() => {
     const panels=[els.panelLeft,els.panelRight,els.panelCenter].filter(Boolean);
     const scrolls=panels.flatMap(panel=>[panel,...panel.querySelectorAll('.item-grid-scroll,.shop-list')].map(el=>({panel:panel.id,selector:el===panel?null:'.'+el.className.split(' ')[0],x:el.scrollLeft,y:el.scrollTop})));
     const focused=document.activeElement,focusId=focused?.id,focusItem=focused?.dataset.itemId;
+    const hadPanelFocus=focused?.closest('#panelWorkspace');
     const selection=focused?.tagName==='INPUT'?[focused.selectionStart,focused.selectionEnd]:null;
     setCursorItem(p.management?.carried||null);
     forgeSlots=p.management?.offer||[null,null,null,null];
@@ -52,7 +53,7 @@ const UI = (() => {
     if(openPanels.center==='forge')renderForge();
     for(const r of scrolls){const panel=$(r.panel),node=r.selector?panel.querySelector(r.selector):panel;if(node){node.scrollLeft=r.x;node.scrollTop=r.y;}}
     const focus=focusId?$(focusId):focusItem?panels.flatMap(p=>[...p.querySelectorAll('[data-item-id]')]).find(n=>n.dataset.itemId===focusItem):null;
-    if(focus && focused?.closest('#panelWorkspace')){focus.focus({preventScroll:true});if(selection&&focus.type==='search')focus.setSelectionRange(...selection);}
+    if(focus && hadPanelFocus){focus.focus({preventScroll:true});if(selection&&focus.type==='search')focus.setSelectionRange(...selection);}
     managementStatus(managementMessage);syncWorkspace();
     refreshItemInspection();
   }
@@ -756,9 +757,59 @@ const UI = (() => {
   }
 
   /* ---------- grid rendering ---------- */
-  let storagePage=0;
+  let storagePage=0, storageQuery="";
+  function addGridSearch(toolbar, grid, nodes, tabs=null) {
+    const search=document.createElement("input"), result=textNode("span","pack-results");
+    search.type="search";
+    search.id=tabs?"storageSearch":"inventorySearch";
+    search.placeholder=tabs?"All boxes · Name, type or rarity":"Find an item…";
+    search.setAttribute("aria-label",tabs?"Search all strongbox pages":"Find items in your pack");
+    search.title="Search by name, type or rarity";
+    search.value=tabs?storageQuery:inventoryQuery;
+    result.setAttribute("role","status");
+    toolbar.append(search,result);
+
+    // Index only visible properties. Off-page items need no DOM nodes or sprites.
+    const rows=grid.pageRows||grid.h;
+    const entries=grid.items.map(it=>({
+      page:Math.floor(it.gy/rows), node:nodes.get(it),
+      text:[it.identified?it.name:"unidentified",it.baseName,itemTypeLabel(it),it.rarity].join(" ").toLowerCase()
+    }));
+    const label=n=>n===1?"1 match":n+" matches";
+    function highlight() {
+      const query=search.value.trim().toLowerCase(), words=query.split(/\s+/);
+      const counts=Array(grid.h/rows).fill(0);
+      let total=0;
+      for(const {page,node,text} of entries){
+        const match=words.every(word=>text.includes(word));
+        if(match){counts[page]++;total++;}
+        node?.classList.toggle("search-dim",!match);
+        node?.classList.toggle("search-match",!!query&&match);
+      }
+      if(tabs)counts.forEach((count,index)=>{
+        const tab=tabs.children[index];
+        tab.querySelector("small").textContent=query?label(count):tab.dataset.capacity;
+        tab.classList.toggle("has-matches",!!query&&count>0);
+      });
+      result.textContent=query?label(total):"";
+      result.hidden=!query;
+    }
+    function update() {
+      if(tabs)storageQuery=search.value;
+      else inventoryQuery=search.value;
+      highlight();
+    }
+    search.addEventListener("input",update);
+    search.addEventListener("keydown",e=>{
+      if(e.key==="Escape"&&search.value){
+        e.preventDefault();e.stopPropagation();search.value="";update();
+      }
+    });
+    highlight();
+  }
   function renderGrid(container, grid, ctxName) {
     const rows=grid.pageRows||grid.h, firstRow=ctxName==='storage'?storagePage*rows:0;
+    const nodes=new Map();
     const g = document.createElement("div");
     g.className = "invgrid";
     g.style.width = grid.w * CELL + "px"; g.style.height = rows * CELL + "px";
@@ -771,6 +822,7 @@ const UI = (() => {
     for (const it of grid.items) {
       if(it.gy<firstRow||it.gy>=firstRow+rows)continue;
       const d = document.createElement("div");
+      nodes.set(it,d);
       d.className = `invitem r-${it.rarity}`;
       d.dataset.itemId=it._coopId||it.uid||'';
       d.dataset.itemName = itemName(it).toLowerCase(); d.tabIndex = 0; d.setAttribute("aria-label", itemName(it));
@@ -835,7 +887,7 @@ const UI = (() => {
         msg('No room here. Choose another container or item.');
       },'phone-place-carried'));
     }
-    return g;
+    return nodes;
   }
   function openTouchItemMenu(grid, it, ctxName, event) {
     if(typeof MobileShell!=='undefined'&&MobileShell.enabled)return openPhoneItemMenu(grid,it,ctxName,event);
@@ -1306,30 +1358,11 @@ const UI = (() => {
     goldRow.append(textNode("strong", "", U.fmt(p.gold) + " gold"), textNode("span", "", p.inv.items.reduce((n,i)=>n+i.w*i.h,0) + " / " + (p.inv.w*p.inv.h) + " cells"));
     el.appendChild(goldRow);
     const toolbar = textNode("div", "pack-toolbar");
-    const search = document.createElement("input"); search.type = "search"; search.placeholder = "Find an item…"; search.value = inventoryQuery; search.setAttribute("aria-label","Find items in your pack");search.id="inventorySearch";
-    const result = textNode("span","pack-results");
-    result.setAttribute("role","status");
-    const highlight = () => {
-      const query = inventoryQuery.trim().toLowerCase();
-      let matches = 0;
-      for (const item of el.querySelectorAll(".invgrid .invitem")) {
-        const match = item.dataset.itemName.includes(query);
-        if (match) matches++;
-        item.classList.toggle("search-dim", !match);
-        item.classList.toggle("search-match", !!query && match);
-      }
-      result.hidden = !query;
-      result.textContent = query ? (matches === 1 ? "1 match" : matches + " matches") : "";
-    };
-    search.addEventListener("keydown",e=>{
-      if(e.key==="Escape" && search.value){
-        e.preventDefault(); e.stopPropagation(); inventoryQuery=search.value=""; highlight();
-      }
-    });
-    search.addEventListener("input",()=>{inventoryQuery=search.value;highlight();});
     const tidy = actionButton("Tidy pack",()=>{ if (cursorItem) return; if(coopItems())return InventoryActions.submit({type:"tidy"}); if (!Items.tidy(p.inv)) msg("This arrangement cannot be tidied. Your items stayed in place.","#c08080"); else Sfx.play("pickup"); renderInventory(); }); tidy.id="inventoryTidy"; tidy.disabled=!!cursorItem;
-    toolbar.append(search,result,tidy); el.appendChild(toolbar);
-    renderGrid(el, p.inv, "inv"); highlight();
+    el.appendChild(toolbar);
+    const nodes=renderGrid(el,p.inv,"inv");
+    addGridSearch(toolbar,p.inv,nodes);
+    toolbar.append(tidy);
     const touchMode=typeof MobileControls !== "undefined" && MobileControls.enabled;
     el.appendChild(textNode("div", "pack-help", touchMode
       ? (vendorCtx ? "Tap a pack item to inspect it or sell it." : "Tap an item for details, equip or use. Choose Carry, then tap a slot to place it.")
@@ -1928,7 +1961,7 @@ const UI = (() => {
     return false;
   }
   function openStorage() {
-    storagePage=0;
+    storagePage=0;storageQuery="";
     Game.cancelMenuInput();
     closePanel("center"); closePanel("left");
     openPanels.left = "storage";
@@ -1941,8 +1974,8 @@ const UI = (() => {
     const el = els.panelLeft;
     el.classList.remove("hidden");
     header(el, "STRONGBOX", "left");
-    const hint = document.createElement("div");
-    hint.style.cssText = "font-size:11px;color:#8a7a55;text-align:center;margin-bottom:6px";
+    const toolbar=textNode("div","pack-toolbar storage-search");
+    const hint=textNode("div","storage-hint");
     const tabs=textNode('div','storage-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Strongbox pages');
     const rows=p.stash.pageRows||p.stash.h, total=p.stash.w*p.stash.h;
     const counts=Array(p.stash.h/rows).fill(0);
@@ -1952,14 +1985,16 @@ const UI = (() => {
         storagePage=index;hideTooltip();renderStorage();
         el.querySelector('.storage-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
       },'storage-tab');
-      tab.append(textNode('small','',count+' / '+(rows*p.stash.w)));
+      tab.dataset.capacity=count+' / '+(rows*p.stash.w);
+      tab.append(textNode('small','',tab.dataset.capacity));
       tab.setAttribute('aria-pressed',String(index===storagePage));tabs.append(tab);
     });
-    el.append(tabs);
+    el.append(toolbar,tabs);
     hint.textContent=(total-counts.reduce((a,b)=>a+b,0))+' of '+total+' cells free · '+
       (typeof MobileShell!=='undefined'&&MobileShell.enabled?'Use More actions to transfer.':'Shift-click to transfer.');
     el.appendChild(hint);
-    renderGrid(el, p.stash, "storage");
+    const nodes=renderGrid(el,p.stash,"storage");
+    addGridSearch(toolbar,p.stash,nodes,tabs);
     if(!counts[storagePage]&&typeof MobileShell!=='undefined'&&MobileShell.enabled){
       const empty=textNode('div','storage-empty');
       empty.append(textNode('strong','','Box '+(storagePage+1)+' is empty'),

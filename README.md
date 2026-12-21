@@ -29,7 +29,11 @@ talk. In a party, the world stays live. Pick a numbered reply with **1–9**,
 or use **↑ / ↓** and **Enter**. Press **R** to replay the exchange and
 **Esc** to leave. On a phone, swipe up inside the conversation for more choices.
 
-Each strongbox holds 240 cells across four pages.
+Each strongbox holds 240 cells across four pages. Search all four at once by
+name, type or rarity. Try **rare sword** and select a box with matches.
+Items stay in their original slots. The pack has its own search field.
+Press **Esc** in either field to clear your search.
+
 Open a cache to scatter its rewards, then pick up what you want.
 
 After choosing an ending, open a camp waystone for **The Lost Atlas** or go

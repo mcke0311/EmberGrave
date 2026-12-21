@@ -32,6 +32,7 @@ const MobileWorkspace=(()=>{
     window.addEventListener('resize',sync);window.addEventListener('phoneviewportchange',sync);
     document.addEventListener('keydown',e=>{
       if(!phone()||header.hidden||document.querySelector('dialog[open]'))return;
+      if(e.key==='Escape'&&e.target.matches?.('#storageSearch, #inventorySearch')&&e.target.value)return;
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)back();return;}
       if(e.key==='Tab'){
         const roots=[header,document.getElementById('skillPick').classList.contains('hidden')?null:document.getElementById('skillPick'),UI.escOpen()?document.getElementById('escmenu'):document.getElementById('touchItemMenu')||current()].filter(Boolean);

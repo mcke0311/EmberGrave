@@ -163,6 +163,13 @@ const base=process.env.COOP_TEST_URL||'http://127.0.0.1:8741';
     ok(await hostState(a,id=>Game.state.players.reduce((n,p)=>n+p.inv.items.filter(i=>i._coopId===id).length,0)===1,sale.itemId),'contested vendor item has exactly one owner');
     await a.evaluate(()=>UI.openStorage());
     ok(await a.locator('#panelLeft .invgrid').isVisible()&&await a.locator('#panelRight .invgrid').isVisible()&&await a.locator('#coopHUD').isHidden(),'desktop preserves paired storage and inventory without party HUD overlap');
+    await a.locator('#storageSearch').fill('rare sword');
+    ok(await a.evaluate(()=>{
+      document.querySelector('#storageSearch').setSelectionRange(5,10);
+      UI.refreshManagement(true);
+      const field=document.activeElement;
+      return field.id==='storageSearch'&&field.value==='rare sword'&&field.selectionStart===5&&field.selectionEnd===10;
+    }),'strongbox search keeps focus and selection across a co-op refresh');
     await a.screenshot({path:'tmp/coop-ui-qa/desktop.png'});
     await a.evaluate(()=>Coop.leave());await b.waitForFunction(()=>!Coop.active);
     // Deletion includes only the selected hero's owned campaigns and preserves other heroes.
