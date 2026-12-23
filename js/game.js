@@ -598,7 +598,6 @@ const Game = (() => {
     function restoreLoot() {
       if(!onRoad()||!record().loot)return;
       state.ground=record().loot.map(g=>({...g,toss:0,...(g.item?{item:reviveItem(g.item)}:{})}));
-      for(const g of state.ground)g.filt=LootFilter.evaluate(g,state.player);
     }
     function featuredActor(){
       if(!runtime||!active())return null;
@@ -920,6 +919,8 @@ const Game = (() => {
     const wasOpening=opening.active();
     opening.arrived(openingMode);
     if(zoneId === "frosthaven_approach")opening.restoreLoot();
+    // The filter may have changed while these drops were cached in another area.
+    if (state.ground.length) refreshLoot();
     if (mapOverlay) setMapOverlay(false);
     UI.refreshBelt(); UI.refreshBuffs();
     /* any safe hub (the town or an act camp) stocks vendors, attunes, autosaves */
@@ -3389,6 +3390,10 @@ const Game = (() => {
       if (TerrainLayers.same(wm,ex)&&wm.x >= ex.x0 - 0.7 && wm.x <= ex.x1 + 0.7 && wm.y >= ex.y0 - 0.7 && wm.y <= ex.y1 + 0.7) { hoverExit = ex; return; }
     }
   }
+  function portalLabel(ps) {
+    const dest = ps.gate ? ps.target : state.map.id === state.portal.home ? state.portal.mapId : state.portal.home;
+    return (ps.gate ? "Waygate to " : "Portal to ") + (DATA.ZONES[dest]?.name || "home");
+  }
   function portalPositions() {
     if(state.map?.zone.atlas)return [];
     const out = [];
@@ -4906,10 +4911,7 @@ const Game = (() => {
           ctx.beginPath(); ctx.ellipse(d.sx, d.sy - 26, 13, 25, 0, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
           if (hoverPortal && hoverPortal.x === d.ps.x) {
-            let destId;
-            if (isGate) destId = d.ps.target;
-            else destId = isHub(state.map.id) ? state.portal.mapId : (state.portal.home || state.home || "frosthaven");
-            nameplate((isGate ? "Waygate to " : "Portal to ") + (DATA.ZONES[destId] ? DATA.ZONES[destId].name : "home"), d.sx, d.sy - 64, isGate ? "#e8c870" : "#8fd8ff");
+            nameplate(portalLabel(d.ps), d.sx, d.sy - 64, isGate ? "#e8c870" : "#8fd8ff");
           }
           break;
         }
@@ -5784,6 +5786,9 @@ const Game = (() => {
     c.drawImage(mmMask, 0, 0);
     c.globalCompositeOperation = "source-over";
   }
+  function lootMapColor(gi) {
+    return !gi.filt?.hide && gi.filt?.minimap;
+  }
   function renderMinimap(cam) {
     mmRebuildT -= 1;
     if (mmRebuildT <= 0) { mmRebuildT = 20; rebuildMm(); }
@@ -5813,7 +5818,10 @@ const Game = (() => {
     if(typeof RoadUI!=='undefined')RoadUI.mapMarks(state,dot);
     for (const ps of portalPositions()) dot(ps.x, ps.y, "#6eaaff", 4);
     /* notable loot the filter flagged for the minimap */
-    for (const gi of state.ground) { const f = gi.filt; if (f && f.minimap && !f.hide) dot(gi.x, gi.y, f.minimap, 3); }
+    for (const gi of state.ground) {
+      const color = lootMapColor(gi);
+      if (color) dot(gi.x, gi.y, color, 3);
+    }
     if(m.layers){
       mmCtx.fillStyle='#0b0b0b';mmCtx.fillRect(4,3,111,18);mmCtx.font='600 12px system-ui';mmCtx.fillStyle='#ead5a0';mmCtx.fillText(p.surfaceId?'Upper gallery':'Lower passage',8,16);
     }
@@ -5842,7 +5850,14 @@ const Game = (() => {
       for(const b of m.act3.architecture.bridges)for(let x=b.lo;x<b.hi;x++)for(let y=b.y0;y<b.y1;y++)if(m.explored[x+y*m.w])dot(x+.5,y+.5,p.surfaceId?'#dac894':'#554f43',sc);
       for(const link of m.surfaceLinks)dot(link.x,link.y,'#ead5a0',6);
     }
-    FieldChart.exits(ctx,m,p,ox,oy,sc,compact);
+    // The full chart can see beyond the minimap. Keep distant drops under the fog.
+    const loot=[];
+    for (const gi of state.ground) {
+      const color = lootMapColor(gi);
+      if (color && mmExplored[(gi.x|0)+(gi.y|0)*m.w]) loot.push({x:gi.x,y:gi.y,color});
+    }
+    const portals=portalPositions().map(ps=>({...ps,label:portalLabel(ps)}));
+    FieldChart.landmarks(ctx,m,p,ox,oy,sc,compact,portals,loot);
     ctx.lineWidth=1;
     if (m.shrine) mark(m.shrine,3,7);
     for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) mark(mon,2,mon.isBoss?6:3,!TerrainLayers.same(p,mon)?'#796464':mon.isBoss?'#ff5030':undefined);

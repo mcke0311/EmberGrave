@@ -7,6 +7,7 @@
     "test:release-socials": "node --test tests/release_socials.test.mjs",
     "test:characters": "node tests/character_rebuild_contract.mjs && node tests/character_animation3d_contract.mjs && node tests/character_forms3d_contract.mjs && node tests/player_motion_contract.mjs && node tests/player_animation_timing_contract.mjs && node tests/wildshape_transition_contract.mjs && node tests/cinematic_pose_contract.mjs && node tests/character_showcase_browser.cjs",
     "test:interface": "node tests/fantasy_ui_browser.cjs",
+    "test:chart": "node tests/field_chart_browser.cjs",
     "test:cinders": "node tests/cinders_combat_contract.mjs && node tests/cinders_gameplay_contract.mjs && node tests/cinders_layout_contract.mjs && node tests/act5_environment_contract.mjs && python tools/import_act5_animations.py --check",
     "test:cinders:browser": "node tests/cinders_descent_browser.cjs && node tests/cinders_descent_browser.cjs --phone && node tests/cinders_descent_browser.cjs --narrow",
     "test:cinders:expedition": "node tests/cinders_expedition.mjs",

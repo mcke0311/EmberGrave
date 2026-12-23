@@ -11,6 +11,11 @@ the current hero level. Reveal hidden samples to inspect filtered names. Unique,
 set, quest and marked items, gold and scrolls are protected by the filter engine.
 The preview is an example set, not an inventory or a prediction of future drops.
 
+**Minimap dot** also sets the chest color on the full map. Press **M** or
+tap the minimap to find marked drops on explored ground. Hidden drops stay
+off both maps, even while you hold the reveal key. Changes made in town
+also apply to items left behind when you return to the field.
+
 Undo restores the previous filter after edits, deletion, reset or import. Sharing
 uses an inline JSON editor; invalid imports leave the active filter untouched.
 The reveal-key button captures a key only while focused; Escape cancels capture.

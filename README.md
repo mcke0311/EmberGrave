@@ -798,7 +798,10 @@ source credits and build tools. Run `tests/startup_music.html` and
 overlapping sounds, map controls and pack search in Chrome.
 
 Click the minimap or press **M** for the area map. Click the map, press **M**
-again or press **Escape** to close it.
+again or press **Escape** to close it. A blue ring names the destination of
+your town portal on either side of the trip. Small chests show drops on
+explored ground in the colors you chose for **Minimap dot** in the loot
+filter. Pick up a drop to remove its marker.
 
 Press **I** for equipment and the 10×4 pack. Search highlights matching items
 and shows a count. Press **Escape** once to clear a search and again to close

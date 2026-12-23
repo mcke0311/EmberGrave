@@ -63,7 +63,8 @@ const FieldChart=(()=>{
     ctx.drawImage(terrain(map,masked,explored,sc),x,y,map.w*sc,map.h*sc);
     ctx.restore();
   }
-  const key=[['#fff4c1','You'],['#8fda8c','Allies'],['#ff7062','Enemies'],['#9ee1ff','Waystone'],['#ffdb8c','Exit']];
+  const key=[['#fff4c1','You'],['#8fda8c','Allies'],['#ff7062','Enemies'],['#9ee1ff','Waystone'],
+    ['#ffdb8c','Exit'],['#8dc2ff','Portal'],['#e8d060','Loot']];
   function mark(c,x,y,kind,r,color=key[kind][0]){
     c.beginPath();
     switch(kind){
@@ -75,11 +76,23 @@ const FieldChart=(()=>{
         c.lineTo(x+r*.38,y+r*.38);c.lineTo(x,y+r*1.2);c.lineTo(x-r*.38,y+r*.38);
         c.lineTo(x-r,y);c.lineTo(x-r*.38,y-r*.38);break;
       case 4: c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);break;
+      case 5: // A hollow portal still frames the hero at the point of arrival.
+        c.ellipse(x,y,r,r*1.28,0,0,Math.PI*2);
+        c.lineWidth=4;c.strokeStyle='#100d19';c.stroke();
+        c.lineWidth=2;c.strokeStyle=color;c.stroke();
+        c.lineWidth=1;
+        return;
+      case 6: // Chest with a dark seam and a clasp in the filter's color.
+        c.rect(x-r,y-r*.75,r*2,r*1.5);
+        break;
     }
     c.closePath();
     c.strokeStyle='#180e05';c.lineWidth=2;c.stroke();
     c.fillStyle=color;c.fill();
-    if(kind===0){
+    if(kind===6){
+      c.fillStyle='#180e05';c.fillRect(x-r,y-1,r*2,1.5);
+      c.fillStyle=color;c.fillRect(x-1,y-1,2,2);
+    }else if(kind===0){
       c.beginPath();c.arc(x,y,r+3,0,Math.PI*2);c.stroke();
       c.lineWidth=1.25;c.strokeStyle=color;c.stroke();
     }
@@ -88,43 +101,55 @@ const FieldChart=(()=>{
   // Prefer the side of a doorway facing away from the centre of the map.
   // On narrow screens move a long name above or below the diamond instead
   // of printing it across the player or the adjacent exit.
-  function exits(c,map,hero,ox,oy,sc,compact){
+  function landmarks(c,map,hero,ox,oy,sc,compact,portals,loot){
     const width=c.canvas.width, places=[];
     const protect=(x,y,r)=>places.push({l:x-r,r:x+r,t:y-r,b:y+r});
     protect(ox+hero.x*sc,oy+hero.y*sc,9);
     if(map.shrine)protect(ox+map.shrine.x*sc,oy+map.shrine.y*sc,9);
+    c.save();
+    for(const drop of loot){
+      const x=ox+drop.x*sc,y=oy+drop.y*sc;
+      protect(x,y,7);
+      mark(c,x,y,6,6,drop.color);
+    }
     const doors=map.exits.map(e=>{
       const x=ox+(e.x0+e.x1)*sc/2,y=oy+(e.y0+e.y1)*sc/2;
       protect(x,y,6);
-      return {x,y,name:e.label};
+      return {x,y,name:e.label,kind:4,r:6,color:key[4][0]};
     });
-    c.save();
+    for(const portal of portals){
+      const x=ox+portal.x*sc,y=oy+portal.y*sc;
+      protect(x,y,14);
+      doors.push({x,y,name:portal.label,kind:5,r:10,color:key[portal.gate?4:5][0]});
+    }
     c.font=(compact?'bold 13':'bold 15')+'px Georgia, serif';
     c.textAlign='left';
-    for(const {x,y,name} of doors){
-      const w=Math.min(width*.48,c.measureText(name).width),pad=10;
+    for(const {x,y,name,kind,r,color} of doors){
+      const w=Math.min(width*.48,c.measureText(name).width),pad=r+5;
       const outward=x>width/2?x+pad:x-pad-w;
       const middle=Math.max(pad,Math.min(width-pad-w,x-w/2));
       const dir=y>oy+map.h*sc/2 ? 1 : -1;
-      const positions=[[outward,y],[middle,y+dir*18],[middle,y-dir*18],[x>width/2?x-pad-w:x+pad,y]];
+      const dy=dir*(r*1.3+11);
+      const positions=[[outward,y],[middle,y+dy],[middle,y-dy],[x>width/2?x-pad-w:x+pad,y],
+        [outward,y+dy],[outward,y-dy]];
       const [left,mid]=positions.find(([l,m])=>l>=pad&&l+w<=width-pad&&m>=oy-13&&m<=oy+map.h*sc+13&&
         !places.some(b=>l<b.r&&l+w>b.l&&m-9<b.b&&m+9>b.t))||positions[1];
       places.push({l:left-2,r:left+w+2,t:mid-10,b:mid+10});
-      mark(c,x,y,4,6);
-      c.lineWidth=3;c.strokeStyle='#1c0e05';c.fillStyle=key[4][0];
+      mark(c,x,y,kind,r,color);
+      c.lineWidth=3;c.strokeStyle='#1c0e05';c.fillStyle=color;
       c.strokeText(name,left,mid+4,w);c.fillText(name,left,mid+4,w);
     }
     c.restore();
   }
   function legend(c,width,y){
-    const pitch=Math.min(104,width/5);
+    const pitch=Math.min(104,width/key.length);
     c.font=(width<480?'12':'14')+'px Georgia, serif';
     c.textAlign='left';
     key.forEach(([color,label],i)=>{
-      const x=width/2+(i-2)*pitch-Math.min(pitch-14,c.measureText(label).width)/2;
+      const x=width/2+(i-(key.length-1)/2)*pitch-Math.min(pitch-20,c.measureText(label).width)/2;
       mark(c,x-6,y-4,i,i===0?3.2:5);
-      c.fillStyle=color;c.fillText(label,x+5,y,pitch-16);
+      c.fillStyle=color;c.fillText(label,x+5,y,pitch-20);
     });
   }
-  return {prepare,release,draw,mark,exits,legend};
+  return {prepare,release,draw,mark,landmarks,legend};
 })();
