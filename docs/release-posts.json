@@ -28,5 +28,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1890559/search-all-four-strongbox-pages-in-frosthaven",
       "kofi": "https://ko-fi.com/post/Which-box-did-I-put-that-sword-in-E0J72CUM0I"
     }
+  },
+  {
+    "version": 40,
+    "commit": "8dde654025bbcd7f040a3d2671cdc4ae98998d70",
+    "contentHash": "sha256:7bd5e55da4589193704fe589fc0ee5edd861f915febc455aeaa68e001597cb9d",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxOgMl9oITqBPHR5v3J9sL33pImzbyBBKz",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1899601/find-your-return-portal-and-loot-on-the-full-map",
+      "kofi": "https://ko-fi.com/post/Where-did-I-leave-that-drop-O7J52CZ38J"
+    }
   }
 ]
