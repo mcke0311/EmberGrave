@@ -3,7 +3,7 @@ const InventoryActions=(()=>{
   let pending=false;
   const active=()=>typeof Coop!=='undefined'&&Coop.active;
   const sounds={buy:'buy',sell:'sell',equip:'equip',unequip:'pickup',carry:'pickup',moveItem:'pickup',
-    place:'pickup',offer:'pickup',tidy:'pickup',belt:'pickup',unbelt:'flask',craft:'forge',
+    place:'pickup',offer:'pickup',offerPack:'pickup',tidy:'pickup',belt:'pickup',unbelt:'flask',craft:'forge',
     identify:'identify',identifyAll:'identify',socket:'socket',learn:'skillup',perk:'skillup'};
   function movedItem(p,id){
     if(!p||!id)return;
@@ -13,7 +13,7 @@ const InventoryActions=(()=>{
   async function submit(command){
     if(!active()||pending)return false;
     pending=true;document.body.classList.add('inventory-pending');
-    UI.managementStatus('Saving item change…');
+    UI.managementStatus(command.type==='respec'?'Returning points…':'Saving item change…');
     try{
       // Capture the item before the approved change removes it from the grid.
       const sound=sounds[command.type], id=command.itemId||command.expectedId;

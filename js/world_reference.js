@@ -62,7 +62,7 @@ const WorldReference = (() => {
     if(p.storyId||p.soulBinding||p.journeySite||p.journeyClue||p.aftermath)return 'story';
     if(['wolf_den','spider_nest'].includes(p.behavior))return 'habitats';
     if(p.familySite||p.ev?.kind==='ambush')return 'habitats';
-    if(p.interact==='shrine'||['buff','curse','heal','xp','glyph'].includes(p.ev?.kind)||['shrine','altar','well'].includes(p.type))return 'shrines';
+    if(['shrine','forge','respec'].includes(p.interact)||['buff','curse','heal','xp','glyph'].includes(p.ev?.kind)||['shrine','altar','well'].includes(p.type))return 'shrines';
     if(p.searchable||p.remainsSite||['grave','frozen_remains'].includes(p.type))return 'remains';
     if(p.lootable||p.breakable||['chest','strongbox','barrel','crate','urn'].includes(p.type))return 'containers';
     if(p.gate||p.thresholdId||['stairs','cryptdoor','cave','portal','monasterydoor'].includes(p.type))return 'entrances';
@@ -78,6 +78,8 @@ const WorldReference = (() => {
     if(p.behavior==='spider_nest')return 'Kick or attack once: 40% one spider, 40% one random common-quality item, 20% empty. Leaves a broken nest.';
     if(p.familySite)return 'Decorative '+p.propFamily+' for '+DATA.MONSTER_FAMILIES[p.familySite].name+'. Becomes deserted when its territory is cleared; no interaction, loot, or respawns.';
     if(p.ev){const e=p.ev;return ({ambush:'Ambush site: triggers '+e.count+' enemies and a cache on clearing.',buff:'Blessing shrine: '+e.buff?.dur+' seconds. '+Object.entries(e.buff?.stats||{}).map(([k,v])=>k+' +'+v).join(', '),cache:'Event cache: '+e.drops+' loot rolls.',gold:'Drops gold on the ground.',heal:'Restores '+Math.round(e.frac*100)+'% health'+(e.mana?' and mana':'')+'.',xp:'Grants experience.',curse:'Cursed altar: elite encounter and reward.',glyph:'Drops glyphs on the ground.'})[e.kind]||title(e.kind);}
+    if(p.interact==='forge')return 'Forge Altar. Improve gear and craft glyphs and draughts. Reach new acts to unlock more recipes in every town.';
+    if(p.interact==='respec')return 'Altar of Renewal. Return spent attribute points or skill points for free.';
     if(p.interact==='shrine')return 'Waystone. Touch it to unlock travel to this level.';
     if(p.storyId){const o=DATA.STORY_OBJECTS[m.id]?.find(o=>o.id===p.storyId);return (o?.text||'Campaign story object.')+(o?.requireKill?' Requires defeating '+(DATA.ENEMIES[o.requireKill]?.name||o.requireKill)+'.':'');}
     if(p.type==='grave'&&!p.event){

@@ -198,12 +198,35 @@ const Items = (() => {
   }
 
   function precisionCost(it){return Math.min(10000000,Math.max(100,(it?.ilvl||1)*35)*(1+(it?.precision?.rolls||0))**2);}
-  function precisionPool(it,index){
-    if(it?.kind!=='gear'||it.rarity!=='rare'||!it.identified||!Number.isInteger(index)||!it.affixes?.[index]||it.precision&&it.precision.index!==index)return [];
+  // New powers and rerolls obey the original slot, category, level and
+  // property group rules. Multi-stat rolls can occupy more than one group.
+  function usedGroups(affixes) {
+    const stats=new Set(affixes.map(a=>a.stat));
+    return new Set(DATA.AFFIXES.filter(a=>stats.has(a.stat)||a.tiers.some(t=>t.mods?.some(m=>stats.has(m.stat)))).map(a=>a.group||a.stat));
+  }
+  function forgePool(it,except=-1) {
     const b=DATA.BASES[it.baseId];if(!b)return [];
-    const other=it.affixes.filter((_,i)=>i!==index);
-    const used=new Set(other.flatMap(af=>DATA.AFFIXES.filter(a=>a.stat===af.stat||a.tiers.some(t=>t.mods?.some(m=>m.stat===af.stat))).map(a=>a.group||a.stat)));
+    const used=usedGroups(it.affixes.filter((_,i)=>i!==except));
     return DATA.AFFIXES.filter(a=>a.stat&&!a.proc&&!used.has(a.group||a.stat)&&(a.slots.includes('any')||a.slots.includes(b.slot))&&(!a.cats||a.cats.includes(b.cat))&&a.tiers.some(t=>t.ilvl<=it.ilvl&&!t.mods));
+  }
+  function precisionPool(it,index){
+    if(it?.kind!=='gear'||it.rarity!=='rare'||!it.identified||!Number.isInteger(index)||!it.affixes?.[index]||it.precision&&it.precision.index!==index||it.masterwork===index)return [];
+    return forgePool(it,index);
+  }
+  function elevateRare(it) {
+    const pool=forgePool(it),added=[];
+    for(let n=0;n<2&&pool.length;n++){
+      const a=U.pick(pool),tiers=a.tiers.filter(t=>t.ilvl<=it.ilvl&&!t.mods);
+      const t=tiers[tiers.length-1];
+      added.push({stat:a.stat,val:U.ri(t.min,t.max),...(a.perLevel?{perLevel:true}:{})});
+      for(let i=pool.length-1;i>=0;i--)if((pool[i].group||pool[i].stat)===(a.group||a.stat))pool.splice(i,1);
+    }
+    if(added.length!==2)return false;
+    it.affixes.push(...added);
+    it.rarity='rare';
+    const name=U.pick(DATA.RARE_PRE)+' '+U.pick(DATA.RARE_SUF);
+    if(it.combo)it.preComboName=name;else it.name=name;
+    return true;
   }
   function precisionReforge(it,index){
     const pool=precisionPool(it,index);if(!pool.length)return false;
@@ -394,6 +417,11 @@ const Items = (() => {
     if (!it.identified) { lines.push({ t: "Unidentified", c: "reqbad" }); return lines; }
     if (typeof UniquePowers !== "undefined") lines.push(...UniquePowers.lines(it, undefined, viewer));
     for (const a of (it.affixes || [])) {
+      if (Number.isInteger(it.masterwork) && it.affixes[it.masterwork]===a) {
+        const property=DATA.STAT_TEXT[a.stat]?.(a.val)||a.stat;
+        lines.push({t:'Masterwork · '+property+(a.perLevel?' per Level':''),c:'unique'});
+        continue;
+      }
       // weapon dmg% / armor% are folded into the Damage/Armor headers above — but only when the
       // item HAS that base stat (charms & jewels show these lines normally)
       if (!a.perLevel && ((it.dmg && (a.stat === "dmgPct" || a.stat === "dmgFlat")) || (it.armor && (a.stat === "armorPct" || a.stat === "armor")))) continue;
@@ -493,6 +521,15 @@ const Items = (() => {
   }
   function place(grid, it, gx, gy) { it.gx = gx; it.gy = gy; grid.items.push(it); }
   function remove(grid, it) { const i = grid.items.indexOf(it); if (i >= 0) grid.items.splice(i, 1); }
+  // Items lifted for crafting keep their pack coordinates. Filling the
+  // first available gap instead can strand larger gear in a nearly full pack.
+  function putBack(grid,it) {
+    if(Number.isInteger(it.gx)&&Number.isInteger(it.gy)&&fits(grid,it,it.gx,it.gy)){
+      place(grid,it,it.gx,it.gy);
+      return true;
+    }
+    return autoPlace(grid,it);
+  }
   function autoPlace(grid, it) {
     /* merge into an existing stack first */
     if (it.kind === "consumable") {
@@ -594,26 +631,42 @@ const Items = (() => {
     const i = item.sockets.indexOf(null);
     if (i < 0) return false;
     if (gem.kind === "jewel") {                 // jewels store their rolled affixes in the socket cell
-      item.sockets[i] = { jewel: true, affixes: gem.affixes.map(a => ({...a})), name: gem.name, jcol: gem.jcol,
+      item.sockets[i] = { jewel: true, affixes: gem.affixes.map(a => ({...a})), name: gem.name, jcol: gem.jcol, ilvl: gem.ilvl,
         ...(gem.uniqueId ? { uniqueId: gem.uniqueId, rarity: "unique" } : {}) };
       return { combo: null };
     }
     item.sockets[i] = gem.glyph;
     const c = comboFor(item);
     if (c && item.combo !== c.id) {
+      item.preComboName = item.name;
       item.combo = c.id;
       item.name = c.name + " " + item.baseName;
     }
     return { combo: c || null };
   }
 
+  function recoverSocket(item,index) {
+    const gem=item.sockets[index];
+    // Old jewel sockets predate item level storage. Named jewels still
+    // have a canonical level, otherwise use the host gear as a fallback.
+    const def=gem.jewel&&DATA.UNIQUE_JEWELS?.find(d=>d.id===gem.uniqueId);
+    const result=gem.jewel?makeJewel(gem.ilvl||def?.ilvl||item.ilvl,{...gem,flavor:def?.flavor}):makeGlyph(gem);
+    item.sockets[index]=null;
+    if(item.combo){
+      item.name=item.preComboName||item.baseName;
+      delete item.combo;
+      delete item.preComboName;
+    }
+    return result;
+  }
+
   return {
     RARITY_COLOR, RARITY_ORDER, DROP_CONFIG,
     fromBase, makeConsumable, makeUnique, makeSetItem, makeGlyph, makeCharm, makeJewel, makeUniqueCharm, makeUniqueJewel, rollGear, rollDrops, rollRarity,
     uniqueMultiplier, rollGlyph, reforgeGlyph, eligibleSocketables,
-    precisionCost, precisionPool, precisionReforge, rollAffixesOnto, socketGlyph,
+    precisionCost, precisionPool, precisionReforge, forgePool, elevateRare, rollAffixesOnto, socketGlyph, recoverSocket,
     value, sellValue, statLines,
-    makeGrid, makeStash, STASH_ROWS, STASH_PAGES, fits, itemAt, place, remove, autoPlace, canAutoPlace, tidy,
+    makeGrid, makeStash, STASH_ROWS, STASH_PAGES, fits, itemAt, place, remove, putBack, autoPlace, canAutoPlace, tidy,
     EQUIP_SLOTS, slotFor, canEquip, effReqLvl, planEquip, vendorStock,
   };
 })();

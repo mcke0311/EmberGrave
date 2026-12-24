@@ -246,9 +246,6 @@
 .phone-layout .shop-entry-label strong { white-space:normal;overflow-wrap:anywhere; }
 .phone-layout [data-kind=vendor][data-mobile-detail=false] > :is(.shop-detail,.shop-compare,.shop-buy,.manage-warning),.phone-layout [data-kind=vendor][data-mobile-detail=true] > :is(.shop-list,.manage-tabs,.manage-eyebrow) { display:none; }
 .phone-layout .panel .shop-buy { position:sticky!important;bottom:0;width:100%; }
-.phone-layout .recipe-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none;overflow:visible; }
-.phone-layout [data-kind=forge][data-mobile-tab=recipes] > :is(#forgeRow,.manage-section,.recipe-requirements,.recipe-outcome,.forge-status,#forgeCraft),.phone-layout [data-kind=forge][data-mobile-tab=materials] > .recipe-list { display:none; }
-.phone-layout #forgeRow { display:flex;flex-wrap:wrap;gap:8px; }
 .phone-layout .wp-body { display:block; }
 .phone-layout .wp-list { max-height:none; }
 .phone-layout :is(.wp-description,.dlgtext) { font:14px/1.6 var(--font-game); }

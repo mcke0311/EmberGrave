@@ -30,8 +30,10 @@ ordinary glyph, then choose the property to change. All other properties remain
 unchanged. The first reforge permanently selects that property's slot for future
 precision reforges. Each attempt costs a glyph and
 `max(100, item level × 35) × (previous attempts + 1)²` gold, capped at ten million.
-The existing full-item reweave remains available for rares without a precision
-lock. Once committed, only the chosen slot can be rerolled. The tooltip records it.
+Only the chosen slot can be rerolled after the first attempt. The tooltip
+records it. An Act V masterwork stays fixed even if another slot is rerolled.
+Either lock prevents full-item reweaving and salvage. See the
+[forge progression and town respec guide](../README.md#crafting-at-the-forge-altar).
 
 ## Sunderstone Echoes
 

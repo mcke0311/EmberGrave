@@ -1,0 +1,192 @@
+/* Town services. Keep the book and the current operation independently
+   scrollable, including on short landscape phones. */
+#game #panelCenter[data-kind=forge] {
+  width:min(820px,calc(100vw - 36px)); min-width:0;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+body:not(.touch-controls) #panelWorkspace.forge-workspace.paired { justify-content:center; }
+body:not(.touch-controls) #panelWorkspace.forge-workspace.paired #panelCenter {
+  flex:1 1 820px; max-width:820px;
+}
+body:not(.touch-controls) #game #panelCenter[data-kind=forge] .ptitle { flex:none; }
+body:not(.touch-controls) #game #panelCenter[data-kind=forge] .pclose {
+  flex:none; align-self:flex-end; position:relative; top:0; right:0; margin:-41px -5px 9px 0;
+}
+.forge-body {
+  display:grid; grid-template-columns:clamp(177px,32%,242px) minmax(0,1fr);
+  min-height:0; margin-top:14px; flex:1; gap:14px; color:var(--ink);
+}
+.forge-book,.forge-bench {
+  min-width:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--edge) #170f09;
+  overscroll-behavior:contain; padding:2px 5px; scroll-padding:4px;
+}
+.forge-book { padding-left:1px; padding-right:12px; border-right:1px solid var(--seam); }
+.forge-rank { display:flex; gap:3px; align-items:center; min-height:28px; margin-bottom:7px; color:var(--faded); }
+.forge-rank span:first-child { margin-right:auto; font:13px var(--font-story); }
+.forge-rank span:not(:first-child) {
+  display:grid; place-items:center; width:21px; height:22px;
+  background:#150e09; font:12px Georgia,serif; color:#a99b88; border:1px solid var(--seam);
+}
+.forge-rank span.lit:not(:first-child) { color:var(--lit); border-color:var(--edge); background:var(--strap); }
+#game .forge-book .recipe-list { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; margin:0; }
+#game .forge-book .recipe-choice {
+  display:flex; justify-content:space-between; align-items:center; padding:6px 10px;
+  width:100%; gap:5px; min-height:clamp(32px,calc((100vh - 390px) / 12),48px); text-align:left;
+}
+#game .forge-book .recipe-choice strong { font:normal 15px/1.2 var(--font-story); }
+#game .forge-book .recipe-choice small { margin:0; line-height:1; font-family:Georgia,serif; color:var(--metal); }
+#game .forge-book .recipe-choice.locked:not(.selected) :is(strong,small) { color:#baab95; }
+.forge-book .craftable small::before { content:"✓"; color:#afe1b4; font:700 14px/1 var(--font-game); margin-right:6px; }
+.forge-book .locked small { display:flex; align-items:center; gap:6px; position:relative; }
+.forge-book .locked small::before {
+  content:""; width:9px; height:7px; border-radius:1px; margin-top:4px;
+  background:currentColor;
+}
+.forge-book .locked small::after {
+  content:""; position:absolute; left:1px; top:calc(50% - 6px); width:7px; height:6px;
+  border-radius:5px 5px 0 0; border:1.5px solid currentColor; border-bottom:0; box-sizing:border-box;
+}
+.forge-heading,.forge-line,.forge-pick,.forge-actions,.renewal-total {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.forge-heading { min-height:32px; padding-bottom:8px; border-bottom:1px solid var(--seam); }
+#game .forge-bench h3,#game .renewal-card h3 { margin:0; color:var(--lit); font:normal 23px/1.2 var(--font-story); }
+.forge-gold { color:var(--metal); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.forge-description { margin:11px 0; font:15px/1.45 var(--font-story); color:var(--ink); }
+.forge-line { color:var(--metal); margin-top:7px; font:16px/1.25 var(--font-story); }
+.forge-line button { padding:5px 11px; }
+.forge-line .forge-guide { margin:0; min-width:0; color:var(--ink); font:14px/1.4 var(--font-game); }
+.forge-line .forge-guide summary { font:16px/1.25 var(--font-story); }
+.forge-materials { margin-top:7px; font-size:13px; color:#a8d8c9; }
+#game .forge-bench #forgeRow {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:9px 0;
+}
+#game .forge-body .fslot {
+  position:relative; display:grid; place-items:center; min-width:0; width:100%; height:clamp(56px,9vh,84px);
+  padding:5px; border:1px solid var(--rarity,var(--seam)); border-radius:3px;
+  box-shadow:inset 0 0 0 2px #110b08,inset 0 0 0 3px var(--seam);
+}
+#game .forge-bench button.fslot { cursor:pointer; }
+#game .forge-bench button.fslot:hover { border-color:var(--lit); transform:none; }
+#game .forge-bench .fslot canvas { position:absolute; inset:6%; width:88%; height:88%; object-fit:contain; }
+.slot-label { font:14px var(--font-story); color:var(--faded); }
+.slot-spare { font:23px var(--font-story); opacity:.6; }
+#game .forge-bench .stk { position:absolute; right:5px; bottom:3px; color:#fff4cb; font:14px var(--font-game); text-shadow:0 1px 3px #000; }
+.forge-pick { gap:6px; }
+.forge-pick button { flex:none; padding:9px; }
+.forge-select {
+  display:block; width:100%; min-width:0; flex:1; padding:7px; min-height:39px;
+  font:14px var(--font-game); text-overflow:ellipsis;
+}
+.forge-choice { display:block; margin-top:9px; font-size:13px; color:var(--metal); }
+.forge-choice select { margin-top:4px; }
+#game .forge-bench .recipe-requirements {
+  list-style:none; display:flex; flex-wrap:wrap; gap:5px 14px; border-block:1px solid var(--seam);
+  margin:12px 0 0; padding:9px 10px;
+}
+#game .forge-bench .recipe-requirements li { font:13px/1.45 var(--font-game); }
+.recipe-requirements .met { color:#badeac; }
+.recipe-requirements .missing { color:#e5c39a; }
+#game .forge-bench .forge-status { color:var(--faded); background:transparent; margin:10px 0; font:14px/1.4 var(--font-game); }
+#game .forge-bench .forge-status.ready { color:#c9e8a6; }
+#game .forge-bench #forgeCraft { box-shadow:var(--emboss); position:static; }
+.forge-actions { margin-top:10px; }
+.forge-actions button { min-height:44px; }
+.forge-guide { margin-top:10px; font-size:13px; }
+.forge-guide summary { cursor:pointer; padding:6px 0; color:var(--metal); }
+.forge-guide summary:hover { color:var(--lit); }
+.forge-guide p { margin:3px 0; }
+.forge-guide div { margin:9px 0; }
+.forge-guide span,.forge-guide small { display:block; }
+.forge-guide small { font-size:13px; color:var(--faded); }
+.forge-lock,.forge-result,.renewal-confirm {
+  margin:12px 0; padding:12px; background:var(--well); border:1px solid var(--seam); color:var(--lit);
+}
+.forge-lock p { margin:4px 0 0; color:var(--ink); }
+.forge-result { display:grid; grid-template-columns:64px 1fr; align-items:center; gap:14px; border-color:#8f9051; }
+#game .forge-result .fslot { height:68px; cursor:default; transform:none; }
+.forge-result small,.forge-result strong,.forge-change { display:block; }
+.forge-change { margin-top:3px; color:var(--ink); }
+#forgeNext { grid-column:1/-1; }
+.forge-result small { color:#badeac; font-size:13px; }
+.forge-result strong { font:18px/1.35 var(--font-story); }
+.forge-result .forge-guide { margin:0; color:var(--ink); }
+.forge-result .forge-guide summary { padding-bottom:0; }
+
+/* Renewal shows base allocations only. The character sheet still includes gear. */
+#game #panelCenter[data-kind=respec] {
+  width:min(670px,calc(100vw - 30px)); height:fit-content; max-height:calc(100vh - 188px);
+}
+.renewal-body { color:var(--ink); }
+.renewal-intro,.renewal-empty { margin:11px 0; color:var(--faded); font:16px/1.45 var(--font-story); }
+.renewal-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.renewal-card { display:flex; flex-direction:column; padding:14px; border:1px solid var(--seam); background:var(--well); }
+.renewal-card p { margin:7px 0; }
+.renewal-total { justify-content:flex-start; padding:8px 0; margin-bottom:6px; border-bottom:1px solid var(--seam); color:var(--faded); }
+.renewal-total strong { font:28px var(--font-story); color:#a8e3cf; }
+.renewal-values { display:grid; grid-template-columns:1fr auto; margin:4px 0; }
+.renewal-values dd { text-align:right; color:var(--lit); font-variant-numeric:tabular-nums; margin:0; }
+.renewal-card .renewal-balance { margin-top:auto; padding-top:6px; color:var(--metal); }
+.renewal-confirm { text-align:center; margin-bottom:0; }
+.renewal-confirm > button { margin-top:8px; }
+.renewal-confirm .forge-actions button { flex:1; }
+.renewal-empty { text-align:center; }
+@media (min-width:701px) {
+  body:not(.touch-controls) #game #panelCenter[data-kind=respec] { margin:auto; }
+}
+@media (max-width:1100px) {
+  body:not(.touch-controls) #panelWorkspace.forge-workspace.paired #panelCenter {
+    flex:none; height:clamp(400px,calc(100vh - 232px),680px); width:min(780px,100%);
+  }
+  body:not(.touch-controls) #panelWorkspace.forge-workspace.paired { justify-content:flex-start; }
+}
+.touch-controls #game #panelCenter[data-kind=forge]:not(.workspace-inactive,.hidden) {
+  display:flex!important; overflow:hidden!important;
+}
+.touch-controls .forge-body { margin:0; gap:10px; }
+.touch-controls .forge-book { padding-right:8px; }
+.touch-controls #game .forge-book .recipe-choice,.touch-controls .forge-select,.touch-controls .forge-guide summary { min-height:44px; }
+.touch-controls .forge-description { margin:7px 0; }
+.touch-controls .forge-bench { scroll-padding-bottom:65px; }
+.touch-controls .forge-offer {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 8px;
+}
+.touch-controls .forge-line { display:contents; }
+.touch-controls .forge-line > span { display:none; }
+.touch-controls .forge-line details { grid-column:1/-1; }
+.touch-controls .forge-line details summary { padding:11px 0; }
+.touch-controls #game .forge-bench #forgeRow { grid-column:1; grid-row:2; margin:4px 0 8px; }
+.touch-controls #forgeClear { grid-column:2; grid-row:2; }
+.touch-controls .forge-bench .forge-actions:has(#forgeCraft:enabled) {
+  position:sticky; bottom:-2px; padding-top:4px; background:linear-gradient(transparent,#160e09 15%); z-index:2;
+}
+.touch-controls .forge-bench .forge-actions button { padding:8px; }
+.touch-controls .forge-bench .forge-actions .manage-button { min-width:74px; }
+.touch-controls .forge-bench .forge-actions #forgeCraft { flex:1; }
+.touch-controls .forge-bench .forge-line > details { min-width:0; }
+@media (max-width:680px) {
+  .touch-controls #game .forge-bench #forgeRow { gap:4px; }
+  .touch-controls .slot-label { font-size:12px; }
+}
+.touch-controls .forge-bench .forge-materials { font-size:14px; }
+.touch-controls .inventory-status { margin:2px 0; }
+.touch-controls #game .forge-bench .recipe-requirements li { font-size:14px; }
+@media (max-width:680px) {
+  #game .forge-book .recipe-choice { padding:6px; }
+  #game .forge-book .recipe-choice strong { font-size:14px; }
+  .forge-heading { flex-wrap:wrap; gap:3px; }
+  #game .forge-bench h3 { font-size:20px; }
+  .forge-rank { gap:2px; }
+  .forge-rank span:first-child { font-size:12px; }
+  .forge-rank span:not(:first-child) { width:18px; }
+  .renewal-card { padding:12px; }
+}
+@media (max-width:520px) {
+  .renewal-cards { grid-template-columns:1fr; }
+  .forge-body { grid-template-columns:minmax(0,1fr); grid-template-rows:30% minmax(0,1fr); }
+  #game .forge-book .recipe-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .forge-book { border-right:0; border-bottom:1px solid var(--seam); padding-right:2px; }
+}
+@media (max-height:680px) {
+  body:not(.touch-controls) #game #panelCenter[data-kind=respec] { top:14px; bottom:14px; max-height:calc(100vh - 28px); }
+}

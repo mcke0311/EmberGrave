@@ -27,7 +27,7 @@ const MobileViews=(()=>{
   function back(root){if(!isDetail(root))return false;remember(root);state(root).detail=false;root.dataset.mobileDetail='false';restoreScroll(root);root.querySelector('.talent-node[aria-pressed=true],.qrow[aria-pressed=true],.shop-entry.selected')?.focus({preventScroll:true});return true;}
   function choose(root,id){remember(root);state(root).tab=id;state(root).detail=false;mount(root);restoreScroll(root);}
   function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;}
-  function tabs(root,items){const nav=document.createElement('nav');nav.className='phone-subtabs';nav.setAttribute('aria-label',root.dataset.kind==='inv'?'Inventory sections':'Forge sections');
+  function tabs(root,items){const nav=document.createElement('nav');nav.className='phone-subtabs';nav.setAttribute('aria-label','Inventory sections');
     for(const [id,label] of items){const b=button(label,()=>choose(root,id));b.dataset.mobileTab=id;b.setAttribute('aria-pressed',String(state(root).tab===id));nav.append(b);}root.prepend(nav);}
   function vendorContext(root,npcId,filter,reset=false){
     if(!enabled())return;
@@ -84,10 +84,6 @@ const MobileViews=(()=>{
         const def=DATA.skillById(id),b=button('',e=>{e.stopPropagation();MobileWorkspace.pickSkill(slot);});b.dataset.loadout=slot;
         if(def)b.append(SkillIcons.create(def,44));const text=document.createElement('span');text.textContent=slot==='L'&&id==='basic'?'Basic attack':label+' · '+(def?.name||'Assign skill');b.append(text);loadout.append(b);
       }root.append(loadout);
-    }
-    if(root.dataset.kind==='forge'){
-      if(!['recipes','materials'].includes(s.tab)){s.tab='recipes';root.dataset.mobileTab=s.tab;}
-      tabs(root,[['recipes','Recipes'],['materials','Materials']]);
     }
     if(root.dataset.kind==='char')for(const row of root.querySelectorAll('.character-stat'))if(!row.dataset.phoneHelp){row.dataset.phoneHelp='';row.addEventListener('click',e=>{if(!e.target.closest('button'))MobileShell.showHelp(row.dataset.help,row.dataset.label);});}
     restoreScroll(root);MobileWorkspace.sync();

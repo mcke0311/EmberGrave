@@ -3,8 +3,6 @@
 .upgrade-action,.upgrade-secondary{display:block;width:100%;padding:12px;margin:9px 0;border:1px solid #827149;background:#343329;color:#f1ddae;font:inherit;text-align:left;cursor:pointer}.upgrade-secondary{background:#181d20;color:#b6b9b4;border-color:#49504f}.upgrade-dialog button:hover,.upgrade-dialog button:focus-visible{background:#454532;outline:2px solid #b69d62;outline-offset:2px}.upgrade-dialog button:disabled{opacity:.45;cursor:default}.upgrade-error{color:#e2a08c}
 .echo-open{position:fixed;top:190px;right:max(16px,env(safe-area-inset-right));z-index:35;border:1px solid #8d7d55;background:#11171eee;color:#ead7ad;padding:10px;font:13px Georgia,serif;cursor:pointer}
 @media(max-height:500px){.upgrade-dialog{padding:14px 22px;max-height:92dvh}.upgrade-dialog h2{font-size:19px}.upgrade-action,.upgrade-secondary{padding:9px}.echo-open{top:68px;font-size:12px;padding:9px}}
-#precisionAffix{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:44px;padding:8px;background:#17191d;color:#e1d5bd;border:1px solid #776544;font:14px Georgia,serif}
-.management-panel[data-kind="forge"] .recipe-choice{min-height:70px;padding:9px}.management-panel[data-kind="forge"] .recipe-choice strong{font-size:14px}.management-panel[data-kind="forge"] .recipe-choice small{margin-top:4px;font-size:10px}
 .upgrade-dialog :is(p,button,label,select,option){font-family:Georgia,serif}
 .upgrade-dialog .echo-book { color:#e7c28a; border-block:1px solid #73593873; padding:8px 0; font-variant-numeric:tabular-nums }
 .upgrade-dialog .echo-rule { font-size:15px; color:#d1c4ad; line-height:1.42; margin:-6px 0 15px }

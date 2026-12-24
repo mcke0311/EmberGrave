@@ -3,7 +3,7 @@
 const MobileWorkspace=(()=>{
   let host,header,tabs,title,backButton,closeButton,live,related,active=null,blocked=false,returnFocus=null,pickerFocus=null;
   let section='inv',closing=false;
-  const labels={inv:'Pack',char:'Character',skills:'Talents',quest:'Quests',more:'More',vendor:'Trade',storage:'Strongbox',forge:'Forge Altar',shrine:'Travel',dialog:'Conversation'};
+  const labels={inv:'Pack',char:'Character',skills:'Talents',quest:'Quests',more:'More',vendor:'Trade',storage:'Strongbox',forge:'Forge Altar',respec:'Altar of Renewal',shrine:'Travel',dialog:'Conversation'};
   const phone=()=>typeof MobileShell!=='undefined'&&MobileShell.enabled;
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
   const panels=()=>['left','right','center'].map(side=>({side,el:document.getElementById('panel'+side[0].toUpperCase()+side.slice(1))})).filter(p=>!p.el.classList.contains('hidden'));
@@ -121,7 +121,7 @@ const MobileWorkspace=(()=>{
       }
       backButton.hidden=!(picker||detail||(esc&&!document.querySelector('#escmenu .pause-menu'))||(!esc&&panel&&MobileViews.isDetail(panel)));
       const nested=!backButton.hidden;
-      tabs.hidden=!!(nested||service||['shrine','dialog'].includes(panel?.dataset.kind));
+      tabs.hidden=!!(nested||service||['shrine','dialog','respec'].includes(panel?.dataset.kind));
       header.dataset.mode=nested?'detail':service||tabs.hidden?'service':'root';
       for(const b of tabs.children){b.setAttribute('aria-selected',String(b.dataset.section===section));b.tabIndex=b.dataset.section===section?0:-1;}
     }else {delete header.dataset.mode;title.textContent=panel?.dataset.kind==='inv'?'Equipment & pack':labels[panel?.dataset.kind]||'Menu';backButton.hidden=true;}

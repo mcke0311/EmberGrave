@@ -804,7 +804,7 @@ const MapGen = (() => {
       courts:[[21.5,19.5,5.7,4.1]],
       roads:[[2.6,[[5,19],[12,18.2],[21,20],[31,19.5],[43.7,19]]],[1.8,[[21,10],[20,13],[20,17]]],[1.65,[[8.5,14],[10,18],[10.5,23],[14,26.5],[20,26],[22,22]]],[1.6,[[21,21],[25,24.5],[31,26.5],[34,23]]],[1.7,[[28,19],[28.3,15.5],[30.5,13.5]]]],
       buildings:[['hall',21,8],['workshop',8,11],['market',31,11],['dwelling',7,24],['dwelling',13,30],['dwelling',31,29],['dwelling',36,7],['tower',40,14],['tower',40,24]],
-      shrine:[26,24], storage:[23,25], forge:[9,14], caravan:[34,23], board:[34,17], fire:[18,16], well:[24,15],
+      shrine:[26,24], storage:[23,25], forge:[9,14], renewal:[15,21], caravan:[34,23], board:[34,17], fire:[18,16], well:[24,15],
       spawn:[21.5,20.5], portal:[27.5,27],
       npcs:[['vessa',32,20.5],['korrin',10.5,14.5],['maesa',9,27],['brom',39,17],['lysa',29,15],['pip',26,17],['hask',33,24]],
       folk:[['villager_refugee',17,20],['villager_child',24,21],['villager_smith',7,15],['villager_soldier',36,20],['villager_fisher',12,24]],
@@ -816,7 +816,7 @@ const MapGen = (() => {
       courts:[[18.5,17.5,4.6,3.2]],
       roads:[[2.4,[[5,17],[12,16.8],[18,18.1],[26,17.3],[35.7,17]]],[1.9,[[18,10],[17,13],[18,18],[19.5,22],[18,26.5]]],[1.65,[[8,14],[10,17],[10,22],[15,24],[23,24],[27,22]]],[1.7,[[26,13],[26,16],[25,18]]]],
       buildings:[['hall',18,7],['workshop',7,11],['market',27,10],['dwelling',7,23],['dwelling',28,25],['dwelling',7,5],['tower',32,12],['tower',32,22]],
-      shrine:[18,23], storage:[15,23], forge:[8,14], caravan:[29,20], fire:[20,14], well:[23,20],
+      shrine:[18,23], storage:[15,23], forge:[8,14], renewal:[15,12], caravan:[29,20], fire:[20,14], well:[23,20],
       spawn:[18.5,18.5], portal:[21,25.5], shard:[5,26],
       npcs:[['sera',16,11],['bryn',24,16],['hewn',9.5,14.5],['wenna',26,13]],
       folk:[['villager_refugee',14,19],['villager_refugee',20,20],['villager_child',17,15],['villager_soldier',29.5,15],['villager_smith',6,15]],
@@ -833,7 +833,7 @@ const MapGen = (() => {
         [2,[[8,11],[17,11],[26,11]]],[2,[[8,21],[16,21],[23,21],[30,21]]]],
       buildings:[['hall',16,6],['dwelling',7,8],['market',26,10],['workshop',31,15],['dwelling',6,24],['dwelling',24,29],['tower',40,12],['tower',38,22]],
       decks:[[4,5,11,13],[12,3,20,10],[22,7,30,13],[27,12,34,19],[4,22,10,28],[21,26,28,33],[35,10,42,23],[14,14,24,21],[11,24,19,29],[21,12,22,14],[12,19,14,20]],
-      shrine:[17,21], storage:[23,20], forge:[27,19], caravan:[34,19], fire:[21,13], well:[10,19],
+      shrine:[17,21], storage:[23,20], forge:[27,19], renewal:[14,16], caravan:[34,19], fire:[21,13], well:[10,19],
       focus:['saga_bell',15.5,13.5,.161,'Ferry bell'],spawn:[20.5,17.5], portal:[20.5,21.5], shard:[9,10],
       water:[[1,1,43,34]],
       npcs:[['oris',20.5,15.5],['sutler_smith',28.5,16.5],['sutler_quarter',24,13]],
@@ -849,7 +849,7 @@ const MapGen = (() => {
         [2.5,[[8,17],[10,12],[17,9],[24,8],[31,11],[33,18]]],
         [2.5,[[10,13],[10,20],[10,26],[16,28],[22,27],[26,21],[27,15],[24,9]]]],
       buildings:[['hall',12,8],['market',26,10],['workshop',27,25],['dwelling',6,16],['dwelling',17,32],['dwelling',32,7],['tower',8,29],['tower',36,13],['tower',36,24]],
-      shrine:[12,21], storage:[18,23], forge:[23,23], caravan:[31,14], fire:[22,12], well:[8,23],
+      shrine:[12,21], storage:[18,23], forge:[23,23], renewal:[21,16], caravan:[31,14], fire:[22,12], well:[8,23],
       focus:['saga_orrery',17.5,16.5,.157,'Survey orrery'],spawn:[20.5,19.5], portal:[16.5,22.5], shard:[10,27],
       npcs:[['edran',13.5,17.5],['sutler_smith',24.5,21.5],['sutler_quarter',24.5,14.5]],
       folk:[['villager_digger',10.5,25],['villager_digger',13,11],['villager_smith',25,22.5],['villager_soldier',32,19],['villager_child',16,19.5]],
@@ -859,9 +859,11 @@ const MapGen = (() => {
     hellgate: {
       size:[40,30], gate:15, color:'#d86946', identity:'The last redoubt',
       courts:[[20.5,15.5,4.9,3.2]],
-      roads:[[2.8,[[6,15],[13,14.7],[21,16],[29,15.5],[39.7,15]]],[1.8,[[11,10],[12,13],[12,17],[13,21],[19,22],[26,21],[29,18],[29,11]]]],
+      roads:[[2.8,[[6,15],[13,14.7],[21,16],[29,15.5],[39.7,15]]],[1.8,[[11,10],[12,13],[12,17],[13,21],[19,22],[26,21],[29,18],[29,11]]],
+        // Keep the smith and caravan connected along the workshop frontage.
+        [1.45,[[23,21],[28,21],[32,19]]]],
       buildings:[['hall',11,7],['market',29,7],['workshop',29,24],['dwelling',6,23],['dwelling',21,25],['dwelling',21,5],['tower',35,10],['tower',35,21]],
-      shrine:[12,22], storage:[15,23], forge:[26,23], caravan:[32,18], fire:[20,12], well:[23,19],
+      shrine:[12,22], storage:[15,23], forge:[23,22], renewal:[24,14], caravan:[32,18], fire:[20,12], well:[23,19],
       spawn:[20.5,16.5], portal:[17,24.5], shard:[5,27],
       npcs:[['vael',13,11],['sutler_smith',27,21],['sutler_quarter',27,10]],
       folk:[['villager_soldier',16,15],['villager_soldier',30,15],['villager_refugee',17,20],['villager_smith',25,24],['villager_refugee',10,25]],
@@ -970,6 +972,8 @@ const MapGen = (() => {
     }else{
       addProp(m,'firebowl',...c.fire,{light:true});addLight(m,...c.fire,6,'#ffab60');
     }
+    addProp(m,'shrine',...c.renewal,{propFamily:'altar',interact:'respec',label:'Altar of Renewal'});
+    addLight(m,...c.renewal,4,'#7ddfc9',false);
     addLight(m,...c.forge,4,'#ff8545');addLight(m,...c.shrine,4,'#8fd8ff',false);
     addProp(m,'well',...c.well);
     if(c.shard){addProp(m,'embershard',...c.shard);addLight(m,...c.shard,3.5,'#ff7050',false);}

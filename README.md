@@ -333,8 +333,8 @@ Chosen from a D2-style animated **campfire select screen** —
 - **Wildkeeper** (Wildkin / Stormcall / Wildshape): wolf and boar companions, sky-bolts, earth-spike stuns, called thunder — and true **beast transformations** (Fangform, Stoneform, Apexform) that reshape your body on screen
 
 …plus randomized loot up to Unique rarity, **socketed gear and six glyph types**
-(effects differ in weapons vs armor), a **Forge Altar** in town with four transmute
-recipes, elites, vendors, storage, quests, waystones, town portals, hardcore
+(effects differ in weapons vs armor), **Forge Altars** with twelve recipes across
+five acts, free town respecs, elites, vendors, storage, quests, waystones, town portals, hardcore
 mode, and save/load.
 
 Weapon and spell builds can use **162 named Unique items**, each with a signature power. Brown
@@ -741,19 +741,43 @@ Design notes:
 - **Rendering**: Three.js renders all five player classes, their equipment and the four Wildkeeper forms over HTTP. Other actors, terrain, walls, props, hazards, pickups, and icons use checked-in 2D frames. Canvas also draws dynamic effects, lighting, weather, maps, markers, and UI layout. Older renderer preferences and links also use 3D.
 - **Session persistence**: cleared areas and dropped loot persist per map while the game runs; bosses stay dead across saves.
 
-## Crafting at the Forge Altar (in town, beside the smithy)
-Lay items on the altar and **Strike the Anvil**:
-- 3 identical glyphs → a different random glyph
-- 1 common weapon/armor + 1 glyph → tempered (enhanced) item
-- 1 rare item + 3 glyphs → the rare's powers are rewoven
-- 3 like potions → 1 stronger draught
+## Crafting at the Forge Altar
 
-Glyphs drop from elites, bosses and chests. Pick one up on your cursor and click
-any socketed item (in your pack or equipped) to seat it permanently.
+Follow the **gold anvil** beside the smith or on the map. Each new act opens
+recipes at every forge, including earlier towns. Act IV starts in the cathedral.
+Return to town to use its recipe. In co-op, the party shares the unlocks and
+each hero uses their own materials and gold.
 
-**Named combinations**: seat the right glyphs *in the right order* and the item
-becomes a named work with bonus powers — e.g. Embers→Blood in a weapon forges
-**Cinderoath**. Two more combinations are rumored.
+| Act | New recipes |
+| --- | --- |
+| I | **Salvage** identified enhanced or rare gear for one or two ordinary glyphs respectively. **Temper** common gear with one glyph. **Reweave** an identified rare with three glyphs, or use **Precision reforge** to reroll one property for one glyph and gold. |
+| I | **Reforge** three identical glyphs into a different random glyph of the same rarity. **Distill** three matching healing or aether draughts into one stronger draught. Spare doses return to the pack. |
+| II | **Cut a socket** for one glyph and 100 + 15 gold per item level. **Seat an inlay** for free. **Recover an inlay** intact for 50 + 5 gold per item level. |
+| III | **Elevate** enhanced gear to rare with two glyphs and 200 + 20 gold per item level. Keep the current powers and sockets and gain two new properties. |
+| IV | **Shape** two ordinary glyphs into any one ordinary glyph you choose for 250 gold. |
+| V | **Masterwork** an identified rare with three glyphs and 500 + 50 gold per item level. Choose one permanent new property at its highest roll for the item level. Each rare can be masterworked once. |
+
+Crafting materials are ordinary glyphs unless matching glyphs are being reforged
+or an inlay is being seated. Unique and set equipment are protected. Recover all
+inlays before salvaging. A precision lock or masterwork prevents salvage and
+full reweaving. [Precision costs and locks](docs/ADVENTURE_UPGRADES.md#precision-reforging)
+apply to subsequent rolls.
+
+The forge can cut up to two sockets in Act II, three in III and four in IV and V,
+within each item's limit. Glyphs have different effects on weapons and armor.
+Use **Named glyph combinations** to see the order and bonuses. For example, put
+Embers then Blood in a two-socket weapon for **Cinderoath**. Recovering either
+glyph breaks the combination. You can also seat a glyph or jewel directly from
+the pack by carrying it onto an item with an empty socket.
+
+## Altar of Renewal
+
+Look for the **teal circular arrow** in town. Choose **Reset attributes** or
+**Reset skills**, review the point totals and confirm. Both are free and keep
+all unspent points, equipment and levels. Attribute resets restore the class's
+starting values. Skill resets clear perks, summons and skill bindings. Use the
+**Assign** button to spend the returned points. The existing skill-reset tonic
+still works away from town.
 
 ## Set items
 Green-named **set pieces** drop from elites and bosses (two sets so far: the
@@ -814,10 +838,13 @@ layout if the new arrangement would leave an item out.
 
 At a vendor, select an item to inspect its properties and equipped comparison,
 then choose **Buy**. Right-clicking pack items sells them while the trading banner
-is visible. The Forge Altar retains its own entry point: select a recipe, place
-materials in its four slots, and **Strike the anvil** when all requirements are met.
-Closing the altar returns materials and results to the pack, with overflow at the
-hero's feet. Crafting previews describe random results without predicting rolls.
+is visible. At the Forge Altar, select a recipe and choose equipment from the
+pack. A green check marks recipes you can complete with your current materials
+and gold. **Fill from pack** adds ordinary glyphs or matching draughts. You can also
+place materials in the four slots by hand. Check the preview and gold cost,
+then **Strike the anvil**. Results go straight to the pack. Use **Keep working on
+this item** to select the next recipe for the same gear. **Clear** or closing
+the altar returns unspent materials. Collect any overflow at your feet.
 
 **C** opens the full character sheet, including zero-value stats, recovery,
 companion upkeep, class bonuses, and separate elemental resistances. Hover or

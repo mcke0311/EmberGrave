@@ -98,6 +98,29 @@ const FieldChart=(()=>{
     }
     c.lineWidth=1;
   }
+  // Town services share a silhouette in the world, minimap and full chart.
+  const altarColors={forge:"#ffd078",respec:"#97f0d9"};
+  function altar(c,x,y,kind,r){
+    c.save();
+    c.translate(x,y);c.scale(r/12,r/12);
+    c.lineJoin="round";c.lineCap="round";
+    c.fillStyle=kind==="forge"?"#27150b":"#0b2423";
+    c.strokeStyle="#100b07";c.lineWidth=3;
+    c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill();c.stroke();
+    c.strokeStyle=altarColors[kind];c.fillStyle=altarColors[kind];c.lineWidth=1.25;c.stroke();
+    if(kind==="forge"){
+      c.beginPath();
+      c.moveTo(-9,-3);c.lineTo(-4,-3);c.lineTo(-4,-5);c.lineTo(8,-5);c.lineTo(8,-1);
+      c.quadraticCurveTo(3,0,3,3);c.lineTo(6,5);c.lineTo(6,7);c.lineTo(-5,7);
+      c.lineTo(-5,5);c.lineTo(-2,3);c.lineTo(-2,1);c.quadraticCurveTo(-7,1,-9,-3);c.fill();
+      c.strokeStyle="#fff5cc";c.beginPath();c.moveTo(-4,-5);c.lineTo(8,-5);c.stroke();
+    }else{
+      c.lineWidth=2;c.beginPath();c.arc(0,0,7,-.42,Math.PI*1.57);c.stroke();
+      c.beginPath();c.moveTo(4,-7);c.lineTo(-1,-10);c.lineTo(-1,-4);c.fill();
+      c.beginPath();c.moveTo(0,-4);c.lineTo(3,0);c.lineTo(0,4);c.lineTo(-3,0);c.fill();
+    }
+    c.restore();
+  }
   // Prefer the side of a doorway facing away from the centre of the map.
   // On narrow screens move a long name above or below the diamond instead
   // of printing it across the player or the adjacent exit.
@@ -122,6 +145,14 @@ const FieldChart=(()=>{
       protect(x,y,14);
       doors.push({x,y,name:portal.label,kind:5,r:10,color:key[portal.gate?4:5][0]});
     }
+    if(map.settlement){
+      for(const n of map.npcs)protect(ox+n.x*sc,oy+n.y*sc,4);
+      for(const pr of map.props)if(altarColors[pr.interact]){
+        const x=ox+pr.x*sc,y=oy+pr.y*sc,r=compact?7:9;
+        protect(x,y,r+1);
+        doors.push({x,y,name:pr.label,kind:pr.interact,r,color:altarColors[pr.interact]});
+      }
+    }
     c.font=(compact?'bold 13':'bold 15')+'px Georgia, serif';
     c.textAlign='left';
     for(const {x,y,name,kind,r,color} of doors){
@@ -135,7 +166,7 @@ const FieldChart=(()=>{
       const [left,mid]=positions.find(([l,m])=>l>=pad&&l+w<=width-pad&&m>=oy-13&&m<=oy+map.h*sc+13&&
         !places.some(b=>l<b.r&&l+w>b.l&&m-9<b.b&&m+9>b.t))||positions[1];
       places.push({l:left-2,r:left+w+2,t:mid-10,b:mid+10});
-      mark(c,x,y,kind,r,color);
+      if(altarColors[kind])altar(c,x,y,kind,r);else mark(c,x,y,kind,r,color);
       c.lineWidth=3;c.strokeStyle='#1c0e05';c.fillStyle=color;
       c.strokeText(name,left,mid+4,w);c.fillText(name,left,mid+4,w);
     }
@@ -151,5 +182,5 @@ const FieldChart=(()=>{
       c.fillStyle=color;c.fillText(label,x+5,y,pitch-20);
     });
   }
-  return {prepare,release,draw,mark,landmarks,legend};
+  return {prepare,release,draw,mark,landmarks,legend,altar,altarColors};
 })();

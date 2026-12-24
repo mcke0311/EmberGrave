@@ -125,7 +125,7 @@ const CoopUI=(()=>{
     document.getElementById('partyConnection').textContent=Coop.saveError?'Local hero save failed':Coop.paused||'Connected';
   }
   // Compatibility entry points route into the same screens as solo play.
-  function management(type='inv',options={}){if(type==='vendor')return UI.openVendor(options.npcId);if(type==='storage')return UI.openStorage();if(type==='forge')return UI.openForge();return UI.togglePanel('inv');}
+  function management(type='inv',options={}){if(type==='vendor')return UI.openVendor(options.npcId);if(type==='storage')return UI.openStorage();if(type==='forge')return UI.openForge();if(type==='respec')return UI.openRespec();return UI.togglePanel('inv');}
   function skillPick(which){UI.openSkillPick(which);}
   function travel(m){const d=shell('Travel together','travel');travelId=m.id;d.append(el('p','Journey to '+DATA.ZONES[m.zone].name+'?'));const row=el('div',null,'coop-actions');row.append(button('Ready to travel',()=>{Coop.answerTravel(true);status('Waiting for your party…');},'coop-primary'),button('Stay here',()=>{Coop.answerTravel(false);close();}));d.append(row);}
   function closeTravel(){travelId=null;if(screen==='travel')close();}

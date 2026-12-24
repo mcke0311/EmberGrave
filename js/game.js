@@ -920,6 +920,7 @@ const Game = (() => {
     if (state.ground.length) refreshLoot();
     if (mapOverlay) setMapOverlay(false);
     UI.refreshBelt(); UI.refreshBuffs();
+    const newAct=!atlas&&recordActArrival();
     /* any safe hub (the town or an act camp) stocks vendors, attunes, autosaves */
     if (zoneId === "town" || map.zone.kind === "camp") {
       state.home = zoneId;                  // town-portal & respawn destination
@@ -932,21 +933,31 @@ const Game = (() => {
       saveGame();
       if(!wasOpening&&!(typeof Coop!=="undefined"&&Coop.active))msg("Autosaved.", "#6a7a5a");
     }
-    const act = !atlas&&DATA.ACTS.find(a=>a.camp===zoneId);
-    const firstVisit = act&&!state.flags['seen_act'+act.id];
-    if(firstVisit)state.flags['seen_act'+act.id]=true;
     mmRebuildT = 0;
     running = resumeRunning;
+    if(newAct&&newAct.id>1&&!(typeof Coop!=="undefined"&&Coop.active)){
+      // Act IV begins in a dungeon, without the camp autosave above.
+      if(map.zone.kind!=="camp")saveGame();
+      if(typeof ForgeRecipes!=="undefined"&&!state.unlockedDiff)msg(ForgeRecipes.unlockText(newAct),"#ffc16d");
+    }
     const intro=!atlas&&DATA.ACT_INTROS[zoneId];
     if(intro&&!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
       Cinematics.request(intro);
       if(Cinematics.playing)return true; // The illustration already names the chapter.
     }
     if(!wasOpening){
-      if(firstVisit)centerMsg(act.intro[0],act.intro[1]);
+      if(newAct)centerMsg(newAct.intro[0],newAct.intro[1]);
       else centerZone(map.zone.name);
     }
     return true;
+  }
+  // Only an actual arrival counts. In co-op the host also prepares maps
+  // before a traveller commits to entering them.
+  function recordActArrival(){
+    const act=DATA.ACTS.find(a=>a.camp===state.map.id);
+    if(!act||state.flags['seen_act'+act.id])return null;
+    state.flags['seen_act'+act.id]=true;
+    return act;
   }
   let zoneLabelT = null;
   function centerZone(name) {
@@ -968,7 +979,7 @@ const Game = (() => {
       k: it.kind, b: it.baseId, r: it.rarity, il: it.ilvl, n: it.name,
       af: it.affixes, u: it.uniqueId, id: it.identified, c: it.count,
       so: it.sockets, cb: it.combo, se: it.setItemId, cs: it.charmSize, jc: it.jcol, pc: it.procs, gx: it.gx, gy: it.gy,
-      uv: it.uniqueVersion, pr: it.precision,
+      uv: it.uniqueVersion, pr: it.precision, mw: it.masterwork, pn: it.preComboName,
     };
   }
   function reviveItem(s) {
@@ -990,7 +1001,11 @@ const Game = (() => {
         if (sd) { it.setId = sd.set; it.reqLvl = Math.max(1, sd.ilvl - 1); }
       }
       if (s.so) it.sockets = s.so;
-      if (s.cb) it.combo = s.cb;
+      if (s.cb) {
+        it.combo = s.cb;
+        if(typeof s.pn==="string")it.preComboName=s.pn;
+      }
+      if(s.r==="rare"&&Number.isInteger(s.mw)&&it.affixes[s.mw])it.masterwork=s.mw;
       if (s.pc) it.procs = s.pc;
     }
     if(s.pr&&Number.isInteger(s.pr.index)&&s.pr.index>=0&&s.pr.index<(it.affixes?.length||0)&&Number.isInteger(s.pr.rolls)&&s.pr.rolls>=0)it.precision={index:s.pr.index,rolls:s.pr.rolls};
@@ -1015,6 +1030,8 @@ const Game = (() => {
       skills: p.skills, skillPerks: p.skillPerks, gold: p.gold, skillL: p.skillL, skillR: p.skillR, quickSlots: p.quickSlots, deaths: p.deaths,
       belt: p.belt,
       inv: p.inv.items.map(serializeItem),
+      // An autosave can happen while goods are still on the altar.
+      forgeHeld: typeof AltarUI!=="undefined"?AltarUI.forgeHeld(p)?.map(serializeItem):undefined,
       stash: p.stash.items.map(serializeItem),
       equip: Object.fromEntries(Object.entries(p.equip).map(([k, v]) => [k, serializeItem(v)])),
       seed: state.seed, campaignsByDifficulty: state.campaignsByDifficulty, characterFlags: state.characterFlags,
@@ -1133,6 +1150,13 @@ const Game = (() => {
     // A save made during the finale should resume at the choice with the
     // original spoils. After the ending, recover any leftovers in camp.
     const finale=DATA.CAMPAIGN.bossDead(state,'vethriss')&&!state.flags.ending;
+    for(const saved of d.forgeHeld||[]){
+      const it=reviveItem(saved);
+      if(!Items.putBack(p.inv,it)){
+        const caches=state.flags.cacheLoot||={};
+        (caches[start]||=[]).push({item:serializeItem(it)});
+      }
+    }
     const loose=state.flags.cacheLoot;
     if(state.flags.ending&&loose?.arena_vethriss?.length&&start!=='arena_vethriss'){
       (loose[start]||=[]).push(...loose.arena_vethriss);
@@ -1691,11 +1715,30 @@ const Game = (() => {
     }
   }
 
-  function doRespec(p = state.player) {
-    let refund = 0;
-    for (const rk of Object.values(p.skills)) refund += rk;
+  function respecPreview(p = state.player) {
+    const base=p.cls.baseStats;
+    const attributes=Object.keys(base).reduce((sum,k)=>sum+Math.max(0,p.attr[k]-base[k]),0);
+    const skills=Object.values(p.skills).reduce((sum,rank)=>sum+rank,0);
+    return {attributes,skills};
+  }
+  function respecAtAltar(kind,p = state.player) {
+    if(p.dead||!["attributes","skills"].includes(kind)||!["town","camp"].includes(state.map.zone.kind)||
+       !state.map.props.some(o=>o.interact==="respec"&&PropInteractions.reachable(state,o,p)))return false;
+    const refund=respecPreview(p)[kind];
+    if(!refund)return false;
+    if(kind==="skills")return doRespec(p,true);
+    p.attr={...p.cls.baseStats};
+    p.attrPts+=refund;
+    p.computeStats();
+    Sfx.play("skillup",null,p._coopId);
+    UI.refreshHUD();UI.renderIfOpen("char");
+    return true;
+  }
+  function doRespec(p = state.player,atAltar=false) {
+    const {skills:refund}=respecPreview(p);
     if (!refund) { msg("You have nothing to unlearn.", "#9b8a60"); return false; }
     p.skills = {};
+    if(typeof CombatCast!=="undefined")CombatCast.clear(p);
     p.clearSkillState();
     const companions=state.minions.filter(m=>m.owner===p&&m.sourceSkill);
     for(const m of companions)m.dead=true; // dismiss quietly; no death-triggered explosions
@@ -1714,10 +1757,10 @@ const Game = (() => {
     p.quickSlots=[null,null,null,null];
     p.computeStats();
     Sfx.play("skillup",null,p._coopId);
-    centerMsg("MIND SCOURED CLEAN", `${refund} talent points returned`);
+    if(!atAltar)centerMsg("MIND SCOURED CLEAN", `${refund} talent points returned`);
     UI.refreshHUD(); UI.renderIfOpen("skills");
     UI.refreshBuffs();
-    // The caller consumes the tonic before saving the completed item change.
+    // The altar or tonic caller saves the entire transaction.
     return true;
   }
 
@@ -2400,8 +2443,10 @@ const Game = (() => {
       if (pr.breakable && !pr.broken && distToSeg(pr.x, pr.y, x0, y0, x1, y1) <= width) breakProp(pr);
     }
   }
-  function dropAtFeet(item, p = state.player) {
-    state.ground.push({ surfaceId:p.surfaceId??0, x: p.x + U.rf(-0.4, 0.4), y: p.y + U.rf(-0.4, 0.4), item, toss: 0.3 });
+  function dropAtFeet(item, p = state.player, cacheDrop=false) {
+    const drop={surfaceId:p.surfaceId??0,x:p.x+U.rf(-0.4,0.4),y:p.y+U.rf(-0.4,0.4),item,toss:0.3};
+    if(cacheDrop)drop.cacheDrop=true;
+    state.ground.push(drop);
   }
   // Restock the belt on a first-time victory. Leave occupied slots intact.
   function watchSupplies(p){
@@ -2589,6 +2634,7 @@ const Game = (() => {
     }
     if (prop.interact === "storage") { Sfx.play("storage",prop); UI.openStorage(); return; }
     if (prop.interact === "forge") { Sfx.play("forgeTools",prop); UI.openForge(); return; }
+    if (prop.interact === "respec") { Sfx.play("shrine",prop); UI.openRespec(); return; }
     if (prop.interact === "board") { Sfx.play("quest",prop); UI.openBoard(); return; }
     if (prop.interact === "caravan") { Sfx.play("caravan",prop); UI.openShrine(true); return; }   // the war-caravan: fast travel between attuned places
     if (prop.interact === "event") { triggerEvent(prop,p); return; }   // random world event
@@ -3209,6 +3255,7 @@ const Game = (() => {
     if (UI.cursorItem && !rightBtn) {
       dropAtFeet(UI.cursorItem);
       UI.setCursorItem(null);
+      if(UI.openPanels?.().center==="forge")UI.refreshGrids();
       return;
     }
     updateHover();
@@ -3342,6 +3389,12 @@ const Game = (() => {
     return SpriteAssets.actorGeometry(mon.spriteOpts, mon.pose(), x, y - (point.jumpZ || 0), ACTOR_BODY_SCALE);
   }
 
+  function altarPosition(pr,cam){
+    const x=U.isoX(pr.x,pr.y)-cam.x,y=U.isoY(pr.x,pr.y)-cam.y-surfaceLift(pr.x,pr.y,pr.surfaceId);
+    const bounds=PropInteractions.bounds(propSpriteFrame(pr),x,y,propFlip(pr),propScale(pr));
+    const bob=reducedMotion?.matches?0:Math.sin(state.time*2.6)*2.5;
+    return {x,y:bounds.y-19+bob};
+  }
   /* hover detection (screen-space) */
   function updateHover() {
     hoverMon = null; hoverLabel = null; hoverProp = null; hoverNpc = null; hoverPortal = null; hoverExit = null;
@@ -3385,6 +3438,13 @@ const Game = (() => {
       if(!TerrainLayers.same(gi,state.player))continue;
       const sx = U.isoX(gi.x, gi.y) - cam.x, sy = U.isoY(gi.x, gi.y) - cam.y - surfaceLift(gi.x,gi.y,gi.surfaceId);
       if (!hidden(gi.x,gi.y)&&Math.abs(mouse.x - sx) < 20 && mouse.y > sy - 28 && mouse.y < sy + 12) { hoverLabel = { gi }; return; }
+    }
+    if(state.map.settlement)for(const pr of state.map.props){
+      if(!FieldChart.altarColors[pr.interact]||!TerrainLayers.same(pr,state.player))continue;
+      const {x,y}=altarPosition(pr,cam);
+      // Only the badge takes priority over a nearby merchant. The altar
+      // sprite uses the usual prop bounds below.
+      if(Math.hypot(mouse.x-x,mouse.y-y)<19){hoverProp=pr;return;}
     }
     for (const n of state.npcs) if (TerrainLayers.same(n,state.player) && test(n.x, n.y, 52, 22)) { hoverNpc = n; return; }
     /* portals */
@@ -5090,6 +5150,15 @@ const Game = (() => {
     /* ---- waypoint & event beacons (drawn OVER the darkness so they're always findable) ---- */
     const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
     for (const pr of state.map.props) {
+      if(m.settlement&&FieldChart.altarColors[pr.interact]){
+        const {x,y}=altarPosition(pr,cam);
+        if(x>=-20&&x<W+20&&y>=-20&&y<H+20){
+          FieldChart.altar(ctx,x,y,pr.interact,12);
+          if(pr===hoverProp)nameplate(pr.label,U.clamp(x,76,W-76),y<51?y+34:y-35,FieldChart.altarColors[pr.interact],undefined,null,
+            {label:pr.interact==="forge"?"Craft and improve gear":"Reset attributes or skills",color:"#e6d5b4"});
+        }
+        continue;
+      }
       const isShrine = pr.interact === "shrine", isEvent = pr.interact === "event";
       if (!isShrine && !isEvent) continue;
       const sx = U.isoX(pr.x, pr.y) - cam.x, sy = U.isoY(pr.x, pr.y) - cam.y - surfaceLift(pr.x,pr.y,pr.surfaceId);
@@ -5692,7 +5761,7 @@ const Game = (() => {
     PropInteractions.drawEffects(ctx,pr,state,d.sx,d.sy,propFrame,pr===hoverProp);
     ctx.restore();
     const drawH = d.sy-PropInteractions.bounds(propFrame,d.sx,d.sy,mirror,propOptions.scale).y;
-    if((pr.interact==='district'||pr.interact==='region'||pr.interact==='atlas'||state.map.settlement?.focus&&['storage','forge'].includes(pr.interact))&&
+    if((pr.interact==='district'||pr.interact==='region'||pr.interact==='atlas'||state.map.settlement?.focus&&pr.interact==='storage')&&
         pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<(state.map.settlement?8:10)&&!state.bossBar)
       nameplate(pr.label,d.sx,d.sy-drawH-5,pr.completed?'#a6bfab':'#ffdda0');
     if((pr.journeySite||(state.map.cathedral||state.map.act5Environment)&&pr.storyId)&&pr.interact&&pr!==hoverProp&&Math.hypot(pr.x-p.x,pr.y-p.y)<6&&!state.bossBar&&
@@ -5733,7 +5802,7 @@ const Game = (() => {
       ctx.beginPath(); ctx.ellipse(d.sx, d.sy, 26, 12, 0, 0, Math.PI * 2); ctx.fill();
     }
     /* shrines & event beacons draw their own label/description above — don't double up here */
-    if (pr === hoverProp && pr.interact !== "shrine" && pr.interact !== "event") {
+    if (pr === hoverProp && !["shrine","event","forge","respec"].includes(pr.interact)) {
       const label = pr.label || (pr.lootable ? "Chest" : pr.breakable ? ({ urn: "Urn", barrel: "Barrel", crate: "Crate", grave: "Grave" }[pr.type] || "Breakable") : "");
       if (label) nameplate(label, d.sx, d.sy - drawH + 2, pr.breakable && !pr.lootable ? "#c0a878" : "#8fd8ff");
     }
@@ -5862,6 +5931,8 @@ const Game = (() => {
     }
     for (const mon of state.monsters) if (!mon.dead && m.explored[(mon.x | 0) + (mon.y | 0) * m.w]) dot(mon.x, mon.y, !TerrainLayers.same(p,mon)?'#564747':mon.isBoss ? "#ff5030" : mon.elite ? "#c0a0ff" : "#c03030");
     for (const n of state.npcs) dot(n.x, n.y, "#50c050", 3);
+    if(m.settlement)for(const pr of m.props)if(FieldChart.altarColors[pr.interact])
+      FieldChart.altar(mmCtx,110+(pr.x-p.x)*sc,80+(pr.y-p.y)*sc,pr.interact,6);
     for (const ex of m.exits) dot((ex.x0 + ex.x1) / 2, (ex.y0 + ex.y1) / 2, "#d8b860", 4);
     if (m.shrine) { const pulse = 5 + Math.round(Math.sin(state.time * 3) + 1); dot(m.shrine.x, m.shrine.y, "#bfeaff", pulse); }
     if(typeof RoadUI!=='undefined')RoadUI.mapMarks(state,dot);
@@ -6093,6 +6164,12 @@ const Game = (() => {
     const previous=state,previousDelayed=delayed;state=world;delayed=world._delayed||(world._delayed=[]);
     try{return fn();}finally{world._delayed=delayed;state=previous;delayed=previousDelayed;}
   }
+  function enterCoopWorld(){
+    const newAct=recordActArrival();
+    syncStoryObjects();
+    campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});
+    if(newAct&&newAct.id>1)Coop.event('message',{message:ForgeRecipes.unlockText(newAct)});
+  }
   function createCoopWorld(player,seed,shared,zone,sessionSeed=seed){
     const world=freshState(player,seed,sessionSeed);world.players=[];
     Object.assign(world,{quests:shared.quests,flags:shared.flags,shrines:shared.shrines,home:'frosthaven',worldId:zone});
@@ -6179,10 +6256,10 @@ const Game = (() => {
   function openCoopInteraction(o,record){
     if(o.interact==='district'||o.interact==='region'||o.ferryId)return RoadUI.interact(o,record);
     const npc=o.isNpc||o.def&&DATA.NPCS[o.id];
-    const cue=npc ? (o.def?.role==='board'?'quest':'dialogue') : {storage:'storage',forge:'forgeTools',board:'quest',shrine:'shrine',caravan:'caravan'}[o.interact];
+    const cue=npc ? (o.def?.role==='board'?'quest':'dialogue') : {storage:'storage',forge:'forgeTools',respec:'shrine',board:'quest',shrine:'shrine',caravan:'caravan'}[o.interact];
     if(cue)Sfx.play(cue,o);
     if(npc){if(o.def?.role==='board')UI.openBoard();else UI.openDialog(o);}
-    else if(o.interact==='event'&&typeof UpgradeUI!=='undefined')UpgradeUI.event(o);else if(o.interact==='storage')UI.openStorage();else if(o.interact==='forge')UI.openForge();else if(o.interact==='board')UI.openBoard();else if(['shrine','caravan'].includes(o.interact))UI.openShrine(o.interact==='caravan');
+    else if(o.interact==='event'&&typeof UpgradeUI!=='undefined')UpgradeUI.event(o);else if(o.interact==='storage')UI.openStorage();else if(o.interact==='forge')UI.openForge();else if(o.interact==='respec')UI.openRespec();else if(o.interact==='board')UI.openBoard();else if(['shrine','caravan'].includes(o.interact))UI.openShrine(o.interact==='caravan');
   }
   function rollQuestItems(q,p,difficulty){
     const reward=q.reward||{},items=[];
@@ -6232,13 +6309,13 @@ const Game = (() => {
   }
 
   return {
-    coop: {walkToExit,enterWorld:()=>{syncStoryObjects();campaignEvent({kind:'enter',zone:state.map.id,target:state.map.id},{silent:true});},withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(typeof Regions!=="undefined")Regions.prepare(state);if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
+    coop: {walkToExit,enterWorld:enterCoopWorld,withWorld:withCoopWorld,createWorld:createCoopWorld,resetActor:resetCoopActor,syncWorld:(beacons=false)=>{syncStoryObjects();syncJourneyWorld();syncConditionalNpcs();syncRescueSurvivors();if(typeof Regions!=="undefined")Regions.prepare(state);if(beacons)setupBeaconQuest(state.map);},makeHero:makeCoopHero,prepareHero:prepareCoopHero,start:startCoop,stop:stopCoop,preload:preloadCoop,update,presentation:coopPresentation,hostPresentation,refresh:coopRefresh,repeatSkill,arrival:safeCoopArrival,pickup:pickupGround,interact:(o,p)=>interactOnSurface(o,false,p),interactCommitted:(o,p)=>interactOnSurface(o,true,p),openInteraction:openCoopInteraction,drop:dropAtFeet,respec:doRespec,castPortal,acceptQuest,completeQuest,rewardQuest:grantQuestReward,planReward:planQuestReward,jump:coopJump,airAttack:coopAirAttack,visual:coopVisual},
     directCast,submitCommand,playerOwner,closestPlayer,renderPosition,
     cinematicSnapshot,resetCinematicCamera,
     init, newGame, loadGame, saveGame, listSaves, deleteSave, saveAndQuit,
     preparePlayerEquipment, commitPlayerEquipment, discardPlayerEquipment,
     enterMap, interact, relocate, castPortal, usePortal, travelToShrine, canTradeWith, setDifficulty, canRetryArena, retryBossArena,
-    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, storyTopic, bossWard, templeBarrierHint,
+    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, respecPreview, respecAtAltar, storyTopic, bossWard, templeBarrierHint,
     afterDelay, addFloat, minionFloat, playerHurtFloat, addParticle, bloodBurst, dustPuff, addNova, addWeaponSweep, lightningBolt, beamFx,
     knockMonster, detonateMark, detonateDoom, spawnCorpse, corpseFromGrave, throwUndeadLand,
     breakProp, breakPropsNear, breakPropsSeg,

@@ -24,7 +24,7 @@ const Coop=(()=>{
     stopped=true;clearInterval(pingTimer);clearTimeout(retry);wire('roomState',{open:false});wire('leave');ws?.close();ws=null;worker?.terminate();worker=null;active=false;loading=false;Game.coop.stop();ui()?.status('Host simulation stopped. Resume your saved campaign. '+message);
   }
   async function startWorker(record){
-    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1',document.baseURI));
+    worker=new Worker(new URL('js/coop_worker.js?v='+P.BUILD+'&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1&altars=1',document.baseURI));
     worker.onerror=e=>workerFailed(e.message||'Worker failed.');worker.onmessageerror=()=>workerFailed('Worker communication failed.');
     worker.onmessage=({data:m})=>{
       if(m.type==='reply'){const p=workerPending.get(m.requestId);workerPending.delete(m.requestId);if(m.error)p?.reject(Error(m.error));else p?.resolve(m.value);return;}
@@ -62,6 +62,7 @@ const Coop=(()=>{
   function visual(effect,detail){if(host&&active&&visuals.length<256)visuals.push({effect,...detail});}
   function receiveEvent(e){
     if(e.type==='message')notify(e.message);
+    else if(e.type==='forged')UI.forgeReceipt(e);
     else if(e.type==='questReceipt')UI.questReceipt(e.title,e.response,e.receipt);
     else if(e.type==='panel'){const o=s()?.npcs.find(n=>n._coopId===e.id)||s()?.map.props.find(p=>p._coopId===e.id);if(o)Game.coop.openInteraction(o,e.region);}
     else if(e.type==='complete')UI.centerMsg('ACT I COMPLETE',e.message);
@@ -536,7 +537,7 @@ const Coop=(()=>{
       if(o.interact==='region'&&s().map.region?.act===4&&!Regions.listen(s(),o,p))return false;
       event('panel',{id:o._coopId,region:Regions.entry(s())},p._coopId);return true;
     }
-    if(o.isNpc||o.def&&DATA.NPCS[o.id]||['storage','forge','board','caravan','shrine'].includes(o.interact)){
+    if(o.isNpc||o.def&&DATA.NPCS[o.id]||['storage','forge','respec','board','caravan','shrine'].includes(o.interact)){
       if(o.interact==='shrine'&&!s().shrines.includes(s().map.id))s().shrines.push(s().map.id);
       event('panel',{id:o._coopId},p._coopId);return true;
     }return false;

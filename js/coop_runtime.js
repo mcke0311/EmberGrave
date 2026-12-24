@@ -475,6 +475,6 @@ const CoopRuntime=(()=>{
         if(o.interact==='region'&&w.map.region?.act===4&&!Regions.listen(w,o,p))return false;
         event('panel',{id:o._coopId,region:Regions.entry(w)},p._coopId);return true;
       }
-      if(o.isNpc||o.def&&DATA.NPCS[o.id]||(['storage','forge','board','caravan','shrine'].includes(o.interact)||o.interact==='event'&&CursedEvents.eligible(o))){if(o.interact==='shrine'&&!campaign.shrines.includes(p.worldId))campaign.shrines.push(p.worldId);event('panel',{id:o._coopId},p._coopId);return true;}return false;},
+      if(o.isNpc||o.def&&DATA.NPCS[o.id]||(['storage','forge','respec','board','caravan','shrine'].includes(o.interact)||o.interact==='event'&&CursedEvents.eligible(o))){if(o.interact==='shrine'&&!campaign.shrines.includes(p.worldId))campaign.shrines.push(p.worldId);event('panel',{id:o._coopId},p._coopId);return true;}return false;},
     notify:message=>event('message',{message})};
 })();

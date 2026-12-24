@@ -19,7 +19,7 @@ const UI = (() => {
   let curTree = 0;
   let selectedSkill = null, skillsClass = null, hudBindingSignature = "", hudPlayer = null;
   const CELL = 34;
-  let inventoryQuery = "", managementHero = null, questFilter = "all", forgeRecipe = "glyph";
+  let inventoryQuery = "", managementHero = null, questFilter = "all";
   const textNode = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text !== undefined) el.textContent = text; return el; };
   const itemName = it => (it.identified ? it.name : it.baseName) || it.name || "Item";
   const bindTap = (el, fn) => typeof MobileControls !== 'undefined' ? MobileControls.bindTap(el,fn) : el.addEventListener('click',fn);
@@ -38,7 +38,9 @@ const UI = (() => {
   function refreshManagement(force=false) {
     if(!coopItems() || !Game.state?.player)return;
     const p=Game.state.player;
-    const signature=JSON.stringify([p.inv,p.stash,p.equip,p.management,p.gold,Game.state.vendorStock]);
+    const signature=JSON.stringify([p.inv,p.stash,p.equip,p.management,p.gold,Game.state.vendorStock,
+      openPanels.center==='respec'?[p.attr,p.attrPts,p.skills,p.skillPts,p.skillPerks]:null,
+      openPanels.center==='forge'?ForgeRecipes.tier(Game.state):null]);
     if(!force && signature===managementSignature){refreshItemInspection();return;}
     managementSignature=signature;
     const panels=[els.panelLeft,els.panelRight,els.panelCenter].filter(Boolean);
@@ -47,10 +49,10 @@ const UI = (() => {
     const hadPanelFocus=focused?.closest('#panelWorkspace');
     const selection=focused?.tagName==='INPUT'?[focused.selectionStart,focused.selectionEnd]:null;
     setCursorItem(p.management?.carried||null);
-    forgeSlots=p.management?.offer||[null,null,null,null];
     if(vendorCtx){const selected=vendorCtx.selected?._coopId;vendorCtx.items=Game.state.vendorStock[vendorCtx.npcId]||[];vendorCtx.selected=vendorCtx.items.find(it=>it._coopId===selected)||null;}
     renderIfOpen('inv');renderIfOpen('storage');renderIfOpen('vendor');
-    if(openPanels.center==='forge')renderForge();
+    if(openPanels.center==='forge')AltarUI.renderForge();
+    if(openPanels.center==='respec')AltarUI.renderRespec();
     for(const r of scrolls){const panel=$(r.panel),node=r.selector?panel.querySelector(r.selector):panel;if(node){node.scrollLeft=r.x;node.scrollTop=r.y;}}
     const focus=focusId?$(focusId):focusItem?panels.flatMap(p=>[...p.querySelectorAll('[data-item-id]')]).find(n=>n.dataset.itemId===focusItem):null;
     if(focus && hadPanelFocus){focus.focus({preventScroll:true});if(selection&&focus.type==='search')focus.setSelectionRange(...selection);}
@@ -64,9 +66,9 @@ const UI = (() => {
     if(typeof MobileWorkspace!=='undefined')MobileWorkspace.sync();
   }
   function resetManagementState() {
-    if (coopItems()) {if(managementHero?.heroId!==Game.state.player.heroId){inventoryQuery='';forgeRecipe='glyph';}managementHero=Game.state.player;return;}
+    if (coopItems()) {if(managementHero?.heroId!==Game.state.player.heroId){inventoryQuery='';}managementHero=Game.state.player;return;}
     if (managementHero === Game.state.player) return;
-    managementHero = Game.state.player; inventoryQuery = ""; questFilter = "all"; questUiAct = questUiSel = null; forgeRecipe = "glyph";
+    managementHero = Game.state.player; inventoryQuery = ""; questFilter = "all"; questUiAct = questUiSel = null;
   }
   function filterButtons(options, selected, choose) {
     const row = textNode("div", "manage-tabs");
@@ -695,11 +697,14 @@ const UI = (() => {
     }
     if(coopItems()&&Game.state?.player){
       const m=Game.state.player.management;
-      if((side==='right'&&openPanels.right==='inv')||(side==='center'&&openPanels.center==='forge'&&m?.offer?.some(Boolean))) {
+      // closeAll closes the pack first, which already settles the altar.
+      const closingOffer=side==='center'&&openPanels.center==='forge'&&openPanels.right==='inv'&&
+        (m?.offer?.some(Boolean)||InventoryActions.pending);
+      if((side==='right'&&openPanels.right==='inv')||closingOffer) {
         Game.submitCommand({type:'returnManagement'}).then(()=>refreshManagement(true));
       }
     }
-    if (side === "center" && openPanels.center === "forge") { returnForgeItems(); renderIfOpen("inv"); }
+    if (side === "center" && openPanels.center === "forge") { AltarUI.closeForge(); renderIfOpen("inv"); }
     const el = panelEl(side);
     el.classList.add("hidden"); el.innerHTML = "";
     el.classList.remove("talent-panel", "waypoint-panel");
@@ -715,6 +720,7 @@ const UI = (() => {
 
   function togglePanel(name) {
     Game.cancelMenuInput();
+    if(openPanels.center==="respec"||openPanels.center==="forge"&&name!=="inv")closePanel("center");
     const side = name === "inv" ? "right" : "left";
     if (openPanels[side] === name) { closePanel(side); return; }
     if (typeof MobileControls !== "undefined" && MobileControls.enabled) closeAll();
@@ -746,7 +752,7 @@ const UI = (() => {
     el.classList.remove("talent-panel");
     const kind = openPanels[side]; el.dataset.kind = kind || "dialog";
     el.classList.toggle("waypoint-panel", kind === "shrine");
-    el.classList.toggle("management-panel", ["inv","char","quest","vendor","forge","storage"].includes(kind));
+    el.classList.toggle("management-panel", ["inv","char","quest","vendor","forge","storage","respec"].includes(kind));
     el.innerHTML = "";
     el.setAttribute("role","region");
     el.setAttribute("aria-label",title);
@@ -1217,6 +1223,7 @@ const UI = (() => {
     /* charms in the pack contribute passively — keep stats in sync on any pack change */
     if (Game.state && Game.state.player) Game.state.player.computeStats();
     renderIfOpen("inv"); renderIfOpen("storage"); renderIfOpen("vendor"); renderIfOpen("char");
+    if(openPanels.center==="forge")AltarUI.renderForge();
     renderIfOpen("skills");   // gear may carry "+to talents" — keep the tree in sync on equip/unequip
     refreshItemInspection();
   }
@@ -2016,76 +2023,24 @@ const UI = (() => {
     }
   }
 
-  /* ---------- Forge Altar (crafting) ---------- */
-  let forgeSlots = [null, null, null, null], precisionIndex=0;
-  function returnForgeItems() {
-    if(!Game.state?.player){forgeSlots=[null,null,null,null];return;}
-    if(coopItems()){forgeSlots=[null,null,null,null];return;}
-    const p = Game.state.player;
-    for (let i = 0; i < 4; i++) {
-      const it = forgeSlots[i];
-      if (!it) continue;
-      if (!Items.autoPlace(p.inv, it)) Game.dropAtFeet(it);
-      forgeSlots[i] = null;
-    }
-  }
+  /* ---------- town altars ---------- */
   function openForge() {
     Game.cancelMenuInput();
-    closePanel("center"); closePanel("left");
-    openPanels.center = "forge"; openPanels.right = "inv";
-    renderForge(); renderInventory();if(typeof MobileWorkspace!=='undefined')MobileWorkspace.select('center');
+    closePanel("center");closePanel("left");
+    openPanels.center="forge";openPanels.right="inv";
+    const panel=els.panelCenter;
+    panel.classList.remove("hidden");header(panel,"Forge Altar","center");
+    AltarUI.openForge(panel);
+    renderInventory();
+    if(typeof MobileWorkspace!=="undefined")MobileWorkspace.select("center");
   }
-  function renderForge() {
-    if(coopItems())forgeSlots=Game.state.player.management?.offer||[null,null,null,null];
-    const el=els.panelCenter;el.classList.remove("hidden");header(el,"Forge Altar","center");
-    el.appendChild(textNode("div","manage-eyebrow","Old rites · New powers"));
-    const recipes=textNode("div","recipe-list");
-    for(const recipe of ForgeRecipes.recipes){const b=actionButton("",()=>{forgeRecipe=recipe.id;renderForge();},"recipe-choice");b.classList.toggle("selected",forgeRecipe===recipe.id);b.setAttribute("aria-pressed",String(forgeRecipe===recipe.id));b.append(textNode("strong","",recipe.name),textNode("small","",recipe.needs));recipes.appendChild(b);}el.appendChild(recipes);
-    const recipe=ForgeRecipes.recipes.find(r=>r.id===forgeRecipe),check=ForgeRecipes.evaluate(forgeSlots,forgeRecipe);
-    el.appendChild(textNode("h3","manage-section","Your offering"));
-    const row=textNode("div","");row.id="forgeRow";
-    for(let i=0;i<4;i++){
-      const it=forgeSlots[i],slot=actionButton("",()=>{
-        if(coopItems())return InventoryActions.submit({type:'offer',slot:i,itemId:Game.state.player.management?.carried?._coopId||null,expectedId:forgeSlots[i]?._coopId||null});
-        if(cursorItem&&!forgeSlots[i]){forgeSlots[i]=cursorItem;setCursorItem(null);}
-        else if(!cursorItem&&forgeSlots[i]){setCursorItem(forgeSlots[i]);forgeSlots[i]=null;}
-        else return;
-        const match=ForgeRecipes.recipes.find(r=>ForgeRecipes.evaluate(forgeSlots,r.id).valid);if(match)forgeRecipe=match.id;
-        Sfx.play("pickup",it || forgeSlots[i]);renderForge();
-      },"fslot");slot.setAttribute("aria-label",it?itemName(it):"Material slot "+(i+1));
-      if(it){slot.appendChild(SpriteAssets.itemIcon(it));if(it.count>1)slot.appendChild(textNode("span","stk",it.count));slot.addEventListener("mouseenter",()=>{const r=slot.getBoundingClientRect();showItemTooltip(it,r.right,r.top);});slot.addEventListener("mouseleave",hideTooltip);}
-      else slot.appendChild(textNode("span","slot-number",String(i+1)));row.appendChild(slot);
-    }el.appendChild(row);
-    if(forgeRecipe==='precision'&&check.gear.length===1){
-      const it=check.gear[0];precisionIndex=it.precision?.index??Math.min(precisionIndex,Math.max(0,it.affixes.length-1));
-      const label=textNode('label','pack-help','Property to reforge'),select=document.createElement('select');select.id='precisionAffix';select.setAttribute('aria-label','Property to reforge');
-      it.affixes.forEach((a,i)=>{const o=textNode('option','',(DATA.STAT_TEXT[a.stat]?.(a.val)||a.stat+' '+a.val)+(it.precision?.index===i?' · locked slot':''));o.value=i;o.disabled=!Items.precisionPool(it,i).length;select.append(o);});
-      select.value=precisionIndex;select.addEventListener('change',()=>{precisionIndex=+select.value;renderForge();});label.append(select);el.append(label);
-      const cost=Items.precisionCost(it);el.append(textNode('p','recipe-outcome',cost.toLocaleString()+' gold · You have '+Game.state.player.gold.toLocaleString()));
-      check.valid=check.valid&&Game.state.player.gold>=cost&&Items.precisionPool(it,precisionIndex).length>0;
-    }
-    const needs=textNode("ul","recipe-requirements");for(const [valid,label] of check.requirements)needs.appendChild(textNode("li",valid?"met":"missing",(valid?"✓ ":"○ ")+label));el.appendChild(needs);
-    el.appendChild(textNode("div","recipe-outcome",recipe.outcome));
-    const status=textNode("p",check.valid?"forge-status ready":"forge-status",check.valid?"Offering ready. Strike when you are ready.":forgeRecipe==='precision'?"Supply the listed materials and gold, then choose an eligible property.":"Place the required materials from your pack into the offering slots.");status.setAttribute("role","status");el.appendChild(status);
-    const strike=actionButton("Strike the anvil",tryTransmute,"manage-primary");strike.id="forgeCraft";strike.disabled=!check.valid;el.appendChild(strike);
-    el.appendChild(textNode("p","pack-help","Click a material to carry it. Closing the altar returns your offering to your pack; overflow is placed at your feet."));
-  }
-  function tryTransmute() {
-    if(coopItems())return InventoryActions.submit({type:'craft',recipe:forgeRecipe,affixIndex:precisionIndex,items:forgeSlots.filter(Boolean).map(it=>it._coopId)});
-    const check=ForgeRecipes.evaluate(forgeSlots,forgeRecipe);if(!check.valid)return;
-    const {glyphs,gear,pots,total,upgrade}=check;let result,leftovers=[];
-    if(forgeRecipe==='precision'){
-      const it=gear[0],cost=Items.precisionCost(it);if(Game.state.player.gold<cost||!Items.precisionReforge(it,precisionIndex))return;
-      Game.state.player.gold-=cost;result=it;
-    }
-    else if(forgeRecipe === "glyph")result=Items.reforgeGlyph(glyphs[0]);
-    else if(forgeRecipe === "temper" || forgeRecipe === "reweave") {result=gear[0];Items.rollAffixesOnto(result,forgeRecipe === "temper"?"enhanced":"rare");result.identified=true;}
-    else {result=Items.makeConsumable(upgrade,1);let remaining=total-3;while(remaining>0){const n=Math.min(10,remaining);leftovers.push(Items.makeConsumable(pots[0].baseId,n));remaining-=n;}}
-    const outputs=[result,...leftovers];forgeSlots=[null,null,null,null];outputs.slice(0,4).forEach((it,i)=>forgeSlots[i]=it);
-    for(const extra of outputs.slice(4))if(!Items.autoPlace(Game.state.player.inv,extra)){Game.dropAtFeet(extra);msg("Extra draughts were placed at your feet.","#d8b860");}
-    if(forgeRecipe==='precision'){returnForgeItems();Game.saveGame();}
-    Sfx.play("forge");msg("Forged: "+itemName(result),Items.RARITY_COLOR[result.rarity]);
-    Game.addNova(Game.state.player.x,Game.state.player.y,1.2,"#ff9c50");renderForge();refreshGrids();refreshHUD();
+  function openRespec() {
+    Game.cancelMenuInput();closeAll();
+    openPanels.center="respec";
+    const panel=els.panelCenter;
+    panel.classList.remove("hidden");header(panel,"Altar of Renewal","center");
+    AltarUI.openRespec(panel);
+    if(typeof MobileWorkspace!=="undefined")MobileWorkspace.select("center");
   }
 
   /* ---------- NPC dialog: greet → topics / quest briefs → accept ---------- */
@@ -2742,7 +2697,7 @@ const UI = (() => {
   }
   function showTitle() {
     delete document.body.dataset.hero;
-    setCursorItem(null);forgeSlots=[null,null,null,null];managementHero=null;managementSignature="";
+    setCursorItem(null);managementHero=null;managementSignature="";
     hideOpening();
     hideDeath();
     els.title.classList.remove("hidden");
@@ -2912,7 +2867,8 @@ const UI = (() => {
     init, updateMapControls, refreshHUD, refreshBelt, refreshBuffs, refreshGrids, renderIfOpen,
     msg, centerMsg, dismissCenter, questReceipt, clearQuestReceipt, togglePanel, closePanel, closeAll, anyOpen, openPanels: () => openPanels,
     refreshManagement, managementStatus,
-    openVendor, openStorage, openDialog, openBoard, openShrine, openSkillPick, openForge, quickCast,
+    openVendor, openStorage, openDialog, openBoard, openShrine, openSkillPick, openForge, openRespec, quickCast,
+    forgeReceipt:info=>AltarUI.forgeReceipt(info),
     showItemTooltip, showSkillTooltip, hideTooltip,
     openEsc, openSettings, closeEsc, escOpen, menuBack,
     showTitle, hideTitle, showDeath, hideDeath, toggleDebug,

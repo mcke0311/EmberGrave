@@ -53,6 +53,12 @@ for(const seed of [0,1,123,4294967295])for(const id of towns){
    const path=U.astar(walk,m.w,m.h,start.x,start.y,p.x,p.y);ok(path!==null,id+' no path to '+(p.id||p.interact));
    const end=path.at(-1)||{x:start.x|0,y:start.y|0};ok(Math.hypot(end.x+.5-p.x,end.y+.5-p.y)<1.6,id+' interaction out of reach '+(p.id||p.interact));
  }
+ for(const [kind,label] of [['forge','Forge Altar'],['respec','Altar of Renewal']]){
+   const altars=m.props.filter(p=>p.interact===kind);
+   ok(altars.length===1&&altars[0].label===label,id+' missing or duplicate '+kind);
+   const [p]=altars,player={x:p.x+.5,y:p.y+1.5};
+   ok(TerrainNavigation.clear(m,player.x,player.y,.35)&&PropInteractions.reachable({map:m,player},p),id+' inaccessible '+kind+' approach');
+ }
  const stone=m.props.find(p=>p.interact==='shrine');
  ok(stone.label==='Waystone',id+' inconsistent travel label');
  for(const [dx,dy] of [[-1.55,0],[1.55,0],[0,-1.55],[0,1.55]]){
@@ -67,7 +73,7 @@ for(const seed of [0,1,123,4294967295])for(const id of towns){
      ok(!roster.has(art)&&DATA.SPRITE_MANIFEST.maps.npcs[art],name+' missing individual sprite');roster.add(art);
      ok(TerrainNavigation.clear(m,x,y,.45)&&visited.has(Math.floor(x)+Math.floor(y)*m.w),name+' stranded off the dock');
      const sx=U.isoX(x,y),sy=U.isoY(x,y);
-     for(const p of m.props.filter(p=>['storage','forge','shrine'].includes(p.interact))){
+     for(const p of m.props.filter(p=>['storage','forge','shrine','respec'].includes(p.interact))){
        const dx=sx-U.isoX(p.x,p.y),dy=sy-U.isoY(p.x,p.y)+(p.interact==='shrine'?74:44);
        ok(Math.abs(dx)>64||dy< -10||dy>84,name+' behind '+p.label);
      }

@@ -229,14 +229,6 @@ h1,h2,h3 { font-weight:normal; letter-spacing:2px; }
 .tt-set { color:#58d878; }
 .invitem.r-set { background:rgba(88,216,120,.10); box-shadow:0 0 0 1px rgba(88,216,120,.5) inset; }
 
-/* forge altar */
-#forgeRow { display:flex; gap:10px; justify-content:center; margin:14px 0; }
-.fslot { width:56px; height:56px; border:1px solid #5a4626; background:rgba(10,8,5,.9); cursor:pointer;
-  display:flex; align-items:center; justify-content:center; position:relative; border-radius:3px; }
-.fslot:hover { border-color:#c9a84c; }
-.fslot .stk { position:absolute; bottom:1px; right:3px; font-size:10px; color:#fff; }
-#forgeRecipes { margin-top:14px; border-top:1px solid #3c2f1c; padding-top:10px; }
-.frec { font-size:12px; color:#9b8a60; padding:3px 0; }
 .tt-req { color:#9b8a60; } .tt-reqbad { color:#c05050; } .tt-flavor { color:#8a7a55; font-style:italic; }
 .tt-gold { color:#d8b860; } .tt-head { color:#cfcfcf; }
 

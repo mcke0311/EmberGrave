@@ -109,7 +109,7 @@ const PropInteractions = (() => {
     if(pr.journeySite==='heart_roots'&&pr.interact)return {state:'search',duration:.65,contact:.325};
     if(pr.searchable&&!pr.searched)return {state:'search',duration:.65,contact:.325};
     if(pr.breakable&&!pr.broken)return {state:'kick',duration:.56,contact:.28};
-    if(['storage','forge','board','caravan'].includes(pr.interact))return {state:'reach',duration:.35,contact:.35};
+    if(['storage','forge','respec','board','caravan'].includes(pr.interact))return {state:'reach',duration:.35,contact:.35};
     if(pr.interact||pr.lootable)return {state:'reach',duration:.45,contact:.225};
     return null;
   }
@@ -176,7 +176,7 @@ const PropInteractions = (() => {
     const f=family(pr),age=state.time-(pr.propEffect?.at??-100),pulse=clamp(1-age/.65);
     const ready=!!(pr.interact||pr.lootable||pr.breakable),magic=['shrine','altar','pillar','ritual','sigil'].includes(f);
     if(!pulse&&!magic&&!(hover&&ready))return;
-    const color=pr.interact==='forge'?'#ffb05c':COLORS[act(state.map)-1];
+    const color=pr.interact==='forge'?'#ffb05c':pr.interact==='respec'?'#7ddfc9':COLORS[act(state.map)-1];
     ctx.save();
     if(hover&&ready){ctx.strokeStyle='#e5d4ad';ctx.lineWidth=1;ctx.globalAlpha=.8;ctx.beginPath();ctx.ellipse(x,y+1,23*scale(pr),10*scale(pr),0,0,Math.PI*2);ctx.stroke();}
     if(magic&&(!pr.spent||pulse>0)){

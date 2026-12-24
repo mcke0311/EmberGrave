@@ -27,18 +27,18 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="assets/ui/app/icon-180.png?v=2">
 <link rel="preload" href="assets/fonts/exocet.otf" as="font" type="font/otf" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=atlas-1&strongbox=1">
-<link rel="stylesheet" href="css/upgrades.css?v=atlas-1">
+<link rel="stylesheet" href="css/style.css?v=atlas-1&strongbox=1&altars=1">
+<link rel="stylesheet" href="css/upgrades.css?v=atlas-1&altars=1">
 <link rel="stylesheet" href="css/combat-ui.css?v=5&command=1">
 <link rel="stylesheet" href="css/title-ui.css?v=8">
-<link rel="stylesheet" href="css/management-ui.css?v=7&quests=1">
+<link rel="stylesheet" href="css/management-ui.css?v=7&quests=1&altars=1">
 <link rel="stylesheet" href="css/loot-filter.css?v=2">
 <link rel="stylesheet" href="css/opening.css?v=6">
 <link rel="stylesheet" href="css/travel-ui.css?v=3">
 <link rel="stylesheet" href="css/mobile-controls.css?v=6&command=1">
 <link rel="stylesheet" href="css/settings-ui.css?v=3">
 <link rel="stylesheet" href="css/coop.css?v=4&command=1">
-<link rel="stylesheet" href="css/mobile-shell.css?v=9&quests=1&command=1&voices=2">
+<link rel="stylesheet" href="css/mobile-shell.css?v=9&quests=1&command=1&voices=2&altars=1">
 <link rel="stylesheet" href="css/camp.css?v=2">
 <link rel="icon" href="favicon.ico?v=1" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/app/favicon-32.png?v=1">
@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="css/roads.css?v=1">
 <link rel="stylesheet" href="css/bindings.css?v=1">
 <link rel="stylesheet" href="css/conversation.css?v=1">
+<link rel="stylesheet" href="css/altars.css?v=1">
 </head>
 <body>
 <div id="game">
@@ -154,12 +155,12 @@
 <script src="js/skill_audio.js?v=foley-1&sfx=2"></script>
 <script src="js/voice_catalog.js?v=1&voices=3&introductions=1&oathsworn=1"></script>
 <script src="js/audio.js?v=atlas-1&quests=1&descent=1&voices=3&introductions=1&sfx=2&oathsworn=1"></script>
-<script src="js/prop_interactions.js?v=embergrave-coop-14&quests=1&sfx=2"></script>
-<script src="js/mapgen.js?v=embergrave-coop-14&quests=1&layout=7&art=passages-3&snowbanks=1&cathedral=5&descent=1&oathsworn=1"></script>
+<script src="js/prop_interactions.js?v=embergrave-coop-14&quests=1&sfx=2&altars=1"></script>
+<script src="js/mapgen.js?v=embergrave-coop-14&quests=1&layout=7&art=passages-3&snowbanks=1&cathedral=5&descent=1&oathsworn=1&altars=1"></script>
 <script src="js/navigation.js?v=embergrave-coop-14"></script>
 <script src="js/town_terrain.js?v=embergrave-coop-14&art=passages-3"></script>
 <script src="js/level_terrain.js?v=embergrave-coop-14&patch=cathedral-contours-1&art=passages-3&snowbanks=1&cathedral=5&descent=1"></script>
-<script src="js/items.js?v=embergrave-coop-14&patch=mobile-inventory-1"></script>
+<script src="js/items.js?v=embergrave-coop-14&patch=mobile-inventory-1&altars=1"></script>
 <script src="js/lootfilter.js?v=embergrave-coop-14&sfx=2"></script>
 <script src="js/loot_filter_ui.js?v=embergrave-coop-14&sfx=2"></script>
 <script src="js/skill_vfx.js?v=embergrave-coop-14&tempo=1&command=1&banner-aura=1&descent=1&rites=1"></script>
@@ -174,17 +175,18 @@
 <script src="js/entities.js?v=embergrave-coop-14&patch=mobile-inventory-1&quests=1&art=passages-3&anim=bow-1&tempo=1&command=1&banner-aura=1&descent=1&voices=2&introductions=1&sfx=2&oathsworn=1&rites=1"></script>
 <script src="js/skill_icons.js?v=embergrave-coop-14&command=1&bindings=1&rites=1"></script>
 <script src="js/title_screen.js?v=embergrave-title-7&bindings=1&introductions=1"></script>
-<script src="js/management.js?v=embergrave-coop-14"></script>
+<script src="js/management.js?v=embergrave-coop-14&altars=1"></script>
+<script src="js/altar_ui.js?v=1"></script>
 <script src="js/character_sheet.js?v=embergrave-coop-14&patch=mobile-inventory-1&command=1&rites=1"></script>
-<script src="js/inventory_actions.js?v=embergrave-coop-14&sfx=2"></script>
-<script src="js/mobile_workspace.js?v=embergrave-coop-14&patch=mobile-inventory-1&bindings=1&strongbox=1"></script>
-<script src="js/mobile_views.js?v=embergrave-coop-14&patch=mobile-inventory-2&command=1"></script>
+<script src="js/inventory_actions.js?v=embergrave-coop-14&sfx=2&altars=1"></script>
+<script src="js/mobile_workspace.js?v=embergrave-coop-14&patch=mobile-inventory-1&bindings=1&strongbox=1&altars=1"></script>
+<script src="js/mobile_views.js?v=embergrave-coop-14&patch=mobile-inventory-2&command=1&altars=1"></script>
 <script src="js/cinematic_scenes.js?v=cinematics-5&descent=1&voices=3&introductions=1&oathsworn=1"></script>
 <script src="js/cinematic_illustrations.js?v=1&introductions=1&oathsworn=1"></script>
 <script src="js/cinematics.js?v=cinematics-5&descent=1&introductions=1&oathsworn=1"></script>
 <script src="js/conversation.js?v=2&introductions=1&oathsworn=1"></script>
-<script src="js/field_chart.js?v=2"></script>
-<script src="js/ui.js?v=atlas-1&patch=cinematics-4&quests=1&command=1&descent=1&voices=2&bindings=1&introductions=1&strongbox=1&sfx=2&rites=1"></script>
+<script src="js/field_chart.js?v=2&altars=1"></script>
+<script src="js/ui.js?v=atlas-1&patch=cinematics-4&quests=1&command=1&descent=1&voices=2&bindings=1&introductions=1&strongbox=1&sfx=2&rites=1&altars=1"></script>
 <script src="js/upgrade_ui.js?v=atlas-1&bindings=1&introductions=1"></script>
 <script src="js/regions.js?v=1"></script>
 <script src="js/road_ui.js?v=1&bindings=1&sfx=2"></script>
@@ -197,10 +199,10 @@
 <script src="js/coop_codec.js?v=embergrave-coop-14&quests=1&layout=7&command=1&rites=1"></script>
 <script src="js/coop_replication.js?v=embergrave-coop-14"></script>
 <script src="js/coop_motion.js?v=embergrave-coop-14"></script>
-<script src="js/coop_commands.js?v=embergrave-coop-14&patch=item-persistence-1&tempo=1&command=1"></script>
+<script src="js/coop_commands.js?v=embergrave-coop-14&patch=item-persistence-1&tempo=1&command=1&altars=1"></script>
 <script src="js/coop_input.js?v=embergrave-coop-14&art=passages-3&tempo=1&command=1"></script>
-<script src="js/coop_ui.js?v=embergrave-coop-14&patch=cinematics-4&introductions=1&oathsworn=1"></script>
-<script src="js/coop.js?v=embergrave-coop-14&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1"></script>
-<script src="js/game.js?v=atlas-1&chart=2&quests=1&layout=7&art=passages-3&tempo=1&command=1&company-art=1&banner-aura=1&cathedral=5&descent=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1"></script>
+<script src="js/coop_ui.js?v=embergrave-coop-14&patch=cinematics-4&introductions=1&oathsworn=1&altars=1"></script>
+<script src="js/coop.js?v=embergrave-coop-14&patch=cinematics-4&quests=1&layout=7&art=passages-3&tempo=1&command=1&snowbanks=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1&altars=1"></script>
+<script src="js/game.js?v=atlas-1&chart=2&quests=1&layout=7&art=passages-3&tempo=1&command=1&company-art=1&banner-aura=1&cathedral=5&descent=1&voices=2&bindings=1&introductions=1&sfx=2&oathsworn=1&rites=1&altars=1"></script>
 </body>
 </html>

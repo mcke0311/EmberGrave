@@ -1,6 +1,6 @@
 /* All decisions use host-owned objects. Commands contain IDs, never item data. */
 const CoopCommands=(()=>{
-  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','storyTopic','interact','portal','carry','place','offer','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction','regionAction']);
+  const economic=new Set(['quaff','pickup','equip','unequip','moveItem','drop','belt','unbelt','use','identify','socket','buy','sell','craft','attribute','learn','perk','bind','acceptQuest','completeQuest','storyTopic','interact','portal','carry','place','offer','offerPack','respec','tidy','identifyAll','returnManagement','cancelCarry','startEvent','echoAction','regionAction']);
   const fail=message=>{throw Error(message);};
   function nearby(p,o,range=2.5){return o&&TerrainLayers.same(p,o)&&U.dist(p.x,p.y,o.x,o.y)<=range;}
   function management(p){return p.management||(p.management={carried:null,origin:null,offer:[null,null,null,null],origins:[null,null,null,null]});}
@@ -117,6 +117,9 @@ const CoopCommands=(()=>{
         }else Game.coop.acceptQuest(c.questId);
         return;
       }
+      case 'respec':
+        if(!Game.respecAtAltar(c.kind,p))fail('Stand by the Altar of Renewal with points to refund.');
+        return;
       case 'attribute':
         if(!Object.hasOwn(p.attr,c.attribute)||!['str','dex','vit','wil'].includes(c.attribute)||p.attrPts<1)fail('No attribute point available');p.attr[c.attribute]++;p.attrPts--;p.computeStats();return;
       case 'learn':{
@@ -140,6 +143,20 @@ const CoopCommands=(()=>{
         facility(p,'vendor',c.npcId);if(c.npcId!=='maesa')fail('This vendor cannot identify items');
         const items=p.inv.items.filter(it=>!it.identified);if(!items.length)fail('No unidentified items');if(p.gold<60)fail('Not enough gold');
         p.gold-=60;for(const it of items)it.identified=true;return;
+      }
+      case 'offerPack':{
+        facility(p,'forge');
+        const m=management(p);
+        if(m.carried||!Array.isArray(c.items)||!c.items.length||c.items.length>m.offer.filter(it=>!it).length||
+          new Set(c.items).size!==c.items.length)fail('Offering changed. Review the materials.');
+        const entries=c.items.map(id=>item(p,id));
+        if(entries.some(e=>e?.name!=='inv'))fail('Choose materials from your pack.');
+        for(const e of entries){
+          const slot=m.offer.indexOf(null);
+          m.origins[slot]=origin(e);m.offer[slot]=e.it;
+          remove(p,e);
+        }
+        p.computeStats();return;
       }
       case 'offer':{
         facility(p,'forge');if(!Number.isInteger(c.slot)||c.slot<0||c.slot>3)fail('Invalid offering slot');
@@ -182,18 +199,13 @@ const CoopCommands=(()=>{
       case 'craft':{
         facility(p,'forge');if(!Array.isArray(c.items)||c.items.length>4||new Set(c.items).size!==c.items.length)fail('Invalid offering');
         const entries=c.items.map(id=>item(p,id));if(entries.some(v=>!v||!['inv','offer'].includes(v.name)))fail('Offering item is missing');
-        const check=ForgeRecipes.evaluate(entries.map(v=>v.it),c.recipe);if(!check.valid)fail('Offering does not match this recipe');
-        const {glyphs,gear,pots,total,upgrade}=check;let result,left=[];
-        if(c.recipe==='precision'){
-          const it=gear[0],cost=Items.precisionCost(it);if(p.gold<cost||!Items.precisionPool(it,c.affixIndex).length)fail('Choose the unlocked property and supply enough gold');
-          if(!Items.precisionReforge(it,c.affixIndex))fail('No eligible property');p.gold-=cost;result=it;
-        }
+        const choice=c.recipe==='precision'?c.affixIndex:c.choice;
+        const made=ForgeRecipes.craft(entries.map(v=>v.it),c.recipe,p,s,choice);
+        if(!made)fail('Check the forge tier, materials, selection and gold.');
         for(const v of entries)remove(p,v);
-        if(c.recipe==='precision'){}
-        else if(c.recipe==='glyph')result=Items.reforgeGlyph(glyphs[0]);
-        else if(c.recipe==='temper'||c.recipe==='reweave'){result=gear[0];Items.rollAffixesOnto(result,c.recipe==='temper'?'enhanced':'rare');result.identified=true;}
-        else{result=Items.makeConsumable(upgrade,1);let n=total-3;while(n>0){const take=Math.min(10,n);left.push(Items.makeConsumable(pots[0].baseId,take));n-=take;}}
-        for(const it of [result,...left])if(!Items.autoPlace(p.inv,it))Game.coop.drop(it,p);p.computeStats();return;
+        const receipt=ForgeRecipes.deliver(p,made,it=>Game.coop.drop(it,p));
+        Coop.event('forged',receipt,p._coopId);
+        p.computeStats();return;
       }
       case 'portal':return Coop.openPortal?Coop.openPortal(p):Game.coop.castPortal();
       case 'travel':return Coop.requestTravel(c.zone,c.spawn||'default',c,p);

@@ -132,22 +132,6 @@
 .shop-compare summary { cursor:pointer; font:12px/1.5 var(--font-game); color:#c6c8c6; }
 .shop-compare > div { margin-top:12px; font:12px/1.6 var(--font-game); }
 .shop-buy { position:sticky; bottom:-14px; z-index:4; margin-top:12px; box-shadow:0 -5px 16px #10171bea; }
-#panelCenter.management-panel[data-kind="forge"] { width:460px; }
-.recipe-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:16px 0; }
-.recipe-choice { padding:12px; text-align:left; min-height:100px; }
-.recipe-choice strong { display:block; font:16px/1.2 var(--font-game); color:#e6d2ad; }
-.recipe-choice small { display:block; margin-top:8px; font:12px/1.5 var(--font-game); color:#a7b3bf; }
-.recipe-choice.selected { border-color:#c19a5e; background:#8a66292e; }
-.management-panel #forgeRow { gap:10px; margin:16px 0; }
-.management-panel .fslot { width:75px; height:85px; padding:5px; border:1px solid #8b795a; border-radius:3px; background:radial-gradient(ellipse,#84663420,#0e151e); position:relative; cursor:pointer; display:grid; place-items:center; }
-.management-panel .fslot canvas,.management-panel .fslot img { max-width:100%; max-height:100%; object-fit:contain; }
-.slot-number { font:26px var(--font-game); color:#5b6265; }
-.management-panel .fslot .stk { position:absolute; bottom:3px; right:6px; color:#f0dab6; font:14px var(--font-game); }
-.recipe-requirements { padding:0; list-style:none; margin:16px 0; }
-.recipe-requirements li { padding:4px 0; font:14px/1.5 var(--font-game); }
-.recipe-requirements .met { color:#a6d2b1; }.recipe-requirements .missing { color:#a9b2ba; }
-.recipe-outcome { padding:13px 15px; background:#84643516; border-left:2px solid #ad874f; color:#ddcaa5; font:12px/1.65 var(--font-game); }
-.forge-status { margin:15px 0; font:12px/1.6 var(--font-game); color:#aebac4; }.forge-status.ready { color:#a8d4b5; }
 /* Paired services share a layout instead of overlapping absolute panels. */
 #panelWorkspace.paired { inset:22px 18px 164px; display:flex; justify-content:space-between; align-items:stretch; gap:16px; }
 #panelWorkspace.paired .management-panel { position:relative; inset:auto; margin:0; transform:none; flex:0 0 408px; }
@@ -172,7 +156,6 @@ body:has(.management-panel:not(.hidden)) #player3dControls { display:none!import
 .management-panel .eqslot .ph { font-size:0; }
 .management-panel .eqslot::after { font-size:10px; }
 .management-panel .manage-eyebrow.selling-mode { padding:7px 9px; letter-spacing:.3px; margin:8px 0; font-size:10px; }
-#forgeCraft { position:sticky; bottom:-14px; z-index:4; box-shadow:0 -5px 16px #10171bea; }
 @media(max-height:850px) {
   .management-panel[data-kind="inv"] .manage-eyebrow { margin:6px 0; }
   .management-panel #equipwrap { display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(2,44px); gap:20px 10px; height:112px; margin:12px auto 14px; }
@@ -181,9 +164,6 @@ body:has(.management-panel:not(.hidden)) #player3dControls { display:none!import
   .management-panel #goldrow { padding:7px 0; }
   .management-panel .pack-toolbar { margin-bottom:10px; }
   .management-panel .pack-toolbar input,.management-panel .pack-toolbar button { padding-top:7px; padding-bottom:7px; }
-  .management-panel .recipe-choice { min-height:79px; padding:9px; }
-  .management-panel .recipe-choice strong { font-size:14px; }
-  .management-panel .recipe-choice small { font-size:10px; margin-top:5px; }
 }
 
 .management-panel .manage-primary:disabled { opacity:1; filter:none; color:#9f9d93; border-color:#665d4c; background:#34332d; text-shadow:none; }
