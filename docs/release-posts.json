@@ -68,5 +68,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1906432/raise-a-grave-reaper-and-chain-two-new-curses-in-embergrave",
       "kofi": "https://ko-fi.com/post/Four-undead-companions-on-one-Aether-bar-H2R62D26R4"
     }
+  },
+  {
+    "version": 44,
+    "commit": "c7e11c438135c4c2ea53c38f49a125641304a985",
+    "contentHash": "sha256:647927ac20d218b21a8c0bdbf926f8944699a8939366d5430ceaf86080948397",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxdbIgaSYdiqutFwUBzgv6EPkCyWw7REPq",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1907190/five-acts-of-forge-upgrades-and-free-respecs-in-town",
+      "kofi": "https://ko-fi.com/post/How-far-would-you-take-a-plain-shortsword-D1X32D2JZI"
+    }
   }
 ]
