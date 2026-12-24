@@ -38,5 +38,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1899601/find-your-return-portal-and-loot-on-the-full-map",
       "kofi": "https://ko-fi.com/post/Where-did-I-leave-that-drop-O7J52CZ38J"
     }
+  },
+  {
+    "version": 41,
+    "commit": "16330896767b89ae02435732f1a428285539a961",
+    "contentHash": "sha256:1516e7c93d810901e4c850bff13da0c34cb28e3404a599a17fd6d58568aa52c9",
+    "posts": {
+      "kofi": "https://ko-fi.com/post/Can-you-hear-the-moment-Meteor-lands-X8X42D1HNR",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1904834/new-sounds-for-spells-shield-blocks-and-falling-loot",
+      "youtube": "https://www.youtube.com/post/Ugkx8_b9TAzTbxp7kYhGyy_sFUml7C8RuaQ0"
+    }
   }
 ]
