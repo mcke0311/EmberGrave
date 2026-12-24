@@ -58,5 +58,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1905909/the-oathsworn-rise-at-three-different-stones-in-act-i",
       "youtube": "https://www.youtube.com/post/Ugkxg2QPomymNsFS7DoqIOiTteR0HOvBEwnw"
     }
+  },
+  {
+    "version": 43,
+    "commit": "494e80fdc4c2c269335ac4d59cd903dadde272d9",
+    "contentHash": "sha256:7eac97616f069baaa68d46c993123dc935aa749729cfb374944c5acce285571d",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxB6AKR3kwfQPmRgTflDUkRrz9wpe2Dp9I",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1906432/raise-a-grave-reaper-and-chain-two-new-curses-in-embergrave",
+      "kofi": "https://ko-fi.com/post/Four-undead-companions-on-one-Aether-bar-H2R62D26R4"
+    }
   }
 ]
