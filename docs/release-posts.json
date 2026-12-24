@@ -48,5 +48,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1904834/new-sounds-for-spells-shield-blocks-and-falling-loot",
       "youtube": "https://www.youtube.com/post/Ugkx8_b9TAzTbxp7kYhGyy_sFUml7C8RuaQ0"
     }
+  },
+  {
+    "version": 42,
+    "commit": "ad9d780d644dfaf00f5f5dc85279c74d397f04aa",
+    "contentHash": "sha256:605f81101e0b51fa64c85a8672bdd97f6926f23d7434a01fc7627e8910831d77",
+    "posts": {
+      "kofi": "https://ko-fi.com/post/Which-stone-would-you-break-last-A8T72D1Z1Z",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1905909/the-oathsworn-rise-at-three-different-stones-in-act-i",
+      "youtube": "https://www.youtube.com/post/Ugkxg2QPomymNsFS7DoqIOiTteR0HOvBEwnw"
+    }
   }
 ]
