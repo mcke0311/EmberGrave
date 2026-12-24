@@ -4,6 +4,8 @@
   "engines": {"node": "^22.23.4 || ^24.22.1 || ^26.12.1"},
   "scripts": {
     "release:socials": "node tools/release_socials.mjs",
+    "test:audio": "node tests/recorded_effects_contract.mjs && node tests/skill_audio_contract.mjs && node tests/skill_audio_gameplay_contract.mjs --current-gameplay && node tests/player_death_sound_contract.mjs && node tests/zone_boss_music_contract.mjs && node tests/coop_sound.test.cjs",
+    "test:audio:browser": "node tests/audio_browser.cjs && node tests/interface_foley_browser.cjs",
     "test:release-socials": "node --test tests/release_socials.test.mjs",
     "test:characters": "node tests/character_rebuild_contract.mjs && node tests/character_animation3d_contract.mjs && node tests/character_forms3d_contract.mjs && node tests/player_motion_contract.mjs && node tests/player_animation_timing_contract.mjs && node tests/wildshape_transition_contract.mjs && node tests/cinematic_pose_contract.mjs && node tests/character_showcase_browser.cjs",
     "test:interface": "node tests/fantasy_ui_browser.cjs",

@@ -828,7 +828,7 @@ const UI = (() => {
       d.dataset.itemName = itemName(it).toLowerCase(); d.tabIndex = 0; d.setAttribute("aria-label", itemName(it));
       d.addEventListener("focus", () => { const r = d.getBoundingClientRect(); showItemTooltip(it,r.right,r.top,ctxName); });
       d.addEventListener("blur", hideTooltip);
-      d.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); Sfx.play("click"); if(typeof MobileShell!=='undefined'&&MobileShell.enabled)d.click();else gridItemRClick(grid,it,ctxName); } });
+      d.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if(typeof MobileShell!=='undefined'&&MobileShell.enabled)d.click();else { Sfx.play("click"); gridItemRClick(grid,it,ctxName); } } });
       d.style.left = it.gx * CELL + "px"; d.style.top = (it.gy-firstRow) * CELL + "px";
       d.style.width = it.w * CELL + "px"; d.style.height = it.h * CELL + "px";
       d.appendChild(SpriteAssets.itemIcon(it));
@@ -859,8 +859,8 @@ const UI = (() => {
       }
       if (Items.fits(grid, cursorItem, gx, gy)) {
         Items.place(grid, cursorItem, gx, gy);
+        Sfx.play("pickup",cursorItem);
         setCursorItem(null);
-        Sfx.play("pickup");
         refreshGrids();
       } else {
         /* swap with single overlapping item */
@@ -871,6 +871,7 @@ const UI = (() => {
           if (Items.fits(grid, cursorItem, gx, gy)) {
             Items.place(grid, cursorItem, gx, gy);
             setCursorItem(o);
+            Sfx.play("pickup",o);
           } else { Items.place(grid, o, o.gx, o.gy); }
           refreshGrids();
         }
@@ -882,7 +883,7 @@ const UI = (() => {
         const it=cursorItem;
         for(let y=firstRow;y<=firstRow+rows-it.h;y++)for(let x=0;x<=grid.w-it.w;x++)if(Items.fits(grid,it,x,y)){
           if(coopItems())return InventoryActions.submit({type:'place',itemId:it._coopId,to:ctxName==='storage'?'stash':'inv',x,y});
-          Items.place(grid,it,x,y);setCursorItem(null);refreshGrids();refreshHUD();return;
+          Items.place(grid,it,x,y);setCursorItem(null);Sfx.play("pickup",it);refreshGrids();refreshHUD();return;
         }
         msg('No room here. Choose another container or item.');
       },'phone-place-carried'));
@@ -1069,7 +1070,7 @@ const UI = (() => {
         const seated = Items.socketGlyph(it, cursorItem);
         if (seated) {
           setCursorItem(null);
-          Sfx.play("forge");
+          Sfx.play("socket");
           if (seated.combo) {
             Sfx.play("dropUnique");
             msg(`The glyphs align — ${it.name}!`, "#d8924a");
@@ -1085,7 +1086,7 @@ const UI = (() => {
         const take = Math.min(it.maxStack - it.count, cursorItem.count);
         it.count += take; cursorItem.count -= take;
         if (cursorItem.count <= 0) setCursorItem(null);
-        Sfx.play("pickup");
+        Sfx.play("pickup",it);
         refreshGrids(); return;
       }
       /* swap in place */
@@ -1094,7 +1095,7 @@ const UI = (() => {
       if (Items.fits(grid, cursorItem, gx, gy)) {
         Items.place(grid, cursorItem, gx, gy);
         setCursorItem(it);
-        Sfx.play("pickup");
+        Sfx.play("pickup",it);
       } else {
         Items.place(grid, it, gx, gy);
         msg("It doesn't fit there.", "#c08080");
@@ -1103,7 +1104,7 @@ const UI = (() => {
     }
     Items.remove(grid, it);
     setCursorItem(it, grid);
-    Sfx.play("pickup");
+    Sfx.play("pickup",it);
     refreshGrids();
   }
   function gridItemRClick(grid, it, ctxName) {
@@ -1116,13 +1117,14 @@ const UI = (() => {
     if (vendorCtx && grid === p.inv) {  /* sell */
       p.gold += Items.sellValue(it);
       Items.remove(grid, it);
-      Sfx.play("coin");
+      Sfx.play("sell");
       msg(`Sold ${it.identified ? it.name : it.baseName} for ${Items.sellValue(it)} gold.`, "#d8b860");
       refreshGrids(); return;
     }
     if (it.kind === "consumable") {
       const c = DATA.CONSUMABLES[it.baseId];
       if (c.belt) {  /* send to belt */
+        const before = it.count;
         for (let i = 0; i < 4; i++) {
           const slot = p.belt[i];
           if (slot && slot.id === it.baseId) { const take = Math.min(it.count, 5 - slot.count); if (take > 0) { slot.count += take; it.count -= take; } }
@@ -1132,6 +1134,7 @@ const UI = (() => {
         }
         if (it.count <= 0) Items.remove(grid, it);
         else msg("Belt is full.", "#c08080");
+        if (it.count < before) Sfx.play("pickup",it);
         refreshBelt(); refreshGrids(); return;
       }
       if (c.respec) {
@@ -1159,7 +1162,7 @@ const UI = (() => {
         if (scroll) {
           scroll.count--; if (scroll.count <= 0) Items.remove(p.inv, scroll);
           it.identified = true;
-          Sfx.play("shrine");
+          Sfx.play("identify");
           msg(`Identified: ${it.name}`, Items.RARITY_COLOR[it.rarity]);
           refreshGrids();
         } else msg("You need a Scroll of Insight.", "#c08080");
@@ -1195,7 +1198,7 @@ const UI = (() => {
     for(const placement of plan.placements)Items.place(p.inv,placement.item,placement.x,placement.y);
     Game.commitPlayerEquipment(prepared);
     p.computeStats();
-    Sfx.play("chest");
+    Sfx.play("equip",it);
     refreshGrids(); refreshHUD();
     return true;
   }
@@ -1223,14 +1226,14 @@ const UI = (() => {
     const p=Game.state.player,next={...p.equip};delete next[slot];
     const prepared=await prepareEquipmentChange(next);if(!prepared)return;
     if(p.equip[slot]!==it||cursorItem){Game.discardPlayerEquipment(prepared);return;}
-    delete p.equip[slot];Game.commitPlayerEquipment(prepared);p.computeStats();setCursorItem(it);refreshGrids();refreshHUD();
+    delete p.equip[slot];Game.commitPlayerEquipment(prepared);p.computeStats();setCursorItem(it);Sfx.play("pickup",it);refreshGrids();refreshHUD();
   }
   async function unequipSlot(slot,it){
     if(coopItems())return InventoryActions.submit({type:'unequip',slot,itemId:it._coopId});
     const p=Game.state.player;if(!Items.canAutoPlace(p.inv,it)){msg('No room in your pack.');return;}
     const next={...p.equip};delete next[slot];const prepared=await prepareEquipmentChange(next);if(!prepared)return;
     if(p.equip[slot]!==it||!Items.canAutoPlace(p.inv,it)){Game.discardPlayerEquipment(prepared);return;}
-    delete p.equip[slot];Items.autoPlace(p.inv,it);Game.commitPlayerEquipment(prepared);p.computeStats();refreshGrids();refreshHUD();
+    delete p.equip[slot];Items.autoPlace(p.inv,it);Game.commitPlayerEquipment(prepared);p.computeStats();Sfx.play("pickup",it);refreshGrids();refreshHUD();
   }
   /* ---------- inventory panel ---------- */
   const EQ_LAYOUT = {
@@ -1278,7 +1281,7 @@ const UI = (() => {
               const seated = Items.socketGlyph(it, cursorItem);
               if (seated) {
                 setCursorItem(null);
-                Sfx.play("forge");
+                Sfx.play("socket");
                 if (seated.combo) {
                   Sfx.play("dropUnique");
                   msg(`The glyphs align — ${it.name}!`, "#d8924a");
@@ -1301,6 +1304,7 @@ const UI = (() => {
           Game.commitPlayerEquipment(prepared);
           p.computeStats();
           setCursorItem(it);
+          Sfx.play("pickup",it);
           refreshGrids(); refreshHUD();
         });
         d.addEventListener("contextmenu", async e => {
@@ -1319,7 +1323,7 @@ const UI = (() => {
             Game.discardPlayerEquipment(prepared);
             msg("No room in your pack.", "#c08080");
           }
-          else Game.commitPlayerEquipment(prepared);
+          else { Game.commitPlayerEquipment(prepared); Sfx.play("pickup",it); }
           p.computeStats();
           refreshGrids(); refreshHUD();
         });
@@ -1347,7 +1351,7 @@ const UI = (() => {
           Game.commitPlayerEquipment(prepared);
           setCursorItem(null);
           p.computeStats();
-          Sfx.play("chest");
+          Sfx.play("equip",equipping);
           refreshGrids(); refreshHUD();
         });
       }
@@ -1940,7 +1944,7 @@ const UI = (() => {
     el.appendChild(textNode("p","pack-help","Select an item to inspect it. Open your pack to sell items."));
     if(v.npcId === "maesa"){
       const un=p.inv.items.filter(i=>!i.identified);
-      const identify=actionButton("Identify all · 60 gold",()=>{if(coopItems())return InventoryActions.submit({type:"identifyAll",npcId:v.npcId});const items=p.inv.items.filter(i=>!i.identified);if(!items.length||p.gold<60)return;p.gold-=60;items.forEach(i=>i.identified=true);Sfx.play("shrine");refreshGrids();refreshHUD();});
+      const identify=actionButton("Identify all · 60 gold",()=>{if(coopItems())return InventoryActions.submit({type:"identifyAll",npcId:v.npcId});const items=p.inv.items.filter(i=>!i.identified);if(!items.length||p.gold<60)return;p.gold-=60;items.forEach(i=>i.identified=true);Sfx.play("identify");refreshGrids();refreshHUD();});
       identify.disabled=!un.length||p.gold<60;el.appendChild(identify);
     }
   }
@@ -1955,7 +1959,7 @@ const UI = (() => {
       if(!Items.fits(dest,it,x,y))continue;
       if(coopItems())return InventoryActions.submit({type:'moveItem',itemId:it._coopId,to:storing?'stash':'inv',x,y});
       Items.remove(from,it);Items.place(dest,it,x,y);
-      p.computeStats();refreshGrids();refreshHUD();Sfx.play('pickup');Game.saveGame();return true;
+      p.computeStats();refreshGrids();refreshHUD();Sfx.play('pickup',it);Game.saveGame();return true;
     }
     managementStatus(storing?'No room in this box. Choose another tab.':'No room in your pack.');
     return false;
@@ -2037,8 +2041,9 @@ const UI = (() => {
         if(coopItems())return InventoryActions.submit({type:'offer',slot:i,itemId:Game.state.player.management?.carried?._coopId||null,expectedId:forgeSlots[i]?._coopId||null});
         if(cursorItem&&!forgeSlots[i]){forgeSlots[i]=cursorItem;setCursorItem(null);}
         else if(!cursorItem&&forgeSlots[i]){setCursorItem(forgeSlots[i]);forgeSlots[i]=null;}
+        else return;
         const match=ForgeRecipes.recipes.find(r=>ForgeRecipes.evaluate(forgeSlots,r.id).valid);if(match)forgeRecipe=match.id;
-        Sfx.play("pickup");renderForge();
+        Sfx.play("pickup",it || forgeSlots[i]);renderForge();
       },"fslot");slot.setAttribute("aria-label",it?itemName(it):"Material slot "+(i+1));
       if(it){slot.appendChild(SpriteAssets.itemIcon(it));if(it.count>1)slot.appendChild(textNode("span","stk",it.count));slot.addEventListener("mouseenter",()=>{const r=slot.getBoundingClientRect();showItemTooltip(it,r.right,r.top);});slot.addEventListener("mouseleave",hideTooltip);}
       else slot.appendChild(textNode("span","slot-number",String(i+1)));row.appendChild(slot);

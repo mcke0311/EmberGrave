@@ -4,6 +4,17 @@
 
 const BossEncounters = (() => {
   const TAU = Math.PI * 2;
+  // The warning comes from the boss. The strike comes from the marked ground.
+  const warnings = {
+    toll:'chargeUp', aftertone:'chargeUp', pincer:'chains', phalanx:'block', procession:'curse', reprise:'curse',
+    cleave:'equipBlade', charge:'roar', lunge:'vox_beast', fissure:'rumble', wings:'wind', portals:'curse',
+    flood:'water', grasp:'water', bile:'venom', chains:'chains', choir:'reedChorus', beam:'reedChorus',
+    decoys:'mirrorCall', echoes:'propIce', shed:'venom', descent:'wind', vespers:'cryptBell', revoke:'chargeUp'
+  };
+  const releases = {
+    toll:'watchBell', aftertone:'cryptBell', cleave:'swing', lunge:'swing', charge:'rumble', portals:'portal',
+    decoys:'portal', chains:'chains', wings:'zap', souls:'curse', phalanx:'equipArmor', flood:'water'
+  };
   const definitions = DATA.BOSS_ENCOUNTERS = {
     korvath: { zone:"shattered_temple", cap:2, recovery:6, color:"#ffb65a", phases:["The Last Defender","Oathfire"], rotations:[["cleave","charge","fissure"],["charge","fissure","cleave"]] },
     mire_mother: { zone:"ritual_site", cap:4, color:"#b9e76f", phases:["The Marsh's Embrace","The Shard Exposed","She Will Not Let Go"], rotations:[["bile","grasp"],["flood","bile","grasp"],["flood","bile","grasp"]] },
@@ -520,7 +531,7 @@ const BossEncounters = (() => {
             while(reach>0&&!insideArena(this.arena,x-Math.cos(dir)*reach,y-Math.sin(dir)*reach,1.2))reach-=.5;
             if(reach>0)a.shapes.push({kind:'line',x:x-Math.cos(dir)*reach,y:y-Math.sin(dir)*reach,angle:dir,width:2.35,length:2*reach});
           }
-          Sfx.play(id==='phalanx'?'block':'curse');break;
+          break;
         }
         case "cleave":a.label="Committed Cleave";a.shapes=[{...base,kind:"cone",radius:4,arc:Math.PI*.7}];break;
         case "fissure":a.label="Oathbreak Fissure";a.shapes=[line(angle)];a.mult=1.2;a.elem="fire";break;
@@ -654,7 +665,8 @@ const BossEncounters = (() => {
       if(typeof BossVFX!=='undefined')BossVFX.begin(this);
       m.path=null;m.moving=false;m.face(m.x+Math.cos(angle),m.y+Math.sin(angle));this.setArt();
       const court=id==='dominion'?'kiln_tyrant':id==='tribute'?'tithe_keeper':id==='masque'?'mask_weaver':null;
-      Sfx.play(court?DATA.CINDERS.vigils[court].cue:'shrine');
+      const elemental = {fire:'firebolt', cold:'frost', light:'zap', poison:'venom', shadow:'curse'};
+      Sfx.play(court ? DATA.CINDERS.vigils[court].cue : warnings[id] || elemental[a.elem] || 'chargeUp',m);
     }
     recover(seconds,label="Opening") {
       if(this.attack?.exposesHeart){
@@ -713,7 +725,9 @@ const BossEncounters = (() => {
       if((a.id==="descent"||a.relocates)&&a.shapes[0]){m.x=a.shapes[0].x;m.y=a.shapes[0].y;}
       if(a.id==="lunge"||a.id==='charge'){a.start={x:m.x,y:m.y};a.hit=new Set();}
       if(typeof BossVFX!=='undefined')BossVFX.impact(this);
-      Sfx.play(a.id==='toll'?'watchBell':a.id==='aftertone'?'cryptBell':a.id==="bile"?"blast":"slam");
+      const point = a.shapes[0]?.kind === 'circle' ? a.shapes[0] : m;
+      if (releases[a.id]) Sfx.play(releases[a.id],point);
+      else Sfx.play('elementHit',{x:point.x,y:point.y,elem:a.elem,fallback:'slam'});
     }
     update(dt,player,map) {
       const m=this.mon;
@@ -773,7 +787,7 @@ const BossEncounters = (() => {
           if(this.attack.hit.has(player))this.sequence.broken=true;
           if(this.attack.id==='masque'&&!this.sequence.broken){
             this.heartExposedUntil=this.world.time+4;this.recordCounter('unveiled');
-            this.recover(4,'Veil torn · +25% damage');Sfx.play('shrine');return;
+            this.recover(4,'Veil torn · +25% damage');Sfx.play('propIce');return;
           }
         }
         if(this.sequence&&++this.sequence.index<this.sequence.steps.length){this.startStep(player);return;}
@@ -825,11 +839,11 @@ const BossEncounters = (() => {
       }
       if(mon.encounterKind==="portal") {
         const pairBroken=!this.owned.some(m=>!m.dead&&m.encounterKind==="portal");
-        this.clearAttacks();this.recover(pairBroken?2.5:1.5,pairBroken?"The Past Sealed":"Chains Broken");Sfx.play("shrine");
+        this.clearAttacks();this.recover(pairBroken?2.5:1.5,pairBroken?"The Past Sealed":"Chains Broken");Sfx.play(pairBroken?'portal':'chains');
       }
       if(mon.encounterKind==="decoy"&&this.sequence) {
         if(this.attack?.id==="echoes")this.attack.shapes=this.attack.shapes.filter(s=>s!==mon.echoLane);
-        if(!this.owned.some(m=>!m.dead&&m.encounterKind==="decoy")){this.clearAttacks();this.recover(2,"Lies Shattered");Sfx.play("shrine");}
+        if(!this.owned.some(m=>!m.dead&&m.encounterKind==="decoy")){this.clearAttacks();this.recover(2,"Lies Shattered");Sfx.play("propIce");}
       }
       if(typeof BossVFX!=='undefined')BossVFX.ownedDeath(this,mon);
     }

@@ -46,7 +46,7 @@ function harness({fail=false,defer=false}={}){
   for(const file of ['skill_audio_catalog','skill_audio'])vm.runInContext(read('js/'+file+'.js'),ctx);
   const audio=vm.runInContext('SkillAudio',ctx),catalog=vm.runInContext('SkillAudioCatalog',ctx);
   function advance(seconds){ac.currentTime+=seconds;for(const node of [...nodes])if(node.endAt!==undefined&&node.endAt<=ac.currentTime&&!node.ended){node.ended=true;node.onended?.();}}
-  return {audio,catalog,ac,vol,nodes,starts,errors,advance,unlock:()=>resolveLoad?.(),init:()=>audio.init(ac,destination,vol),counts:()=>({rng,fetches,decodes})};
+  return {ctx,audio,catalog,ac,vol,nodes,starts,errors,advance,unlock:()=>resolveLoad?.(),init:()=>audio.init(ac,destination,vol),counts:()=>({rng,fetches,decodes})};
 }
 
 const h=harness(),{audio:a,ac,vol}=h;
@@ -112,6 +112,67 @@ a.scope('emberwitch_0_0',{owner},()=>{
 ok(a.current===null,'source leaked outside callback');
 assert.throws(()=>a.scope('basic',{owner},()=>{throw Error('test');}));ok(a.current===null,'throw leaked source');
 
+// Match the source, the instant of release and the surface actually struck.
+function expectCut(id,phase,context,texture,accent){
+  a.reset();h.advance(2);
+  ok(!!a.play(id,phase,{owner,...context}),id+'/'+phase+' was silent');
+  const event=a.snapshot().events.at(-1);
+  ok(event.texture===texture,id+'/'+phase+' expected '+texture+', heard '+event.texture);
+  if(accent!==undefined)ok(event.accent===accent,id+' detail expected '+accent+', heard '+event.accent);
+  return event;
+}
+const body={def:{sounds:'human'}},bones={def:{sounds:'bone'}},plate={def:{sounds:'metal'}};
+owner.equip={main:{cat:'sword'}};
+expectCut('basic','impact',{target:body},'blood','steel');
+expectCut('basic','impact',{target:bones},'bone','steel');
+expectCut('basic','impact',{target:plate},'steel');
+for(const [sprite,sounds,texture] of [['wraith','bone','shadow'],['treant','brute','roots'],['ooze','beast','rot'],['gargoyle','brute','stone']]){
+  expectCut('basic','impact',{target:{def:{sprite,sounds}}},texture,'steel');
+}
+expectCut('basic','impact',{target:plate,elem:'fire'},'fire','steel');
+expectCut('basic','impact',{emitter:{kind:'arrow'},target:bones},'arrow','bone');
+const sword=expectCut('basic','release',{},'blade');
+owner.equip.main={cat:'axe',twoHand:true};
+ok(expectCut('basic','release',{},'blade').rate<sword.rate,'heavy axe must swing more slowly');
+owner.equip.main={cat:'mace'};
+expectCut('basic','impact',{},'shield','blood');
+owner.equip.main={cat:'crossbow',ranged:true};
+expectCut('basic','activate',{},'latch');
+expectCut('basic','release',{},'bow','latch');
+owner.equip.main=null;
+expectCut('basic','release',{},'cloth');
+owner.form='fang';expectCut('basic','release',{},'growl');
+owner.form='stone';expectCut('basic','impact',{},'stone','blood');
+owner.form=null;
+expectCut('emberwitch_0_4','impact',{elem:'fire'},'thunder','fire');
+expectCut('emberwitch_0_4','impact',{elem:'cold'},'frost','thunder');
+expectCut('veilranger_2_4','impact',{elem:'shadow'},'blood','thunder');
+expectCut('veilranger_1_2','release',{},'latch');
+expectCut('veilranger_1_2','impact',{elem:'cold'},'frost','chain');
+expectCut('veilranger_1_5','impact',{elem:'fire'},'fire','thunder');
+expectCut('recruit_bowman','release',{emitter:{kindId:'bowman'}},'bow',null);
+expectCut('coordinated_assault','impact',{emitter:{kind:'arrow'}},'arrow','steel');
+expectCut('basic','impact',{crit:true},'blood');
+ok(a.snapshot().voices===1 && h.starts.at(-1).startedAt>h.starts.at(-2).startedAt,'critical accent should share its parent voice');
+a.reset();h.advance(2);
+owner.drawing={sourceSkill:'veilranger_0_2'};
+a.cast(owner,'veilranger_0_2',()=>true);
+ok(!a.snapshot().events.length,'holding Drawn Shot repeated the activation');
+owner.drawing=null;
+a.scope('basic',{owner},()=>{
+  a.release(owner,'basic');h.advance(.1);a.legacy('swing');
+  ok(!a.legacy('block')&&!a.legacy('die_bone'),'a cast swallowed independent contact feedback');
+});
+ok(a.snapshot().events.length===1 && a.snapshot().events[0].phase==='release','duplicate release from delayed legacy hook');
+const packets=[];
+h.ctx.Coop={active:true,authority:true,visual:(effect,data)=>packets.push({effect,...data})};
+owner._coopId='test-owner';vol.sfx=0;
+a.play('basic','impact',{owner,target:{...bones,x:12,y:8},emitter:{kind:'arrow'},elem:'phys',crit:true});
+ok(packets.length===1 && packets[0].kind==='arrow' && packets[0].material==='bone' && packets[0].crit && packets[0].x===12,'muted host lost peer contact data');
+ok(!JSON.stringify(packets).includes('equip'),'peer event contains inventory');
+a.play('basic','release',{owner,remote:true});
+ok(packets.length===1,'peer feedback echoed to host');
+delete h.ctx.Coop;vol.sfx=.9;
 const delayed=harness({defer:true});const loading=delayed.init();
 delayed.audio.play('basic','release',{owner});delayed.unlock();await loading;
 ok(delayed.starts.length===0,'loading replayed an old event');

@@ -1,7 +1,7 @@
 {
   "format": "mono 44.1 kHz 16-bit PCM WAV",
   "license": "CC0-1.0",
-  "processing": "Trim silence; remove DC and sub-45 Hz; soft lowpass; constant-rate resample; layer; short reflection; RMS/peak headroom; edge fades.",
+  "processing": "Trim silence, DC and sub-45 Hz. Filter, resample, trim lead, peak-match, layer, reflect and fade. Balance to -19 dBFS RMS with a 0.59 ceiling.",
   "archives": {
     "impact": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
     "rpg": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231",
@@ -11,1976 +11,3794 @@
     "cloth_1.wav": {
       "sources": [
         {
+          "leadFrames": 1746,
           "archive": "rpg",
-          "file": "OGG/cloth1.ogg",
-          "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+          "file": "OGG/handleSmallLeather.ogg",
+          "sha256": "ae3cbf695aa0a8b98b5a80a835be5a3ccbd5446a24db2235cd4c3cd6fc92ed96",
           "level": 0.8,
-          "playbackRate": 0.9,
-          "lowpass": 4000,
+          "playbackRate": 1.18,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1525,
+          "archive": "rpg",
+          "file": "OGG/cloth2.ogg",
+          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "level": 0.48,
+          "playbackRate": 1.34,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.6734,
-      "peakDb": -4.44,
-      "rmsDb": -26.87,
-      "sha256": "1fb67cd4e905c67e71d9eaa86dea8e9604feb48d964c982dd03fdeecfaa54c8f"
+      "duration": 0.2444,
+      "peakDb": -4.89,
+      "rmsDb": -20.27,
+      "sha256": "0338a6cd846ec49a442dbb36913d14add6926481b7c9bb3b209001b9098a08fa"
     },
     "cloth_2.wav": {
       "sources": [
         {
+          "leadFrames": 2540,
           "archive": "rpg",
-          "file": "OGG/cloth2.ogg",
-          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "file": "OGG/handleSmallLeather2.ogg",
+          "sha256": "a66f6db5918ad016c28a9f2768f127a7f39b5fa04481e5a3b4e78ebe2a1c282d",
           "level": 0.8,
-          "playbackRate": 0.9,
-          "lowpass": 4000,
+          "playbackRate": 1.18,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1361,
+          "archive": "rpg",
+          "file": "OGG/cloth3.ogg",
+          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "level": 0.48,
+          "playbackRate": 1.34,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.4433,
-      "peakDb": -4.44,
-      "rmsDb": -24.14,
-      "sha256": "32afecedc5e906590abe375ca3f741741e1da8671259e849b298347ef4aa18f5"
+      "duration": 0.29,
+      "peakDb": -5.03,
+      "rmsDb": -20.26,
+      "sha256": "6898b81f990c9d0669e477de3497d6157c18d59ca661e369e28ecfec1ff33c38"
     },
     "cloth_3.wav": {
       "sources": [
         {
+          "leadFrames": 313,
           "archive": "rpg",
-          "file": "OGG/cloth3.ogg",
-          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "file": "OGG/bookOpen.ogg",
+          "sha256": "953390534377222bee89ac8cd9e60a58fdc037c71a4d7c18c43cd647c7f34ba8",
           "level": 0.8,
-          "playbackRate": 0.9,
-          "lowpass": 4000,
+          "playbackRate": 1.18,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 659,
+          "archive": "rpg",
+          "file": "OGG/cloth4.ogg",
+          "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+          "level": 0.48,
+          "playbackRate": 1.34,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.5518,
-      "peakDb": -4.44,
-      "rmsDb": -25.21,
-      "sha256": "ba36a0299e0282629c6310eb3200028ab5dd1dec9f061e16e1b722473ef1486c"
+      "duration": 0.2896,
+      "peakDb": -5.1,
+      "rmsDb": -20.44,
+      "sha256": "def799a9dec0b5f79c41cbb28ed3029563723d4d750113331ae3060e3da7a0cb"
     },
     "blade_1.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/knifeSlice.ogg",
-          "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-          "level": 0.75,
-          "playbackRate": 0.82,
-          "lowpass": 6200,
+          "leadFrames": 854,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.95,
+          "playbackRate": 1.55,
+          "lowpass": 4400,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_01.ogg",
+          "sha256": "caf7a7cb9b25cda4bd487c1d12d18b74a34bb18c816fd67277cf3c8d7ef32a3a",
+          "level": 0.34,
+          "playbackRate": 1.26,
+          "lowpass": 6700,
+          "offset": 0.022,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1416,
           "archive": "rpg",
-          "file": "OGG/cloth3.ogg",
-          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
-          "level": 0.3,
-          "playbackRate": 1,
-          "lowpass": 3500,
+          "file": "OGG/cloth2.ogg",
+          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "level": 0.35,
+          "playbackRate": 1.42,
+          "lowpass": 1900,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.498,
-      "peakDb": -4.44,
-      "rmsDb": -20.63,
-      "sha256": "9f185cd8e12c5b3eeb7e54492af84dcd4a6b3f97ee414a27f04b47b2f554e4c8"
+      "duration": 0.3309,
+      "peakDb": -7.27,
+      "rmsDb": -19.53,
+      "sha256": "66e880ade8fd7a658abd8f37cd24a1203430ff9bb17a8d61be03903599ee9b19"
     },
     "blade_2.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/knifeSlice2.ogg",
-          "sha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def",
-          "level": 0.75,
-          "playbackRate": 0.82,
-          "lowpass": 6200,
+          "leadFrames": 854,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.95,
+          "playbackRate": 1.55,
+          "lowpass": 4400,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_02.ogg",
+          "sha256": "c770afec8f62f14d3d082d5437c5cec28e2751d393df645ddd938eabc2588abd",
+          "level": 0.34,
+          "playbackRate": 1.26,
+          "lowpass": 6700,
+          "offset": 0.022,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1261,
           "archive": "rpg",
-          "file": "OGG/cloth4.ogg",
-          "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
-          "level": 0.3,
-          "playbackRate": 1,
-          "lowpass": 3500,
+          "file": "OGG/cloth3.ogg",
+          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "level": 0.35,
+          "playbackRate": 1.42,
+          "lowpass": 1900,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.5866,
-      "peakDb": -4.44,
-      "rmsDb": -26.17,
-      "sha256": "3d036e07d0ecf97a89d55ac47db10210e98cbeb4897bc041a0c0ea232d836d9d"
+      "duration": 0.3309,
+      "peakDb": -6.97,
+      "rmsDb": -19.53,
+      "sha256": "455d4bd1bdb4fada8d6670f0d9a6969222ac7ce2afadd566c5b5fa9b4f7de24a"
     },
     "blade_3.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/drawKnife1.ogg",
-          "sha256": "276403e72c3b71c47bc24db3083970c23f8e5551ffa78f436f83483c56f3f0bb",
-          "level": 0.75,
-          "playbackRate": 0.82,
-          "lowpass": 6200,
+          "leadFrames": 854,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.95,
+          "playbackRate": 1.55,
+          "lowpass": 4400,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_03.ogg",
+          "sha256": "2cd9e6926f4602a4350e703eeae4df520053e290f358ab692632d651ad368a7c",
+          "level": 0.34,
+          "playbackRate": 1.26,
+          "lowpass": 6700,
+          "offset": 0.022,
+          "reverse": false
+        },
+        {
+          "leadFrames": 602,
           "archive": "rpg",
-          "file": "OGG/cloth2.ogg",
-          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-          "level": 0.3,
-          "playbackRate": 1,
-          "lowpass": 3500,
+          "file": "OGG/cloth4.ogg",
+          "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+          "level": 0.35,
+          "playbackRate": 1.42,
+          "lowpass": 1900,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.3746,
-      "peakDb": -9.04,
-      "rmsDb": -27.84,
-      "sha256": "bcdc764fdd43449f7b3fe1d8dc5ee35342f3f8ec53092aa29ee58a2f3c37a5b9"
+      "duration": 0.332,
+      "peakDb": -7.62,
+      "rmsDb": -19.54,
+      "sha256": "8b6f28fcfe8f2360858eca7e6c9b8318564ca7630ec2d0fd9fe3f6110e5205b0"
     },
     "steel_1.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactMetal_medium_000.ogg",
-          "sha256": "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003",
-          "level": 0.7,
-          "playbackRate": 0.78,
-          "lowpass": 5200,
+          "leadFrames": 5772,
+          "archive": "creatures",
+          "file": "metal_01.ogg",
+          "sha256": "433d7adf123f9de425047f6dec3f7b4da510c0fd0208d4893a22be8bd22d9e34",
+          "level": 0.73,
+          "playbackRate": 1.27,
+          "lowpass": 6100,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 0,
           "archive": "impact",
-          "file": "Audio/impactPunch_heavy_000.ogg",
-          "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
-          "level": 0.5,
-          "playbackRate": 0.9,
-          "lowpass": 1800,
+          "file": "Audio/impactMining_000.ogg",
+          "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
+          "level": 0.49,
+          "playbackRate": 1.17,
+          "lowpass": 5600,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 561,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_000.ogg",
+          "sha256": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c",
+          "level": 0.86,
+          "playbackRate": 0.88,
+          "lowpass": 2400,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_02.ogg",
+          "sha256": "c770afec8f62f14d3d082d5437c5cec28e2751d393df645ddd938eabc2588abd",
+          "level": 0.3,
+          "playbackRate": 0.88,
+          "lowpass": 4900,
+          "offset": 0.022,
           "reverse": false
         }
       ],
-      "duration": 0.5545,
-      "peakDb": -4.44,
-      "rmsDb": -21.57,
-      "sha256": "c1df71bed1e4d3d753c3b86269bb80f3e7d083c5d80202d4d85fc79b40e505a1"
+      "duration": 0.37,
+      "peakDb": -5.35,
+      "rmsDb": -20.1,
+      "sha256": "bb61fc0a1474132d2f8412cb09418141583ce22dcaef517fb6075b61b05f1403"
     },
     "steel_2.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactMetal_medium_001.ogg",
-          "sha256": "e8a9eaba7c4d27422e4eeb3e6c7100d5d7dc0f83e005efc98c960adcc5265337",
-          "level": 0.7,
-          "playbackRate": 0.78,
-          "lowpass": 5200,
+          "leadFrames": 246,
+          "archive": "creatures",
+          "file": "metal_03.ogg",
+          "sha256": "e780e2c2125161ed84fad0501af74bccc19ee9075dc9fac1d7d6f292ab3e81e2",
+          "level": 0.73,
+          "playbackRate": 1.27,
+          "lowpass": 6100,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 0,
           "archive": "impact",
-          "file": "Audio/impactPunch_heavy_001.ogg",
-          "sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
-          "level": 0.5,
-          "playbackRate": 0.9,
-          "lowpass": 1800,
+          "file": "Audio/impactMining_001.ogg",
+          "sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6",
+          "level": 0.49,
+          "playbackRate": 1.17,
+          "lowpass": 5600,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 513,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_001.ogg",
+          "sha256": "e71d23abcc3f10d9d6bc9615b2a431fff70b12333a5fcdd9964457564ace4349",
+          "level": 0.86,
+          "playbackRate": 0.88,
+          "lowpass": 2400,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_03.ogg",
+          "sha256": "2cd9e6926f4602a4350e703eeae4df520053e290f358ab692632d651ad368a7c",
+          "level": 0.3,
+          "playbackRate": 0.88,
+          "lowpass": 4900,
+          "offset": 0.022,
           "reverse": false
         }
       ],
-      "duration": 0.4694,
-      "peakDb": -4.44,
-      "rmsDb": -20.83,
-      "sha256": "9f30f84a7226859100b436920c5496ca73ce1f10e0e6614d1dbc32f7f3d4c1a8"
+      "duration": 0.37,
+      "peakDb": -6.06,
+      "rmsDb": -19.99,
+      "sha256": "0b7215100193116934ba07fd9e86fc20e1e04f6b73d0802487859a6166886397"
     },
     "steel_3.wav": {
       "sources": [
         {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "metal_02.ogg",
+          "sha256": "30fcaab83dc3fff5335b78f87f9df305f6f8bd7316e2b46e2a4eaed85ee21768",
+          "level": 0.73,
+          "playbackRate": 1.27,
+          "lowpass": 6100,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
           "archive": "impact",
-          "file": "Audio/impactMetal_medium_002.ogg",
-          "sha256": "7e89ce2ca0dbda95ea2b78d4b50791cab35c10d20e9f5ccd45dd0b00e99ff548",
-          "level": 0.7,
+          "file": "Audio/impactMining_002.ogg",
+          "sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c",
+          "level": 0.49,
+          "playbackRate": 1.17,
+          "lowpass": 5600,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 805,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_002.ogg",
+          "sha256": "6492f9ccbc8d24dcef607bb1b48790b7870961474561f7fe5601e1c73a3018ef",
+          "level": 0.86,
+          "playbackRate": 0.88,
+          "lowpass": 2400,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "blade_01.ogg",
+          "sha256": "caf7a7cb9b25cda4bd487c1d12d18b74a34bb18c816fd67277cf3c8d7ef32a3a",
+          "level": 0.3,
+          "playbackRate": 0.88,
+          "lowpass": 4900,
+          "offset": 0.022,
+          "reverse": false
+        }
+      ],
+      "duration": 0.37,
+      "peakDb": -6.82,
+      "rmsDb": -19.73,
+      "sha256": "3adceae91ec20d195e8ec0a89519d71d21953bf2d5964892f06995a5b4ed6a1e"
+    },
+    "shield_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_heavy_000.ogg",
+          "sha256": "112d4f93ddcc370b410630f971c0f5d991856102da9c76bc5c5540d388e75aaa",
+          "level": 0.9,
+          "playbackRate": 0.76,
+          "lowpass": 4800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_000.ogg",
+          "sha256": "8403cd7a043f0391574c88c55dd205743725b5363d2407f6de145f201690b68f",
+          "level": 0.72,
+          "playbackRate": 0.71,
+          "lowpass": 2000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 8488,
+          "archive": "creatures",
+          "file": "metal_01.ogg",
+          "sha256": "433d7adf123f9de425047f6dec3f7b4da510c0fd0208d4893a22be8bd22d9e34",
+          "level": 0.48,
+          "playbackRate": 0.88,
+          "lowpass": 5000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 298,
+          "archive": "creatures",
+          "file": "chain_03.ogg",
+          "sha256": "ae2247dc68aa85bca15d87355353b5858441644b6a65172e9659f4d0819b42d6",
+          "level": 0.47,
           "playbackRate": 0.78,
+          "lowpass": 4600,
+          "offset": 0.047,
+          "reverse": false
+        }
+      ],
+      "duration": 0.52,
+      "peakDb": -5.04,
+      "rmsDb": -20.9,
+      "sha256": "ded43cc77260d9b57736beb76b381a08ee57e6e8829dbec5cbe6c965f0d547a8"
+    },
+    "shield_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_heavy_001.ogg",
+          "sha256": "142fd6c77f13d25f318265901163f70f8dfe12f87829169a570025be43de7011",
+          "level": 0.9,
+          "playbackRate": 0.76,
+          "lowpass": 4800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_001.ogg",
+          "sha256": "d7c304319f8beac616231b62041fa8da74045b62d7155965516efb9b19303df4",
+          "level": 0.72,
+          "playbackRate": 0.71,
+          "lowpass": 2000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 8488,
+          "archive": "creatures",
+          "file": "metal_01.ogg",
+          "sha256": "433d7adf123f9de425047f6dec3f7b4da510c0fd0208d4893a22be8bd22d9e34",
+          "level": 0.48,
+          "playbackRate": 0.88,
+          "lowpass": 5000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 87,
+          "archive": "creatures",
+          "file": "chain_02.ogg",
+          "sha256": "dd3b753e54fd4e6ed94c36231d1950fafd681ff4a93462cfa3980099a6454ecb",
+          "level": 0.47,
+          "playbackRate": 0.78,
+          "lowpass": 4600,
+          "offset": 0.047,
+          "reverse": false
+        }
+      ],
+      "duration": 0.52,
+      "peakDb": -5.27,
+      "rmsDb": -20.25,
+      "sha256": "3408835af7bcdc7b1e0ad40273e5a7d6d6bfa39f04cb192c19d34628bbcc6702"
+    },
+    "shield_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_heavy_002.ogg",
+          "sha256": "b0cab75d1befa32b4cf215d8ee7e1c400a39182e8b105963b8e310f825b198a1",
+          "level": 0.9,
+          "playbackRate": 0.76,
+          "lowpass": 4800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_002.ogg",
+          "sha256": "f6a14da45994229676b4f29e6a35f504b5c2ec2b8166fb1a3b1aa004bc6911ef",
+          "level": 0.72,
+          "playbackRate": 0.71,
+          "lowpass": 2000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 8488,
+          "archive": "creatures",
+          "file": "metal_01.ogg",
+          "sha256": "433d7adf123f9de425047f6dec3f7b4da510c0fd0208d4893a22be8bd22d9e34",
+          "level": 0.48,
+          "playbackRate": 0.88,
+          "lowpass": 5000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "chain_01.ogg",
+          "sha256": "d376caf0f61384b1d2e0b447f64f06be56d0ee0622ba70dd01cfdd78b3a10687",
+          "level": 0.47,
+          "playbackRate": 0.78,
+          "lowpass": 4600,
+          "offset": 0.047,
+          "reverse": false
+        }
+      ],
+      "duration": 0.52,
+      "peakDb": -4.95,
+      "rmsDb": -20.53,
+      "sha256": "539e09f8c307735d20cf74f747b9b72df932556cde15651b3566bc2144a3fb0f"
+    },
+    "chain_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "chain_01.ogg",
+          "sha256": "d376caf0f61384b1d2e0b447f64f06be56d0ee0622ba70dd01cfdd78b3a10687",
+          "level": 1,
+          "playbackRate": 0.74,
+          "lowpass": 6500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3866,
+          "archive": "rpg",
+          "file": "OGG/clothBelt2.ogg",
+          "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+          "level": 0.58,
+          "playbackRate": 0.71,
+          "lowpass": 4600,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1348,
+          "archive": "creatures",
+          "file": "lock_02.ogg",
+          "sha256": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+          "level": 0.45,
+          "playbackRate": 0.7,
+          "lowpass": 4100,
+          "offset": 0.136,
+          "reverse": false
+        }
+      ],
+      "duration": 0.56,
+      "peakDb": -4.9,
+      "rmsDb": -19.94,
+      "sha256": "656eab2243cca79c0e7bef63a4f6a6f374e8220c8ea9d3ae28e5a3131b4e9510"
+    },
+    "chain_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 112,
+          "archive": "creatures",
+          "file": "chain_02.ogg",
+          "sha256": "dd3b753e54fd4e6ed94c36231d1950fafd681ff4a93462cfa3980099a6454ecb",
+          "level": 1,
+          "playbackRate": 0.74,
+          "lowpass": 6500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "rpg",
+          "file": "OGG/beltHandle1.ogg",
+          "sha256": "2ef665bd8b65dbe669f4560be38a6d8f04a162e618b15a49e3e71b58e558aab0",
+          "level": 0.58,
+          "playbackRate": 0.71,
+          "lowpass": 4600,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2001,
+          "archive": "creatures",
+          "file": "lock_03.ogg",
+          "sha256": "5fdb74f95dc42dfd06eb89c548c2ab6a3c008a3c9ce3badcdb0e51409e0a4f44",
+          "level": 0.45,
+          "playbackRate": 0.7,
+          "lowpass": 4100,
+          "offset": 0.136,
+          "reverse": false
+        }
+      ],
+      "duration": 0.5166,
+      "peakDb": -4.97,
+      "rmsDb": -19.87,
+      "sha256": "1b338cb631598c667e8bb7945b3bccb4a5d93691b6bff6fa10c5170fa58535b0"
+    },
+    "chain_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 339,
+          "archive": "creatures",
+          "file": "chain_03.ogg",
+          "sha256": "ae2247dc68aa85bca15d87355353b5858441644b6a65172e9659f4d0819b42d6",
+          "level": 1,
+          "playbackRate": 0.74,
+          "lowpass": 6500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2581,
+          "archive": "rpg",
+          "file": "OGG/clothBelt.ogg",
+          "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
+          "level": 0.58,
+          "playbackRate": 0.71,
+          "lowpass": 4600,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2167,
+          "archive": "creatures",
+          "file": "lock_01.ogg",
+          "sha256": "e828ad2a936e34a0212f3309c5ac706c0ded412b9b383a87f10bcfa1d1445271",
+          "level": 0.45,
+          "playbackRate": 0.7,
+          "lowpass": 4100,
+          "offset": 0.136,
+          "reverse": false
+        }
+      ],
+      "duration": 0.56,
+      "peakDb": -4.74,
+      "rmsDb": -19.87,
+      "sha256": "81d8ec30d5c8772ca9af406cd3e8a96d6327cb4b3343857d0fbff0cb43903f13"
+    },
+    "draw_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 4281,
+          "archive": "rpg",
+          "file": "OGG/handleSmallLeather.ogg",
+          "sha256": "ae3cbf695aa0a8b98b5a80a835be5a3ccbd5446a24db2235cd4c3cd6fc92ed96",
+          "level": 0.76,
+          "playbackRate": 0.53,
+          "lowpass": 3000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 12633,
+          "archive": "rpg",
+          "file": "OGG/creak3.ogg",
+          "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
+          "level": 0.09,
+          "playbackRate": 0.24,
+          "lowpass": 1200,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "book_03.ogg",
+          "sha256": "f72e4af8172ae98eaa350892072120e79eb87f91448b99aeaaf1febe070fbb2e",
+          "level": 0.2,
+          "playbackRate": 1.3,
+          "lowpass": 2700,
+          "offset": 0.044,
+          "reverse": false
+        }
+      ],
+      "duration": 0.6,
+      "peakDb": -4.7,
+      "rmsDb": -20.67,
+      "sha256": "b5c150ba8f4330c153aa0cf4e6194d3e79ca4c56a9066b0ec14b6b5fe019cbf2"
+    },
+    "draw_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 5975,
+          "archive": "rpg",
+          "file": "OGG/handleSmallLeather2.ogg",
+          "sha256": "a66f6db5918ad016c28a9f2768f127a7f39b5fa04481e5a3b4e78ebe2a1c282d",
+          "level": 0.76,
+          "playbackRate": 0.53,
+          "lowpass": 3000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 19201,
+          "archive": "rpg",
+          "file": "OGG/creak1.ogg",
+          "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+          "level": 0.09,
+          "playbackRate": 0.24,
+          "lowpass": 1200,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 471,
+          "archive": "creatures",
+          "file": "book_04.ogg",
+          "sha256": "0696632485ed31406f22e97dd38e7f46826739c0ad792878969a44a6e38a260f",
+          "level": 0.2,
+          "playbackRate": 1.3,
+          "lowpass": 2700,
+          "offset": 0.044,
+          "reverse": false
+        }
+      ],
+      "duration": 0.6,
+      "peakDb": -4.76,
+      "rmsDb": -20.74,
+      "sha256": "28be99ca164941597c0e477fc1cb0c5ef2c5ba6d326ae9319311b86e85de528d"
+    },
+    "draw_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 2474,
+          "archive": "rpg",
+          "file": "OGG/drawKnife1.ogg",
+          "sha256": "276403e72c3b71c47bc24db3083970c23f8e5551ffa78f436f83483c56f3f0bb",
+          "level": 0.76,
+          "playbackRate": 0.53,
+          "lowpass": 3000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3256,
+          "archive": "rpg",
+          "file": "OGG/creak2.ogg",
+          "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+          "level": 0.09,
+          "playbackRate": 0.24,
+          "lowpass": 1200,
+          "offset": 0.04,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1655,
+          "archive": "creatures",
+          "file": "book_02.ogg",
+          "sha256": "a3f87cfd37a452231a05ceebf746ae2459849c2e20f7b244e4a9b7dbc1d9e76b",
+          "level": 0.2,
+          "playbackRate": 1.3,
+          "lowpass": 2700,
+          "offset": 0.044,
+          "reverse": false
+        }
+      ],
+      "duration": 0.6,
+      "peakDb": -5.97,
+      "rmsDb": -19.62,
+      "sha256": "d8c5a7146ed5bcc6c736bb8159fbcc4ffc3d714842f7931be0071045cadadbfa"
+    },
+    "bow_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_light_000.ogg",
+          "sha256": "6e797cf8a5bfc52d7ed5eb47c227974c1cf2a674954fec5b539cea7d62c7282c",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 4900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.7,
+          "playbackRate": 0.79,
+          "lowpass": 6800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 493,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.23,
+          "playbackRate": 2.21,
+          "lowpass": 3900,
+          "offset": 0.013,
+          "reverse": false
+        },
+        {
+          "leadFrames": 398,
+          "archive": "rpg",
+          "file": "OGG/drawKnife1.ogg",
+          "sha256": "276403e72c3b71c47bc24db3083970c23f8e5551ffa78f436f83483c56f3f0bb",
+          "level": 0.21,
+          "playbackRate": 2.02,
+          "lowpass": 5500,
+          "offset": 0.006,
+          "reverse": false
+        }
+      ],
+      "duration": 0.3475,
+      "peakDb": -5.05,
+      "rmsDb": -20.31,
+      "sha256": "913b4d7c4fdde4307ab12f56efea19322e81492a8e5ae00d87fd95e12754a898"
+    },
+    "bow_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_light_001.ogg",
+          "sha256": "947915c2eb6ac57ee08fd3a48b297fd108d69abc72076e79882c21cad0eef56e",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 4900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.7,
+          "playbackRate": 0.79,
+          "lowpass": 6800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 493,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.23,
+          "playbackRate": 2.21,
+          "lowpass": 3900,
+          "offset": 0.013,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "rpg",
+          "file": "OGG/drawKnife2.ogg",
+          "sha256": "d5df6a4130cbb016f97b4883769a418917b9629cb4c21717030b186e0c73281a",
+          "level": 0.21,
+          "playbackRate": 2.02,
+          "lowpass": 5500,
+          "offset": 0.006,
+          "reverse": false
+        }
+      ],
+      "duration": 0.412,
+      "peakDb": -5.02,
+      "rmsDb": -20.38,
+      "sha256": "629e4df16920049295c97f55389f858b8c8189ddf7f5b136d644f4825f0d8743"
+    },
+    "bow_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlate_light_002.ogg",
+          "sha256": "8ac5869ea434cf0d364872774efe70b2d666a4f02ba35ddfc1e051d336721be8",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 4900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.7,
+          "playbackRate": 0.79,
+          "lowpass": 6800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 493,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.23,
+          "playbackRate": 2.21,
+          "lowpass": 3900,
+          "offset": 0.013,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1271,
+          "archive": "rpg",
+          "file": "OGG/drawKnife3.ogg",
+          "sha256": "a11ae62fb1a628425769d11a9de394980ad8909c31f4c9a4316f226963e21caf",
+          "level": 0.21,
+          "playbackRate": 2.02,
+          "lowpass": 5500,
+          "offset": 0.006,
+          "reverse": false
+        }
+      ],
+      "duration": 0.3692,
+      "peakDb": -4.93,
+      "rmsDb": -20.3,
+      "sha256": "df247440b5dd2a30a80c6c20721c4605670c8586ec66734610e42513852b34ce"
+    },
+    "arrow_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 913,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.91,
+          "playbackRate": 1.29,
+          "lowpass": 4700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "wood_02.ogg",
+          "sha256": "e64b95a1ec7675f28f8837ee4e4e81aa8e5b28e272159a0b3ed124fed037fc4f",
+          "level": 0.64,
+          "playbackRate": 0.89,
+          "lowpass": 4200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 304,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_000.ogg",
+          "sha256": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c",
+          "level": 0.75,
+          "playbackRate": 1.22,
+          "lowpass": 1700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "rpg",
+          "file": "OGG/footstep01.ogg",
+          "sha256": "313472dba31fd0c855376069fa368bb5a198c27251cc8398ef464578b7047a4c",
+          "level": 0.32,
+          "playbackRate": 1.34,
+          "lowpass": 3300,
+          "offset": 0.032,
+          "reverse": false
+        }
+      ],
+      "duration": 0.2433,
+      "peakDb": -4.97,
+      "rmsDb": -20.48,
+      "sha256": "46b1c1130533489f0f5b4a53fd05b5bd01ac5e7dbf0689265e07b392ad71834a"
+    },
+    "arrow_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 913,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.91,
+          "playbackRate": 1.29,
+          "lowpass": 4700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "wood_03.ogg",
+          "sha256": "64bc25ac915ded78136ef36f71867b08ac462b9178f7db9b461dafaea0a27fdd",
+          "level": 0.64,
+          "playbackRate": 0.89,
+          "lowpass": 4200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 270,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_001.ogg",
+          "sha256": "e71d23abcc3f10d9d6bc9615b2a431fff70b12333a5fcdd9964457564ace4349",
+          "level": 0.75,
+          "playbackRate": 1.22,
+          "lowpass": 1700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "rpg",
+          "file": "OGG/footstep06.ogg",
+          "sha256": "6cabfe7ae95d227a84066c6e17014ac31cc7c89b14ef51d7877e98352d4a64fb",
+          "level": 0.32,
+          "playbackRate": 1.34,
+          "lowpass": 3300,
+          "offset": 0.032,
+          "reverse": false
+        }
+      ],
+      "duration": 0.2804,
+      "peakDb": -5.21,
+      "rmsDb": -20.49,
+      "sha256": "0a558e1bc84fd0b6d076ddd787c41d0ab24994014a178033ab42984a4f3d33b8"
+    },
+    "arrow_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 913,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.91,
+          "playbackRate": 1.29,
+          "lowpass": 4700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "wood_01.ogg",
+          "sha256": "55d4527a1f7d8e158eff0921f7a533340ab6be69a7b9b52fdac7a19b9d8e1cb2",
+          "level": 0.64,
+          "playbackRate": 0.89,
+          "lowpass": 4200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 481,
+          "archive": "impact",
+          "file": "Audio/impactPunch_medium_002.ogg",
+          "sha256": "6492f9ccbc8d24dcef607bb1b48790b7870961474561f7fe5601e1c73a3018ef",
+          "level": 0.75,
+          "playbackRate": 1.22,
+          "lowpass": 1700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 88,
+          "archive": "rpg",
+          "file": "OGG/footstep02.ogg",
+          "sha256": "2d9575b7dead6e1217ca113991fc5229e9b6d998ea0726ebbb277e7398ab888f",
+          "level": 0.32,
+          "playbackRate": 1.34,
+          "lowpass": 3300,
+          "offset": 0.032,
+          "reverse": false
+        }
+      ],
+      "duration": 0.2976,
+      "peakDb": -5.3,
+      "rmsDb": -20.4,
+      "sha256": "1b656a57a6e1d0e09a1c237cb7263f3dc1067ad1c15e2e7d555d63d914ad12f9"
+    },
+    "latch_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 899,
+          "archive": "creatures",
+          "file": "lock_02.ogg",
+          "sha256": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+          "level": 0.8,
+          "playbackRate": 0.95,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 829,
+          "archive": "rpg",
+          "file": "OGG/metalLatch.ogg",
+          "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+          "level": 0.66,
+          "playbackRate": 1.2,
+          "lowpass": 5300,
+          "offset": 0.043,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_02.ogg",
+          "sha256": "2de39fd5be0ab8a6089bad92847fa725b3afa2195a5f6220c9b4c5424777cefd",
+          "level": 0.51,
+          "playbackRate": 0.94,
+          "lowpass": 3000,
+          "offset": 0.062,
+          "reverse": false
+        }
+      ],
+      "duration": 0.29,
+      "peakDb": -4.74,
+      "rmsDb": -20.39,
+      "sha256": "9bbf5b51671b8941c3400de54269762c2e0c4a9d7fe4727419285b5a4e7472b7"
+    },
+    "latch_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 3215,
+          "archive": "creatures",
+          "file": "lock_03.ogg",
+          "sha256": "5fdb74f95dc42dfd06eb89c548c2ab6a3c008a3c9ce3badcdb0e51409e0a4f44",
+          "level": 0.8,
+          "playbackRate": 0.95,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 829,
+          "archive": "rpg",
+          "file": "OGG/metalLatch.ogg",
+          "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+          "level": 0.66,
+          "playbackRate": 1.2,
+          "lowpass": 5300,
+          "offset": 0.043,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_03.ogg",
+          "sha256": "a1f62c20ac2c294309966037fe66fbd5cddbee5df7ae6d6c29e4b2607a0db1e4",
+          "level": 0.51,
+          "playbackRate": 0.94,
+          "lowpass": 3000,
+          "offset": 0.062,
+          "reverse": false
+        }
+      ],
+      "duration": 0.29,
+      "peakDb": -5.06,
+      "rmsDb": -19.74,
+      "sha256": "372e4dbf7f3b1986700011b1db546b93ab98f6932489535e8ed25ad8db223c1e"
+    },
+    "latch_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 1504,
+          "archive": "creatures",
+          "file": "lock_01.ogg",
+          "sha256": "e828ad2a936e34a0212f3309c5ac706c0ded412b9b383a87f10bcfa1d1445271",
+          "level": 0.8,
+          "playbackRate": 0.95,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 829,
+          "archive": "rpg",
+          "file": "OGG/metalLatch.ogg",
+          "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+          "level": 0.66,
+          "playbackRate": 1.2,
+          "lowpass": 5300,
+          "offset": 0.043,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_01.ogg",
+          "sha256": "86c961b9d266911d76e307486bee3c3a7734a200e2e59db10c59e5fc80181e45",
+          "level": 0.51,
+          "playbackRate": 0.94,
+          "lowpass": 3000,
+          "offset": 0.062,
+          "reverse": false
+        }
+      ],
+      "duration": 0.29,
+      "peakDb": -4.76,
+      "rmsDb": -20.26,
+      "sha256": "f3c330995521659303d97cad55634857b9c89658b9209b454e19f27b53fb8824"
+    },
+    "stone_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 419,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.88,
+          "playbackRate": 0.68,
+          "lowpass": 2300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_000.ogg",
+          "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+          "level": 0.78,
+          "playbackRate": 0.74,
+          "lowpass": 970,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1656,
+          "archive": "creatures",
+          "file": "stones_03.ogg",
+          "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 4700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3056,
+          "archive": "creatures",
+          "file": "item_stone_01.ogg",
+          "sha256": "ca630a5d7420d031588b4f5f4e60273d5e6e30b71c6e5a34ec733fb10089b829",
+          "level": 0.49,
+          "playbackRate": 0.68,
+          "lowpass": 3300,
+          "offset": 0.13,
+          "reverse": false
+        }
+      ],
+      "duration": 0.7415,
+      "peakDb": -5.99,
+      "rmsDb": -20.12,
+      "sha256": "3a79d17ad5085a5df9fee8bf6fcdc92adc4aa61f44f2464363fce56b9614100c"
+    },
+    "stone_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 419,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.88,
+          "playbackRate": 0.68,
+          "lowpass": 2300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_001.ogg",
+          "sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
+          "level": 0.78,
+          "playbackRate": 0.74,
+          "lowpass": 970,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1569,
+          "archive": "creatures",
+          "file": "stones_02.ogg",
+          "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 4700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_01.ogg",
+          "sha256": "86c961b9d266911d76e307486bee3c3a7734a200e2e59db10c59e5fc80181e45",
+          "level": 0.49,
+          "playbackRate": 0.68,
+          "lowpass": 3300,
+          "offset": 0.13,
+          "reverse": false
+        }
+      ],
+      "duration": 0.7462,
+      "peakDb": -6.6,
+      "rmsDb": -19.9,
+      "sha256": "eda14cdac6f486007f480d059c206c885dbc7dc8db7869242e55faa3a6be501a"
+    },
+    "stone_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 419,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.88,
+          "playbackRate": 0.68,
+          "lowpass": 2300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_002.ogg",
+          "sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
+          "level": 0.78,
+          "playbackRate": 0.74,
+          "lowpass": 970,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "stones_01.ogg",
+          "sha256": "d11ce95031c2c36ae2a00979620fa95a7a3f5c6d6f2ac86962ed292aa556be8d",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 4700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "stones_04.ogg",
+          "sha256": "66f1cef820f66d86414d481b37a48a7b7ea11f4a5d7358372ebcfb506af0e652",
+          "level": 0.49,
+          "playbackRate": 0.68,
+          "lowpass": 3300,
+          "offset": 0.13,
+          "reverse": false
+        }
+      ],
+      "duration": 0.6445,
+      "peakDb": -5.83,
+      "rmsDb": -19.94,
+      "sha256": "f94dbda78c5830ab40975ecacab60caf5ea5c53c4e6782120c66a7575fb89d3f"
+    },
+    "bone_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_01.ogg",
+          "sha256": "86c961b9d266911d76e307486bee3c3a7734a200e2e59db10c59e5fc80181e45",
+          "level": 0.95,
+          "playbackRate": 1.06,
           "lowpass": 5200,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactPunch_heavy_002.ogg",
-          "sha256": "7993dd4c156b9979ad69f17be5ebe31850b16039a3857f8477141be54dfee1b3",
-          "level": 0.5,
-          "playbackRate": 0.9,
-          "lowpass": 1800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.4166,
-      "peakDb": -4.44,
-      "rmsDb": -20.06,
-      "sha256": "bed5da880ab0cd17b38519fc7d3263c0213655fc99c359c8cab7b0b43c15eaaa"
-    },
-    "shield_1.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPlate_heavy_000.ogg",
-          "sha256": "112d4f93ddcc370b410630f971c0f5d991856102da9c76bc5c5540d388e75aaa",
-          "level": 0.75,
-          "playbackRate": 0.68,
-          "lowpass": 4000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_000.ogg",
-          "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
-          "level": 0.5,
-          "playbackRate": 0.75,
-          "lowpass": 1600,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6672,
-      "peakDb": -4.44,
-      "rmsDb": -24.45,
-      "sha256": "286c61f1e397f8866f546dca0002565c91d1be492a6acabfa3298b9b1f9b40cf"
-    },
-    "shield_2.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPlate_heavy_001.ogg",
-          "sha256": "142fd6c77f13d25f318265901163f70f8dfe12f87829169a570025be43de7011",
-          "level": 0.75,
-          "playbackRate": 0.68,
-          "lowpass": 4000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_001.ogg",
-          "sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
-          "level": 0.5,
-          "playbackRate": 0.75,
-          "lowpass": 1600,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.675,
-      "peakDb": -4.44,
-      "rmsDb": -22.46,
-      "sha256": "09cb1730b1a238e985219df5bc642f54f5b351dc9ef5e977eb92ae0e9866420c"
-    },
-    "shield_3.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPlate_heavy_002.ogg",
-          "sha256": "b0cab75d1befa32b4cf215d8ee7e1c400a39182e8b105963b8e310f825b198a1",
-          "level": 0.75,
-          "playbackRate": 0.68,
-          "lowpass": 4000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_002.ogg",
-          "sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
-          "level": 0.5,
-          "playbackRate": 0.75,
-          "lowpass": 1600,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6743,
-      "peakDb": -4.44,
-      "rmsDb": -22.51,
-      "sha256": "0b8093664db8d240e203f287b590afcfb82988c85af445fc64f2055f8e0e42ef"
-    },
-    "chain_1.wav": {
-      "sources": [
-        {
+          "leadFrames": 368,
           "archive": "creatures",
-          "file": "chain_01.ogg",
-          "sha256": "d376caf0f61384b1d2e0b447f64f06be56d0ee0622ba70dd01cfdd78b3a10687",
-          "level": 0.8,
-          "playbackRate": 0.78,
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.6,
+          "playbackRate": 0.84,
           "lowpass": 4700,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5603,
-      "peakDb": -4.44,
-      "rmsDb": -28.41,
-      "sha256": "330a75a6166d2cd3c7b7ba0817892a15d0cb7fbf315d25648c7f4e17b3a2d7e1"
-    },
-    "chain_2.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "chain_02.ogg",
-          "sha256": "dd3b753e54fd4e6ed94c36231d1950fafd681ff4a93462cfa3980099a6454ecb",
-          "level": 0.8,
-          "playbackRate": 0.78,
-          "lowpass": 4700,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5138,
-      "peakDb": -4.44,
-      "rmsDb": -25.99,
-      "sha256": "117478784f185886e5aee7a059383d4190dbc687e809f960c516d441b94c090c"
-    },
-    "chain_3.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "chain_03.ogg",
-          "sha256": "ae2247dc68aa85bca15d87355353b5858441644b6a65172e9659f4d0819b42d6",
-          "level": 0.8,
-          "playbackRate": 0.78,
-          "lowpass": 4700,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6749,
-      "peakDb": -4.44,
-      "rmsDb": -31.27,
-      "sha256": "dc91ebc4b75607cd5156fbb46cfb0d57c96aef0fdad9ba234f08c75e24de1ebb"
-    },
-    "bow_1.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak1.ogg",
-          "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
-          "level": 0.36,
-          "playbackRate": 1.35,
-          "lowpass": 4000,
-          "offset": 0,
+          "offset": 0.026,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/knifeSlice2.ogg",
-          "sha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def",
-          "level": 0.9,
-          "playbackRate": 1.22,
-          "lowpass": 6000,
-          "offset": 0.025,
-          "reverse": false
-        }
-      ],
-      "duration": 0.4632,
-      "peakDb": -4.44,
-      "rmsDb": -26.75,
-      "sha256": "e63b3b99ef21331e4cdb3b0d849d3cd1d6a4205ec7f882d7a931906455e14f35"
-    },
-    "bow_2.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak2.ogg",
-          "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
-          "level": 0.36,
-          "playbackRate": 1.35,
-          "lowpass": 4000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "rpg",
-          "file": "OGG/knifeSlice.ogg",
-          "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-          "level": 0.9,
-          "playbackRate": 1.22,
-          "lowpass": 6000,
-          "offset": 0.025,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5974,
-      "peakDb": -4.44,
-      "rmsDb": -22.68,
-      "sha256": "7eaa02e1b3b878dca3c3af0885dd514bb8199a31b3fcaf11c6e510c7a1dc3b67"
-    },
-    "bow_3.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak3.ogg",
-          "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
-          "level": 0.36,
-          "playbackRate": 1.35,
-          "lowpass": 4000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "rpg",
-          "file": "OGG/cloth1.ogg",
-          "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-          "level": 0.9,
-          "playbackRate": 1.22,
-          "lowpass": 6000,
-          "offset": 0.025,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5286,
-      "peakDb": -4.44,
-      "rmsDb": -25.2,
-      "sha256": "22b0bd42337d7a68dfdab02f082952909f1f7323b11db92e24da09b91fddcc25"
-    },
-    "arrow_1.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_000.ogg",
-          "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
-          "level": 0.8,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_medium_000.ogg",
-          "sha256": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c",
-          "level": 0.5,
-          "playbackRate": 1.15,
-          "lowpass": 2800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.2983,
-      "peakDb": -4.44,
-      "rmsDb": -21.63,
-      "sha256": "c171edf42fd8d97d31ed9c179a54ac30825a2f311408177fabc3ed6c77cdacf4"
-    },
-    "arrow_2.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_001.ogg",
-          "sha256": "4b76bf3ccc8e60d19188f3165b778a7817786faa6887c55d9049bcbeef3b425f",
-          "level": 0.8,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_medium_001.ogg",
-          "sha256": "e71d23abcc3f10d9d6bc9615b2a431fff70b12333a5fcdd9964457564ace4349",
-          "level": 0.5,
-          "playbackRate": 1.15,
-          "lowpass": 2800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.2863,
-      "peakDb": -5.03,
-      "rmsDb": -19.58,
-      "sha256": "2e143e0618358ee58d3fd110ace036d397443e32064b0f9aba8797fa278cb80b"
-    },
-    "arrow_3.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_002.ogg",
-          "sha256": "b183cf7a5bd783817e0e4b82af34ac6658fa1927049089dadc8b15c2ecc771dc",
-          "level": 0.8,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_medium_002.ogg",
-          "sha256": "6492f9ccbc8d24dcef607bb1b48790b7870961474561f7fe5601e1c73a3018ef",
-          "level": 0.5,
-          "playbackRate": 1.15,
-          "lowpass": 2800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.361,
-      "peakDb": -4.44,
-      "rmsDb": -22.79,
-      "sha256": "82dabcf047d9f32e8ec56c147923830759d682ce35cf01d723e32a457eb38209"
-    },
-    "stone_1.wav": {
-      "sources": [
-        {
+          "leadFrames": 0,
           "archive": "creatures",
           "file": "stones_01.ogg",
           "sha256": "d11ce95031c2c36ae2a00979620fa95a7a3f5c6d6f2ac86962ed292aa556be8d",
-          "level": 0.65,
-          "playbackRate": 0.62,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactMining_000.ogg",
-          "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
-          "level": 0.6,
-          "playbackRate": 0.68,
-          "lowpass": 2500,
-          "offset": 0,
+          "level": 0.57,
+          "playbackRate": 1.25,
+          "lowpass": 5400,
+          "offset": 0.065,
           "reverse": false
         }
       ],
-      "duration": 0.675,
-      "peakDb": -4.44,
-      "rmsDb": -26.89,
-      "sha256": "c34bc9c499b5fc4e102481db33b5477a1519a46398e121a719d0c1de767c2a00"
-    },
-    "stone_2.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "stones_02.ogg",
-          "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-          "level": 0.65,
-          "playbackRate": 0.62,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactMining_001.ogg",
-          "sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6",
-          "level": 0.6,
-          "playbackRate": 0.68,
-          "lowpass": 2500,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.675,
-      "peakDb": -4.44,
-      "rmsDb": -24.4,
-      "sha256": "fbe903123f23d1cd85c47489ea4dcd257ea8d9b3110c1e5476fa03a811ed46b8"
-    },
-    "stone_3.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "stones_03.ogg",
-          "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
-          "level": 0.65,
-          "playbackRate": 0.62,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactMining_002.ogg",
-          "sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c",
-          "level": 0.6,
-          "playbackRate": 0.68,
-          "lowpass": 2500,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.675,
-      "peakDb": -4.44,
-      "rmsDb": -27.44,
-      "sha256": "caa6b8e375e92ddae55fe0f572be7e473da90b1a149d6f847c839003995ffda4"
-    },
-    "bone_1.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "wood_01.ogg",
-          "sha256": "55d4527a1f7d8e158eff0921f7a533340ab6be69a7b9b52fdac7a19b9d8e1cb2",
-          "level": 0.6,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_000.ogg",
-          "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
-          "level": 0.65,
-          "playbackRate": 1.3,
-          "lowpass": 6500,
-          "offset": 0.02,
-          "reverse": false
-        }
-      ],
-      "duration": 0.2094,
-      "peakDb": -4.44,
-      "rmsDb": -25.85,
-      "sha256": "266b9a19074746fd4e7b8425eaa56782d28598a4c12ca9311e33bb01fa7b4c7b"
+      "duration": 0.4561,
+      "peakDb": -4.83,
+      "rmsDb": -20.35,
+      "sha256": "25e05859d766eb18a7425cd2dc4af9484d66026437327d9da056e216a86dbe44"
     },
     "bone_2.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "wood_02.ogg",
-          "sha256": "e64b95a1ec7675f28f8837ee4e4e81aa8e5b28e272159a0b3ed124fed037fc4f",
-          "level": 0.6,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
+          "file": "item_wood_02.ogg",
+          "sha256": "2de39fd5be0ab8a6089bad92847fa725b3afa2195a5f6220c9b4c5424777cefd",
+          "level": 0.95,
+          "playbackRate": 1.06,
+          "lowpass": 5200,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_001.ogg",
-          "sha256": "4b76bf3ccc8e60d19188f3165b778a7817786faa6887c55d9049bcbeef3b425f",
-          "level": 0.65,
-          "playbackRate": 1.3,
-          "lowpass": 6500,
-          "offset": 0.02,
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "wood_01.ogg",
+          "sha256": "55d4527a1f7d8e158eff0921f7a533340ab6be69a7b9b52fdac7a19b9d8e1cb2",
+          "level": 0.6,
+          "playbackRate": 0.84,
+          "lowpass": 4700,
+          "offset": 0.026,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1028,
+          "archive": "creatures",
+          "file": "stones_03.ogg",
+          "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
+          "level": 0.57,
+          "playbackRate": 1.25,
+          "lowpass": 5400,
+          "offset": 0.065,
           "reverse": false
         }
       ],
-      "duration": 0.1615,
-      "peakDb": -4.44,
-      "rmsDb": -24.89,
-      "sha256": "5aaa022f0db0437bd53dc6e9637cf9ecd7b7e305c320da8733526e58b0375fc4"
+      "duration": 0.47,
+      "peakDb": -4.68,
+      "rmsDb": -20.42,
+      "sha256": "12fd3b0b24457444c494c75af71a05b0e362e2b42397a457c5ef433b8d788a8b"
     },
     "bone_3.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "wood_03.ogg",
-          "sha256": "64bc25ac915ded78136ef36f71867b08ac462b9178f7db9b461dafaea0a27fdd",
+          "file": "item_wood_03.ogg",
+          "sha256": "a1f62c20ac2c294309966037fe66fbd5cddbee5df7ae6d6c29e4b2607a0db1e4",
+          "level": 0.95,
+          "playbackRate": 1.06,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "wood_02.ogg",
+          "sha256": "e64b95a1ec7675f28f8837ee4e4e81aa8e5b28e272159a0b3ed124fed037fc4f",
           "level": 0.6,
-          "playbackRate": 1.15,
-          "lowpass": 5000,
-          "offset": 0,
+          "playbackRate": 0.84,
+          "lowpass": 4700,
+          "offset": 0.026,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactWood_light_002.ogg",
-          "sha256": "b183cf7a5bd783817e0e4b82af34ac6658fa1927049089dadc8b15c2ecc771dc",
-          "level": 0.65,
-          "playbackRate": 1.3,
-          "lowpass": 6500,
-          "offset": 0.02,
-          "reverse": false
-        }
-      ],
-      "duration": 0.2363,
-      "peakDb": -4.44,
-      "rmsDb": -23.38,
-      "sha256": "6f4375ee4635720bdf7cd8ff69367983f5c167a1e5af4ab7cf7b2d915781dce9"
-    },
-    "fire_1.wav": {
-      "sources": [
-        {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "spell_fire_04.ogg",
-          "sha256": "64d653cd0cc6eb71bb45a1dfbba29eaa769ed5b663cce275082d6971e4f2ca8e",
-          "level": 0.65,
-          "playbackRate": 0.73,
-          "lowpass": 4900,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_000.ogg",
-          "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
-          "level": 0.35,
-          "playbackRate": 0.6,
-          "lowpass": 1300,
-          "offset": 0,
+          "file": "stones_04.ogg",
+          "sha256": "66f1cef820f66d86414d481b37a48a7b7ea11f4a5d7358372ebcfb506af0e652",
+          "level": 0.57,
+          "playbackRate": 1.25,
+          "lowpass": 5400,
+          "offset": 0.065,
           "reverse": false
         }
       ],
-      "duration": 1.747,
-      "peakDb": -4.44,
-      "rmsDb": -22.46,
-      "sha256": "8e531b4e3d663b9549d8ea4528686120f509e485f7f5c7c0dd11983dbed333bc"
-    },
-    "fire_2.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "spell_fire_05.ogg",
-          "sha256": "18025b21a4ecb3b41acc0dccb0697a8930262109ea198ff8c5ef0853d3ed1cfa",
-          "level": 0.65,
-          "playbackRate": 0.73,
-          "lowpass": 4900,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_001.ogg",
-          "sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
-          "level": 0.35,
-          "playbackRate": 0.6,
-          "lowpass": 1300,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 1.6454,
-      "peakDb": -4.44,
-      "rmsDb": -21.85,
-      "sha256": "2f961af43091d0a69989e9d3caae2dc9e4298423a6b58326f02901ecf56a4b6d"
-    },
-    "fire_3.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "spell_fire_06.ogg",
-          "sha256": "66fa753e8033d08f3837d6ef1706b0450297db68c0d4b21782a03fd9ae960d63",
-          "level": 0.65,
-          "playbackRate": 0.73,
-          "lowpass": 4900,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "impact",
-          "file": "Audio/impactSoft_heavy_002.ogg",
-          "sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
-          "level": 0.35,
-          "playbackRate": 0.6,
-          "lowpass": 1300,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 1.2485,
-      "peakDb": -4.44,
-      "rmsDb": -22.26,
-      "sha256": "1d2eaa662125980053aa60f5828e07953b1a60751aaf42a6473f86a86f275712"
+      "duration": 0.2849,
+      "peakDb": -5.62,
+      "rmsDb": -19.92,
+      "sha256": "b88dd8cd12dbb8664cbecfa5f8c83de41e04efe56f5048d6bf092b89fe9b2adc"
     },
     "ember_1.wav": {
       "sources": [
         {
+          "leadFrames": 1193,
           "archive": "creatures",
-          "file": "spell_fire_01.ogg",
-          "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
-          "level": 0.65,
-          "playbackRate": 0.86,
-          "lowpass": 5300,
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 5800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.57,
+          "playbackRate": 1.42,
+          "lowpass": 7200,
+          "offset": 0.01,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3346,
+          "archive": "creatures",
+          "file": "creature_misc_06.ogg",
+          "sha256": "a304bbc2628cb2cfed87be7666c758f9c47746a72d45fe1a75de9c748b790614",
+          "level": 0.3,
+          "playbackRate": 1.38,
+          "lowpass": 6000,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.675,
-      "peakDb": -10.16,
-      "rmsDb": -32.24,
-      "sha256": "275ee75d44bdac61ec2950675e7f97eb213ef3dba7ea88f6b77f0f5d08adc2b9"
+      "duration": 0.48,
+      "peakDb": -6.89,
+      "rmsDb": -19.61,
+      "sha256": "ceb8696c1fe676b8cbadef673d15b7ca5f6b988f9a619bd94bad5dd46a1c9caa"
     },
     "ember_2.wav": {
       "sources": [
         {
+          "leadFrames": 1193,
           "archive": "creatures",
-          "file": "spell_fire_02.ogg",
-          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
-          "level": 0.65,
-          "playbackRate": 0.86,
-          "lowpass": 5300,
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 5800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1775,
+          "archive": "creatures",
+          "file": "spell_fire_01.ogg",
+          "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+          "level": 0.57,
+          "playbackRate": 1.42,
+          "lowpass": 7200,
+          "offset": 0.01,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_08.ogg",
+          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
+          "level": 0.3,
+          "playbackRate": 1.38,
+          "lowpass": 6000,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.675,
-      "peakDb": -18.62,
-      "rmsDb": -34.62,
-      "sha256": "9ec9a04bb41ebddc4d0dc67b0e0c0872576ceb68e1f5073a050355647f16a41e"
+      "duration": 0.48,
+      "peakDb": -7.24,
+      "rmsDb": -19.6,
+      "sha256": "b47435985e2817e53633b9a21e1603755532acc9c60b1968f8a6d40aa515d9f0"
     },
     "ember_3.wav": {
       "sources": [
         {
+          "leadFrames": 1193,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 1.21,
+          "lowpass": 5800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_06.ogg",
+          "sha256": "66fa753e8033d08f3837d6ef1706b0450297db68c0d4b21782a03fd9ae960d63",
+          "level": 0.57,
+          "playbackRate": 1.42,
+          "lowpass": 7200,
+          "offset": 0.01,
+          "reverse": false
+        },
+        {
+          "leadFrames": 75,
+          "archive": "creatures",
+          "file": "creature_misc_07.ogg",
+          "sha256": "2b3ba62c004befe88418ef3286bceea9c6a59257fa6b75e7a010c2d4717141d6",
+          "level": 0.3,
+          "playbackRate": 1.38,
+          "lowpass": 6000,
+          "offset": 0,
+          "reverse": false
+        }
+      ],
+      "duration": 0.48,
+      "peakDb": -6.79,
+      "rmsDb": -19.59,
+      "sha256": "55a36ea79544750a3f24cda39aa0c0175e846148cfc073af3c2e8ed85de585ab"
+    },
+    "fire_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 288,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.73,
+          "playbackRate": 0.82,
+          "lowpass": 2000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2185,
+          "archive": "creatures",
+          "file": "spell_01.ogg",
+          "sha256": "09821a53c418c5eeeac4fa25bada9d245e822fed302eeeae9ae4151522a45ae5",
+          "level": 0.85,
+          "playbackRate": 0.77,
+          "lowpass": 3800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2079,
+          "archive": "creatures",
+          "file": "spell_fire_05.ogg",
+          "sha256": "18025b21a4ecb3b41acc0dccb0697a8930262109ea198ff8c5ef0853d3ed1cfa",
+          "level": 0.66,
+          "playbackRate": 1.18,
+          "lowpass": 5100,
+          "offset": 0.025,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_000.ogg",
+          "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+          "level": 0.73,
+          "playbackRate": 0.77,
+          "lowpass": 1200,
+          "offset": 0.018,
+          "reverse": false
+        }
+      ],
+      "duration": 0.9983,
+      "peakDb": -5.49,
+      "rmsDb": -20.07,
+      "sha256": "766d449544ba55f42bf0dc455aaada3fb64a31a6333e1e7b9a1c13009f0bb7ba"
+    },
+    "fire_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 288,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.73,
+          "playbackRate": 0.82,
+          "lowpass": 2000,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2185,
+          "archive": "creatures",
+          "file": "spell_01.ogg",
+          "sha256": "09821a53c418c5eeeac4fa25bada9d245e822fed302eeeae9ae4151522a45ae5",
+          "level": 0.85,
+          "playbackRate": 0.77,
+          "lowpass": 3800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 629,
           "archive": "creatures",
           "file": "spell_fire_03.ogg",
           "sha256": "2e4edee4ff8d7898198f1ab5213e086965e14a665cb947d53759505e28ddd3e4",
-          "level": 0.65,
-          "playbackRate": 0.86,
-          "lowpass": 5300,
-          "offset": 0,
+          "level": 0.66,
+          "playbackRate": 1.18,
+          "lowpass": 5100,
+          "offset": 0.025,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_001.ogg",
+          "sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
+          "level": 0.73,
+          "playbackRate": 0.77,
+          "lowpass": 1200,
+          "offset": 0.018,
           "reverse": false
         }
       ],
-      "duration": 0.675,
-      "peakDb": -9.15,
-      "rmsDb": -31.98,
-      "sha256": "7ac039335d7d2c3912530dae354e9aec6d8084bd4e2ea3c88caf2d149546850f"
+      "duration": 1.06,
+      "peakDb": -5.43,
+      "rmsDb": -20.07,
+      "sha256": "77fcdb0f22914b399858014643a088b97a08ec45732e6a7211fe42dc739f6d8f"
     },
-    "frost_1.wav": {
+    "fire_3.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_heavy_000.ogg",
-          "sha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5",
-          "level": 0.65,
-          "playbackRate": 0.64,
-          "lowpass": 7200,
+          "leadFrames": 288,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.73,
+          "playbackRate": 0.82,
+          "lowpass": 2000,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 2185,
           "archive": "creatures",
-          "file": "stones_02.ogg",
-          "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-          "level": 0.25,
-          "playbackRate": 1.3,
-          "lowpass": 5700,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.527,
-      "peakDb": -4.44,
-      "rmsDb": -27.08,
-      "sha256": "6966012276f445acb6df35fa26361d663c08957c4b3ecbf5a354401c65e6b81d"
-    },
-    "frost_2.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactGlass_heavy_001.ogg",
-          "sha256": "58686e0e562612cc566791844a10e269f8d1921f4766c14ba43976fd0a429f4e",
-          "level": 0.65,
-          "playbackRate": 0.64,
-          "lowpass": 7200,
+          "file": "spell_01.ogg",
+          "sha256": "09821a53c418c5eeeac4fa25bada9d245e822fed302eeeae9ae4151522a45ae5",
+          "level": 0.85,
+          "playbackRate": 0.77,
+          "lowpass": 3800,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 2620,
           "archive": "creatures",
-          "file": "stones_03.ogg",
-          "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
-          "level": 0.25,
-          "playbackRate": 1.3,
-          "lowpass": 5700,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6572,
-      "peakDb": -4.44,
-      "rmsDb": -28.5,
-      "sha256": "882d02a21eca54d7aa656414c01e419be1ce570e2112e2c3c7f2643f2753274c"
-    },
-    "frost_3.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactGlass_heavy_002.ogg",
-          "sha256": "4978654ac840ad519692d5d5ba48a8101cabce13b9a577be73ad589185e5e9ed",
-          "level": 0.65,
-          "playbackRate": 0.64,
-          "lowpass": 7200,
-          "offset": 0,
+          "file": "spell_fire_04.ogg",
+          "sha256": "64d653cd0cc6eb71bb45a1dfbba29eaa769ed5b663cce275082d6971e4f2ca8e",
+          "level": 0.66,
+          "playbackRate": 1.18,
+          "lowpass": 5100,
+          "offset": 0.025,
           "reverse": false
         },
         {
-          "archive": "creatures",
-          "file": "stones_04.ogg",
-          "sha256": "66f1cef820f66d86414d481b37a48a7b7ea11f4a5d7358372ebcfb506af0e652",
-          "level": 0.25,
-          "playbackRate": 1.3,
-          "lowpass": 5700,
-          "offset": 0,
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_002.ogg",
+          "sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
+          "level": 0.73,
+          "playbackRate": 0.77,
+          "lowpass": 1200,
+          "offset": 0.018,
           "reverse": false
         }
       ],
-      "duration": 0.4682,
-      "peakDb": -4.44,
-      "rmsDb": -25.8,
-      "sha256": "343d5f863c2822966d0932ddb79f9ada29ad84cfd5684be143a17fc208238b8e"
+      "duration": 1.0489,
+      "peakDb": -5.27,
+      "rmsDb": -20.12,
+      "sha256": "64d651915939cd34ffff25fc6cf14de855c1834a87c67b8989082506763b0ef5"
     },
     "ice_1.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_000.ogg",
-          "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-          "level": 0.7,
-          "playbackRate": 0.86,
-          "lowpass": 8200,
+          "leadFrames": 446,
+          "archive": "creatures",
+          "file": "item_misc_05.ogg",
+          "sha256": "8cfab891c2867fa2177d18350107068a962b92045af72043e9bc0ea167b9c0db",
+          "level": 0.45,
+          "playbackRate": 1.52,
+          "lowpass": 8500,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 2528,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.74,
+          "playbackRate": 1.45,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": true
+        },
+        {
+          "leadFrames": 0,
           "archive": "impact",
           "file": "Audio/footstep_snow_000.ogg",
           "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
-          "level": 0.45,
-          "playbackRate": 1.15,
-          "lowpass": 5500,
+          "level": 0.39,
+          "playbackRate": 1.51,
+          "lowpass": 7200,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_000.ogg",
+          "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
+          "level": 0.84,
+          "playbackRate": 1.72,
+          "lowpass": 8000,
+          "offset": 0.045,
+          "reverse": false
+        },
+        {
+          "leadFrames": 638,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.34,
+          "playbackRate": 0.94,
+          "lowpass": 8100,
+          "offset": 0.047,
           "reverse": false
         }
       ],
-      "duration": 0.2119,
-      "peakDb": -4.44,
-      "rmsDb": -20.67,
-      "sha256": "508067e4f61f678a6c01e498a3971e4bbd87115d9cc46bbc562b916049aabcb1"
+      "duration": 0.46,
+      "peakDb": -6.47,
+      "rmsDb": -19.62,
+      "sha256": "138dae5df0b4a08260502e9591f5978330efdc5fba020fdd12a7286775e360ae"
     },
     "ice_2.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_001.ogg",
-          "sha256": "05e513fbd42829060eb37855f8c3866722ec5c39a8937c9bfde518cc609effa2",
-          "level": 0.7,
-          "playbackRate": 0.86,
-          "lowpass": 8200,
+          "leadFrames": 260,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.45,
+          "playbackRate": 1.52,
+          "lowpass": 8500,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 2528,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.74,
+          "playbackRate": 1.45,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": true
+        },
+        {
+          "leadFrames": 0,
           "archive": "impact",
           "file": "Audio/footstep_snow_001.ogg",
           "sha256": "980fb9a1c9227aed7995067b0357f373053337f2416316db8ea0438418542fb4",
-          "level": 0.45,
-          "playbackRate": 1.15,
-          "lowpass": 5500,
+          "level": 0.39,
+          "playbackRate": 1.51,
+          "lowpass": 7200,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_001.ogg",
+          "sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6",
+          "level": 0.84,
+          "playbackRate": 1.72,
+          "lowpass": 8000,
+          "offset": 0.045,
+          "reverse": false
+        },
+        {
+          "leadFrames": 980,
+          "archive": "creatures",
+          "file": "item_misc_05.ogg",
+          "sha256": "8cfab891c2867fa2177d18350107068a962b92045af72043e9bc0ea167b9c0db",
+          "level": 0.34,
+          "playbackRate": 0.94,
+          "lowpass": 8100,
+          "offset": 0.047,
           "reverse": false
         }
       ],
-      "duration": 0.2111,
-      "peakDb": -4.44,
-      "rmsDb": -22.13,
-      "sha256": "9b4e964ede711e516281193d29979be667a99f8996679d9a1c6b10b4ca37c7a0"
+      "duration": 0.4081,
+      "peakDb": -6.48,
+      "rmsDb": -19.65,
+      "sha256": "bd2af098f21232213812e7bafdce25c8552029c1879b53e896053539c2f7ac5f"
     },
     "ice_3.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_002.ogg",
-          "sha256": "710db7451bb7857b9140dfe6afe4621ea2188ad65eda3919c569d1bb285b933d",
-          "level": 0.7,
-          "playbackRate": 0.86,
-          "lowpass": 8200,
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_stone_03.ogg",
+          "sha256": "91bc96742252fedcfed2b664f03336c33f6ffbc2039ba6fcaada32b9bb758da6",
+          "level": 0.45,
+          "playbackRate": 1.52,
+          "lowpass": 8500,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 2528,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.74,
+          "playbackRate": 1.45,
+          "lowpass": 5200,
+          "offset": 0,
+          "reverse": true
+        },
+        {
+          "leadFrames": 0,
           "archive": "impact",
           "file": "Audio/footstep_snow_002.ogg",
           "sha256": "db52bafdc66304f3b999f2c29227826c65993916e630ac2ffbca17d07b263178",
-          "level": 0.45,
-          "playbackRate": 1.15,
-          "lowpass": 5500,
+          "level": 0.39,
+          "playbackRate": 1.51,
+          "lowpass": 7200,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_002.ogg",
+          "sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c",
+          "level": 0.84,
+          "playbackRate": 1.72,
+          "lowpass": 8000,
+          "offset": 0.045,
+          "reverse": false
+        },
+        {
+          "leadFrames": 638,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.34,
+          "playbackRate": 0.94,
+          "lowpass": 8100,
+          "offset": 0.047,
           "reverse": false
         }
       ],
-      "duration": 0.2246,
-      "peakDb": -4.44,
-      "rmsDb": -21.36,
-      "sha256": "be9f827ba5b74e909aed1212b5fdbcd899836c71aa097bf28bb46df39b9d36cb"
+      "duration": 0.46,
+      "peakDb": -7.55,
+      "rmsDb": -19.56,
+      "sha256": "feed0ce3b33d6fab36cb3e7fdb45dd77da304dd0dec19f6c93344097fe3b1ddb"
+    },
+    "frost_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 131,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.81,
+          "playbackRate": 1.25,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_misc_02.ogg",
+          "sha256": "d6061d8cb295d2d01d9519c09f96e3e31898f2f919a9ab564c30694dfc10a98e",
+          "level": 0.83,
+          "playbackRate": 1.28,
+          "lowpass": 8400,
+          "offset": 0.012,
+          "reverse": false
+        },
+        {
+          "leadFrames": 799,
+          "archive": "creatures",
+          "file": "stones_03.ogg",
+          "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
+          "level": 0.77,
+          "playbackRate": 1.5,
+          "lowpass": 7500,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 427,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.46,
+          "playbackRate": 1.19,
+          "lowpass": 8300,
+          "offset": 0.09,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/footstep_snow_000.ogg",
+          "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
+          "level": 0.72,
+          "playbackRate": 0.64,
+          "lowpass": 5600,
+          "offset": 0.035,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_000.ogg",
+          "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
+          "level": 0.76,
+          "playbackRate": 1.49,
+          "lowpass": 7200,
+          "offset": 0.023,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactGlass_light_000.ogg",
+          "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
+          "level": 0.42,
+          "playbackRate": 1.31,
+          "lowpass": 8100,
+          "offset": 0.119,
+          "reverse": false
+        }
+      ],
+      "duration": 0.5915,
+      "peakDb": -5.1,
+      "rmsDb": -19.95,
+      "sha256": "f1d8baa8f200365534713600443b7af6a810a2fbc3c287896b5b2b5ac1c70189"
+    },
+    "frost_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 131,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.81,
+          "playbackRate": 1.25,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_misc_03.ogg",
+          "sha256": "6240b0727c7815dd4b039b4f5adf288e3cd76a7532eda38ef976f17d3bdec6e0",
+          "level": 0.83,
+          "playbackRate": 1.28,
+          "lowpass": 8400,
+          "offset": 0.012,
+          "reverse": false
+        },
+        {
+          "leadFrames": 749,
+          "archive": "creatures",
+          "file": "stones_02.ogg",
+          "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
+          "level": 0.77,
+          "playbackRate": 1.5,
+          "lowpass": 7500,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 427,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.46,
+          "playbackRate": 1.19,
+          "lowpass": 8300,
+          "offset": 0.09,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/footstep_snow_001.ogg",
+          "sha256": "980fb9a1c9227aed7995067b0357f373053337f2416316db8ea0438418542fb4",
+          "level": 0.72,
+          "playbackRate": 0.64,
+          "lowpass": 5600,
+          "offset": 0.035,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_001.ogg",
+          "sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6",
+          "level": 0.76,
+          "playbackRate": 1.49,
+          "lowpass": 7200,
+          "offset": 0.023,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactGlass_light_001.ogg",
+          "sha256": "05e513fbd42829060eb37855f8c3866722ec5c39a8937c9bfde518cc609effa2",
+          "level": 0.42,
+          "playbackRate": 1.31,
+          "lowpass": 8100,
+          "offset": 0.119,
+          "reverse": false
+        }
+      ],
+      "duration": 0.5917,
+      "peakDb": -5.67,
+      "rmsDb": -19.95,
+      "sha256": "eed3b0f6260d856967bb54eb65378a407eb7e4d78cdbc2f7f4490176ca9eeddd"
+    },
+    "frost_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 131,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.81,
+          "playbackRate": 1.25,
+          "lowpass": 6900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_misc_01.ogg",
+          "sha256": "b1a884ddff3c77f1bb365c466fe6bff1507be82a910e10e56b6166dff0804387",
+          "level": 0.83,
+          "playbackRate": 1.28,
+          "lowpass": 8400,
+          "offset": 0.012,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "stones_01.ogg",
+          "sha256": "d11ce95031c2c36ae2a00979620fa95a7a3f5c6d6f2ac86962ed292aa556be8d",
+          "level": 0.77,
+          "playbackRate": 1.5,
+          "lowpass": 7500,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 427,
+          "archive": "creatures",
+          "file": "item_misc_06.ogg",
+          "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+          "level": 0.46,
+          "playbackRate": 1.19,
+          "lowpass": 8300,
+          "offset": 0.09,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/footstep_snow_002.ogg",
+          "sha256": "db52bafdc66304f3b999f2c29227826c65993916e630ac2ffbca17d07b263178",
+          "level": 0.72,
+          "playbackRate": 0.64,
+          "lowpass": 5600,
+          "offset": 0.035,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactMining_002.ogg",
+          "sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c",
+          "level": 0.76,
+          "playbackRate": 1.49,
+          "lowpass": 7200,
+          "offset": 0.023,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactGlass_light_002.ogg",
+          "sha256": "710db7451bb7857b9140dfe6afe4621ea2188ad65eda3919c569d1bb285b933d",
+          "level": 0.42,
+          "playbackRate": 1.31,
+          "lowpass": 8100,
+          "offset": 0.119,
+          "reverse": false
+        }
+      ],
+      "duration": 0.5915,
+      "peakDb": -5.14,
+      "rmsDb": -19.95,
+      "sha256": "5904368eda3a769b3e2f637f3a26df240cb547d40d8d0bf013a84b56fb620497"
     },
     "spark_1.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactTin_medium_000.ogg",
-          "sha256": "f4bbee66ca191ec744b84fc07ac9ed2a6fda955d51cfed8360f12b62815d3cbd",
-          "level": 0.7,
-          "playbackRate": 1.7,
-          "lowpass": 9000,
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_08.ogg",
+          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
+          "level": 0.74,
+          "playbackRate": 1.72,
+          "lowpass": 9800,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_000.ogg",
-          "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-          "level": 0.22,
-          "playbackRate": 1.65,
-          "lowpass": 7000,
-          "offset": 0.025,
+          "leadFrames": 4,
+          "archive": "creatures",
+          "file": "spell_fire_03.ogg",
+          "sha256": "2e4edee4ff8d7898198f1ab5213e086965e14a665cb947d53759505e28ddd3e4",
+          "level": 0.76,
+          "playbackRate": 3.25,
+          "lowpass": 10500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.88,
+          "playbackRate": 1.63,
+          "lowpass": 9400,
+          "offset": 0.015,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.55,
+          "playbackRate": 1.94,
+          "lowpass": 9700,
+          "offset": 0.055,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_02.ogg",
+          "sha256": "bf9c48b76921e56aa266172d969a2c08215d6ce0ffae7c3584f23fa05d3f8bd4",
+          "level": 0.45,
+          "playbackRate": 2.9,
+          "lowpass": 9700,
+          "offset": 0.062,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.62,
+          "playbackRate": 2.1,
+          "lowpass": 9600,
+          "offset": 0.081,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_08.ogg",
+          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
+          "level": 0.46,
+          "playbackRate": 2.21,
+          "lowpass": 9700,
+          "offset": 0.139,
           "reverse": false
         }
       ],
-      "duration": 0.1474,
-      "peakDb": -4.44,
-      "rmsDb": -21.79,
-      "sha256": "78f16756dcc0866948e057fda6f3ec9dda0220c88d69394d073ae69bc5553695"
+      "duration": 0.34,
+      "peakDb": -5.75,
+      "rmsDb": -19.67,
+      "sha256": "ae443b7ac973069ad098009f5e487e1406164166704376d615206215a92c9a77"
     },
     "spark_2.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactTin_medium_001.ogg",
-          "sha256": "84253095543c094d83cd749f42ecfbc96e356b60385f18a192c18eafb25b3cc6",
-          "level": 0.7,
-          "playbackRate": 1.7,
-          "lowpass": 9000,
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_07.ogg",
+          "sha256": "2b3ba62c004befe88418ef3286bceea9c6a59257fa6b75e7a010c2d4717141d6",
+          "level": 0.74,
+          "playbackRate": 1.72,
+          "lowpass": 9800,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_001.ogg",
-          "sha256": "05e513fbd42829060eb37855f8c3866722ec5c39a8937c9bfde518cc609effa2",
-          "level": 0.22,
-          "playbackRate": 1.65,
-          "lowpass": 7000,
-          "offset": 0.025,
+          "leadFrames": 727,
+          "archive": "creatures",
+          "file": "spell_fire_04.ogg",
+          "sha256": "64d653cd0cc6eb71bb45a1dfbba29eaa769ed5b663cce275082d6971e4f2ca8e",
+          "level": 0.76,
+          "playbackRate": 3.25,
+          "lowpass": 10500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.88,
+          "playbackRate": 1.63,
+          "lowpass": 9400,
+          "offset": 0.015,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.55,
+          "playbackRate": 1.94,
+          "lowpass": 9700,
+          "offset": 0.055,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_02.ogg",
+          "sha256": "bf9c48b76921e56aa266172d969a2c08215d6ce0ffae7c3584f23fa05d3f8bd4",
+          "level": 0.45,
+          "playbackRate": 2.9,
+          "lowpass": 9700,
+          "offset": 0.062,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.62,
+          "playbackRate": 2.1,
+          "lowpass": 9600,
+          "offset": 0.081,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_08.ogg",
+          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
+          "level": 0.46,
+          "playbackRate": 2.21,
+          "lowpass": 9700,
+          "offset": 0.139,
           "reverse": false
         }
       ],
-      "duration": 0.147,
-      "peakDb": -4.44,
-      "rmsDb": -22.81,
-      "sha256": "20652075597e31aa43cf10e692110e4683946f9334421212457b7ecd67a02b6b"
+      "duration": 0.34,
+      "peakDb": -5.31,
+      "rmsDb": -19.68,
+      "sha256": "e868beb870c97a40e3cbe114a27769a84f00fb5ebc79aacf1f8d965c572e56a1"
     },
     "spark_3.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactTin_medium_002.ogg",
-          "sha256": "c1d2c4f9910d4529581ae56a9a9a01454c4619fbb7d6da7616221d8ec58cc0c4",
-          "level": 0.7,
-          "playbackRate": 1.7,
-          "lowpass": 9000,
+          "leadFrames": 2632,
+          "archive": "creatures",
+          "file": "creature_misc_06.ogg",
+          "sha256": "a304bbc2628cb2cfed87be7666c758f9c47746a72d45fe1a75de9c748b790614",
+          "level": 0.74,
+          "playbackRate": 1.72,
+          "lowpass": 9800,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactGlass_light_002.ogg",
-          "sha256": "710db7451bb7857b9140dfe6afe4621ea2188ad65eda3919c569d1bb285b933d",
-          "level": 0.22,
-          "playbackRate": 1.65,
-          "lowpass": 7000,
-          "offset": 0.025,
+          "leadFrames": 530,
+          "archive": "creatures",
+          "file": "spell_fire_05.ogg",
+          "sha256": "18025b21a4ecb3b41acc0dccb0697a8930262109ea198ff8c5ef0853d3ed1cfa",
+          "level": 0.76,
+          "playbackRate": 3.25,
+          "lowpass": 10500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.88,
+          "playbackRate": 1.63,
+          "lowpass": 9400,
+          "offset": 0.015,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.55,
+          "playbackRate": 1.94,
+          "lowpass": 9700,
+          "offset": 0.055,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_02.ogg",
+          "sha256": "bf9c48b76921e56aa266172d969a2c08215d6ce0ffae7c3584f23fa05d3f8bd4",
+          "level": 0.45,
+          "playbackRate": 2.9,
+          "lowpass": 9700,
+          "offset": 0.062,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_02.ogg",
+          "sha256": "cbaafa1a24ac04f803b3cdabcd13e6e1b1e64f36e53cc200da426cef7d33a20b",
+          "level": 0.62,
+          "playbackRate": 2.1,
+          "lowpass": 9600,
+          "offset": 0.081,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_misc_08.ogg",
+          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
+          "level": 0.46,
+          "playbackRate": 2.21,
+          "lowpass": 9700,
+          "offset": 0.139,
           "reverse": false
         }
       ],
-      "duration": 0.154,
-      "peakDb": -4.44,
-      "rmsDb": -20.16,
-      "sha256": "06d4baa9e99e7bf2c70802c9ae38e2197e39d2f824b2d2b249ac8c7055fd732f"
+      "duration": 0.34,
+      "peakDb": -6.02,
+      "rmsDb": -19.63,
+      "sha256": "8c42e5e2d22ea37a3f2c26f139abb2890de9c0ba6d649ad65f48920636a2effe"
     },
     "thunder_1.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactMetal_heavy_000.ogg",
-          "sha256": "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831",
-          "level": 0.6,
-          "playbackRate": 0.28,
+          "leadFrames": 1126,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.82,
+          "playbackRate": 0.55,
+          "lowpass": 5100,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 696,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.95,
+          "playbackRate": 0.5,
           "lowpass": 1900,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 4362,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 0.42,
+          "lowpass": 1850,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_000.ogg",
+          "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+          "level": 0.85,
+          "playbackRate": 0.48,
+          "lowpass": 850,
+          "offset": 0.025,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3992,
           "archive": "creatures",
           "file": "stones_02.ogg",
           "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-          "level": 0.8,
+          "level": 0.6,
           "playbackRate": 0.38,
-          "lowpass": 1500,
-          "offset": 0.045,
+          "lowpass": 1450,
+          "offset": 0.075,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_000.ogg",
+          "sha256": "8403cd7a043f0391574c88c55dd205743725b5363d2407f6de145f201690b68f",
+          "level": 0.37,
+          "playbackRate": 0.48,
+          "lowpass": 670,
+          "offset": 0.235,
           "reverse": false
         }
       ],
-      "duration": 1.7385,
-      "peakDb": -4.44,
-      "rmsDb": -30.18,
-      "sha256": "b0906016ab4aabae560a0809d9fa76956a1e605b727b6f5acf7c7ee85f10e76b"
+      "duration": 1.2042,
+      "peakDb": -6.87,
+      "rmsDb": -19.5,
+      "sha256": "e65693aa14096f1f0e82090cf2099a459321672b45fe75110c0473a4d78236a3"
     },
     "thunder_2.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactMetal_heavy_001.ogg",
-          "sha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae",
-          "level": 0.6,
-          "playbackRate": 0.28,
+          "leadFrames": 1126,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.82,
+          "playbackRate": 0.55,
+          "lowpass": 5100,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 696,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.95,
+          "playbackRate": 0.5,
           "lowpass": 1900,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 4362,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 0.42,
+          "lowpass": 1850,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_001.ogg",
+          "sha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
+          "level": 0.85,
+          "playbackRate": 0.48,
+          "lowpass": 850,
+          "offset": 0.025,
+          "reverse": false
+        },
+        {
+          "leadFrames": 998,
           "archive": "creatures",
           "file": "stones_03.ogg",
           "sha256": "b86d143d7ef4974c2b97fda9e5d1861482646eec754e15935eeb3680ea0d71da",
-          "level": 0.8,
+          "level": 0.6,
           "playbackRate": 0.38,
-          "lowpass": 1500,
-          "offset": 0.045,
+          "lowpass": 1450,
+          "offset": 0.075,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_001.ogg",
+          "sha256": "d7c304319f8beac616231b62041fa8da74045b62d7155965516efb9b19303df4",
+          "level": 0.37,
+          "playbackRate": 0.48,
+          "lowpass": 670,
+          "offset": 0.235,
           "reverse": false
         }
       ],
-      "duration": 1.825,
-      "peakDb": -4.44,
-      "rmsDb": -29.31,
-      "sha256": "9259c98eb8c15d561d8029de9a66e06ec32af0d776788354025612f6d7635944"
+      "duration": 1.31,
+      "peakDb": -7.04,
+      "rmsDb": -19.51,
+      "sha256": "873944ac770bc7ffa9d5d68978279ab682675270db647e9dad58a4018221e2a2"
     },
     "thunder_3.wav": {
       "sources": [
         {
-          "archive": "impact",
-          "file": "Audio/impactMetal_heavy_002.ogg",
-          "sha256": "b914c8f1eb7c0f34bb165d7c77f4be0351f6be0660c13c53e65424e262e2c093",
-          "level": 0.6,
-          "playbackRate": 0.28,
+          "leadFrames": 1126,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.82,
+          "playbackRate": 0.55,
+          "lowpass": 5100,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 696,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.95,
+          "playbackRate": 0.5,
           "lowpass": 1900,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 4362,
           "archive": "creatures",
-          "file": "stones_04.ogg",
-          "sha256": "66f1cef820f66d86414d481b37a48a7b7ea11f4a5d7358372ebcfb506af0e652",
-          "level": 0.8,
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 1,
+          "playbackRate": 0.42,
+          "lowpass": 1850,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactSoft_heavy_002.ogg",
+          "sha256": "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563",
+          "level": 0.85,
+          "playbackRate": 0.48,
+          "lowpass": 850,
+          "offset": 0.025,
+          "reverse": false
+        },
+        {
+          "leadFrames": 312,
+          "archive": "creatures",
+          "file": "stones_01.ogg",
+          "sha256": "d11ce95031c2c36ae2a00979620fa95a7a3f5c6d6f2ac86962ed292aa556be8d",
+          "level": 0.6,
           "playbackRate": 0.38,
-          "lowpass": 1500,
-          "offset": 0.045,
+          "lowpass": 1450,
+          "offset": 0.075,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "impact",
+          "file": "Audio/impactPlank_medium_002.ogg",
+          "sha256": "f6a14da45994229676b4f29e6a35f504b5c2ec2b8166fb1a3b1aa004bc6911ef",
+          "level": 0.37,
+          "playbackRate": 0.48,
+          "lowpass": 670,
+          "offset": 0.235,
           "reverse": false
         }
       ],
-      "duration": 0.6961,
-      "peakDb": -4.44,
-      "rmsDb": -24.7,
-      "sha256": "8dfedfc1ebd426566d1306baa1dbe23fefd7297ea8f204a5113fc153cefa0d12"
+      "duration": 1.2556,
+      "peakDb": -6.86,
+      "rmsDb": -19.51,
+      "sha256": "43ee4d09f5dd17e1a543dc959fed4ba3a527c9a8b481288d2eb301c20a01bf0b"
     },
     "hex_1.wav": {
       "sources": [
         {
+          "leadFrames": 255,
           "archive": "creatures",
-          "file": "creature_misc_04.ogg",
-          "sha256": "43108cdb25a82a156b2b3be9da8bb2688536d78b70d8e01fbcf9a3ec7e29d5f8",
-          "level": 0.55,
-          "playbackRate": 0.64,
-          "lowpass": 2400,
+          "file": "creature_die_01.ogg",
+          "sha256": "b34a816a401c5d80c77a61dabbedef7d1918a01320bbb67286c70f22db4acd43",
+          "level": 0.75,
+          "playbackRate": 0.79,
+          "lowpass": 3100,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/cloth4.ogg",
-          "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
-          "level": 0.3,
-          "playbackRate": 0.52,
-          "lowpass": 1700,
-          "offset": 0.04,
+          "leadFrames": 6261,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.37,
+          "playbackRate": 0.83,
+          "lowpass": 2200,
+          "offset": 0.01,
           "reverse": true
+        },
+        {
+          "leadFrames": 6753,
+          "archive": "creatures",
+          "file": "creature_monster_04.ogg",
+          "sha256": "b78ef6dd16f74c7627c4d58c73ad60465b7729bff2cca6bbe3aa84db24bed448",
+          "level": 0.55,
+          "playbackRate": 0.82,
+          "lowpass": 1800,
+          "offset": 0.036,
+          "reverse": false
         }
       ],
-      "duration": 0.8041,
-      "peakDb": -4.44,
-      "rmsDb": -27.26,
-      "sha256": "f097513562daf30138562f8d32c9ad0d97fae7ce86ab07ba419670c3450cabb6"
+      "duration": 0.9454,
+      "peakDb": -6.69,
+      "rmsDb": -19.57,
+      "sha256": "906d25427c15700118c30883af67b7f353cd0a2a6e322a41144666067a73b206"
     },
     "hex_2.wav": {
       "sources": [
         {
+          "leadFrames": 255,
           "archive": "creatures",
-          "file": "creature_misc_06.ogg",
-          "sha256": "a304bbc2628cb2cfed87be7666c758f9c47746a72d45fe1a75de9c748b790614",
-          "level": 0.55,
-          "playbackRate": 0.64,
-          "lowpass": 2400,
+          "file": "creature_die_01.ogg",
+          "sha256": "b34a816a401c5d80c77a61dabbedef7d1918a01320bbb67286c70f22db4acd43",
+          "level": 0.75,
+          "playbackRate": 0.79,
+          "lowpass": 3100,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/cloth2.ogg",
-          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-          "level": 0.3,
-          "playbackRate": 0.52,
-          "lowpass": 1700,
-          "offset": 0.04,
+          "leadFrames": 8931,
+          "archive": "creatures",
+          "file": "spell_fire_01.ogg",
+          "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+          "level": 0.37,
+          "playbackRate": 0.83,
+          "lowpass": 2200,
+          "offset": 0.01,
           "reverse": true
+        },
+        {
+          "leadFrames": 6708,
+          "archive": "creatures",
+          "file": "creature_monster_03.ogg",
+          "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
+          "level": 0.55,
+          "playbackRate": 0.82,
+          "lowpass": 1800,
+          "offset": 0.036,
+          "reverse": false
         }
       ],
-      "duration": 0.782,
-      "peakDb": -7.99,
-      "rmsDb": -26.74,
-      "sha256": "c25fad7995a85130f5b34d8293cb7de6b05588c899052635c7b978ec9e61276d"
+      "duration": 0.9454,
+      "peakDb": -7.28,
+      "rmsDb": -19.58,
+      "sha256": "06b78cad7c1ca6a42132aa76fdef0f93f87e88ef231ccf88d389159a8ae42f12"
     },
     "hex_3.wav": {
       "sources": [
         {
+          "leadFrames": 255,
           "archive": "creatures",
-          "file": "creature_misc_08.ogg",
-          "sha256": "86dfb9bb5bf12a1af301ad6ad76ef35e29401240a7f93e37ccfd811770438c4c",
-          "level": 0.55,
-          "playbackRate": 0.64,
-          "lowpass": 2400,
+          "file": "creature_die_01.ogg",
+          "sha256": "b34a816a401c5d80c77a61dabbedef7d1918a01320bbb67286c70f22db4acd43",
+          "level": 0.75,
+          "playbackRate": 0.79,
+          "lowpass": 3100,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/cloth3.ogg",
-          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
-          "level": 0.3,
-          "playbackRate": 0.52,
-          "lowpass": 1700,
-          "offset": 0.04,
+          "leadFrames": 12768,
+          "archive": "creatures",
+          "file": "spell_fire_05.ogg",
+          "sha256": "18025b21a4ecb3b41acc0dccb0697a8930262109ea198ff8c5ef0853d3ed1cfa",
+          "level": 0.37,
+          "playbackRate": 0.83,
+          "lowpass": 2200,
+          "offset": 0.01,
           "reverse": true
+        },
+        {
+          "leadFrames": 1854,
+          "archive": "creatures",
+          "file": "creature_roar_01.ogg",
+          "sha256": "ca1b9198490f29037e6e6487dd6db6165ca8b2583a445c0edd6b9f474d2d1f5f",
+          "level": 0.55,
+          "playbackRate": 0.82,
+          "lowpass": 1800,
+          "offset": 0.036,
+          "reverse": false
         }
       ],
-      "duration": 0.9656,
-      "peakDb": -4.44,
-      "rmsDb": -28.02,
-      "sha256": "8fd08e159e1e36d20465279b1d10b6c5db41e62840ed9650ff9456f64e36cce3"
+      "duration": 1.02,
+      "peakDb": -7.23,
+      "rmsDb": -19.58,
+      "sha256": "63da789e47f03612e47fb83942c0a467fb651e502849e1e47c2e7ec218818f73"
     },
     "rot_1.wav": {
       "sources": [
         {
+          "leadFrames": 42,
           "archive": "creatures",
-          "file": "creature_slime_01.ogg",
-          "sha256": "746d6ef073abfadd43fe184c50c6a2528350d4f566f2c0f54cd51ff0eb665118",
-          "level": 0.65,
-          "playbackRate": 0.83,
-          "lowpass": 4200,
+          "file": "creature_slime_04.ogg",
+          "sha256": "720c15c73a7fae29a02a9cd3cb5b9940ae8213e4b50f8deb0c531796289290d9",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 5900,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactSoft_medium_000.ogg",
-          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
-          "level": 0.4,
-          "playbackRate": 0.8,
-          "lowpass": 1900,
-          "offset": 0,
+          "leadFrames": 603,
+          "archive": "creatures",
+          "file": "creature_misc_03.ogg",
+          "sha256": "f12261611d2a93ecb38555a3a1297ef2d0db2e669c9bce1f451d53c1e7c31b35",
+          "level": 0.53,
+          "playbackRate": 1.17,
+          "lowpass": 5300,
+          "offset": 0.031,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.22,
+          "playbackRate": 1.35,
+          "lowpass": 6800,
+          "offset": 0.036,
           "reverse": false
         }
       ],
-      "duration": 0.675,
-      "peakDb": -4.44,
-      "rmsDb": -22.54,
-      "sha256": "e06242c7022d36a11c28fb0f7a098b3d8fcdbc4aa23d3099ae1897205b978afb"
+      "duration": 0.54,
+      "peakDb": -5.28,
+      "rmsDb": -19.79,
+      "sha256": "fa2898c28732c6ed3b72e79d45e0b89df1fc7fe88154f28581cde0a95e3fff2e"
     },
     "rot_2.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "creature_slime_02.ogg",
-          "sha256": "8c26b66076752b712dad7be704a3e4e11d3a49847fbd804ba7f858024ff33c8d",
-          "level": 0.65,
-          "playbackRate": 0.83,
-          "lowpass": 4200,
+          "file": "creature_slime_03.ogg",
+          "sha256": "0edd014144dbce5ff0386647c25e0c206ae3b382a16683240ab188bd926da8eb",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 5900,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactSoft_medium_001.ogg",
-          "sha256": "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf",
-          "level": 0.4,
-          "playbackRate": 0.8,
-          "lowpass": 1900,
-          "offset": 0,
+          "leadFrames": 808,
+          "archive": "creatures",
+          "file": "creature_slime_01.ogg",
+          "sha256": "746d6ef073abfadd43fe184c50c6a2528350d4f566f2c0f54cd51ff0eb665118",
+          "level": 0.53,
+          "playbackRate": 1.17,
+          "lowpass": 5300,
+          "offset": 0.031,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.22,
+          "playbackRate": 1.35,
+          "lowpass": 6800,
+          "offset": 0.036,
           "reverse": false
         }
       ],
-      "duration": 0.6083,
-      "peakDb": -4.44,
-      "rmsDb": -21.02,
-      "sha256": "7376e00041322a88d4c5c68efa355b96aa3341876abe228d11629f68ec03e20c"
+      "duration": 0.54,
+      "peakDb": -5.69,
+      "rmsDb": -19.85,
+      "sha256": "1132313150c51f0144e099749c875d3f815b888d12d8c990cbfabda7cb19a84a"
     },
     "rot_3.wav": {
       "sources": [
         {
+          "leadFrames": 1096,
           "archive": "creatures",
-          "file": "creature_slime_03.ogg",
-          "sha256": "0edd014144dbce5ff0386647c25e0c206ae3b382a16683240ab188bd926da8eb",
-          "level": 0.65,
-          "playbackRate": 0.83,
-          "lowpass": 4200,
+          "file": "creature_slime_02.ogg",
+          "sha256": "8c26b66076752b712dad7be704a3e4e11d3a49847fbd804ba7f858024ff33c8d",
+          "level": 0.95,
+          "playbackRate": 0.86,
+          "lowpass": 5900,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "impact",
-          "file": "Audio/impactSoft_medium_002.ogg",
-          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
-          "level": 0.4,
-          "playbackRate": 0.8,
-          "lowpass": 1900,
-          "offset": 0,
+          "leadFrames": 339,
+          "archive": "creatures",
+          "file": "creature_misc_04.ogg",
+          "sha256": "43108cdb25a82a156b2b3be9da8bb2688536d78b70d8e01fbcf9a3ec7e29d5f8",
+          "level": 0.53,
+          "playbackRate": 1.17,
+          "lowpass": 5300,
+          "offset": 0.031,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.22,
+          "playbackRate": 1.35,
+          "lowpass": 6800,
+          "offset": 0.036,
           "reverse": false
         }
       ],
-      "duration": 0.4904,
-      "peakDb": -4.44,
-      "rmsDb": -19.87,
-      "sha256": "ee99e3657b03d86229bc4cb84c044099a108837c50d0f8826ae3e94e2aa3d7c6"
+      "duration": 0.54,
+      "peakDb": -5.29,
+      "rmsDb": -19.86,
+      "sha256": "c34cea188fcae262fbc3310ec7560e4b63103e2b3211958a4c8a80d64cf4488b"
     },
     "shadow_1.wav": {
       "sources": [
         {
+          "leadFrames": 2221,
           "archive": "rpg",
-          "file": "OGG/cloth4.ogg",
-          "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
-          "level": 0.7,
-          "playbackRate": 0.5,
-          "lowpass": 2300,
+          "file": "OGG/cloth3.ogg",
+          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "level": 0.67,
+          "playbackRate": 0.88,
+          "lowpass": 1800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 4091,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.9,
+          "playbackRate": 0.94,
+          "lowpass": 3900,
           "offset": 0,
           "reverse": true
         },
         {
-          "archive": "rpg",
-          "file": "OGG/creak3.ogg",
-          "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
-          "level": 0.2,
-          "playbackRate": 0.6,
-          "lowpass": 1400,
-          "offset": 0.04,
+          "leadFrames": 3983,
+          "archive": "creatures",
+          "file": "creature_monster_03.ogg",
+          "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
+          "level": 0.29,
+          "playbackRate": 1.32,
+          "lowpass": 1200,
+          "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.7937,
-      "peakDb": -7.26,
-      "rmsDb": -23.97,
-      "sha256": "f39d2c7ae6e91014840186816d61e1c870aea634babcc9f8b634867eb4561c38"
+      "duration": 0.5754,
+      "peakDb": -6.95,
+      "rmsDb": -19.55,
+      "sha256": "03f448ca65d0c41cdd16d67ce68ebf94a43112d6f0e53d6363e23aa7100c8046"
     },
     "shadow_2.wav": {
       "sources": [
         {
+          "leadFrames": 2510,
           "archive": "rpg",
-          "file": "OGG/cloth3.ogg",
-          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
-          "level": 0.7,
-          "playbackRate": 0.5,
-          "lowpass": 2300,
+          "file": "OGG/cloth2.ogg",
+          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "level": 0.67,
+          "playbackRate": 0.88,
+          "lowpass": 1800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 4091,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.9,
+          "playbackRate": 0.94,
+          "lowpass": 3900,
           "offset": 0,
           "reverse": true
         },
         {
-          "archive": "rpg",
-          "file": "OGG/creak1.ogg",
-          "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
-          "level": 0.2,
-          "playbackRate": 0.6,
-          "lowpass": 1400,
-          "offset": 0.04,
+          "leadFrames": 3453,
+          "archive": "creatures",
+          "file": "creature_monster_04.ogg",
+          "sha256": "b78ef6dd16f74c7627c4d58c73ad60465b7729bff2cca6bbe3aa84db24bed448",
+          "level": 0.29,
+          "playbackRate": 1.32,
+          "lowpass": 1200,
+          "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 1.0329,
-      "peakDb": -4.44,
-      "rmsDb": -25.31,
-      "sha256": "abf20fcdfce58ebfb7bbf66cf8bbaa26d6cf43d278ed6f95b1a89844479be123"
+      "duration": 0.5754,
+      "peakDb": -7.42,
+      "rmsDb": -19.55,
+      "sha256": "86b10546c3ca7ccb79fcb9c15e909aff15d0649679c278cc1fb334a90936b7ff"
     },
     "shadow_3.wav": {
       "sources": [
         {
+          "leadFrames": 2285,
           "archive": "rpg",
-          "file": "OGG/cloth2.ogg",
-          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-          "level": 0.7,
-          "playbackRate": 0.5,
-          "lowpass": 2300,
+          "file": "OGG/dropLeather.ogg",
+          "sha256": "097e1d3b74949b0145fda0519d40b7e0773ab82ec4858727f95be830927e1a45",
+          "level": 0.67,
+          "playbackRate": 0.88,
+          "lowpass": 1800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 4091,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.9,
+          "playbackRate": 0.94,
+          "lowpass": 3900,
           "offset": 0,
           "reverse": true
         },
         {
-          "archive": "rpg",
-          "file": "OGG/creak2.ogg",
-          "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
-          "level": 0.2,
-          "playbackRate": 0.6,
-          "lowpass": 1400,
-          "offset": 0.04,
+          "leadFrames": 14,
+          "archive": "creatures",
+          "file": "creature_die_01.ogg",
+          "sha256": "b34a816a401c5d80c77a61dabbedef7d1918a01320bbb67286c70f22db4acd43",
+          "level": 0.29,
+          "playbackRate": 1.32,
+          "lowpass": 1200,
+          "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 1.299,
-      "peakDb": -4.44,
-      "rmsDb": -25.79,
-      "sha256": "408768aa08dc57fbdf9666bbbfa95fa3ecb012d8e5de59776514c40c2b63d3d9"
+      "duration": 0.5757,
+      "peakDb": -7.42,
+      "rmsDb": -19.56,
+      "sha256": "12aed25e5447be1399fba7782401a60346ade133fc269a8c44eed2afe63bd7b9"
     },
     "growl_1.wav": {
       "sources": [
         {
+          "leadFrames": 1257,
           "archive": "creatures",
-          "file": "creature_monster_01.ogg",
-          "sha256": "28d047e95058cecc3513eb831d14072318526fcb9207d8a50aad0f666e17893a",
-          "level": 0.75,
-          "playbackRate": 0.87,
-          "lowpass": 3700,
+          "file": "creature_roar_01.ogg",
+          "sha256": "ca1b9198490f29037e6e6487dd6db6165ca8b2583a445c0edd6b9f474d2d1f5f",
+          "level": 0.93,
+          "playbackRate": 1.16,
+          "lowpass": 4300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 4348,
+          "archive": "creatures",
+          "file": "creature_monster_04.ogg",
+          "sha256": "b78ef6dd16f74c7627c4d58c73ad60465b7729bff2cca6bbe3aa84db24bed448",
+          "level": 0.61,
+          "playbackRate": 1.07,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.2117,
-      "peakDb": -4.44,
-      "rmsDb": -23.73,
-      "sha256": "663a8a1a16e5546d15982085c92bb22dea1584d191bd394f229a4d7790f46195"
+      "duration": 0.5491,
+      "peakDb": -7.47,
+      "rmsDb": -19.56,
+      "sha256": "519b97cf02737a63be63ac4b59a263af6c7711e55d5e8f7fba6acf1f81c121cf"
     },
     "growl_2.wav": {
       "sources": [
         {
+          "leadFrames": 3040,
           "archive": "creatures",
-          "file": "creature_monster_02.ogg",
-          "sha256": "2892a32ddfc8d0fc3896f6487adf5a2eb6f3f5766fa02151bddd55e18f218f2f",
-          "level": 0.75,
-          "playbackRate": 0.87,
-          "lowpass": 3700,
+          "file": "creature_roar_02.ogg",
+          "sha256": "4da0cf77a3506e1b573ec40e3688dc66400d1734853510db357fb3f843cde242",
+          "level": 0.93,
+          "playbackRate": 1.16,
+          "lowpass": 4300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 5054,
+          "archive": "creatures",
+          "file": "creature_monster_03.ogg",
+          "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
+          "level": 0.61,
+          "playbackRate": 1.07,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.1931,
-      "peakDb": -4.44,
-      "rmsDb": -25.52,
-      "sha256": "348a34ece733a339cdd28288be8294361f10560d619b99156331f14b8a86e903"
+      "duration": 0.7,
+      "peakDb": -6.11,
+      "rmsDb": -19.69,
+      "sha256": "5bf05a8deaa1d1e58fd72e309fdabb9f2483ec41dd00fc7632572595f503b3f7"
     },
     "growl_3.wav": {
       "sources": [
         {
+          "leadFrames": 330,
           "archive": "creatures",
-          "file": "creature_monster_03.ogg",
-          "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
-          "level": 0.75,
-          "playbackRate": 0.87,
-          "lowpass": 3700,
+          "file": "creature_roar_03.ogg",
+          "sha256": "3571f6372012fdebb2a38ef89e18a6137b3f17d519f1259aafeb166dbdd94195",
+          "level": 0.93,
+          "playbackRate": 1.16,
+          "lowpass": 4300,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1392,
+          "archive": "creatures",
+          "file": "creature_roar_01.ogg",
+          "sha256": "ca1b9198490f29037e6e6487dd6db6165ca8b2583a445c0edd6b9f474d2d1f5f",
+          "level": 0.61,
+          "playbackRate": 1.07,
+          "lowpass": 2800,
           "offset": 0,
           "reverse": false
         }
       ],
-      "duration": 0.9786,
-      "peakDb": -4.44,
-      "rmsDb": -20.1,
-      "sha256": "783e32dceec94959c2e307b1061a92ccb485272fa8c6856b7e7fe63bb4cd2395"
+      "duration": 0.75,
+      "peakDb": -6.68,
+      "rmsDb": -19.74,
+      "sha256": "dc58eda19a82a28b0149074502ad05d3829b604d71bd5edb55b534938e01c8c9"
     },
     "howl_1.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "creature_roar_01.ogg",
-          "sha256": "ca1b9198490f29037e6e6487dd6db6165ca8b2583a445c0edd6b9f474d2d1f5f",
-          "level": 0.75,
-          "playbackRate": 0.85,
-          "lowpass": 3400,
+          "file": "creature_hurt_02.ogg",
+          "sha256": "a4ea983e62ace874754c51d78239bd8b6532227119bd511c38fa827b2ccbca70",
+          "level": 0.79,
+          "playbackRate": 0.84,
+          "lowpass": 3700,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 464,
+          "archive": "creatures",
+          "file": "creature_roar_03.ogg",
+          "sha256": "3571f6372012fdebb2a38ef89e18a6137b3f17d519f1259aafeb166dbdd94195",
+          "level": 0.86,
+          "playbackRate": 0.97,
+          "lowpass": 3700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3256,
+          "archive": "rpg",
+          "file": "OGG/clothBelt2.ogg",
+          "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+          "level": 0.22,
+          "playbackRate": 0.83,
+          "lowpass": 4200,
+          "offset": 0.02,
           "reverse": false
         }
       ],
-      "duration": 0.696,
-      "peakDb": -8.07,
-      "rmsDb": -19.58,
-      "sha256": "203c2443457cfd562fbd1bae42248719bc82d8a2daf2a6ad70dc3206aa07127a"
+      "duration": 0.9149,
+      "peakDb": -6.87,
+      "rmsDb": -19.7,
+      "sha256": "c63732aff71dfa921f910acbbfcd008591b8c0146fca7b96d58c30d1e7ff979b"
     },
     "howl_2.wav": {
       "sources": [
         {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_hurt_01.ogg",
+          "sha256": "9948f9ce067e1aae7bd780e974d51ceae03f2611a52afffb0e092ba47e9dc8e1",
+          "level": 0.79,
+          "playbackRate": 0.84,
+          "lowpass": 3700,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3704,
           "archive": "creatures",
           "file": "creature_roar_02.ogg",
           "sha256": "4da0cf77a3506e1b573ec40e3688dc66400d1734853510db357fb3f843cde242",
-          "level": 0.75,
-          "playbackRate": 0.85,
-          "lowpass": 3400,
-          "offset": 0,
+          "level": 0.86,
+          "playbackRate": 0.97,
+          "lowpass": 3700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3256,
+          "archive": "rpg",
+          "file": "OGG/clothBelt2.ogg",
+          "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+          "level": 0.22,
+          "playbackRate": 0.83,
+          "lowpass": 4200,
+          "offset": 0.02,
           "reverse": false
         }
       ],
-      "duration": 1.0895,
-      "peakDb": -4.44,
-      "rmsDb": -22.57,
-      "sha256": "8e9dce3c90be3028509fc24066b83e6b9201199633a642fe26428de69dcdf35a"
+      "duration": 0.8483,
+      "peakDb": -6.89,
+      "rmsDb": -19.68,
+      "sha256": "3f11b2467e566cc90588aa7d2b73a5463c9989c5c2d89d1e8b0d7f51e6e6b360"
     },
     "howl_3.wav": {
       "sources": [
         {
+          "leadFrames": 590,
           "archive": "creatures",
           "file": "creature_roar_03.ogg",
           "sha256": "3571f6372012fdebb2a38ef89e18a6137b3f17d519f1259aafeb166dbdd94195",
-          "level": 0.75,
-          "playbackRate": 0.85,
-          "lowpass": 3400,
+          "level": 0.79,
+          "playbackRate": 0.84,
+          "lowpass": 3700,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 5613,
+          "archive": "creatures",
+          "file": "creature_monster_03.ogg",
+          "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
+          "level": 0.86,
+          "playbackRate": 0.97,
+          "lowpass": 3700,
+          "offset": 0.016,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3256,
+          "archive": "rpg",
+          "file": "OGG/clothBelt2.ogg",
+          "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+          "level": 0.22,
+          "playbackRate": 0.83,
+          "lowpass": 4200,
+          "offset": 0.02,
           "reverse": false
         }
       ],
-      "duration": 1.0807,
-      "peakDb": -5.23,
-      "rmsDb": -19.58,
-      "sha256": "93ef8670dc54efbb2ca12e3840b12229e032152374072d2302adc3deccc4af30"
+      "duration": 1.03,
+      "peakDb": -6.25,
+      "rmsDb": -19.69,
+      "sha256": "ad6b516d050bb89f44a1f76b681e161d7aaa70d8cd789c640a8fed5cb3d8745d"
     },
     "roots_1.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/creak1.ogg",
-          "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
-          "level": 0.5,
-          "playbackRate": 0.62,
-          "lowpass": 3000,
+          "leadFrames": 1025,
+          "archive": "creatures",
+          "file": "wood_04.ogg",
+          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+          "level": 0.76,
+          "playbackRate": 0.59,
+          "lowpass": 4100,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 1915,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.78,
+          "playbackRate": 0.72,
+          "lowpass": 3400,
+          "offset": 0.018,
+          "reverse": false
+        },
+        {
+          "leadFrames": 141,
           "archive": "creatures",
-          "file": "wood_03.ogg",
-          "sha256": "64bc25ac915ded78136ef36f71867b08ac462b9178f7db9b461dafaea0a27fdd",
-          "level": 0.55,
-          "playbackRate": 0.77,
-          "lowpass": 4300,
-          "offset": 0,
+          "file": "book_03.ogg",
+          "sha256": "f72e4af8172ae98eaa350892072120e79eb87f91448b99aeaaf1febe070fbb2e",
+          "level": 0.47,
+          "playbackRate": 0.74,
+          "lowpass": 3000,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_01.ogg",
+          "sha256": "86c961b9d266911d76e307486bee3c3a7734a200e2e59db10c59e5fc80181e45",
+          "level": 0.61,
+          "playbackRate": 0.78,
+          "lowpass": 3700,
+          "offset": 0.081,
           "reverse": false
         }
       ],
-      "duration": 0.9834,
-      "peakDb": -4.44,
-      "rmsDb": -25.5,
-      "sha256": "b785d12a13fbf56a081d838f0d22236835e4209d37a6ed1002945c6c4f4d79ac"
+      "duration": 0.72,
+      "peakDb": -4.95,
+      "rmsDb": -20.12,
+      "sha256": "6f4e6baa8679d7f69049acbd559990be59ef9ca05f23ab044d8641011c8e40e7"
     },
     "roots_2.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/creak2.ogg",
-          "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
-          "level": 0.5,
-          "playbackRate": 0.62,
-          "lowpass": 3000,
+          "leadFrames": 126,
+          "archive": "creatures",
+          "file": "wood_01.ogg",
+          "sha256": "55d4527a1f7d8e158eff0921f7a533340ab6be69a7b9b52fdac7a19b9d8e1cb2",
+          "level": 0.76,
+          "playbackRate": 0.59,
+          "lowpass": 4100,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 1915,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.78,
+          "playbackRate": 0.72,
+          "lowpass": 3400,
+          "offset": 0.018,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1070,
           "archive": "creatures",
-          "file": "wood_04.ogg",
-          "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
-          "level": 0.55,
-          "playbackRate": 0.77,
-          "lowpass": 4300,
-          "offset": 0,
+          "file": "book_04.ogg",
+          "sha256": "0696632485ed31406f22e97dd38e7f46826739c0ad792878969a44a6e38a260f",
+          "level": 0.47,
+          "playbackRate": 0.74,
+          "lowpass": 3000,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 28,
+          "archive": "creatures",
+          "file": "item_wood_03.ogg",
+          "sha256": "a1f62c20ac2c294309966037fe66fbd5cddbee5df7ae6d6c29e4b2607a0db1e4",
+          "level": 0.61,
+          "playbackRate": 0.78,
+          "lowpass": 3700,
+          "offset": 0.081,
           "reverse": false
         }
       ],
-      "duration": 1.2727,
-      "peakDb": -4.44,
-      "rmsDb": -23.9,
-      "sha256": "089c789e43cfcb746a10d7ddc7d9eb45ffbd5186f0954824a70853e58954e638"
+      "duration": 0.72,
+      "peakDb": -5.21,
+      "rmsDb": -20.2,
+      "sha256": "186eae954c3557e5da999947e337b73bf606759f811fb638625a8648aaf089ca"
     },
     "roots_3.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/creak3.ogg",
-          "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
-          "level": 0.5,
-          "playbackRate": 0.62,
-          "lowpass": 3000,
+          "leadFrames": 142,
+          "archive": "creatures",
+          "file": "wood_05.ogg",
+          "sha256": "767fbe18abd5c37ced7d9fa86b36862f9680abb79bb0acda448f70850675e7bf",
+          "level": 0.76,
+          "playbackRate": 0.59,
+          "lowpass": 4100,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 1915,
+          "archive": "rpg",
+          "file": "OGG/chop.ogg",
+          "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+          "level": 0.78,
+          "playbackRate": 0.72,
+          "lowpass": 3400,
+          "offset": 0.018,
+          "reverse": false
+        },
+        {
+          "leadFrames": 3408,
           "archive": "creatures",
-          "file": "wood_05.ogg",
-          "sha256": "767fbe18abd5c37ced7d9fa86b36862f9680abb79bb0acda448f70850675e7bf",
-          "level": 0.55,
-          "playbackRate": 0.77,
-          "lowpass": 4300,
-          "offset": 0,
+          "file": "book_02.ogg",
+          "sha256": "a3f87cfd37a452231a05ceebf746ae2459849c2e20f7b244e4a9b7dbc1d9e76b",
+          "level": 0.47,
+          "playbackRate": 0.74,
+          "lowpass": 3000,
+          "offset": 0.036,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "item_wood_02.ogg",
+          "sha256": "2de39fd5be0ab8a6089bad92847fa725b3afa2195a5f6220c9b4c5424777cefd",
+          "level": 0.61,
+          "playbackRate": 0.78,
+          "lowpass": 3700,
+          "offset": 0.081,
           "reverse": false
         }
       ],
-      "duration": 0.5494,
-      "peakDb": -4.44,
-      "rmsDb": -24.06,
-      "sha256": "97e1b1b9267b4f06ec04c0d11b46a5c2fa08ab2b28b138fe7c0e0078f4e771c1"
+      "duration": 0.72,
+      "peakDb": -4.91,
+      "rmsDb": -20.61,
+      "sha256": "13f906073e602d2fcf53741d405c6e3a29af96e5f18a9d7ca5b99997ee1ed371"
     },
     "wind_1.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/cloth2.ogg",
-          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-          "level": 0.8,
-          "playbackRate": 0.35,
-          "lowpass": 3800,
+          "leadFrames": 3632,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.69,
+          "playbackRate": 0.47,
+          "lowpass": 3500,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 13204,
           "archive": "rpg",
-          "file": "OGG/knifeSlice.ogg",
-          "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-          "level": 0.3,
-          "playbackRate": 0.55,
-          "lowpass": 2500,
-          "offset": 0.08,
+          "file": "OGG/cloth3.ogg",
+          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "level": 0.52,
+          "playbackRate": 0.38,
+          "lowpass": 2200,
+          "offset": 0.01,
           "reverse": true
+        },
+        {
+          "leadFrames": 4838,
+          "archive": "creatures",
+          "file": "spell_fire_01.ogg",
+          "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+          "level": 0.29,
+          "playbackRate": 0.59,
+          "lowpass": 2100,
+          "offset": 0.076,
+          "reverse": false
         }
       ],
-      "duration": 1.1007,
-      "peakDb": -4.44,
-      "rmsDb": -23.42,
-      "sha256": "fb65f9c0271f4353f35f6ceaa7dc628e3769cbd9f13ab594efd1baa0388a5ad7"
+      "duration": 1.28,
+      "peakDb": -6.48,
+      "rmsDb": -19.63,
+      "sha256": "1164c73aa46e393f154ef53d84b3746c72bb524b5f6416034fe481391fa299a0"
     },
     "wind_2.wav": {
       "sources": [
         {
-          "archive": "rpg",
-          "file": "OGG/cloth3.ogg",
-          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
-          "level": 0.8,
-          "playbackRate": 0.35,
-          "lowpass": 3800,
+          "leadFrames": 3632,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.69,
+          "playbackRate": 0.47,
+          "lowpass": 3500,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 14020,
           "archive": "rpg",
-          "file": "OGG/knifeSlice2.ogg",
-          "sha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def",
-          "level": 0.3,
-          "playbackRate": 0.55,
-          "lowpass": 2500,
-          "offset": 0.08,
+          "file": "OGG/cloth2.ogg",
+          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "level": 0.52,
+          "playbackRate": 0.38,
+          "lowpass": 2200,
+          "offset": 0.01,
           "reverse": true
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.29,
+          "playbackRate": 0.59,
+          "lowpass": 2100,
+          "offset": 0.076,
+          "reverse": false
         }
       ],
-      "duration": 1.3779,
-      "peakDb": -4.44,
-      "rmsDb": -24.13,
-      "sha256": "20b2806ab824f7fc5680c1472aef9b064dc7fbf428d39d8fc4b66a32bc979958"
+      "duration": 1.2783,
+      "peakDb": -6.32,
+      "rmsDb": -19.65,
+      "sha256": "b06d181dcfeae06c896e390f75c50fdde6aad6fec6adb5e20d8230f111941d8a"
     },
     "wind_3.wav": {
       "sources": [
         {
+          "leadFrames": 3632,
+          "archive": "creatures",
+          "file": "spell_fire_07.ogg",
+          "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+          "level": 0.69,
+          "playbackRate": 0.47,
+          "lowpass": 3500,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 10094,
           "archive": "rpg",
           "file": "OGG/cloth4.ogg",
           "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
-          "level": 0.8,
-          "playbackRate": 0.35,
+          "level": 0.52,
+          "playbackRate": 0.38,
+          "lowpass": 2200,
+          "offset": 0.01,
+          "reverse": true
+        },
+        {
+          "leadFrames": 4510,
+          "archive": "creatures",
+          "file": "spell_fire_05.ogg",
+          "sha256": "18025b21a4ecb3b41acc0dccb0697a8930262109ea198ff8c5ef0853d3ed1cfa",
+          "level": 0.29,
+          "playbackRate": 0.59,
+          "lowpass": 2100,
+          "offset": 0.076,
+          "reverse": false
+        }
+      ],
+      "duration": 1.28,
+      "peakDb": -6.19,
+      "rmsDb": -19.59,
+      "sha256": "71dd0fb2a5597d5e232096de6011c2f75980d5772c6f9c946244ece9969e4251"
+    },
+    "blood_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 651,
+          "archive": "impact",
+          "file": "Audio/impactPunch_heavy_000.ogg",
+          "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
+          "level": 0.88,
+          "playbackRate": 0.92,
+          "lowpass": 2600,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "misc_03.ogg",
+          "sha256": "162d7838b1b268a2db410b2282c01bde8bc22a51b29df2d7168adc5e1bfa3bbd",
+          "level": 0.87,
+          "playbackRate": 0.88,
+          "lowpass": 2900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 466,
+          "archive": "creatures",
+          "file": "creature_slime_02.ogg",
+          "sha256": "8c26b66076752b712dad7be704a3e4e11d3a49847fbd804ba7f858024ff33c8d",
+          "level": 0.54,
+          "playbackRate": 1.52,
+          "lowpass": 4900,
+          "offset": 0.009,
+          "reverse": false
+        }
+      ],
+      "duration": 0.35,
+      "peakDb": -5.54,
+      "rmsDb": -19.81,
+      "sha256": "e623b29f97eff3d4335af7b2d7ed77290a40f0959355e958eba6480106828930"
+    },
+    "blood_2.wav": {
+      "sources": [
+        {
+          "leadFrames": 466,
+          "archive": "impact",
+          "file": "Audio/impactPunch_heavy_001.ogg",
+          "sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
+          "level": 0.88,
+          "playbackRate": 0.92,
+          "lowpass": 2600,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1587,
+          "archive": "creatures",
+          "file": "misc_01.ogg",
+          "sha256": "f42a9e60a9c92772906d535bea4077e6a816f88c134952f99a55061e05d59b8e",
+          "level": 0.87,
+          "playbackRate": 0.88,
+          "lowpass": 2900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_slime_03.ogg",
+          "sha256": "0edd014144dbce5ff0386647c25e0c206ae3b382a16683240ab188bd926da8eb",
+          "level": 0.54,
+          "playbackRate": 1.52,
+          "lowpass": 4900,
+          "offset": 0.009,
+          "reverse": false
+        }
+      ],
+      "duration": 0.35,
+      "peakDb": -6.03,
+      "rmsDb": -19.87,
+      "sha256": "109246a5115d261979cbc7cb0b71a77840ce40c498b8575ba4967dbe3ebf3789"
+    },
+    "blood_3.wav": {
+      "sources": [
+        {
+          "leadFrames": 354,
+          "archive": "impact",
+          "file": "Audio/impactPunch_heavy_002.ogg",
+          "sha256": "7993dd4c156b9979ad69f17be5ebe31850b16039a3857f8477141be54dfee1b3",
+          "level": 0.88,
+          "playbackRate": 0.92,
+          "lowpass": 2600,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 244,
+          "archive": "creatures",
+          "file": "misc_02.ogg",
+          "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+          "level": 0.87,
+          "playbackRate": 0.88,
+          "lowpass": 2900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_slime_04.ogg",
+          "sha256": "720c15c73a7fae29a02a9cd3cb5b9940ae8213e4b50f8deb0c531796289290d9",
+          "level": 0.54,
+          "playbackRate": 1.52,
+          "lowpass": 4900,
+          "offset": 0.009,
+          "reverse": false
+        }
+      ],
+      "duration": 0.35,
+      "peakDb": -6.28,
+      "rmsDb": -19.83,
+      "sha256": "f057643098f59285d430908b04fb993d4bc0e94510a9d562a0fc46b33ad4b54e"
+    },
+    "breath_1.wav": {
+      "sources": [
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "creature_hurt_01.ogg",
+          "sha256": "9948f9ce067e1aae7bd780e974d51ceae03f2611a52afffb0e092ba47e9dc8e1",
+          "level": 0.63,
+          "playbackRate": 1.09,
+          "lowpass": 2900,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 2166,
+          "archive": "rpg",
+          "file": "OGG/handleSmallLeather.ogg",
+          "sha256": "ae3cbf695aa0a8b98b5a80a835be5a3ccbd5446a24db2235cd4c3cd6fc92ed96",
+          "level": 0.43,
+          "playbackRate": 0.98,
           "lowpass": 3800,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/cloth1.ogg",
-          "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-          "level": 0.3,
-          "playbackRate": 0.55,
-          "lowpass": 2500,
-          "offset": 0.08,
-          "reverse": true
-        }
-      ],
-      "duration": 1.1626,
-      "peakDb": -5.04,
-      "rmsDb": -25.25,
-      "sha256": "11d97935a6e91db1579739027977d14c34d3e58317dc1b5d9db9651bece9fd7f"
-    },
-    "blood_1.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_heavy_000.ogg",
-          "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
-          "level": 0.6,
-          "playbackRate": 0.8,
-          "lowpass": 2600,
-          "offset": 0,
-          "reverse": false
-        },
-        {
+          "leadFrames": 1323,
           "archive": "creatures",
-          "file": "creature_slime_02.ogg",
-          "sha256": "8c26b66076752b712dad7be704a3e4e11d3a49847fbd804ba7f858024ff33c8d",
-          "level": 0.35,
-          "playbackRate": 0.88,
-          "lowpass": 3000,
-          "offset": 0,
+          "file": "spell_fire_01.ogg",
+          "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+          "level": 0.26,
+          "playbackRate": 1.32,
+          "lowpass": 3400,
+          "offset": 0.029,
           "reverse": false
         }
       ],
-      "duration": 0.6207,
-      "peakDb": -4.44,
-      "rmsDb": -21.62,
-      "sha256": "a5cd54a807b658bf0d9e12fed405e40856384060b17aa15d71647cf6da037373"
-    },
-    "blood_2.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_heavy_001.ogg",
-          "sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
-          "level": 0.6,
-          "playbackRate": 0.8,
-          "lowpass": 2600,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "creatures",
-          "file": "creature_slime_03.ogg",
-          "sha256": "0edd014144dbce5ff0386647c25e0c206ae3b382a16683240ab188bd926da8eb",
-          "level": 0.35,
-          "playbackRate": 0.88,
-          "lowpass": 3000,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.525,
-      "peakDb": -4.44,
-      "rmsDb": -21.16,
-      "sha256": "e474df0d0f2fd905ef98406f1a30fe46a9353dda52ba9aba14d1717215b0814e"
-    },
-    "blood_3.wav": {
-      "sources": [
-        {
-          "archive": "impact",
-          "file": "Audio/impactPunch_heavy_002.ogg",
-          "sha256": "7993dd4c156b9979ad69f17be5ebe31850b16039a3857f8477141be54dfee1b3",
-          "level": 0.6,
-          "playbackRate": 0.8,
-          "lowpass": 2600,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "creatures",
-          "file": "creature_slime_04.ogg",
-          "sha256": "720c15c73a7fae29a02a9cd3cb5b9940ae8213e4b50f8deb0c531796289290d9",
-          "level": 0.35,
-          "playbackRate": 0.88,
-          "lowpass": 3000,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5566,
-      "peakDb": -4.44,
-      "rmsDb": -20.36,
-      "sha256": "75de59286bfa97edd3f15fed1d546384cb720619d4a15227dc5b094034f014be"
-    },
-    "breath_1.wav": {
-      "sources": [
-        {
-          "archive": "creatures",
-          "file": "creature_hurt_01.ogg",
-          "sha256": "9948f9ce067e1aae7bd780e974d51ceae03f2611a52afffb0e092ba47e9dc8e1",
-          "level": 0.55,
-          "playbackRate": 0.85,
-          "lowpass": 2800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5626,
-      "peakDb": -5.87,
-      "rmsDb": -19.58,
-      "sha256": "1130d96668605019d01cfb6fbd346b8cba87a6d6bea45809948c07d8db54f94a"
+      "duration": 0.46,
+      "peakDb": -6.94,
+      "rmsDb": -19.8,
+      "sha256": "f36b7a5ed556a923b73de1dca1d36a63a635e1f886bcff4c583302fa61cf9ae7"
     },
     "breath_2.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
           "file": "creature_hurt_02.ogg",
           "sha256": "a4ea983e62ace874754c51d78239bd8b6532227119bd511c38fa827b2ccbca70",
-          "level": 0.55,
-          "playbackRate": 0.85,
-          "lowpass": 2800,
+          "level": 0.63,
+          "playbackRate": 1.09,
+          "lowpass": 2900,
           "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 1575,
+          "archive": "rpg",
+          "file": "OGG/cloth2.ogg",
+          "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+          "level": 0.43,
+          "playbackRate": 0.98,
+          "lowpass": 3800,
+          "offset": 0,
+          "reverse": false
+        },
+        {
+          "leadFrames": 0,
+          "archive": "creatures",
+          "file": "spell_fire_02.ogg",
+          "sha256": "bf1eef4993f0adb4bd3a1c1ec91f8f6e4ddeb32d922671a14561846d5b7cab98",
+          "level": 0.26,
+          "playbackRate": 1.32,
+          "lowpass": 3400,
+          "offset": 0.029,
           "reverse": false
         }
       ],
-      "duration": 0.5755,
-      "peakDb": -4.44,
-      "rmsDb": -20.57,
-      "sha256": "762213f286229be67fabf47e1cd156dd21c2635a612102b11a1824167faaf645"
+      "duration": 0.46,
+      "peakDb": -5.59,
+      "rmsDb": -19.69,
+      "sha256": "b9f8442bee861547e49325b95a29b4f4d97e2840eb1c8c80d6f44e1e14cac81f"
     },
     "breath_3.wav": {
       "sources": [
         {
+          "leadFrames": 0,
           "archive": "creatures",
-          "file": "creature_misc_05.ogg",
-          "sha256": "09cdd7df30a0f3918cb8a3ce86b999d260c7f289c2049122b550cab65bf9fa9c",
-          "level": 0.55,
-          "playbackRate": 0.85,
-          "lowpass": 2800,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5946,
-      "peakDb": -4.44,
-      "rmsDb": -24.28,
-      "sha256": "fb9a3cceddb4bcfbeda7cd58dbcff13e3e6d2a35f8309340535b5d2bf1995968"
-    },
-    "latch_1.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/metalLatch.ogg",
-          "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
-          "level": 0.7,
-          "playbackRate": 0.85,
-          "lowpass": 5000,
+          "file": "creature_hurt_01.ogg",
+          "sha256": "9948f9ce067e1aae7bd780e974d51ceae03f2611a52afffb0e092ba47e9dc8e1",
+          "level": 0.63,
+          "playbackRate": 1.09,
+          "lowpass": 2900,
           "offset": 0,
           "reverse": false
         },
         {
+          "leadFrames": 1958,
           "archive": "rpg",
-          "file": "OGG/clothBelt.ogg",
-          "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
-          "level": 0.2,
-          "playbackRate": 1,
-          "lowpass": 3300,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6251,
-      "peakDb": -4.44,
-      "rmsDb": -31.57,
-      "sha256": "5d68da9e10e92b92b019cc05dc48105a5917d85c10865e7bdb1c6e7f839a80ed"
-    },
-    "latch_2.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/metalClick.ogg",
-          "sha256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3",
-          "level": 0.7,
-          "playbackRate": 0.85,
-          "lowpass": 5000,
+          "file": "OGG/cloth3.ogg",
+          "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+          "level": 0.43,
+          "playbackRate": 0.98,
+          "lowpass": 3800,
           "offset": 0,
           "reverse": false
         },
         {
-          "archive": "rpg",
-          "file": "OGG/clothBelt2.ogg",
-          "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
-          "level": 0.2,
-          "playbackRate": 1,
-          "lowpass": 3300,
-          "offset": 0,
+          "leadFrames": 2303,
+          "archive": "creatures",
+          "file": "spell_fire_04.ogg",
+          "sha256": "64d653cd0cc6eb71bb45a1dfbba29eaa769ed5b663cce275082d6971e4f2ca8e",
+          "level": 0.26,
+          "playbackRate": 1.32,
+          "lowpass": 3400,
+          "offset": 0.029,
           "reverse": false
         }
       ],
-      "duration": 0.5028,
-      "peakDb": -4.44,
-      "rmsDb": -28.71,
-      "sha256": "1231fb12014190a61fdd218f8fe8d24161fec38346e051ed092c910147d688b4"
-    },
-    "latch_3.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/beltHandle1.ogg",
-          "sha256": "2ef665bd8b65dbe669f4560be38a6d8f04a162e618b15a49e3e71b58e558aab0",
-          "level": 0.7,
-          "playbackRate": 0.85,
-          "lowpass": 5000,
-          "offset": 0,
-          "reverse": false
-        },
-        {
-          "archive": "rpg",
-          "file": "OGG/cloth1.ogg",
-          "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-          "level": 0.2,
-          "playbackRate": 1,
-          "lowpass": 3300,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.5974,
-      "peakDb": -8.74,
-      "rmsDb": -29.45,
-      "sha256": "f58001344b287e6bbeafa952540a7ac044b7a16c66e9ac47b5d5d79d370390c8"
-    },
-    "draw_1.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak1.ogg",
-          "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
-          "level": 0.6,
-          "playbackRate": 0.56,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 1.0887,
-      "peakDb": -4.44,
-      "rmsDb": -21.75,
-      "sha256": "b1622ea6ed8ac68d1b0da736cebd602215b916bac7708121c897c263630578b4"
-    },
-    "draw_2.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak2.ogg",
-          "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
-          "level": 0.6,
-          "playbackRate": 0.56,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 1.4065,
-      "peakDb": -4.44,
-      "rmsDb": -22.05,
-      "sha256": "ea4780492b6025d2758b037cd47a165493d1a6940e4893596992a0406bd8d849"
-    },
-    "draw_3.wav": {
-      "sources": [
-        {
-          "archive": "rpg",
-          "file": "OGG/creak3.ogg",
-          "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
-          "level": 0.6,
-          "playbackRate": 0.56,
-          "lowpass": 3500,
-          "offset": 0,
-          "reverse": false
-        }
-      ],
-      "duration": 0.6069,
-      "peakDb": -5.58,
-      "rmsDb": -19.58,
-      "sha256": "9b76867e3ba80ba5dc7ef3c5589b1ad6fb4ce60d8f28715f5bf3927b760f220f"
+      "duration": 0.46,
+      "peakDb": -7.71,
+      "rmsDb": -19.69,
+      "sha256": "09155a6f58e7033bc57e3b11beb74fa183458a151284695b6b4d0b0daa1da9fb"
     }
   }
 }

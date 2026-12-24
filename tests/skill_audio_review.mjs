@@ -26,7 +26,7 @@ $('enableAudio').onclick=async()=>{
     await loadBaseline();unlocked=true;setMix();
     for(const id of ['soloRelease','soloImpact','oldSound','stopAudio','audioChecks','audioCoverage'])$(id).disabled=false;
     $('enableAudio').textContent='Sound enabled';$('enableAudio').disabled=true;
-    out.textContent=`Ready — ${audio.snapshot().decoded} local recordings, 107 skills and basic attacks.`;
+    out.textContent=`Ready — ${audio.snapshot().decoded} local recordings, ${Object.keys(audio.recipes).length} action assignments.`;
     await review.replay();
   }catch(e){out.textContent='FAIL — '+e.message;}
 };
@@ -92,7 +92,7 @@ $('audioCoverage').onclick=async()=>{
   if(checking)return;checking=true;silence();audio.setPaused(false);const records=[];const level=sfx.vol.master;sfx.setVol('master',.001);
   try{
     for(const sk of Object.values(data.SKILLS)){
-      out.textContent=`Checking ${records.length+1}/107 · ${sk.name}`;
+      out.textContent=`Checking ${records.length+1}/${Object.keys(data.SKILLS).length} · ${sk.name}`;
       audio.reset();const p=await review.setup(sk,10,-1);audio.setPaused(false);
       if(sk.type==='passive'){
         const r=audio.recipes[sk.id];sfx.playSkill(sk.id,'impact',{owner:p,trigger:r.trigger});
@@ -105,7 +105,7 @@ $('audioCoverage').onclick=async()=>{
       records.push({id:sk.id,name:sk.name,events:events.map(e=>e.phase),silent:!expected});
       await wait(0);
     }
-    window.skillAudioCoverage={status:'PASS',records};out.textContent='PASS — all 107 skills checked through the isolated arena.';
+    window.skillAudioCoverage={status:'PASS',records};out.textContent=`PASS — all ${records.length} skills checked through the isolated arena.`;
     report.textContent=JSON.stringify(records,null,2);document.body.dataset.audioCoverage='passed';
   }catch(e){out.textContent='FAIL — '+e.message;report.textContent=e.stack;document.body.dataset.audioCoverage='failed';}
   finally{audio.reset();sfx.setVol('master',level);await review.setup(selected());checking=false;}

@@ -3,6 +3,7 @@
 'use strict';
 const EnemySkills=(()=>{
   const zones=new Set(['cathedral1','cathedral2','cathedral_cinderwatch','cathedral_bastion']);
+  const windups={slam:'watchBell',rush:'chargeUp',cleave:'equipBlade',prism:'propIce',rally:'roar',chorus:'reedChorus',heal:'shrine',blink:'curse'};
   const profiles=DATA.CATHEDRAL_ENEMY_SKILLS={
     bell_colossus:{enemy:'bell_colossus',basic:1,skills:{
       slam:{cd:8.5,windup:1.2,secondWindup:1.15,recovery:1.5,radius:3.2,inner:2.6,outer:6.4,
@@ -157,8 +158,7 @@ const EnemySkills=(()=>{
       this.cooldowns[id]=s.cd;
       this.active={id,s,target,point,shape,stage:'windup',remaining:s.windup,signature:true,hit:new Set(),step:0,
         aim:target?{x:target.x,y:target.y}:null};
-      if(id==='rally')Sfx.play('shrine');
-      this.stats.started++;this.pose(s.windup);Sfx.play(id==='slam'?'watchBell':id==='rush'?'vox_beast':id==='cleave'?'block':'curse');return true;
+      this.stats.started++;this.pose(s.windup);Sfx.play(windups[id]||'chargeUp',m);return true;
     }
     pose(duration){const m=this.mon;m.path=null;m.moving=false;const a=this.active;if(a?.aim)m.face(a.aim.x,a.aim.y);m.startAction(['heal','chorus','bolt','blink'].includes(a?.id)?'cast':'attack',duration);}
     renderPose(o){
@@ -207,7 +207,7 @@ const EnemySkills=(()=>{
       if(accuracy&&Math.random()>U.clamp(.62+(m.lvl-(target.lvl||this.world.player.lvl))*.03,.35,.92)){Game.addFloat(target.x,target.y,'miss','#9a9a9a');return 0;}
       if(m.blindUntil>this.world.time&&Math.random()<.7)return 0;
       if(target.stats?.dodge>0&&Math.random()*100<target.stats.dodge){Game.addFloat(target.x,target.y,'evade','#b0a0d0');return 0;}
-      if(target.tryBlock?.(m)){Sfx.play('block');return 0;}
+      if(target.tryBlock?.(m)){Sfx.play('block',target);return 0;}
       // Heavy attacks are balanced on their own, even with a full escort.
       const before=Math.max(0,target.hp),damage=U.rf(...m.def.dmg)*(m.def.dmgMult||1)*2.2*m.witherMult()*mult*(heavy?1:this.formationBonus());
       target.takeDamage(damage,m,elem);
@@ -246,32 +246,32 @@ const EnemySkills=(()=>{
       }else if(a.id==='heal'){
         if(this.patientValid(a.target,a.s)&&!(a.target.enemySkills?.healLock>0)){
           const healed=Math.min(a.s.amount,a.target.maxHp-a.target.hp);a.target.hp+=healed;if(a.target.enemySkills)a.target.enemySkills.healLock=8;
-          this.stats.healed+=healed;Game.addNova(a.target.x,a.target.y,.8,'#a4d8da');Game.addFloat(a.target.x,a.target.y,'+'+Math.round(healed),'#a4d8da');Sfx.play('shrine');
+          this.stats.healed+=healed;Game.addNova(a.target.x,a.target.y,.8,'#a4d8da');Game.addFloat(a.target.x,a.target.y,'+'+Math.round(healed),'#a4d8da');Sfx.play('heal',a.target);
         }
       }else if(a.id==='blink'&&a.step===0){
         if(!this.clearPoint(a.point.x,a.point.y)){this.recover();return;}
-        Game.addNova(m.x,m.y,.6,'#b6a2d1');m.x=a.point.x;m.y=a.point.y;m.path=null;Sfx.play('portal');
+        Game.addNova(m.x,m.y,.6,'#b6a2d1');m.x=a.point.x;m.y=a.point.y;m.path=null;Sfx.play('portal',m);
         a.step=1;a.shape=cone(m,Math.atan2(a.aim.y-m.y,a.aim.x-m.x),a.s);a.remaining=a.s.strikeWindup;this.pose(a.remaining);return;
-      }else if(a.id==='rush'){a.stage='rush';a.remaining=a.shape.length/a.s.speed;a.progress=0;this.pose(a.remaining);return;}
+      }else if(a.id==='rush'){Sfx.play('swing',m);a.stage='rush';a.remaining=a.shape.length/a.s.speed;a.progress=0;this.pose(a.remaining);return;}
       else if(a.id==='bolt'){
         if(m.blindUntil>this.world.time&&Math.random()<.7)Game.addFloat(m.x,m.y,'blind','#9aa0a8');
-        else if(!a.target.dead&&los(this.map,m,a.aim)){Game.spawnProjectile({x:m.x,y:m.y,tx:a.aim.x,ty:a.aim.y,speed:8,kind:'soulbolt',elem:'shadow',fromPlayer:false,mon:m,bossMult:this.profile.basic*this.formationBonus()});Sfx.play('curse');}
+        else if(!a.target.dead&&los(this.map,m,a.aim)){Game.spawnProjectile({x:m.x,y:m.y,tx:a.aim.x,ty:a.aim.y,speed:8,kind:'soulbolt',elem:'shadow',fromPlayer:false,mon:m,bossMult:this.profile.basic*this.formationBonus()});Sfx.play('curse',m);}
       }else if(a.id==='basic'){
         if(!a.target.dead&&U.dist(m.x,m.y,a.target.x,a.target.y)<=m.def.range+a.target.radius+m.radius+.4&&los(this.map,m,a.target))
           this.hit(a.target,this.profile.basic,this.profile.element||'phys',{accuracy:true,drain:!!this.profile.drain,extras:true});
-        Sfx.play(m.defId==='soul_eater'?'hit':this.profile.element==='shadow'?'curse':'swing');
+        Sfx.play(this.profile.element==='shadow'?'curse':'swing',m);
       }else{
         this.area(a);
         if(a.id==='slam'){
-          Sfx.play('slam');
+          Sfx.play('slam',m);
           Game.addNova(a.shape.x,a.shape.y,a.shape.radius,a.s.color,{breakProps:false});
         }else if(a.id==='prism'){
-          Sfx.play('blast');
+          Sfx.play('stormHit',m);
           for(const [i,arm] of a.shape.arms.entries()){
             Game.beamFx(arm.x,arm.y,arm.x+Math.cos(arm.angle)*arm.length,arm.y+Math.sin(arm.angle)*arm.length,i?a.s.accent:a.s.color);
           }
         }else{
-          Sfx.play(a.id==='cleave'?'swing':'curse');Game.addNova(a.shape.x,a.shape.y,.55,a.id==='cleave'?'#d8c9a6':'#b6a2d1');
+          Sfx.play(a.id==='cleave'?'swing':'shadowHit',a.shape);Game.addNova(a.shape.x,a.shape.y,.55,a.id==='cleave'?'#d8c9a6':'#b6a2d1');
         }
         if(this.active!==a||m.dead)return;
         if(a.id==='blink'&&a.step===1&&!this.remembered('cathedral_cinderwatch','cinder_memorial')){

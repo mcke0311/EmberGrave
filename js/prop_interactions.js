@@ -131,7 +131,7 @@ const PropInteractions = (() => {
     p.path=null;p.command=null;p.moving=false;p.curSpeed=0;p.face(pr.x,pr.y);p.visAng=p.angT;
     p.startAction(spec.state,spec.duration);p.action.visual.releases=[spec.contact/spec.duration];
     p.action.propInteraction={prop:pr,map:state.map,at:state.time,contact:spec.contact,commit,done:false};
-    if(spec.state==='kick')Sfx.play('swing');
+    if(spec.state==='kick')Sfx.play('kick',p);
     return true;
   }
   function cancel(state,p=state?.player){if(p?.action?.propInteraction){p.action=null;return true;}return false;}
@@ -153,7 +153,11 @@ const PropInteractions = (() => {
       ((p.x|0)===x&&(p.y|0)===y||p.footprint&&x>=p.footprint.x0&&x<p.footprint.x1&&y>=p.footprint.y0&&y<p.footprint.y1))?1:0;
     if(typeof Coop!=='undefined'&&Coop.active){const i=x+y*map.w;map._coopTerrain={...map._coopTerrain,[(pr.surfaceId??0)+':'+i]:[surface.blocked[i],surface.walls[i],surface.hazard?.[i]||0]};}
   }
-  function sound(pr){return pr.behavior==='crystal'||family(pr).startsWith('frozen_')?'propIce':pr.behavior==='wolf_den'||pr.type==='grave'||pr.type==='pillar'?'propStone':pr.type==='urn'?'propCeramic':pr.type==='barrel'||pr.type==='crate'?'barrel':'chest';}
+  function sound(pr){
+    if(pr.behavior==='crystal'||family(pr).startsWith('frozen_'))return 'propIce';
+    if(pr.type==='grave'||pr.behavior==='wolf_den')return 'search';
+    return ({pillar:'propStone',urn:'propCeramic',barrel:'barrel',crate:'crate',strongbox:'storage'})[pr.type]||'chest';
+  }
   function draw(ctx,pr,state,x,y,options){
     const s=sample(pr,state);if(!s)return false;
     const frames=s.family==='shrine'&&pr.ev?[1,0]:FRAMES[s.family]||EXTRA[s.family],t=clamp(s.age/.32),current=sprite(s.id,s.index);

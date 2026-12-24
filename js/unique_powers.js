@@ -339,7 +339,7 @@ const UniquePowers = (() => {
           if (effect.kind === "chain") { Game.lightningBolt(last.x,last.y,m.x,m.y,color(effect.elem)); last = m; }
           m.takeDamage(damageFor(p,a,effect,e),p,{ elementScaled: true },effect.elem);
         }
-        if (hits.length && typeof Sfx !== "undefined") Sfx.play(effect.elem === "cold" ? "frost" : effect.elem === "light" ? "zap" : "blast");
+        if (hits.length && typeof Sfx !== "undefined") Sfx.play("elementHit",{x:center.x,y:center.y,elem:effect.elem,fallback:"blast"});
         break;
       }
     }

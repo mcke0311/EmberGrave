@@ -1707,7 +1707,7 @@ const Game = (() => {
     p.skillL = "basic"; p.skillR = "basic";
     p.quickSlots=[null,null,null,null];
     p.computeStats();
-    Sfx.play("shrine");
+    Sfx.play("skillup",null,p._coopId);
     centerMsg("MIND SCOURED CLEAN", `${refund} talent points returned`);
     UI.refreshHUD(); UI.renderIfOpen("skills");
     UI.refreshBuffs();
@@ -1895,7 +1895,6 @@ const Game = (() => {
     /* fleeing treasure-beast spills a hoard when finally caught */
     if (mon.eventDrops) {
       for (let k = 0; k < mon.eventDrops; k++) scatterDrops(Items.rollDrops(mon.lvl + 3, k === 0 ? "boss" : "elite", p.stats.mf + 40, p.stats.goldFind), mon.x, mon.y,mon.surfaceId??0,true);
-      Sfx.play("dropUnique");
     }
     if (mon.isBoss) {
       if(DATA.CINDERS.vigils[mon.defId]&&!DATA.CAMPAIGN.bossDead(state,mon.defId))watchSupplies(p);
@@ -2065,7 +2064,7 @@ const Game = (() => {
       const anchor=beaconAnchors(state.map).find(a=>a.id===mon.beaconId)||beaconAnchors(state.map).slice().sort((a,b)=>U.dist2(a.x,a.y,mon.x,mon.y)-U.dist2(b.x,b.y,mon.x,mon.y))[0];
       if(!anchor||q.destroyedBeaconIds.includes(anchor.id))return;
       q.destroyedBeaconIds.push(anchor.id);q.beacons=q.destroyedBeaconIds.length;
-      Sfx.play("shrine");
+      Sfx.play("propIce",mon);
       addNova(mon.x, mon.y, 2.2, "#7fffe0");
       if (q.beacons >= 3 && !q.trioSpawned) {
         q.trioSpawned = true;
@@ -2116,7 +2115,7 @@ const Game = (() => {
       if (mon.defId === q.target && !st.siteDestroyed) {
         st.siteDestroyed = true;
         addNova(mon.x, mon.y, 2.8, "#c89ae0"); fx.shake = Math.max(fx.shake, 6);
-        Sfx.play("shrine");
+        Sfx.play("shadowHit",mon);
         if (q.boss) {
           const a = nearWalkable(state.map, mon.x, mon.y);
           st.bossAnchor = { x: a.x, y: a.y };
@@ -2171,11 +2170,12 @@ const Game = (() => {
     // A centred activation banner can cover the first few item labels.
     if (["cache","gold","glyph"].includes(ev.kind)) {
       if (ev.kind!=="glyph") msg(ev.name+" opened.",ev.color||"#d8b880");
-    } else { Sfx.play("shrine"); centerMsg(ev.name, ""); }
+    } else centerMsg(ev.name, "");
     // Activation is cosmetic; it must not smash neighboring loot containers.
     PropInteractions.effect(prop,state,'activate');
     switch (ev.kind) {
       case "buff": {
+        Sfx.play("shrine",prop);
         const b = ev.buff;
         p.buffs = p.buffs.filter(x => x.id !== b.id);
         p.buffs.push({ id: b.id, label: b.label, emoji: b.emoji, stats: b.stats, until: state.time + b.dur });
@@ -2186,25 +2186,25 @@ const Game = (() => {
       case "heal":
         p.healLife(p.stats.maxHp * (ev.frac || 0.5));
         if (ev.mana) p.mana = p.stats.maxMana;
-        msg("Restored.", "#80d0ff"); Sfx.play("potion");
+        msg("Restored.", "#80d0ff"); Sfx.play(prop.type === "well" ? "water" : "heal",prop);
         break;
       case "gold": {
         const g = Math.floor((40 + lvl * lvl * 0.6) * (ev.gold || 1) * (1 + p.stats.goldFind / 100));
-        scatterDrops([{gold:g}],prop.x,prop.y,prop.surfaceId??0,true); Sfx.play("chest");
+        scatterDrops([{gold:g}],prop.x,prop.y,prop.surfaceId??0,true); Sfx.play(PropInteractions.sound(prop),prop);
         break;
       }
-      case "xp": p.gainXp(Math.floor(DATA.xpForLevel(p.lvl) * (ev.xpFrac || 0.25))); break;
+      case "xp": Sfx.play("skillup",prop); p.gainXp(Math.floor(DATA.xpForLevel(p.lvl) * (ev.xpFrac || 0.25))); break;
       case "glyph":
         for (let k = 0; k < (ev.count || 2); k++) {
           const it = Items.rollGlyph(lvl, p.stats.mf);
           scatterDrops([{item:it}],prop.x,prop.y,prop.surfaceId??0,true);
         }
-        Sfx.play("dropRare"); msg("Glyphs spill from the stone.", "#7fd8c0");
+        Sfx.play("propStone",prop); msg("Glyphs spill from the stone.", "#7fd8c0");
         break;
       case "cache": {
         const n = ev.drops || 2;
         for (let k = 0; k < n; k++) scatterDrops(Items.rollDrops(lvl + 2, k === 0 ? "chest" : "elite", p.stats.mf + (ev.mf || 0), p.stats.goldFind), prop.x, prop.y,prop.surfaceId??0,true);
-        Sfx.play("chest");
+        Sfx.play(PropInteractions.sound(prop),prop);
         break;
       }
       case "ambush": case "curse": {
@@ -2270,13 +2270,28 @@ const Game = (() => {
       state.ground.push(gi);
       gi.filt = LootFilter.evaluate(gi, state.player);            // decide presentation once, at drop time
       if (d.item) {
-        /* the filter chooses the drop sound; hidden junk is silent to cut clutter */
-        if (gi.filt.sound) Sfx.play(gi.filt.sound);
-        else if (!gi.filt.hide) Sfx.play(d.item.rarity === "rare" ? "dropRare" : "drop");
         if (d.item.rarity === "unique") msg(`Unique: ${d.item.baseName}!`, Items.RARITY_COLOR.unique);
         else if (d.item.rarity === "set") msg(`Set piece: ${d.item.baseName}!`, Items.RARITY_COLOR.set);
       }
     }
+  }
+  // Use the same landing as the drawn bounce. A filter's Silent setting
+  // also suppresses the built-in unique, rare and material sounds.
+  function soundLanding(gi) {
+    const p = state.player;
+    if (!TerrainLayers.same(p,gi)) return;
+    const f = typeof Coop !== "undefined" && Coop.active ? LootFilter.evaluate(gi,p) : gi.filt || LootFilter.evaluate(gi,p);
+    if (f.soundOverride) {
+      if (f.sound) Sfx.play(f.sound);
+      return;
+    }
+    if (f.hide) return;
+    if (gi.gold) {
+      // Auto-collection on this tick already gives the pouch sound.
+      if (p.dead || U.dist(p.x,p.y,gi.x,gi.y) >= 1.4) Sfx.play("goldDrop",gi);
+    } else if (f.sound) Sfx.play(f.sound,gi);
+    else if (gi.item?.rarity === "rare") Sfx.play("dropRare",gi);
+    else Sfx.play("drop",gi.item);
   }
   /* Smash once, retaining nonblocking, visibly broken remains for this expedition. */
   function breakProp(prop, actor = state.player) {
@@ -2287,7 +2302,7 @@ const Game = (() => {
     prop.broken = true;
     prop.breakable=false;
     PropInteractions.freeTile(m,prop);PropInteractions.effect(prop,state,'break');
-    Sfx.play(PropInteractions.sound(prop));
+    Sfx.play(PropInteractions.sound(prop),prop);
     if(typeof TacticalElites!=='undefined'&&TacticalElites.broken(state,prop))return true;
     if(prop.behavior){
       const lvl=DATA.effectiveLevel(m.zone.lvl,state.difficulty),rules=DATA.ACT1_PROP_RULES;
@@ -2405,7 +2420,7 @@ const Game = (() => {
     if (gi.gold) {
       p.gold += gi.gold;
       state.ground.splice(i, 1);
-      Sfx.play("coin");
+      Sfx.play("coin",null,p._coopId);
       msg(`${gi.gold} gold`, "#d8b860");
       UI.refreshGrids();
       return;
@@ -2416,13 +2431,13 @@ const Game = (() => {
       it.count-=fillBelt(p,it.baseId,it.count);
       if (it.count <= 0) {
         state.ground.splice(i, 1);
-        Sfx.play("pickup"); UI.refreshBelt();
+        Sfx.play("pickup",it,p._coopId); UI.refreshBelt();
         return;
       }
     }
     if (Items.autoPlace(p.inv, it)) {
       state.ground.splice(i, 1);
-      Sfx.play("pickup");
+      Sfx.play("pickup",it,p._coopId);
       msg(`Picked up: ${it.identified ? it.name : it.baseName}`, Items.RARITY_COLOR[it.rarity]);
       UI.refreshGrids(); UI.refreshBelt();
     } else {
@@ -2434,7 +2449,10 @@ const Game = (() => {
   function onPlayerDeath(source, hero = state.player) {
     if(typeof CombatCast!=='undefined')CombatCast.clear(hero);
     if(typeof Echoes!=='undefined'&&state.map.zone.echo&&(state.players||[hero]).every(p=>p.dead||p===hero||p.connected===false))Echoes.fail(state);
-    if(typeof Coop!=="undefined"&&Coop.active)return Coop.died(hero);
+    if(typeof Coop!=="undefined"&&Coop.active){
+      if(!hero.dead)Coop.event?.('visual',{effect:'sound',name:'death'},hero._coopId);
+      return Coop.died(hero);
+    }
     resetTouch();
     if(typeof EnemySkills!=="undefined")EnemySkills.cancelAll();
     if(typeof Act2EnemyCombat!=="undefined")Act2EnemyCombat.cancelAll();
@@ -2544,15 +2562,15 @@ const Game = (() => {
     /* people get a conversation (the board is a special "NPC") */
     if (prop.isNpc || (prop.def && DATA.NPCS[prop.id])) {
       if (prop.survivor) { rescueSurvivor(prop); return; }   // free the trapped, don't chat
-      Sfx.play("click");
+      Sfx.play(prop.def?.role === "board" ? "quest" : "dialogue",prop);
       if (prop.def && prop.def.role === "board") UI.openBoard();
       else UI.openDialog(prop);
       return;
     }
-    if (prop.interact === "storage") { Sfx.play("chest"); UI.openStorage(); return; }
-    if (prop.interact === "forge") { Sfx.play("forge"); UI.openForge(); return; }
-    if (prop.interact === "board") { Sfx.play("click"); UI.openBoard(); return; }
-    if (prop.interact === "caravan") { Sfx.play("click"); UI.openShrine(true); return; }   // the war-caravan: fast travel between attuned places
+    if (prop.interact === "storage") { Sfx.play("storage",prop); UI.openStorage(); return; }
+    if (prop.interact === "forge") { Sfx.play("forgeTools",prop); UI.openForge(); return; }
+    if (prop.interact === "board") { Sfx.play("quest",prop); UI.openBoard(); return; }
+    if (prop.interact === "caravan") { Sfx.play("caravan",prop); UI.openShrine(true); return; }   // the war-caravan: fast travel between attuned places
     if (prop.interact === "event") { triggerEvent(prop,p); return; }   // random world event
     if (prop.interact === "hunt_lore") { Sfx.voice?.("narrator",prop.lore,"story"); msg(prop.lore,"#d8c79a"); centerMsg(prop.label,prop.lore); return true; }
     if (prop.interact === "shrine") {
@@ -2570,7 +2588,7 @@ const Game = (() => {
     if(prop.searchable){
       if(prop.searched)return false;
       prop.searched=true;prop.interact=null;
-      Sfx.play(PropInteractions.sound(prop));
+      Sfx.play(PropInteractions.sound(prop),prop);
       scatterDrops(Items.rollDrops(DATA.effectiveLevel(state.map.zone.lvl,state.difficulty),'barrel',p.stats.mf,p.stats.goldFind),prop.x,prop.y+.5);
       return true;
     }
@@ -2581,7 +2599,7 @@ const Game = (() => {
       }
       prop.lootable = false;
       prop.opened = true;
-      Sfx.play("chest");
+      Sfx.play(PropInteractions.sound(prop),prop);
       scatterDrops(Items.rollDrops(DATA.effectiveLevel((state.map.zone.lvl || 1) + 1, state.difficulty), "chest", p.stats.mf + (prop.rich ? 40 : 0), p.stats.goldFind), prop.x, prop.y + 0.6,prop.surfaceId??0,prop.encounterLock==='memory_guard');
       return;
     }
@@ -3170,7 +3188,6 @@ const Game = (() => {
        own clicks) drops it on the ground at your feet */
     if (UI.cursorItem && !rightBtn) {
       dropAtFeet(UI.cursorItem);
-      Sfx.play("drop");
       UI.setCursorItem(null);
       return;
     }
@@ -3739,7 +3756,13 @@ const Game = (() => {
     // Sample after movement and incoming hits, once per simulation tick.
     if(!(typeof CoopMotion!=="undefined"&&typeof Coop!=="undefined"&&Coop.active&&Coop.host))for(const hero of state.players||[p])Player3D.update?.(hero,dt);
     updateBossEncounter();
-    for (const gi of state.ground) if (gi.toss > 0) gi.toss -= dt;
+    for (const gi of state.ground) if (gi.toss > 0) {
+      gi.toss -= dt;
+      if (gi.toss <= 0) {
+        if (gi._coopId && typeof Coop !== 'undefined' && Coop.active) Coop.visual?.('landing',{id:gi._coopId});
+        if (!headless) soundLanding(gi);
+      }
+    }
     /* gold is collected automatically when you walk over it */
     for(const p of state.players||[state.player])if (!p.dead) {
       for (let i = state.ground.length - 1; i >= 0; i--) {
@@ -3902,7 +3925,7 @@ const Game = (() => {
     if (!best) return null;
     best.corpseConsumed=true;
     PropInteractions.freeTile(m,best);PropInteractions.effect(best,state,'corpse');
-    Sfx.play(PropInteractions.sound(best));
+    Sfx.play(PropInteractions.sound(best),best);
     spawnCorpse(best.x, best.y, 12);
     const husk = state.monsters[state.monsters.length - 1];
     husk.surfaceId=best.surfaceId??self.surfaceId??0;
@@ -3912,7 +3935,7 @@ const Game = (() => {
   /* a thrown undead body crashes down: impact AoE, then it rises as fresh monsters */
   function throwUndeadLand(x, y, info) {
     const r = info.radius || 1.9;
-    Sfx.play("slam"); addNova(x, y, r, "#90ff70"); fx.shake = Math.max(fx.shake, 3);
+    Sfx.play("slam",{x,y}); addNova(x, y, r, "#90ff70"); fx.shake = Math.max(fx.shake, 3);
     bloodBurst(x, y, 8); for (let i = 0; i < 8; i++) addParticle(x + U.rf(-0.6, 0.6), y + U.rf(-0.6, 0.6), "#7a8a4a");
     const p = state.player;
     if(info.owner)info.owner.areaAttack({kind:'circle',x,y,radius:r},info.dmg,'phys');
@@ -5894,7 +5917,6 @@ const Game = (() => {
     const it = Items.rollGear(p.lvl + 1, rarity);
     it.identified = true;
     dropAtFeet(it);
-    Sfx.play(rarity === "unique" ? "dropUnique" : "dropRare");
   }
   function debugSpawnElites() {
     const p = state.player, z = state.map.zone;
@@ -5985,7 +6007,7 @@ const Game = (() => {
   function fireProcEffect(proc, x, y, src) {
     const col = { fire: "#ff7a30", cold: "#9fd8ff", light: "#fff080", poison: "#90ff70", shadow: "#c080e0" }[proc.elem] || "#ffffff";
     addNova(x, y, proc.radius, col);
-    Sfx.play(proc.elem === "cold" ? "frost" : proc.elem === "light" ? "zap" : "blast");
+    Sfx.play("elementHit",{x,y,elem:proc.elem,fallback:"blast"});
     const dmg = U.rf(proc.dmg[0], proc.dmg[1]);
     for (const m of state.monsters) {
       if (m.dead || U.dist(x, y, m.x, m.y) > proc.radius + m.radius) continue;
@@ -6103,6 +6125,7 @@ const Game = (() => {
     for(const p of state.players)if(coopVisible(p)){p.updateAnim(dt);Player3D.update?.(p,dt);}
     for(const group of [state.monsters,state.minions])for(const m of group)if(coopVisible(m))m.updateAnim(dt);
     if(typeof SkillVFX!=='undefined')SkillVFX.update(dt,state,particles.length);
+    if(typeof SkillAudio!=='undefined')SkillAudio.update(state);
     for(let i=floats.length-1;i>=0;i--){floats[i].t+=dt;if(floats[i].t>1)floats.splice(i,1);}
     for(let i=novas.length-1;i>=0;i--){novas[i].t+=dt;if(novas[i].t>novas[i].dur)novas.splice(i,1);}
     for(let i=bolts.length-1;i>=0;i--){bolts[i].t+=dt;if(bolts[i].t>bolts[i].dur)bolts.splice(i,1);}
@@ -6129,7 +6152,10 @@ const Game = (() => {
   }
   function openCoopInteraction(o,record){
     if(o.interact==='district'||o.interact==='region'||o.ferryId)return RoadUI.interact(o,record);
-    if(o.isNpc||o.def&&DATA.NPCS[o.id]){if(o.def?.role==='board')UI.openBoard();else UI.openDialog(o);}
+    const npc=o.isNpc||o.def&&DATA.NPCS[o.id];
+    const cue=npc ? (o.def?.role==='board'?'quest':'dialogue') : {storage:'storage',forge:'forgeTools',board:'quest',shrine:'shrine',caravan:'caravan'}[o.interact];
+    if(cue)Sfx.play(cue,o);
+    if(npc){if(o.def?.role==='board')UI.openBoard();else UI.openDialog(o);}
     else if(o.interact==='event'&&typeof UpgradeUI!=='undefined')UpgradeUI.event(o);else if(o.interact==='storage')UI.openStorage();else if(o.interact==='forge')UI.openForge();else if(o.interact==='board')UI.openBoard();else if(['shrine','caravan'].includes(o.interact))UI.openShrine(o.interact==='caravan');
   }
   function rollQuestItems(q,p,difficulty){
@@ -6164,7 +6190,19 @@ const Game = (() => {
     if(e.effect==='float'&&(e.hurt||(e.minion?options.minionDamage:options.dmgNumbers||typeof e.text!=='number')))floats.push({...e,text:String(e.text),t:0});
     if(e.effect==='nova')novas.push({...e,t:0,dur:.35});
     if(e.effect==='bolt')bolts.push({...e,t:0,dur:.22,seed:(Math.random()*1000)|0});
-    if(e.effect==='skill'){const owner=state.players.find(p=>p._coopId===e.ownerId);if(owner)Sfx.playSkill?.(e.skill,e.phase,{owner});}
+    if(e.effect==='landing'){
+      const gi=state.ground.find(item=>item._coopId===e.id);
+      if(gi)soundLanding(gi);
+    }
+    if(e.effect==='sound' && (!e.to||state.player._coopId===e.to))Sfx.play(e.name,e.detail);
+    if(e.effect==='skill'){
+      const owner=state.players.find(p=>p._coopId===e.ownerId);
+      if(!owner)return;
+      const {x,y,kind,kindId,beast,companyRole,elem,crit,charge,periodic,trigger,level}=e;
+      const emitter=kind||kindId ? {x,y,kind,kindId,beast,companyRole} : owner;
+      const target=Number.isFinite(x) ? {x,y,def:e.material||e.sprite?{sounds:e.material,sprite:e.sprite}:null} : null;
+      Sfx.playSkill?.(e.skill,e.phase,{owner,emitter,target,elem,crit,charge,periodic,trigger,level,remote:true});
+    }
   }
 
   return {

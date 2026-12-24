@@ -4,630 +4,561 @@
   "sourceLedger": "assets/sound-effects/skills/sources.json",
   "clips": {
     "portalOpen.wav": {
-      "duration": 1.05,
-      "peakDb": -6.375175252488257,
-      "rmsDb": -24.525924515321496,
-      "sha256": "7db59911aa41812ee08b3ff23fdaeb3c3d34972aae7d3d09a7d42b7c2625eaad",
+      "duration": 1.46,
+      "peakDb": -11.167925299037302,
+      "rmsDb": -23.09803919971486,
+      "sha256": "bdd3301ea4dc2aa7a79bc6ed966d8dc4170ef2ab46d1eef9ee8a86dfbbc77423",
       "sources": [
         {
-          "file": "assets/sound-effects/skills/wind_1.wav",
-          "sha256": "fb65f9c0271f4353f35f6ceaa7dc628e3769cbd9f13ab594efd1baa0388a5ad7",
+          "file": "assets/sound-effects/skills/shadow_1.wav",
+          "sha256": "03f448ca65d0c41cdd16d67ce68ebf94a43112d6f0e53d6363e23aa7100c8046",
           "originalSources": [
             {
+              "leadFrames": 2221,
               "archive": "rpg",
-              "file": "OGG/cloth2.ogg",
-              "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-              "level": 0.8,
-              "playbackRate": 0.35,
-              "lowpass": 3800,
+              "file": "OGG/cloth3.ogg",
+              "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+              "level": 0.67,
+              "playbackRate": 0.88,
+              "lowpass": 1800,
               "offset": 0,
               "reverse": false
             },
             {
-              "archive": "rpg",
-              "file": "OGG/knifeSlice.ogg",
-              "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-              "level": 0.3,
-              "playbackRate": 0.55,
-              "lowpass": 2500,
-              "offset": 0.08,
+              "leadFrames": 4091,
+              "archive": "creatures",
+              "file": "spell_fire_07.ogg",
+              "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+              "level": 0.9,
+              "playbackRate": 0.94,
+              "lowpass": 3900,
+              "offset": 0,
               "reverse": true
+            },
+            {
+              "leadFrames": 3983,
+              "archive": "creatures",
+              "file": "creature_monster_03.ogg",
+              "sha256": "b13abf8c710750bb3699ae61b450fc7c12e92cb9c180581b0f1a681f7f692c8b",
+              "level": 0.29,
+              "playbackRate": 1.32,
+              "lowpass": 1200,
+              "offset": 0,
+              "reverse": false
             }
           ],
           "offset": 0,
-          "rate": 0.85,
-          "gain": 0.6,
+          "rate": 0.83,
+          "gain": 0.62,
           "reverse": true,
-          "lowpass": 4600
+          "lowpass": 3800
         },
         {
-          "file": "assets/sound-effects/skills/shadow_1.wav",
-          "sha256": "f39d2c7ae6e91014840186816d61e1c870aea634babcc9f8b634867eb4561c38",
+          "file": "assets/sound-effects/skills/wind_1.wav",
+          "sha256": "1164c73aa46e393f154ef53d84b3746c72bb524b5f6416034fe481391fa299a0",
           "originalSources": [
             {
+              "leadFrames": 3632,
+              "archive": "creatures",
+              "file": "spell_fire_07.ogg",
+              "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+              "level": 0.69,
+              "playbackRate": 0.47,
+              "lowpass": 3500,
+              "offset": 0,
+              "reverse": false
+            },
+            {
+              "leadFrames": 13204,
               "archive": "rpg",
-              "file": "OGG/cloth4.ogg",
-              "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
-              "level": 0.7,
-              "playbackRate": 0.5,
-              "lowpass": 2300,
+              "file": "OGG/cloth3.ogg",
+              "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+              "level": 0.52,
+              "playbackRate": 0.38,
+              "lowpass": 2200,
+              "offset": 0.01,
+              "reverse": true
+            },
+            {
+              "leadFrames": 4838,
+              "archive": "creatures",
+              "file": "spell_fire_01.ogg",
+              "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+              "level": 0.29,
+              "playbackRate": 0.59,
+              "lowpass": 2100,
+              "offset": 0.076,
+              "reverse": false
+            }
+          ],
+          "offset": 0.03,
+          "rate": 0.86,
+          "gain": 0.7,
+          "reverse": true,
+          "lowpass": 4200
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "shrine",
+          "start": 104.58991666666667,
+          "duration": 1.42,
+          "offset": 0.075,
+          "rate": 1.32,
+          "gain": 0.38,
+          "reverse": false,
+          "lowpass": 5600
+        },
+        {
+          "file": "assets/sound-effects/skills/ice_1.wav",
+          "sha256": "138dae5df0b4a08260502e9591f5978330efdc5fba020fdd12a7286775e360ae",
+          "originalSources": [
+            {
+              "leadFrames": 446,
+              "archive": "creatures",
+              "file": "item_misc_05.ogg",
+              "sha256": "8cfab891c2867fa2177d18350107068a962b92045af72043e9bc0ea167b9c0db",
+              "level": 0.45,
+              "playbackRate": 1.52,
+              "lowpass": 8500,
+              "offset": 0,
+              "reverse": false
+            },
+            {
+              "leadFrames": 2528,
+              "archive": "creatures",
+              "file": "spell_fire_07.ogg",
+              "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+              "level": 0.74,
+              "playbackRate": 1.45,
+              "lowpass": 5200,
               "offset": 0,
               "reverse": true
             },
             {
-              "archive": "rpg",
-              "file": "OGG/creak3.ogg",
-              "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
-              "level": 0.2,
-              "playbackRate": 0.6,
-              "lowpass": 1400,
-              "offset": 0.04,
-              "reverse": false
-            }
-          ],
-          "offset": 0.08,
-          "rate": 0.7,
-          "gain": 0.35,
-          "reverse": false,
-          "lowpass": 2400
-        },
-        {
-          "file": "assets/sound-effects/skills/ice_1.wav",
-          "sha256": "508067e4f61f678a6c01e498a3971e4bbd87115d9cc46bbc562b916049aabcb1",
-          "originalSources": [
-            {
+              "leadFrames": 0,
               "archive": "impact",
-              "file": "Audio/impactGlass_light_000.ogg",
-              "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-              "level": 0.7,
-              "playbackRate": 0.86,
-              "lowpass": 8200,
+              "file": "Audio/footstep_snow_000.ogg",
+              "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
+              "level": 0.39,
+              "playbackRate": 1.51,
+              "lowpass": 7200,
               "offset": 0,
               "reverse": false
             },
             {
+              "leadFrames": 0,
               "archive": "impact",
-              "file": "Audio/footstep_snow_000.ogg",
-              "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
-              "level": 0.45,
-              "playbackRate": 1.15,
-              "lowpass": 5500,
-              "offset": 0,
+              "file": "Audio/impactMining_000.ogg",
+              "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd",
+              "level": 0.84,
+              "playbackRate": 1.72,
+              "lowpass": 8000,
+              "offset": 0.045,
+              "reverse": false
+            },
+            {
+              "leadFrames": 638,
+              "archive": "creatures",
+              "file": "item_misc_06.ogg",
+              "sha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+              "level": 0.34,
+              "playbackRate": 0.94,
+              "lowpass": 8100,
+              "offset": 0.047,
               "reverse": false
             }
           ],
-          "offset": 0.36,
-          "rate": 0.65,
-          "gain": 0.16,
+          "offset": 0.27,
+          "rate": 0.72,
+          "gain": 0.23,
           "reverse": false,
-          "lowpass": 5500
+          "lowpass": 6500
         }
       ]
     },
     "teleportTravel.wav": {
-      "duration": 1.45,
-      "peakDb": -6.375175252488256,
-      "rmsDb": -25.606622724254983,
-      "sha256": "2fb355fb4638489a674805cfc0058ca8c4ffd73026bb209a4bcb44820017efde",
+      "duration": 1.46,
+      "peakDb": -8.76773983105175,
+      "rmsDb": -23.098039199714865,
+      "sha256": "1f7541cb392a291bffe88e105e9a80604f619656dcc10b11532e219b37cf0f1a",
       "sources": [
         {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "portal",
+          "start": 103.90504166666666,
+          "duration": 0.676875,
+          "offset": 0,
+          "rate": 1.04,
+          "gain": 0.61,
+          "reverse": true,
+          "lowpass": 5100
+        },
+        {
           "file": "assets/sound-effects/skills/wind_1.wav",
-          "sha256": "fb65f9c0271f4353f35f6ceaa7dc628e3769cbd9f13ab594efd1baa0388a5ad7",
+          "sha256": "1164c73aa46e393f154ef53d84b3746c72bb524b5f6416034fe481391fa299a0",
           "originalSources": [
             {
-              "archive": "rpg",
-              "file": "OGG/cloth2.ogg",
-              "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-              "level": 0.8,
-              "playbackRate": 0.35,
-              "lowpass": 3800,
+              "leadFrames": 3632,
+              "archive": "creatures",
+              "file": "spell_fire_07.ogg",
+              "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+              "level": 0.69,
+              "playbackRate": 0.47,
+              "lowpass": 3500,
               "offset": 0,
               "reverse": false
             },
             {
+              "leadFrames": 13204,
               "archive": "rpg",
-              "file": "OGG/knifeSlice.ogg",
-              "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-              "level": 0.3,
-              "playbackRate": 0.55,
-              "lowpass": 2500,
-              "offset": 0.08,
+              "file": "OGG/cloth3.ogg",
+              "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+              "level": 0.52,
+              "playbackRate": 0.38,
+              "lowpass": 2200,
+              "offset": 0.01,
               "reverse": true
+            },
+            {
+              "leadFrames": 4838,
+              "archive": "creatures",
+              "file": "spell_fire_01.ogg",
+              "sha256": "02fa3a2c6e79e868e546802f45127c5cdda69aba6d5a24ac997ea66f81a816cb",
+              "level": 0.29,
+              "playbackRate": 0.59,
+              "lowpass": 2100,
+              "offset": 0.076,
+              "reverse": false
             }
           ],
           "offset": 0,
-          "rate": 1.15,
-          "gain": 0.7,
-          "reverse": true,
-          "lowpass": 5300
+          "rate": 1.34,
+          "gain": 0.53,
+          "reverse": false,
+          "lowpass": 4900
         },
         {
-          "file": "assets/sound-effects/skills/wind_1.wav",
-          "sha256": "fb65f9c0271f4353f35f6ceaa7dc628e3769cbd9f13ab594efd1baa0388a5ad7",
+          "file": "assets/sound-effects/skills/thunder_1.wav",
+          "sha256": "e65693aa14096f1f0e82090cf2099a459321672b45fe75110c0473a4d78236a3",
           "originalSources": [
             {
-              "archive": "rpg",
-              "file": "OGG/cloth2.ogg",
-              "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-              "level": 0.8,
-              "playbackRate": 0.35,
-              "lowpass": 3800,
+              "leadFrames": 1126,
+              "archive": "creatures",
+              "file": "wood_04.ogg",
+              "sha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+              "level": 0.82,
+              "playbackRate": 0.55,
+              "lowpass": 5100,
               "offset": 0,
               "reverse": false
             },
             {
-              "archive": "rpg",
-              "file": "OGG/knifeSlice.ogg",
-              "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-              "level": 0.3,
-              "playbackRate": 0.55,
-              "lowpass": 2500,
-              "offset": 0.08,
-              "reverse": true
-            }
-          ],
-          "offset": 0.2,
-          "rate": 0.8,
-          "gain": 0.8,
-          "reverse": false,
-          "lowpass": 6000
-        },
-        {
-          "file": "assets/sound-effects/skills/thunder_1.wav",
-          "sha256": "b0906016ab4aabae560a0809d9fa76956a1e605b727b6f5acf7c7ee85f10e76b",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactMetal_heavy_000.ogg",
-              "sha256": "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831",
-              "level": 0.6,
-              "playbackRate": 0.28,
+              "leadFrames": 696,
+              "archive": "creatures",
+              "file": "misc_02.ogg",
+              "sha256": "5a17c4f8d8511fef5345ce5879b76795897c0f15a5b1898b62d719c488d1b546",
+              "level": 0.95,
+              "playbackRate": 0.5,
               "lowpass": 1900,
               "offset": 0,
               "reverse": false
             },
             {
+              "leadFrames": 4362,
+              "archive": "creatures",
+              "file": "spell_fire_07.ogg",
+              "sha256": "bb13cef9c0b0b4ec7f9335c356b14814c88418abd85dd3747cb62469e9ada93f",
+              "level": 1,
+              "playbackRate": 0.42,
+              "lowpass": 1850,
+              "offset": 0,
+              "reverse": false
+            },
+            {
+              "leadFrames": 0,
+              "archive": "impact",
+              "file": "Audio/impactSoft_heavy_000.ogg",
+              "sha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+              "level": 0.85,
+              "playbackRate": 0.48,
+              "lowpass": 850,
+              "offset": 0.025,
+              "reverse": false
+            },
+            {
+              "leadFrames": 3992,
               "archive": "creatures",
               "file": "stones_02.ogg",
               "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-              "level": 0.8,
+              "level": 0.6,
               "playbackRate": 0.38,
-              "lowpass": 1500,
-              "offset": 0.045,
-              "reverse": false
-            }
-          ],
-          "offset": 0.3,
-          "rate": 0.65,
-          "gain": 0.36,
-          "reverse": false,
-          "lowpass": 1600
-        },
-        {
-          "file": "assets/sound-effects/skills/frost_1.wav",
-          "sha256": "6966012276f445acb6df35fa26361d663c08957c4b3ecbf5a354401c65e6b81d",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactGlass_heavy_000.ogg",
-              "sha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5",
-              "level": 0.65,
-              "playbackRate": 0.64,
-              "lowpass": 7200,
-              "offset": 0,
+              "lowpass": 1450,
+              "offset": 0.075,
               "reverse": false
             },
             {
-              "archive": "creatures",
-              "file": "stones_02.ogg",
-              "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-              "level": 0.25,
-              "playbackRate": 1.3,
-              "lowpass": 5700,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.33,
-          "rate": 0.85,
-          "gain": 0.16,
-          "reverse": false,
-          "lowpass": 5900
-        }
-      ]
-    },
-    "questAccepted.wav": {
-      "duration": 0.65,
-      "peakDb": -6.375175252488256,
-      "rmsDb": -28.142249468440085,
-      "sha256": "e2eefda71c76f6015594bce3ee8990d0939771d1ee3aebe1a758533a9093965a",
-      "sources": [
-        {
-          "file": "assets/sound-effects/skills/cloth_1.wav",
-          "sha256": "1fb67cd4e905c67e71d9eaa86dea8e9604feb48d964c982dd03fdeecfaa54c8f",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/cloth1.ogg",
-              "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-              "level": 0.8,
-              "playbackRate": 0.9,
-              "lowpass": 4000,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0,
-          "rate": 0.8,
-          "gain": 0.65,
-          "reverse": false,
-          "lowpass": 3600
-        },
-        {
-          "file": "assets/sound-effects/skills/latch_1.wav",
-          "sha256": "5d68da9e10e92b92b019cc05dc48105a5917d85c10865e7bdb1c6e7f839a80ed",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/metalLatch.ogg",
-              "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
-              "level": 0.7,
-              "playbackRate": 0.85,
-              "lowpass": 5000,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "rpg",
-              "file": "OGG/clothBelt.ogg",
-              "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
-              "level": 0.2,
-              "playbackRate": 1,
-              "lowpass": 3300,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.08,
-          "rate": 0.7,
-          "gain": 0.42,
-          "reverse": false,
-          "lowpass": 4200
-        },
-        {
-          "file": "assets/sound-effects/skills/ice_1.wav",
-          "sha256": "508067e4f61f678a6c01e498a3971e4bbd87115d9cc46bbc562b916049aabcb1",
-          "originalSources": [
-            {
+              "leadFrames": 0,
               "archive": "impact",
-              "file": "Audio/impactGlass_light_000.ogg",
-              "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-              "level": 0.7,
-              "playbackRate": 0.86,
-              "lowpass": 8200,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "impact",
-              "file": "Audio/footstep_snow_000.ogg",
-              "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
-              "level": 0.45,
-              "playbackRate": 1.15,
-              "lowpass": 5500,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.12,
-          "rate": 0.7,
-          "gain": 0.17,
-          "reverse": false,
-          "lowpass": 5200
-        }
-      ]
-    },
-    "questReady.wav": {
-      "duration": 0.5,
-      "peakDb": -6.375175252488256,
-      "rmsDb": -28.73148939438675,
-      "sha256": "995fedb91dfd05b95bd0410d713ac69239bd85496fc0e5d62a51edc70a53663a",
-      "sources": [
-        {
-          "file": "assets/sound-effects/skills/latch_1.wav",
-          "sha256": "5d68da9e10e92b92b019cc05dc48105a5917d85c10865e7bdb1c6e7f839a80ed",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/metalLatch.ogg",
-              "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
-              "level": 0.7,
-              "playbackRate": 0.85,
-              "lowpass": 5000,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "rpg",
-              "file": "OGG/clothBelt.ogg",
-              "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
-              "level": 0.2,
-              "playbackRate": 1,
-              "lowpass": 3300,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0,
-          "rate": 1.1,
-          "gain": 0.26,
-          "reverse": false,
-          "lowpass": 4200
-        },
-        {
-          "file": "assets/sound-effects/skills/frost_1.wav",
-          "sha256": "6966012276f445acb6df35fa26361d663c08957c4b3ecbf5a354401c65e6b81d",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactGlass_heavy_000.ogg",
-              "sha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5",
-              "level": 0.65,
-              "playbackRate": 0.64,
-              "lowpass": 7200,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "creatures",
-              "file": "stones_02.ogg",
-              "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-              "level": 0.25,
-              "playbackRate": 1.3,
-              "lowpass": 5700,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.04,
-          "rate": 1.2,
-          "gain": 0.26,
-          "reverse": false,
-          "lowpass": 6200
-        }
-      ]
-    },
-    "questCompleted.wav": {
-      "duration": 1.4,
-      "peakDb": -6.375175252488257,
-      "rmsDb": -25.14829478177213,
-      "sha256": "013938c5c71ffe57cb3458bbce6ffb06891e9a444b851477c3b4ea6d358d7b33",
-      "sources": [
-        {
-          "file": "assets/sound-effects/skills/cloth_1.wav",
-          "sha256": "1fb67cd4e905c67e71d9eaa86dea8e9604feb48d964c982dd03fdeecfaa54c8f",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/cloth1.ogg",
-              "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-              "level": 0.8,
-              "playbackRate": 0.9,
-              "lowpass": 4000,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0,
-          "rate": 0.85,
-          "gain": 0.32,
-          "reverse": false,
-          "lowpass": 3300
-        },
-        {
-          "file": "assets/sound-effects/skills/chain_1.wav",
-          "sha256": "330a75a6166d2cd3c7b7ba0817892a15d0cb7fbf315d25648c7f4e17b3a2d7e1",
-          "originalSources": [
-            {
-              "archive": "creatures",
-              "file": "chain_01.ogg",
-              "sha256": "d376caf0f61384b1d2e0b447f64f06be56d0ee0622ba70dd01cfdd78b3a10687",
-              "level": 0.8,
-              "playbackRate": 0.78,
-              "lowpass": 4700,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.02,
-          "rate": 0.8,
-          "gain": 0.25,
-          "reverse": false,
-          "lowpass": 3400
-        },
-        {
-          "file": "assets/sound-effects/skills/frost_1.wav",
-          "sha256": "6966012276f445acb6df35fa26361d663c08957c4b3ecbf5a354401c65e6b81d",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactGlass_heavy_000.ogg",
-              "sha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5",
-              "level": 0.65,
-              "playbackRate": 0.64,
-              "lowpass": 7200,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "creatures",
-              "file": "stones_02.ogg",
-              "sha256": "57dc6b85ee986e68ddc4b7fb2b41cc1c885151677d32439fdb299492a3103a65",
-              "level": 0.25,
-              "playbackRate": 1.3,
-              "lowpass": 5700,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.1,
-          "rate": 0.65,
-          "gain": 0.32,
-          "reverse": false,
-          "lowpass": 5600
-        },
-        {
-          "file": "assets/sound-effects/skills/ice_1.wav",
-          "sha256": "508067e4f61f678a6c01e498a3971e4bbd87115d9cc46bbc562b916049aabcb1",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactGlass_light_000.ogg",
-              "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-              "level": 0.7,
-              "playbackRate": 0.86,
-              "lowpass": 8200,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "impact",
-              "file": "Audio/footstep_snow_000.ogg",
-              "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
-              "level": 0.45,
-              "playbackRate": 1.15,
-              "lowpass": 5500,
-              "offset": 0,
+              "file": "Audio/impactPlank_medium_000.ogg",
+              "sha256": "8403cd7a043f0391574c88c55dd205743725b5363d2407f6de145f201690b68f",
+              "level": 0.37,
+              "playbackRate": 0.48,
+              "lowpass": 670,
+              "offset": 0.235,
               "reverse": false
             }
           ],
           "offset": 0.23,
-          "rate": 0.82,
-          "gain": 0.28,
+          "rate": 1.13,
+          "gain": 0.56,
+          "reverse": false,
+          "lowpass": 2100
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "gem",
+          "start": 85.98008333333334,
+          "duration": 0.24429166666666666,
+          "offset": 0.34,
+          "rate": 0.75,
+          "gain": 0.42,
+          "reverse": false,
+          "lowpass": 5700
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "wind",
+          "start": 119.44570833333333,
+          "duration": 1.72,
+          "offset": 0.34,
+          "rate": 1.55,
+          "gain": 0.36,
+          "reverse": false,
+          "lowpass": 3800
+        }
+      ]
+    },
+    "questAccepted.wav": {
+      "duration": 0.64,
+      "peakDb": -6.375175252488256,
+      "rmsDb": -25.417911736723454,
+      "sha256": "71245bfb06c9e0992c5c07e256f790ca803ee939c4dbc5486326349c5b6f7489",
+      "sources": [
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "quest",
+          "start": 108.7815,
+          "duration": 0.461875,
+          "offset": 0,
+          "rate": 0.96,
+          "gain": 0.82,
+          "reverse": false,
+          "lowpass": 5400
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "quill",
+          "start": 115.24904166666667,
+          "duration": 0.23625,
+          "offset": 0.18,
+          "rate": 1.06,
+          "gain": 0.56,
           "reverse": false,
           "lowpass": 5600
         },
         {
-          "file": "assets/sound-effects/skills/ice_1.wav",
-          "sha256": "508067e4f61f678a6c01e498a3971e4bbd87115d9cc46bbc562b916049aabcb1",
-          "originalSources": [
-            {
-              "archive": "impact",
-              "file": "Audio/impactGlass_light_000.ogg",
-              "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
-              "level": 0.7,
-              "playbackRate": 0.86,
-              "lowpass": 8200,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "impact",
-              "file": "Audio/footstep_snow_000.ogg",
-              "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
-              "level": 0.45,
-              "playbackRate": 1.15,
-              "lowpass": 5500,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
-          "offset": 0.39,
-          "rate": 1.05,
-          "gain": 0.26,
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "timber",
+          "start": 115.49329166666666,
+          "duration": 0.323,
+          "offset": 0.353,
+          "rate": 1.43,
+          "gain": 0.58,
           "reverse": false,
-          "lowpass": 6200
-        },
-        {
-          "file": "assets/sound-effects/skills/wind_1.wav",
-          "sha256": "fb65f9c0271f4353f35f6ceaa7dc628e3769cbd9f13ab594efd1baa0388a5ad7",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/cloth2.ogg",
-              "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
-              "level": 0.8,
-              "playbackRate": 0.35,
-              "lowpass": 3800,
-              "offset": 0,
-              "reverse": false
-            },
-            {
-              "archive": "rpg",
-              "file": "OGG/knifeSlice.ogg",
-              "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
-              "level": 0.3,
-              "playbackRate": 0.55,
-              "lowpass": 2500,
-              "offset": 0.08,
-              "reverse": true
-            }
-          ],
-          "offset": 0.13,
-          "rate": 0.9,
-          "gain": 0.16,
-          "reverse": false,
-          "lowpass": 2200
+          "lowpass": 3400
         }
       ]
     },
     "questProgress.wav": {
-      "duration": 0.38,
-      "peakDb": -6.375175252488256,
-      "rmsDb": -27.493744380776928,
-      "sha256": "f59e5bd5911f3307630356e2ee545ae43f8ea4b617f0aac364fb5c25d75710be",
+      "duration": 0.35099773242630383,
+      "peakDb": -6.375175252488257,
+      "rmsDb": -25.37274363809139,
+      "sha256": "e1a857f0a33291bf46ce1e41ece03dd5c0de13d2ee469edb674327ad989c6623",
       "sources": [
         {
-          "file": "assets/sound-effects/skills/cloth_1.wav",
-          "sha256": "1fb67cd4e905c67e71d9eaa86dea8e9604feb48d964c982dd03fdeecfaa54c8f",
-          "originalSources": [
-            {
-              "archive": "rpg",
-              "file": "OGG/cloth1.ogg",
-              "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
-              "level": 0.8,
-              "playbackRate": 0.9,
-              "lowpass": 4000,
-              "offset": 0,
-              "reverse": false
-            }
-          ],
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "quill",
+          "start": 115.24904166666667,
+          "duration": 0.23625,
           "offset": 0,
-          "rate": 1,
-          "gain": 0.4,
+          "rate": 1.18,
+          "gain": 0.69,
           "reverse": false,
-          "lowpass": 3200
+          "lowpass": 6200
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "quill",
+          "start": 115.24904166666667,
+          "duration": 0.23625,
+          "offset": 0.087,
+          "rate": 1.62,
+          "gain": 0.46,
+          "reverse": true,
+          "lowpass": 4900
         },
         {
           "file": "assets/sound-effects/skills/latch_1.wav",
-          "sha256": "5d68da9e10e92b92b019cc05dc48105a5917d85c10865e7bdb1c6e7f839a80ed",
+          "sha256": "9bbf5b51671b8941c3400de54269762c2e0c4a9d7fe4727419285b5a4e7472b7",
           "originalSources": [
             {
-              "archive": "rpg",
-              "file": "OGG/metalLatch.ogg",
-              "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
-              "level": 0.7,
-              "playbackRate": 0.85,
-              "lowpass": 5000,
+              "leadFrames": 899,
+              "archive": "creatures",
+              "file": "lock_02.ogg",
+              "sha256": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+              "level": 0.8,
+              "playbackRate": 0.95,
+              "lowpass": 6900,
               "offset": 0,
               "reverse": false
             },
             {
+              "leadFrames": 829,
               "archive": "rpg",
-              "file": "OGG/clothBelt.ogg",
-              "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
-              "level": 0.2,
-              "playbackRate": 1,
-              "lowpass": 3300,
-              "offset": 0,
+              "file": "OGG/metalLatch.ogg",
+              "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+              "level": 0.66,
+              "playbackRate": 1.2,
+              "lowpass": 5300,
+              "offset": 0.043,
+              "reverse": false
+            },
+            {
+              "leadFrames": 0,
+              "archive": "creatures",
+              "file": "item_wood_02.ogg",
+              "sha256": "2de39fd5be0ab8a6089bad92847fa725b3afa2195a5f6220c9b4c5424777cefd",
+              "level": 0.51,
+              "playbackRate": 0.94,
+              "lowpass": 3000,
+              "offset": 0.062,
               "reverse": false
             }
           ],
-          "offset": 0.05,
-          "rate": 1.2,
-          "gain": 0.2,
+          "offset": 0.137,
+          "rate": 1.54,
+          "gain": 0.54,
           "reverse": false,
-          "lowpass": 4300
+          "lowpass": 4900
+        }
+      ]
+    },
+    "questReady.wav": {
+      "duration": 0.7129931972789115,
+      "peakDb": -6.375175252488256,
+      "rmsDb": -24.581443301961635,
+      "sha256": "e1f71652eb967efd5abb6d64e7a5503ced89b44ce3d2d14a1f8a609255a0e508",
+      "sources": [
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "paper",
+          "start": 114.40295833333333,
+          "duration": 0.41504166666666664,
+          "offset": 0,
+          "rate": 1.4,
+          "gain": 0.74,
+          "reverse": false,
+          "lowpass": 5600
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "dropRare",
+          "start": 79.14895833333334,
+          "duration": 0.8502083333333333,
+          "offset": 0.043,
+          "rate": 1.44,
+          "gain": 0.7,
+          "reverse": false,
+          "lowpass": 6600
+        }
+      ]
+    },
+    "questCompleted.wav": {
+      "duration": 1.54,
+      "peakDb": -6.375175252488256,
+      "rmsDb": -25.05790370804323,
+      "sha256": "c5368c36105c0865cc5bdd6cd7ce483c860902a05f9ab0ebe6f34e2a346af6ac",
+      "sources": [
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "timber",
+          "start": 115.49329166666666,
+          "duration": 0.323,
+          "offset": 0,
+          "rate": 1.15,
+          "gain": 0.86,
+          "reverse": false,
+          "lowpass": 3600
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "quest",
+          "start": 108.7815,
+          "duration": 0.461875,
+          "offset": 0.017,
+          "rate": 1.27,
+          "gain": 0.55,
+          "reverse": false,
+          "lowpass": 5600
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "buy",
+          "start": 91.09216666666667,
+          "duration": 0.5467916666666667,
+          "offset": 0.094,
+          "rate": 0.89,
+          "gain": 0.84,
+          "reverse": false,
+          "lowpass": 6700
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "watchBell",
+          "start": 109.251375,
+          "duration": 1.6032916666666666,
+          "offset": 0.137,
+          "rate": 1.43,
+          "gain": 0.55,
+          "reverse": false,
+          "lowpass": 5500
+        },
+        {
+          "file": "assets/sound-effects/foley/world.wav",
+          "sha256": "45d05f6120b82d7776945c5354b8e67c805754a22c1a282987c5ee5fe5386451",
+          "worldCut": "gem",
+          "start": 85.98008333333334,
+          "duration": 0.24429166666666666,
+          "offset": 0.267,
+          "rate": 1.13,
+          "gain": 0.34,
+          "reverse": false,
+          "lowpass": 6400
         }
       ]
     }

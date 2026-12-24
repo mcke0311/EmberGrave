@@ -221,7 +221,7 @@ const CindersCombat=(()=>{
     }
     sound(id){
       // Rival packs also fight when the hero can't see them.
-      if(dist(this.mon,this.world.player)<=16)Sfx.play(id);
+      if(dist(this.mon,this.world.player)<=16)Sfx.play(id,this.mon);
     }
     pose(){
       const m=this.mon,a=this.active;
@@ -270,7 +270,7 @@ const CindersCombat=(()=>{
           ally.hp=Math.min(ally.maxHp,ally.hp+Math.ceil(ally.maxHp*.25));
           Game.addNova(ally.x,ally.y,.85,p.color,{breakProps:false});
         }
-        this.sound('shrine');return;
+        this.sound('heal');return;
       }
       // The beetle's own brood is vulnerable to the same marked explosion.
       // Never allow a stray shot to finish a ruler or a separate guard post.
@@ -289,7 +289,7 @@ const CindersCombat=(()=>{
         a.hit.add(t);this.hit(t,p.mult,p.elem);
         if(m.dead)return;
       }
-      this.sound(p.elem==='fire'?'blast':p.elem==='phys'?'slam':'curse');
+      this.sound(a.id==='encore'?'swing':a.id==='mirrors'?'propIce':a.id==='boil'?'blast':m.attackSound(p.elem,'slam'));
       for(const s of a.shapes){
         if(s.kind==='line'||s.kind==='cone'){
           const q=offset(s,s.angle,s.length||s.radius);

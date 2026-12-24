@@ -41,14 +41,14 @@ const Sfx = (() => {
   const EFFECTS = Object.freeze({
     click: "foley/interface.wav",
     world: "foley/world.wav",
-    death: "Player Dies In Dark Fantasy Game. Yelling Sound.mp3",
+    death: "playerDeath.wav",
   });
   const INTERACTIONS=Object.freeze(Object.fromEntries(['portalOpen','teleportTravel','questAccepted','questReady','questCompleted','questProgress'].map(id=>[id,'interactions/'+id+'.wav'])));
   const interactionBuffers=new Map(), interactionLoads=new Map(), interactionVoices=new Set(), interactionLast=new Map();
   function loadInteractionSounds() {
     if(!ac)return Promise.resolve([]);
     return Promise.all(Object.entries(INTERACTIONS).map(([id,path])=>{
-      if(!interactionLoads.has(id))interactionLoads.set(id,fetch(new URL('assets/sound-effects/'+path,document.baseURI))
+      if(!interactionLoads.has(id))interactionLoads.set(id,fetch(new URL('assets/sound-effects/'+path,document.baseURI),{cache:'no-cache'})
         .then(r=>{if(!r.ok)throw Error('Interaction sound HTTP '+r.status);return r.arrayBuffer();})
         .then(bytes=>ac.decodeAudioData(bytes)).then(buffer=>{interactionBuffers.set(id,buffer);return buffer;})
         .catch(err=>{console.warn('Could not load '+id,err);return null;}));
@@ -91,15 +91,15 @@ const Sfx = (() => {
       fadeDeath();
       const source = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime;
       source.buffer = deathBuffer; source.connect(gain); gain.connect(sfxBus);
-      // Trim the silent lead-in and fade the shout under the return dialog.
-      const duration = Math.min(2.6, deathBuffer.duration - .26);
+      // Let the fall land before fading the quieter gear under the dialog.
+      const duration = deathBuffer.duration;
       gain.gain.setValueAtTime(0,t);
-      gain.gain.linearRampToValueAtTime(DEATH_LEVEL,t+.025);
-      gain.gain.setValueAtTime(DEATH_LEVEL,t+duration-.88);
+      gain.gain.linearRampToValueAtTime(DEATH_LEVEL,t+.006);
+      gain.gain.setValueAtTime(DEATH_LEVEL,t+duration-.47);
       gain.gain.linearRampToValueAtTime(0,t+duration);
       const voice = { source, gain }; deathVoice = voice;
       source.onended = () => { source.disconnect(); gain.disconnect(); if (deathVoice === voice) deathVoice = null; };
-      source.start(t,.26,duration);
+      source.start(t,0,duration);
     };
     if (deathBuffer && ac?.state === 'running') start();
     else init().then(start);
@@ -117,7 +117,7 @@ const Sfx = (() => {
   function openBank(path) {
     const url = new URL("assets/sound-effects/" + path, document.baseURI);
     const read = async (address, method) => {
-      const response = await fetch(address);
+      const response = await fetch(address, {cache:"no-cache"});
       if (!response.ok) throw Error(address + " HTTP " + response.status);
       return response[method]();
     };
@@ -142,7 +142,7 @@ const Sfx = (() => {
     return bank;
   }
   const clicks = openBank(EFFECTS.click), world = openBank(EFFECTS.world), clickSources = new Set();
-  // Pre-decode this 35 KB bank without opening an audio output. Hero creation
+  // Pre-decode this small bank without opening an audio output. Hero creation
   // can occupy the main thread on the first gesture, especially on phones.
   if (window.OfflineAudioContext) clicks.load(new OfflineAudioContext(1, 1, 24000));
   let clickRequest = 0;
@@ -155,12 +155,23 @@ const Sfx = (() => {
     takeSeed ^= takeSeed << 13; takeSeed ^= takeSeed >>> 17; takeSeed ^= takeSeed << 5;
     return (takeSeed >>> 0) / 4294967296;
   }
+  function nextTake(id,takes) {
+    const previous = lastTake.get(id);
+    const count = takes.length;
+    // Uniformly choose from the remaining takes rather than favouring the next one.
+    const avoid = count > 1 && previous !== undefined;
+    let index = Math.floor(variation() * (avoid ? count-1 : count));
+    if (avoid && index >= previous) index++;
+    lastTake.set(id,index);
+    return takes[index];
+  }
   function audible() {
     return ac?.state === "running" && vol.master > 0 && vol.sfx > 0;
   }
   function startClick(tone) {
     if (!clicks.clips || !audible()) return;
-    const [offset, duration] = (clicks.clips[tone] || clicks.clips.press)[0];
+    const id = Object.hasOwn(clicks.clips,tone) ? tone : 'press';
+    const [offset, duration] = nextTake(id,clicks.clips[id]);
     if (clickSources.size >= 4) {
       const oldest = clickSources.values().next().value;
       oldest.stop(); oldest.disconnect(); clickSources.delete(oldest);
@@ -206,93 +217,54 @@ const Sfx = (() => {
     cinematicGain=gain;
     applyRecordedVolume();if(musBus)musBus.gain.setTargetAtTime(vol.music*cinematicGain*duck,ac.currentTime,.12);
   }
-  function cinematicCue(id){
-    if(!ac||ac.state!=='running'||!filmBus)return;const t=ac.currentTime,b=filmBus;
-    const tone=(f,d,p=.08,to)=>osc('sine',f,t,d,p,b,to);
-    const grain=(d,p,f,to,kind='bandpass')=>noise(t,d,p,kind,f,to,1.3,b);
-    switch(id){
-      case 'coreHum':tone(47,3.5,.09,43);tone(94,3.3,.035,88);tone(705,2.5,.012,660);break;
-      case 'crystal':tone(970,.6,.055,480);tone(1455,.9,.03,700);grain(.22,.08,3300,1200);break;
-      case 'fracture':
-        // A dry crack, followed by smaller fractures propagating outwards.
-        grain(.19,.48,3800,600);tone(122,.48,.16,48);
-        for(const [i,dt] of [0,.026,.079,.116,.224,.39,.47,.65].entries()){
-          noise(t+dt,.115,.38-i*.035,'highpass',1800,470,1,b);
-          noise(t+dt,.4,.36-i*.03,'lowpass',1080,195,1,b);
-        }break;
-      case 'coreBreak':
-        grain(.31,.32,3300,900);tone(84,2.4,.22,29);tone(123,1.1,.065,45);
-        for(const [i,dt] of [0,.038,.15,.26,.49,.78,1.03,1.39].entries()){
-          noise(t+dt,1.5,.45-i*.041,'lowpass',1220,80,1,b);
-          noise(t+dt,.56,.21-i*.02,'bandpass',3400-i*123,550,2,b);
-          osc('sine',1700+i*139,t+dt,.72,.009,b);
-        }break;
-      case 'stone':grain(.8,.14,430,90,'lowpass');tone(70,.7,.075,40);break;
-      case 'settle':grain(1.4,.09,1700,180);break;
-      case 'footsteps':
-        for(const dt of [0,.63,1.17]){
-          noise(t+dt,.38,.19,'bandpass',1460,370,1,b);
-          noise(t+dt+.032,.5,.22,'lowpass',530,128,1,b);
-          osc('sine',98,t+dt,.28,.048,b,61);
-        }break;
-      case 'bell':
-        for(const [freq,dur,vol] of [[166,4,.082],[337,3.2,.045],[409,2.7,.029],[565,2.5,.032],[861,1,.017]])
-          tone(freq,dur,vol);
-        grain(.08,.117,1200,380);break;
-      case 'submerge':
-        grain(2.1,.43,440,65,'lowpass');tone(89,2.6,.13,37);
-        for(const [i,f] of [250,310,265,377,345,570].entries())
-          osc('sine',f,t+.13*i+.024*i*i,.17,.027,b,f*1.45);
-        break;
-      case 'collapse':
-        for(const [i,dt] of [0,.22,.38,.9,1.35,1.74,2.3].entries()){
-          noise(t+dt,2.2,.4-i*.039,'lowpass',650,70,1.1,b);
-          noise(t+dt+.14,1.8,.093,'bandpass',3600,750,1,b);
-          osc('sine',74+i*5,t+dt,1.4,.112,b,29);
-        }break;
-      case 'chime':
-        grain(.08,.06,1600,560);tone(776,1.48,.026);tone(1137,.87,.019);tone(1774,.36,.013);break;
-      case 'drums':
-        for(const [dt,a] of [[0,1],[.56,.64],[.82,.9],[1.72,.74]]){
-          osc('sine',89,t+dt,1.7,.146*a,b,39);
-          osc('sine',140,t+dt,.72,.06*a,b,84);
-          noise(t+dt,.63,.135*a,'lowpass',520,90,1,b);
-          noise(t+dt+.17,1.83,.05*a,'lowpass',255,90,1,b);
-        }break;
-      case 'wood':grain(.17,.17,920,240);tone(122,.36,.085,76);break;
-      case 'cloth':grain(.79,.076,2400,650);noise(t+.24,.56,.04,'highpass',1800,600,1,b);break;
-      case 'rope':grain(.16,.22,3600,840);tone(252,.23,.09,85);grain(.46,.15,530,155);break;
-      case 'gate':
-        grain(1.1,.33,330,65,'lowpass');tone(68,.84,.145,33);
-        for(let i=0;i<12;i++){
-          const at=t+.043*i+i*i*.002;
-          noise(at,.25,.17-i*.009,'bandpass',330+58*Math.sin(i),135,3,b);
-          noise(at,.12,.081-i*.005,'bandpass',1090-i*46,490,2,b);
-        }break;
-      case 'latch':
-        grain(.24,.18,2400,875);
-        noise(t+.12,.35,.15,'bandpass',920,260,1,b);
-        noise(t+.32,.26,.38,'lowpass',1550,190,1,b);
-        osc('sine',141,t+.32,.32,.064,b,78);break;
-      case 'chains':for(let i=0;i<6;i++)noise(t+i*.08,.07,.08,'bandpass',1900-i*140,500,3,b);tone(175,.55,.025,145);break;
-      case 'chainBreak':grain(.08,.22,2600,1400);tone(470,.4,.07,220);grain(.32,.09,1200,400);break;
-      case 'water':grain(2.5,.085,730,300,'lowpass');grain(1.1,.03,3100,1600);break;
-      case 'lastRipple':grain(1.6,.065,920,290,'lowpass');noise(t+1,2.8,.025,'bandpass',520,145,1.1,b);break;
-      case 'paper':grain(.35,.08,2300,1300,'highpass');break;
-      case 'quill':
-        for(const [i,dt] of [0,.22,.35,.66,.84].entries())
-          noise(t+dt,i%2?.11:.21,.049,'bandpass',3100-i*130,1800,2.7,b);
-        break;
-      case 'ward':for(const [i,f]of [220,330,440,660].entries())osc('sine',f,t+i*.08,2,.045,b,f*.94);grain(1.5,.045,650,1200);break;
-      case 'mechanism':tone(93,2,.08,116);for(let i=0;i<5;i++)noise(t+i*.27,.12,.07,'bandpass',700,200,2,b);break;
-      case 'portalOpen':grain(2.8,.12,180,1500);tone(60,2.4,.08,145);tone(121,2,.035,280);break;
-      case 'portalClose':grain(1.6,.1,1900,170);tone(150,1.4,.07,38);break;
-      case 'whisper':grain(1.7,.045,1050,350);tone(162,1.6,.015,145);break;
-      case 'wind':grain(3,.06,650,350,'lowpass');break;
-      case 'fire':grain(1.1,.085,350,900,'lowpass');break;
-      case 'bossBreath':grain(1.3,.1,270,90,'lowpass');tone(64,.9,.08,46);break;
-      case 'distantBattle':grain(.8,.055,500,110,'lowpass');tone(80,.4,.045,45);break;
-      case 'hush':break;
+  // Use the same physical materials heard in play. The film owns its sources
+  // (including delayed debris), so pausing or skipping can retire the whole cue.
+  // Each layer is a world cut, delay, playback rate and level under narration.
+  const filmCues = {
+    coreHum: [['wind',0,.52,.73],['cryptBell',0,.51,.28]],
+    crystal: [['propIce',0,1.18,.52],['gem',.07,.78,.49]],
+    fracture: [['crate',0,.77,.72],['propIce',.023,.89,.84],['propStone',.17,1.11,.61],['propIce',.43,1.27,.42]],
+    coreBreak: [['blast',0,.83,.75],['propIce',.03,.79,.88],['rumble',.056,.71,.78],
+                ['propStone',.17,.78,.76],['propIce',.54,1.23,.47],['propStone',1.06,.69,.39]],
+    stone: [['slam',0,.8,.59]], settle: [['propStone',0,.63,.4],['gravelStep',.62,.83,.55]],
+    footsteps: [['snowStep',0,.94,1],['snowStep',.63,1,1],['snowStep',1.17,.9,.9]],
+    bell: [['watchBell',0,.81,.68],['cryptBell',.025,.64,.4]],
+    submerge: [['water',0,.79,.88],['water',.21,.59,.47],['wind',.23,.55,.69]],
+    collapse: [['rumble',0,.68,.68],['propStone',.061,.68,.71],['slam',.37,.71,.61],
+               ['propStone',.78,.79,.47],['rumble',1.17,.63,.36],['gravelStep',1.93,.67,.58]],
+    chime: [['dropRare',0,1.14,.39]],
+    drums: [['slam',0,.59,.56],['slam',.56,.67,.35],['slam',.82,.57,.52],['slam',1.72,.61,.39]],
+    wood: [['timber',0,.81,.6]], cloth: [['equipLeather',0,.76,.47]],
+    rope: [['gearPickup',0,.72,.57],['crate',.14,1.09,.41]],
+    gate: [['gate',0,.74,.74],['chains',.08,.81,.45],['rumble',.59,.69,.36]],
+    latch: [['storage',0,.92,.71],['timber',.32,1.15,.49]],
+    chains: [['chains',0,.81,.62]], chainBreak: [['block',0,1.19,.64],['chains',.037,1.26,.67]],
+    water: [['water',0,.74,.61],['water',.79,.87,.48]], lastRipple: [['water',0,.64,.42],['wind',.59,.61,.28]],
+    paper: [['paper',0,.91,.73]],
+    quill: [['quill',0,.94,.62],['quill',.23,1.37,.41],['quill',.39,1.09,.5],['quill',.78,.82,.45]],
+    ward: [['shrine',0,.85,.48]], mechanism: [['gate',0,.96,.47],['chains',.27,.69,.41]],
+    portalOpen: [['portal',0,.66,.6],['wind',.23,.63,.4]], portalClose: [['shadowHit',0,.6,.61]],
+    whisper: [['reedChorus',0,.91,.43]], wind: [['wind',0,.71,.54],['wind',1.29,1.04,.29]],
+    fire: [['flames',0,.91,.57]], bossBreath: [['vox_brute',0,.7,.39]],
+    distantBattle: [['block',0,.68,.36],['roar',.07,.88,.31],['hit',.31,.93,.39],['swing',.46,.87,.35]],
+    hush: []
+  };
+  function cinematicCue(id) {
+    if (!audible() || !filmBus || !world.clips || !Object.hasOwn(filmCues,id)) return;
+    const time = ac.currentTime;
+    for (const [clip,delay,rate,level] of filmCues[id]) {
+      const takes = world.clips[clip];
+      if (!takes?.length) continue;
+      const [offset,duration] = nextTake(clip,takes);
+      const source = ac.createBufferSource(), gain = ac.createGain();
+      source.buffer = world.buffer;
+      source.playbackRate.value = rate;
+      gain.gain.value = level;
+      source.connect(gain); gain.connect(filmBus);
+      source._filmBus = filmBus;
+      filmSources.add(source);
+      source.onended = () => { filmSources.delete(source); source.disconnect(); gain.disconnect(); };
+      source.start(time + delay,offset,duration);
     }
   }
   function cinematicMix(theme){
@@ -336,7 +308,6 @@ const Sfx = (() => {
     if(typeof SkillAudio!=="undefined") SkillAudio.init(ac,effectsMix,vol);
   }
   function playSkill(id,phase,context) {
-    if(typeof Coop!=='undefined'&&Coop.active&&context?.owner?._coopId)Coop.visual?.('skill',{skill:id,phase,ownerId:context.owner._coopId});
     return typeof SkillAudio!=='undefined'?SkillAudio.play(id,phase,context):null;
   }
   function stopSkills(owner) { if(typeof SkillAudio!=='undefined')SkillAudio.stopAll(owner); }
@@ -355,39 +326,57 @@ const Sfx = (() => {
     if (k === "music") musBus.gain.value = v*cinematicGain*duck;
   }
 
-  /* ---------- primitive builders ---------- */
-  function env(g, t0, a, peak, dec, sus) {
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(peak, t0 + a);
-    g.gain.exponentialRampToValueAtTime(Math.max(sus || 0.0001, 0.0001), t0 + a + dec);
-  }
-  function osc(type, freq, t0, dur, peak, dest, slideTo) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(slideTo, 1), t0 + dur);
-    env(g, t0, 0.005, peak, dur);
-    o.connect(g); g.connect(dest || sfxBus);
-    if(dest&&dest===filmBus){o._filmBus=filmBus;filmSources.add(o);o.onended=()=>{filmSources.delete(o);o.disconnect();g.disconnect();};}
-    o.start(t0); o.stop(t0 + dur + 0.1);
-  }
-  function noise(t0, dur, peak, filterType, f0, f1, q, dest) {
-    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-    const f = ac.createBiquadFilter(); f.type = filterType || "bandpass";
-    f.frequency.setValueAtTime(f0, t0);
-    if (f1) f.frequency.exponentialRampToValueAtTime(Math.max(f1, 10), t0 + dur);
-    f.Q.value = q || 1;
-    const g = ac.createGain(); env(g, t0, 0.004, peak, dur);
-    s.connect(f); f.connect(g); g.connect(dest || sfxBus);
-    if(dest&&dest===filmBus){s._filmBus=filmBus;filmSources.add(s);s.onended=()=>{filmSources.delete(s);s.disconnect();f.disconnect();g.disconnect();};}
-    s.start(t0); s.stop(t0 + dur + 0.1);
-  }
-
   /* ---------- recorded world effects ---------- */
   const live = new Set(), lastAt = new Map(), lastTake = new Map();
   const gaps = {error:.28, playerHurt:.16, coin:.1, pickup:.085, drop:.1, dialogue:.25,
     vox_boss:1.1, roar:.6, die_bone:.12, die_flesh:.12, dropRare:.35, dropUnique:.5, levelup:.5};
-  const steps = {snowwild:"snowStep", icecave:"snowStep", fields:"grassStep", marsh:"grassStep",
-    forest:"grassStep", drowned:"grassStep", desert:"sandStep", hellwild:"sandStep"};
+  const steps = {snowwild:'snowStep', icecave:'iceStep', fields:'grassStep', forest:'grassStep',
+    marsh:'mudStep', drowned:'mudStep', desert:'sandStep', hellwild:'ashStep', mine:'gravelStep'};
+  const groundSteps = {ice:'iceStep', spring:'iceStep', bog:'mudStep', blood:'mudStep',
+    lava:'ashStep', scorch:'ashStep', quicksand:'sandStep', spore:'grassStep'};
+  function footfall(actor) {
+    const state = typeof Game !== 'undefined' && Game.state;
+    const map = state?.map;
+    actor ??= state?.player;
+    const tile = (actor?.x|0) + (actor?.y|0) * map?.w;
+    const surface = map?.layers?.[actor?.surfaceId] || map;
+    const hazard = typeof DATA !== 'undefined' && DATA.HAZARDS?.[surface?.hazard?.[tile]];
+    if (map?.settlement?.deck?.[tile]) return 'woodStep';
+    if (groundSteps[hazard?.id]) return groundSteps[hazard.id];
+    if (surface?.floor?.[tile] === 5) return 'stoneStep'; // paved settlement lane
+    const theme = map?.zone?.theme;
+    if (surface?.floor?.[tile] === 4 && ['fields','forest','marsh'].includes(theme)) return 'gravelStep';
+    if (actor?.form && actor.form !== 'stone') return 'pawStep';
+    if (map?.cathedralMaterials?.[tile] === 2) return 'ashStep';
+    return steps[theme] || 'stoneStep';
+  }
+  function itemCue(action,item) {
+    const jewel = ['jewel','glyph','charm'].includes(item?.kind) || ['ring','amulet'].includes(item?.cat);
+    const flask = !!item?.belt;
+    const wood = ['bow','crossbow','wand','staff'].includes(item?.cat) || ['buckler','cudgel'].includes(item?.baseId);
+    const blade = item?.slot === 'main' && !wood;
+    const plate = (item?.cat === 'shield' && !(item.baseId?.startsWith('shield_t') && item.materialTier < 3))
+      || ['mail','plate','mythic'].includes(item?.playerVisualFamily);
+    if (action === 'equip') return jewel ? 'gem' : wood ? 'equipWood' : blade ? 'equipBlade' : plate ? 'equipArmor' : 'equipLeather';
+    if (action === 'drop') return jewel || flask ? 'dropGlass' : wood ? 'dropWood' : blade || plate ? 'dropMetal' : 'drop';
+    if (item?.kind === 'consumable' && !flask) return 'paper';
+    return jewel ? 'gem' : flask ? 'flask' : wood ? 'woodPickup' : blade || plate ? 'gearPickup' : 'pickup';
+  }
+  const creatures = {wraith:'spirit',ghost:'spirit',spirit:'spirit',treant:'wood',ooze:'ooze'};
+  function fall(actor) {
+    if (actor?.isBoss) return 'die_boss';
+    if (actor?.kindId === 'ent') return 'die_wood';
+    if (actor?.beast) return 'die_beast';
+    if (actor?.kindId && !actor.companyRole) return 'die_bone';
+    const sprite = actor?.def?.sprite;
+    if (creatures[sprite]) return 'die_' + creatures[sprite];
+    if (sprite === 'gargoyle' && actor.def.sounds === 'brute') return 'die_stone';
+    const type = actor?.def?.sounds;
+    if (['beast','metal','brute','insect','bone'].includes(type)) return 'die_' + type;
+    return 'die_flesh';
+  }
+  const elementalHits = {fire:'fireHit', cold:'iceHit', light:'stormHit', shadow:'shadowHit', poison:'poisonHit', earth:'slam'};
+  const reserved = new Set(['levelup','dropUnique','dropRare','playerHurt','vox_boss','die_boss']);
   // The same three calls precede the rulers' moves and Vethriss's reprise.
   // Schedule recorded takes on the audio clock. No timers or extra banks.
   // Each layer is [clip, delay in seconds, playback rate, relative level].
@@ -401,12 +390,8 @@ const Sfx = (() => {
     soulFreed:  [['shrine',0,1.48,.44],['reedChorus',.05,1.28,.44]]
   };
   let audition = null;
-  function playWorld(id, preview = false, pitch = 1, layer = null) {
+  function playWorld(id, preview = false, pitch = 1, layer = null, point = null) {
     if (!audible() || !world.clips) return false;
-    if (id === "step") {
-      const map = typeof Game !== "undefined" && Game.state?.map;
-      id = map?.id === "frosthaven" ? "snowStep" : steps[map?.zone?.theme] || "stoneStep";
-    }
     const call=Object.hasOwn(cinderCalls,id)&&cinderCalls[id];
     if(!preview&&call){
       // Coalesce the whole call, not the individual taps. The opening tap
@@ -416,7 +401,7 @@ const Sfx = (() => {
       lastAt.set(id,at);
       let played=false;
       for(const [clip,delay,rate,level] of call){
-        if(!playWorld(clip,false,rate,{at:at+delay,level}))break;
+        if(!playWorld(clip,false,rate,{at:at+delay,level,priority:!delay},point))break;
         played=true;
       }
       return played;
@@ -426,25 +411,35 @@ const Sfx = (() => {
     const time = ac.currentTime, isCall = id.startsWith("vox_") && id !== "vox_boss";
     if (!preview) {
       // Packs can alert and die together. Keep space for the hero and rewards.
-      const key = isCall ? "pack" : id;
-      const gap = gaps[id] ?? (isCall ? .32 : .052);
-      if (!layer && time - (lastAt.get(key) ?? -Infinity) < gap) return false;
-      if (live.size >= 14 || (live.size >= 10 && !["levelup","dropUnique","dropRare","playerHurt","vox_boss"].includes(id))) return false;
-      if(!layer)lastAt.set(key,time);
+      const fall = id.startsWith('die_') && id !== 'die_boss';
+      const key = isCall ? 'pack' : fall ? 'fall' : id;
+      const gap = gaps[id] ?? (isCall ? .32 : fall ? .12 : .052);
+      // Scheduled warning patterns keep their rhythm. Other layers still share
+      // the cooldown so a spell touching the hero doesn't play its impact twice.
+      if (layer?.at == null && time - (lastAt.get(key) ?? -Infinity) < gap) return false;
+      if (live.size >= 14 || (live.size >= 10 && !reserved.has(id) && !layer?.priority)) return false;
+      if (layer?.at == null) lastAt.set(key,time);
     } else stopPreview();
-    let take = Math.floor(variation() * takes.length);
-    if (take === lastTake.get(id)) take = (take + 1) % takes.length;
-    lastTake.set(id,take);
-    const [offset,duration] = takes[take], source = ac.createBufferSource(), gain = ac.createGain();
+    const [offset,duration] = nextTake(id,takes);
+    const source = ac.createBufferSource(), gain = ac.createGain();
     source.buffer = world.buffer;
     source.playbackRate.value = pitch * (.962 + .076 * variation());
     gain.gain.value = preview ? 1 : (layer?.level??1) / Math.sqrt(1 + .19 * live.size);
-    source.connect(gain); gain.connect(effectsMix);
+    source.connect(gain);
+    let pan = null;
+    const listener = point && typeof Game !== 'undefined' && Game.state?.player;
+    if (listener && point !== listener && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      const dx = point.x-listener.x, dy = point.y-listener.y;
+      pan = ac.createStereoPanner();
+      pan.pan.value = Math.max(-.68,Math.min(.68,(dx-dy)*.072));
+      gain.gain.value /= 1 + .095 * Math.max(0,Math.hypot(dx,dy)-2);
+      gain.connect(pan); pan.connect(effectsMix);
+    } else gain.connect(effectsMix);
     const voice = {source,gain};
     if (preview) audition = voice;
     else live.add(voice);
     source.onended = () => {
-      source.disconnect(); gain.disconnect(); live.delete(voice);
+      source.disconnect(); gain.disconnect(); pan?.disconnect(); live.delete(voice);
       if (audition === voice) audition = null;
     };
     source.start(layer?.at??time,offset,duration);
@@ -456,12 +451,34 @@ const Sfx = (() => {
     audition = null;
     gain.gain.setTargetAtTime(0,t,.006); source.stop(t+.035);
   }
-  function play(name, tone) {
-    if (INTERACTIONS[name]) { playInteraction(name); return; }
-    if (typeof SkillAudio !== "undefined" && SkillAudio.legacy(name)) return;
-    if (name === "click") { playClick(tone); return; }
-    if (name === "death") { playDeath(); return; }
-    playWorld(name);
+  function play(name, detail) {
+    if (typeof name !== 'string') return;
+    if (Object.hasOwn(INTERACTIONS,name)) { playInteraction(name); return; }
+    if (name === 'death') { playDeath(); return; }
+    if (!detail && typeof SkillAudio !== 'undefined' && SkillAudio.legacy(name)) return;
+    if (name === 'click') { playClick(detail); return; }
+    if (!audible()) return;
+    if (name === 'land') {
+      // The thud is common to all jumps. Let the underfoot material speak too.
+      playWorld(footfall(detail),false,.87,{level:1.37},detail);
+    }
+    if (name === 'step') {
+      const pitch = detail?.form === 'brute' || detail?.form === 'stone' ? .76 : detail?.form === 'fang' ? 1.15 : 1;
+      return playWorld(footfall(detail),false,pitch,null,detail);
+    }
+    if (['pickup','equip','drop'].includes(name)) return playWorld(itemCue(name,detail));
+    if (name === 'potion') return playWorld(detail?.mana || detail?.manaPct ? 'potionMana' : 'potion');
+    if (name === 'elementHit') return playWorld(elementalHits[detail?.elem] || detail?.fallback || 'hit',false,1,null,detail);
+    if (name === 'playerHurt') {
+      const played = playWorld(name);
+      const accent = elementalHits[detail?.elem];
+      if (played && accent) playWorld(accent,false,1,{level:.61,priority:true});
+      return played;
+    }
+    if (name === 'block' && (detail?.equip?.off?.baseId === 'buckler' || detail?.woodShield)) name = 'blockWood';
+    if (name.startsWith('vox_') && name !== 'vox_boss' && creatures[detail?.def?.sprite]) name = 'vox_' + creatures[detail.def.sprite];
+    if (name === 'die_flesh' || name === 'die_bone') name = detail ? fall(detail) : name;
+    return playWorld(name,false,1,null,detail);
   }
   // One audible line at a time. Identity checks prevent late decodes from
   // playing across skips, travel, rapid conversation changes or a new hero.

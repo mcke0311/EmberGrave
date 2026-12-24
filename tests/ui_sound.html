@@ -33,7 +33,8 @@ run.onclick=async()=>{
   if(type==='change')return Promise.resolve().then(verify);verify();
  }
  try{
-  sfx.setVol('master',.15);sfx.setVol('sfx',.25);sfx.setVol('music',0);
+  // Hero creation can load a spoken introduction. Count effect decodes only.
+  sfx.setVol('voice',0);sfx.setVol('master',.15);sfx.setVol('sfx',.25);sfx.setVol('music',0);
   [...doc.querySelectorAll('#titleMenu button')].find(b=>b.textContent==='SINGLE PLAYER').click();
   await until(()=>count()===1&&sfx.ctx.state==='running','first activation playback');
   await Promise.all([win.eval('SkillAudio.ready'),sfx.loadInteractionSounds(),sfx.loadFoley()]);

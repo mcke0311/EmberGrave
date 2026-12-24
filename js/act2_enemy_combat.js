@@ -59,7 +59,12 @@ class Act2EnemyCombat {
     m.startAction(cast?'cast':'attack',windup+recovery+(motion?.duration||0),{castColor:this.color(elem)});
     const warnings=this.shapes(shapes,elem);for(const f of warnings)f.ttl=f.maxTtl=windup;
     this.pending={id,warnings,windup,recovery,release,elem,motion,age:0,action:m.action,released:false};
-    this.lastAbility=id;Sfx.play(cast?(elem==='cold'?'frost':'curse'):'swing');
+    this.lastAbility=id;
+    // The chorus, lure and projectile releases have their own calls.
+    if(!['chant','bolt','volley'].includes(id) && !(id==='summon' && m.defId==='lure_child')){
+      const tell={melee:'swing',emerge:'water',lunge:'venom',dive:'wind',slam:'chargeUp',blink:'curse',summon:elem==='poison'?'venom':'curse',sacrifice:'curse',requiem:'curse'};
+      Sfx.play(tell[id]||'chargeUp',m);
+    }
   }
   damage(shapes,mult,elem,hit=new Set(),flat){
     const m=this.mon,damage=flat??U.rf(...m.def.dmg)*mult*(m.def.dmgMult||1)*2.2*m.witherMult();
@@ -69,7 +74,8 @@ class Act2EnemyCombat {
   impact(shapes,mult,elem,hit,flat){
     if(typeof Act2EnemyAnimation!=='undefined')Act2EnemyAnimation.emit(this.mon,this.pending?.id||(this.mon.dead?'rupture':'impact'),shapes,elem);
     for(const s of shapes)this.mon.attackNova(s.x,s.y,s.radius||.8,this.color(elem));
-    Sfx.play(elem==='poison'?'blast':elem==='shadow'?'curse':'slam');return this.damage(shapes,mult,elem,hit,flat);
+    if(shapes.length)Sfx.play('elementHit',{x:shapes[0].x,y:shapes[0].y,elem,fallback:'slam'});
+    return this.damage(shapes,mult,elem,hit,flat);
   }
   update(dt){
     const m=this.mon;if(m.aggro)for(const k of Object.keys(this.cooldowns))this.cooldowns[k]-=dt;
@@ -123,7 +129,7 @@ class Act2EnemyCombat {
     const lure=m.defId==='lure_child';
     if(lure&&!m.packReady(1.1))return false;
     this.cooldowns.summon=s.cd;
-    if(lure){Game.addFloat(m.x,m.y,'Hollow call','#b7ddea');Sfx.play('reedChorus');}
+    if(lure){Game.addFloat(m.x,m.y,'Hollow call','#b7ddea');Sfx.play('reedChorus',m);}
     this.start('summon',[],lure?1.05:.5,.2,()=>{
       if(lure)this.breakAway=this.world.time+1.6;
       for(let i=0;i<Math.min(s.count,available);i++){
@@ -159,7 +165,7 @@ class Act2EnemyCombat {
       if(!U.los((x,y)=>MapGen.walkable(this.map,x,y),m.x,m.y,aim.x,aim.y))return;
       const count=volley?3:1,angle=Math.atan2(aim.y-m.y,aim.x-m.x);
       for(let i=0;i<count;i++){const a=angle+(i-(count-1)/2)*(volley?.5:0);Game.spawnProjectile({x:m.x,y:m.y,tx:m.x+Math.cos(a)*m.def.range,ty:m.y+Math.sin(a)*m.def.range,speed:s.speed,kind:s.kind,elem:s.elem,fromPlayer:false,mon:m,enemySlow:m.def.act2Slow});}
-      Sfx.play(s.elem==='cold'?'frost':s.elem==='shadow'?'curse':'firebolt');
+      Sfx.play(m.combatSound(s.elem,s.kind),m);
     },s.elem);
   }
   melee(target){
@@ -168,7 +174,8 @@ class Act2EnemyCombat {
       if(target.dead||U.dist(m.x,m.y,target.x,target.y)>m.def.range+target.radius+m.radius+.4||!U.los((x,y)=>MapGen.walkable(this.map,x,y),m.x,m.y,target.x,target.y))return;
       if(m.blindUntil>this.world.time&&Math.random()<.7)return;
       if(Math.random()>U.clamp(.62+(m.lvl-(target.lvl||this.world.player.lvl))*.03,.35,.92))return;
-      if(target.stats?.dodge>0&&Math.random()*100<target.stats.dodge||target.tryBlock?.(m))return;
+      if(target.stats?.dodge>0&&Math.random()*100<target.stats.dodge){Sfx.play('evade',target);return;}
+      if(target.tryBlock?.(m)){Sfx.play('block',target);return;}
       target.takeDamage(U.rf(...m.def.dmg)*(m.def.dmgMult||1)*2.2*m.witherMult(),m);
       if(m.def.poison)target.takeDamage(m.def.poison,m,'poison');
       if(target.stats?.thorns&&!m.dead)m.takeDamage(target.stats.thorns,target);
@@ -184,7 +191,7 @@ class Act2EnemyCombat {
     if(!this.emerged&&['drowned_dead','marsh_serpent','marsh_wretch'].includes(id)){
       this.emerged=true;
       this.start('emerge',[],id==='drowned_dead'?.65:.32,.1,()=>{
-        Game.addNova(m.x,m.y,1.25,'#85d5c5');Sfx.play(id==='drowned_dead'?'vox_bone':'vox_beast');
+        Game.addNova(m.x,m.y,1.25,'#85d5c5');Sfx.play(id==='drowned_dead'?'vox_bone':'vox_beast',m);
       },'cold');return true;
     }
     if(id==='silent_cultist'||id==='song_thrall'||id==='choir_herald'){
@@ -198,7 +205,7 @@ class Act2EnemyCombat {
               ally.choirUntil=this.world.time+4;Game.addNova(ally.x,ally.y,.8,'#8cdcdc');
             }
           },'cold');
-          this.pending.chorus=allies;Sfx.play('reedChorus');return true;
+          this.pending.chorus=allies;Sfx.play('reedChorus',m);return true;
         }
       }
       if(d>5&&d<m.def.range&&U.dist(m.x,m.y,home.x,home.y)>2&&this.cooldowns.basic>0)
@@ -207,7 +214,7 @@ class Act2EnemyCombat {
     if(id==='drowned_dead'&&d>2&&d<8)return m.wheel(dt,t,1.1,side*.9,.85);
     if(id==='bog_bloat'&&d>2.2&&d<8){
       const critical=m.hp<m.maxHp*.4;
-      if(critical&&!this.swollen){this.swollen=true;Game.addNova(m.x,m.y,1.3,'#b3db74');Sfx.play('vox_insect');}
+      if(critical&&!this.swollen){this.swollen=true;Game.addNova(m.x,m.y,1.3,'#b3db74');Sfx.play('vox_insect',m);}
       return m.wheel(dt,t,critical?.9:1.8,side*(critical?.3:.85),critical?1.35:1);
     }
     if(id==='marsh_serpent'||id==='marsh_wretch'||id==='lure_child'){
@@ -233,7 +240,7 @@ class Act2EnemyCombat {
     if(m.def.meteorRain&&this.cooldowns.requiem<=0&&d<m.def.meteorRain.range&&los&&this.requiem(t))return;
     if(m.def.teleports&&!m.movementLocked()&&this.cooldowns.blink<=0&&d>m.def.teleports.minDist&&los){
       this.cooldowns.blink=m.def.teleports.cd;const a=Math.atan2(t.y-m.y,t.x-m.x)+Math.PI/2,p=this.point(t.x+Math.cos(a)*2.6,t.y+Math.sin(a)*2.6);
-      if(p){this.start('blink',[{kind:'circle',...p,radius:m.radius+.3}],.6,.6,()=>{if(this.supported(p.x,p.y)){m.x=p.x;m.y=p.y;m.path=null;this.mon.attackNova(p.x,p.y,.7,this.color('shadow'));}},'shadow');return;}
+      if(p){this.start('blink',[{kind:'circle',...p,radius:m.radius+.3}],.6,.6,()=>{if(this.supported(p.x,p.y)){m.x=p.x;m.y=p.y;m.path=null;this.mon.attackNova(p.x,p.y,.7,this.color('shadow'));Sfx.play('portal',m);}},'shadow');return;}
     }
     if(m.def.slam&&this.cooldowns.slam<=0&&d<m.def.slam.radius+.4&&los&&m.packReady(.9)){
       const s=m.def.slam,shapes=[{kind:'circle',x:m.x,y:m.y,radius:s.radius}];this.cooldowns.slam=s.cd;

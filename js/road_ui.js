@@ -147,7 +147,7 @@ const RoadUI=(()=>{
     p.goal.forEach((g,i)=>{
       const w=node('button');w.type='button';
       w.append(node('small',glyphs[g]+'  '+names[g]),node('span'));
-      w.onclick=()=>{Regions.turn(p,i);Sfx.play('click');refresh();};wheels.append(w);
+      w.onclick=()=>{Regions.turn(p,i);Sfx.play('ratchet');refresh();};wheels.append(w);
     });
     d.append(wheels);
     const open=button(d,'Open the sun road',async()=>{

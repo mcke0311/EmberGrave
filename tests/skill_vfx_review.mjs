@@ -58,6 +58,10 @@ try{
     for(const [dx,dy] of [[1,1],[2,1],[3,1]]){const mon=new Monster(enemyId,p.x+dx,p.y+dy);mon.dead=true;mon.hp=0;mon.corpseT=30;mon.update=()=>{};s.monsters.push(mon);}
     const summonTypes=['summon_golem','minionbuff','sacrifice'];
     if(summonTypes.includes(sk.type)||vfx.recipes[sk.id].trigger==='minion')for(let i=0;i<2;i++){const mi=new Minion('wolf',{hp:200,dmg:[5,10],speed:3,atkRate:1,range:1,sprite:'wolf',name:'Review wolf'},p);mi.sourceSkill=sk.cls==='gravebinder'?'raise_dead':'call_wolf';mi.x=p.x-1-i;mi.y=p.y+1;mi.hp=50;s.minions.push(mi);}
+    if(sk.type==='company_assault'){
+      const guard=new Minion('shieldguard',p.resolveSkill('recruit_shieldguard').minionStats(1),p);
+      guard.sourceSkill='recruit_shieldguard';s.minions.push(guard);
+    }
     if(sk.type==='fireclaw'){p.form='fang';p.buffs.push({id:'form_fang',stats:{},until:100});}
     win.eval('Player3D').update(p,0);vfx.update(0,s);game.__vfxReview.render();current=sk;elapsed=sim=0;
     return p;

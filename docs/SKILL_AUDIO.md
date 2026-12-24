@@ -2,12 +2,21 @@
 
 Embergrave's five classes use recorded steel, shields, fire, ice, bone, bow
 tension, mechanical traps, animals and other material sounds. The 78 mono PCM
-WAV cuts total about 4.7 MB. `js/skill_audio_catalog.js` assigns a recipe to
+WAV cuts total about 4.06 MB. `js/skill_audio_catalog.js` assigns a recipe to
 each of the 114 talents, including 21 passives, plus basic attacks and Field
 Orders. Related skills share textures and use distinct accents, weight and
 playback rates.
 
-Dragnet uses mechanical trap textures with a cloth accent. Exploit Weakness is a silent passive.
+An attack has a preparation, a release and a contact. The basic attack reads
+the weapon or the hero's current animal form. A crossbow uses a mechanical
+latch, an arrow keeps its wooden impact after a weapon swap, and a mace
+lands with more weight than a dagger. Combat resolves the target material
+and any elemental conversion before the hit plays. A critical strike adds
+a quieter layer under that contact.
+
+Dragnet throws cloth and catches with a chain. Frost and powder traps click
+on placement and wait for the trigger before playing ice or fire. A bowman
+has separate recruiting and shooting sounds. Exploit Weakness is silent.
 
 Stat-only passives are silent. Heat Haze, Brittle Bones, Marrow Pact, Grave
 Whispers, Soul Harvest, Kindred Bond and Primal Surge have small accents at their
@@ -24,12 +33,14 @@ object emitter and return an idempotent handle with `stop()` and `active`.
 
 `SkillAudio.cast` buffers legacy activation cues until the skill succeeds.
 Delayed actions emit at existing release callbacks. `SkillAudio.scope` restores
-nested source identity in a `finally` block; projectile, field, minion and trap
-audio keeps explicit ownership even with visual effects disabled. Dedicated hit
-hooks carry actual contact and damage conversion. Existing skill-specific calls
-to `Sfx.play` are translated only within this scope, preventing the former UI
-clicks, chimes and simple synthesizers from also playing. Non-skill UI, music,
-player hurt/death, loot and interaction sounds retain their existing paths.
+nested source identity in a `finally` block. Projectiles, fields, minions and
+traps keep their skill identity with visual effects disabled. Cast callbacks
+suppress duplicate legacy sounds. A shield block or monster death can still
+play during a cast.
+
+The co-op worker sends the source, phase and contact information over the
+existing visual event channel. Each client mixes its own effects at the
+listener's position and volume. The worker never opens an audio device.
 
 The game fetches and decodes each skill cut once after the first user gesture.
 Missing cuts are logged and skipped. The game discards events missed during
@@ -38,23 +49,23 @@ load independently. Master and Sound Effects control skill playback.
 
 The skill bus uses a gentle compressor, 0.7 output gain and bounded stereo
 placement. It allows 24 voices, four instances of one cue and six simultaneous
-sustained effects. Steel and critical impacts can add a low thud underneath
-the main material. As the number of simultaneous voices rises, each new sound
+sustained effects. As the number of simultaneous voices rises, each new sound
 plays more quietly. Area contacts within 70 ms coalesce per emitter and skill.
 Takes avoid immediate repetition and vary playback speed by up to 3%. An
 independent xorshift generator keeps the gameplay random stream intact.
 Completed nodes disconnect and release ownership.
 
 Channels, held bow draws and persistent fire/ground/cyclone fields sustain only
-while their live emitter exists. Expiry, interruption, pause, death, respec,
+while their live emitter exists. Crossfading the middle of the recording
+keeps the initial attack out of the loop. Expiry, interruption, pause, death, respec,
 loading, leaving play and map changes stop their sounds. Form reversion has a
 short ending cue. Ordinary stat buffs do not have continuous hums.
 
 ## Authoring
 
-Sources and licenses are in `assets/sound-effects/skills/CREDITS.md`; exact hashes
-and cut recipes are in `sources.json`. The source packs are CC0, including their
-use as modified layers. The existing click/death files have not been transcoded.
+See [sources and licenses](../assets/sound-effects/skills/CREDITS.md) and the
+[cut recipes and hashes](../assets/sound-effects/skills/sources.json). The
+source packs are CC0.
 
 Run `python tools/fetch_skill_audio.py`, then run `tools/build_skill_audio.py`
 using a Python environment with NumPy and SoundFile. These tools are offline
@@ -85,4 +96,7 @@ player-death, UI-click, and soundtrack checks. Do not regenerate gameplay
 baselines to accommodate presentation changes. Timbral preference is assessed
 through the studio's listening controls, separately from the numerical checks.
 
-The rebuilt Veil uses four distinct steel attack recipes: Umbral Knife (breath accent), Dusk Cleave (blade), Shadow Flurry (cloth), and heavy Deathblow (blood). Killing Mark retains its own explosion identity and Shadowstep retains its movement identity. Flurry sounds follow actual released blades; cancelled releases are silent.
+The Veil tree uses separate recordings for Umbral Knife, Dusk Cleave,
+Shadow Flurry and Deathblow. Killing Mark retains its explosion and Shadowstep
+its movement sound. Each released blade in Shadow Flurry can sound. Cancelling
+the action silences the remaining releases.

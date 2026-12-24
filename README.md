@@ -6,7 +6,7 @@ An original dark-fantasy, isometric, loot-driven action RPG in the spirit of cla
 late-90s dungeon crawlers. Names, lore, art, and UI are created for this project.
 The [menu and world effects](assets/sound-effects/README.md) and
 [skill audio](docs/SKILL_AUDIO.md) use custom mixes of credited CC0 recordings
-alongside the supplied soundtrack and player death recording. The game uses HTML5/Canvas + vanilla
+alongside the supplied soundtrack. The game uses HTML5/Canvas + vanilla
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
@@ -792,10 +792,10 @@ tracks. See `assets/music/README.md` for the full file-to-zone mapping and run
 Open **Settings & Controls → Audio** to preview impacts, potions, rare loot
 and level-ups. Use the speaker buttons to mute and restore individual channels.
 The [sound effects guide](assets/sound-effects/README.md) describes the banks,
-source credits and build tools. Run `tests/startup_music.html` and
-`tests/ui_sound.html` for isolated playback checks. With a local server running,
-`node tests/interface_foley_browser.cjs` checks preview selection, volume,
-overlapping sounds, map controls and pack search in Chrome.
+source credits and build tools. Run `npm run test:audio` to check the recordings
+and gameplay. With a local server running, `npm run test:audio:browser` checks
+actual playback in Chrome, including landing surfaces, loot filters, the skill
+arena, cinematic cleanup, volume controls and overlap limits.
 
 Click the minimap or press **M** for the area map. Click the map, press **M**
 again or press **Escape** to close it. A blue ring names the destination of
@@ -849,8 +849,8 @@ the same expedition. Sealed and ordinary caches drop their contents on
 walkable ground even when the pack is full. Uncollected cache drops survive
 travel and saving. Recovered quest chests show their completed state. Clicking an urn, barrel or crate starts
 a short kick; it breaks at boot contact. Spell impacts retain their own timing.
-Player deaths use the supplied **Player Dies In Dark Fantasy Game. Yelling Sound**
-recording through the Sound Effects and Master controls.
+Player deaths use `playerDeath.wav`, a short fall and gear impact routed through
+the Sound Effects and Master controls.
 
 - `tests/management_ui.html` exercises the real interfaces and player update loop
   using isolated saves, then provides populated screen previews. Use

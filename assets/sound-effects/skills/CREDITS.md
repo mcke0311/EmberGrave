@@ -1,9 +1,8 @@
-# Skill sound sources
+# Recorded sound sources
 
-The skill audio is an Embergrave-specific edit and mix of CC0 source effects.
-The original game names, setting, and skill designs remain original; these sound
-recordings are third-party source material. No attribution is required by CC0,
-but their creators and exact sources are retained here.
+Embergrave uses these CC0 effects for its skills, interface, world sounds,
+cinematic effects, player death, travel and quest cues. The tables and build
+tools preserve the creators, sources and edits.
 
 | Pack | Creator | Source and license |
 | --- | --- | --- |
@@ -25,4 +24,9 @@ reflections where appropriate, preserves transient headroom, and fades cut edges
 The authoring tool adds no oscillators, generated white noise, musical intervals,
 or sweeping pitch envelopes.
 
-The two supplied click/death MP3s in the parent folder are preserved separately.
+The layers and levels for the interface, world and player death are in
+`tools/build_foley.py`. It checks the same archive hashes before editing.
+`tools/build_interaction_audio.py` uses those world cuts and the finished skill
+recordings for travel and quest sounds. Its [ledger](../interactions/sources.json)
+records those dependencies. The two supplied click and death MP3s remain in
+the parent folder for reference.

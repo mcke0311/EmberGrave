@@ -12,7 +12,7 @@ const LootFilterUI = (() => {
   const rarities = [[0,"Common"],[1,"Enhanced"],[2,"Rare"],[3,"Set"],[4,"Unique"]];
   const operators = [[">=","at least"],["<=","at most"],["==","is"],["!=","is not"],[">","greater than"],["<","less than"],["contains","contains"]];
   const boolProps = ["quest","unique","legendary"];
-  const sounds = [["","Default"],["none","Silent"],["dropUnique","Fanfare"],["dropRare","Chime"],["drop","Thud"],["pickup","Blip"],["forge","Forge"],["crit","Crit"]];
+  const sounds = [["","Default"],["none","Silent"],["dropUnique","Unique drop"],["dropRare","Rare drop"],["drop","Thud"],["pickup","Pouch"],["forge","Forge"],["crit","Crit"]];
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
   function button(text, fn, cls="lf-button") { const b=el("button",cls,text);b.type="button";b.onclick=fn;return b; }
   function select(opts, value, fn, label) {

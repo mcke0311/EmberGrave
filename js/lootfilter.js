@@ -184,7 +184,10 @@ const LootFilter = (() => {
         if (a.glow !== undefined) d.glow = a.glow;
         if (a.beam !== undefined) d.beam = a.beam;
         if (a.minimap !== undefined) d.minimap = a.minimap;
-        if (a.sound !== undefined) d.sound = a.sound;
+        if (a.sound !== undefined) {
+          d.sound = a.sound;
+          d.soundOverride = true; // "Silent" is a deliberate choice, distinct from Default.
+        }
         d.rule = rule.name || "";
         break;                      // first matching rule wins
       }

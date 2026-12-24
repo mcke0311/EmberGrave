@@ -109,6 +109,7 @@ class Entity {
   }
   updateTraversal(dt) {
     const J = this.jumping; if (!J) return false;
+    if (this instanceof Player && J.t === 0 && !J.automatic) Sfx.play("jump",this);
     J.t += dt; const k = Math.min(1, J.t / J.dur);
     this.x = U.lerp(J.fx, J.tx, k); this.y = U.lerp(J.fy, J.ty, k);
     const map = Game.state.map;
@@ -117,6 +118,7 @@ class Entity {
     this.moving = true; this.curSpeed = 0;
     if (k >= 1) {
       this.jumpZ = 0; this.jumping = null; this.x = J.tx; this.y = J.ty;
+      if (this instanceof Player) Sfx.play(J.automatic ? "step" : "land",this);
       Game.dustPuff(this.x, this.y);
       if (Game.finishTraversal) Game.finishTraversal(this);
     }
@@ -695,6 +697,8 @@ class Player extends Entity {
   snareHit(mon, damage, opts) {
     const actual = mon.takeDamage(damage * this.snareDamageMult(mon), this, { sourceSkill: this._castingSkillId || "basic", periodic:!!(opts?.periodic||this._periodicHit) }, "phys");
     this.applyHuntBleed(mon, actual);
+    // Placed traps announce a single spring above their entire area.
+    if(actual>0 && !opts?.periodic)this.skillSound('impact',{target:mon,elem:'phys',periodic:this._periodicHit});
     return actual;
   }
 
@@ -813,7 +817,7 @@ class Player extends Entity {
     const elementBaseRatios = opts.elementBaseRatios || { [elem]: 1 / DATA.elementMultiplier(this, elem) };
     const actual = mon.takeDamage(dmg, this, { uniqueEvent: "spell", crit: !!opts.crit, elem, elementScaled: true, elementBaseRatios, sourceSkill: this._castingSkillId || opts.sourceSkill || "basic", periodic:!!(opts.periodic||this._periodicHit||this._castingSkillId==='stormshell') }, elem);
     this.applyHuntBleed(mon, actual);
-    this.skillSound('impact',{elem,target:mon,crit:!!opts.crit});
+    if(actual>0)this.skillSound('impact',{elem,target:mon,crit:!!opts.crit,periodic:opts.periodic||this._periodicHit});
     if(typeof SkillAudio!=='undefined'&&elem==='cold'&&mon.frozen)SkillAudio.passive(this,'frozen',{target:mon,elem});
     if(typeof SkillVFX!=='undefined')SkillVFX.hit(this,mon,elem,!!opts.crit);
     if (opts.crit) Game.fx.hitPause = Math.max(Game.fx.hitPause, 0.05);
@@ -894,9 +898,9 @@ class Player extends Entity {
     let primal = false;                                              // Primal Surge: double phys + fire eruption
     if (this.stats.primalProc > 0 && Math.random() * 100 < this.stats.primalProc) { primal = true; total *= 2; }
     if (d.crit) { Game.fx.hitPause = Math.max(Game.fx.hitPause, 0.055); }
-    this.skillSound('impact',{target:mon,elem:fireMode||primal?'fire':'phys',crit:d.crit});
     if (typeof UniquePowers !== "undefined") total = UniquePowers.empower(this,"strike",total,mon);
     const actual = mon.takeDamage(total, this, { ...d, uniqueEvent: "strike", elem: fireMode ? "fire" : "phys", elementScaled: true, elementBaseRatios, sourceSkill: this._castingSkillId || "basic", periodic:!!(d.periodic||this._periodicHit) }, fireMode ? "fire" : undefined);
+    if(actual>0)this.skillSound('impact',{target:mon,elem:fireMode||primal?'fire':'phys',crit:d.crit,periodic:d.periodic||this._periodicHit});
     this.applyHuntBleed(mon, actual);
     if(typeof SkillVFX!=='undefined'){
       SkillVFX.hit(this,mon,fireMode?'fire':'phys',d.crit);
@@ -987,7 +991,7 @@ class Player extends Entity {
     Game.playerHurtFloat(this.x, this.y, dmg, elemKind);   // colored number above the player, by element
     this.flashT = 0.12;
     // The fatal hit has its own recorded voice; do not layer the hurt buzz on it.
-    if (this.hp > 0) Sfx.play("playerHurt");
+    if (this.hp > 0) Sfx.play("playerHurt",{elem:elemKind},this._coopId);
     Game.bloodBurst(this.x, this.y, 5);
     /* chance-to-cast when struck */
     if (this.stats.procs) for (const p of this.stats.procs) if (p.trigger === "struck" && Math.random() * 100 < p.chance) Game.fireProc(p, this.x, this.y, this);
@@ -1511,7 +1515,7 @@ class Player extends Entity {
         const N = sk.explosions(rk), rad = sk.boomRadius(rk), step = sk.waveRange(rk) / N, DUR = 0.3;
         const boom = (cx, cy) => {
           if (this.dead) return;
-          Game.addNova(cx, cy, rad, "#ff7a30"); Sfx.play("fireHit"); Game.fx.shake = Math.max(Game.fx.shake, 2.5);
+          Game.addNova(cx, cy, rad, "#ff7a30"); this.skillSound('impact',{elem:'fire',target:{x:cx,y:cy}}); Game.fx.shake = Math.max(Game.fx.shake, 2.5);
           for (let k = 0; k < 9; k++) Game.addParticle(cx, cy, "#ff9040");
           for (const mon of TerrainLayers.targets(Game.state.monsters)) { if (mon.dead) continue; if (U.dist(cx, cy, mon.x, mon.y) < rad + mon.radius) { const r = this.spellRoll(sk, rk); this.spellHit(mon, r.dmg, "fire", { crit: r.crit, burn: 2 }); } }
         };
@@ -1697,7 +1701,7 @@ class Player extends Entity {
         this.afterActionDelay(dur * 0.5, () => { if (!this.dead) Sfx.play("firebolt"); });
         this.afterSkillDelay(dur * 0.5 + delay, () => {
           if (this.dead) return;
-          Sfx.play(sk.sound || "blast");
+          this.skillSound('impact',{elem:sk.elem,target:spot});
           Game.addNova(spot.x, spot.y, radius, col);
           Game.fx.shake = Math.max(Game.fx.shake, 6);
           for (let i = 0; i < 22; i++) Game.addParticle(spot.x + U.rf(-radius, radius) * 0.6, spot.y + U.rf(-radius, radius) * 0.6, col);
@@ -2114,6 +2118,7 @@ class Player extends Entity {
         this.pay(sk,rk);this.skillCd[skillId]=Game.state.time+sk.cd(rk);this.face(aim.x,aim.y);this.startAction("attack",.4);
         const action=this.action,epoch=this._skillEpoch,dm=sk.dmg(rk),scale=this.snareDamageScale(sk),radius=sk.radius(rk),root=Math.min(3,sk.root(rk));action.dragnetPending=true;
         this.markActionRelease(.4);
+        if(typeof SkillAudio!=='undefined')SkillAudio.markRelease(this);
         this.afterSkillDelay(.4,()=>{
           if(this.dead||action.interrupted||world!==Game.state||map!==world.map||surface!==this.surfaceId||epoch!==this._skillEpoch||this.stunT>0||this.action&&this.action!==action)return;
           action.dragnetPending=false;
@@ -2228,7 +2233,7 @@ class Player extends Entity {
     if (c.rejuv) { this.healLife(this.stats.maxHp * c.rejuv); this.mana = Math.min(this.stats.maxMana, this.mana + this.stats.maxMana * c.rejuv); }
     slot.count--;
     if (slot.count <= 0) this.belt[slotIdx] = null;
-    Sfx.play("potion");
+    Sfx.play("potion",c,this._coopId);
     UI.refreshBelt();
   }
 
@@ -2243,7 +2248,7 @@ class Player extends Entity {
       this.hp = this.stats.maxHp; this.mana = this.stats.maxMana;
       Game.msg(`You are now level ${this.lvl}!`, "#ffd860");
       Game.centerMsg(`LEVEL ${this.lvl}`, "+5 attribute points, +1 talent point");
-      Sfx.play("levelup");
+      Sfx.play("levelup",null,this._coopId);
       Game.addNova(this.x, this.y, 2.2, "#ffd860");
     }
   }
@@ -2371,7 +2376,7 @@ class Player extends Entity {
       this.moving = true;
       if (k >= 1) {
         this.jumpZ = 0;
-        Sfx.play("slam");
+        this.skillSound('impact',{elem:'earth'});
         Game.fx.shake = 7;
         Game.addNova(this.x, this.y, L.radius, "#d8b860");
         for (const mon of TerrainLayers.targets(Game.state.monsters)) {
@@ -2501,7 +2506,7 @@ class Player extends Entity {
   footsteps(dt) {
     if(typeof Player3D!=='undefined'&&Player3D.update)return; // contact-driven by the animation controller
     this.stepT -= dt;
-    if (this.moving && this.stepT <= 0) { this.stepT = 0.32; Sfx.play("step"); }
+    if (this.moving && this.stepT <= 0) { this.stepT = 0.32; Sfx.play("step",this); }
   }
   /* drop the active combat stance and its persistent buff */
   clearStance() {
@@ -2640,11 +2645,12 @@ class Minion extends Entity {
   }
   playSound(phase,fallback,context={}) {
     if(this.sourceSkill&&typeof SkillAudio!=='undefined')return Sfx.playSkill(this.sourceSkill,phase,{owner:this.owner,emitter:this,...context});
-    Sfx.play(fallback);
+    Sfx.play(fallback,this);
   }
   sweep(aim, radius, mult, skillId=this.sourceSkill) {
     const angle = Math.atan2(aim.y-this.y,aim.x-this.x);
     Game.addWeaponSweep(skillId,this,angle,2*Math.PI/3,radius);
+    let contact=null;
     const walk = (x,y) => MapGen.walkable(Game.state.map,x,y,this.surfaceId);
     for (const foe of Game.state.monsters) {
       if (foe.dead || !TerrainLayers.same(this,foe)) continue;
@@ -2652,10 +2658,11 @@ class Minion extends Entity {
       if (Math.hypot(dx,dy) > radius+foe.radius || Math.cos(Math.atan2(dy,dx)-angle) < .5 ||
           !U.los(walk,this.x,this.y,foe.x,foe.y) || foe.imperialCombat?.block(this)) continue;
       const damage = this.dmgRoll()*mult;
-      foe.takeDamage(damage,this);
+      if(foe.takeDamage(damage,this)>0)contact??=foe;
       Game.minionFloat(foe.x,foe.y,damage);
     }
-    this.playSound("impact","hit");
+    if(contact)this.playSound("impact","hit",{target:contact});
+    else this.playSound("release","swing");
   }
   executeAssault(dt, map, speed) {
     const aim = this.assaultOrder;
@@ -2696,8 +2703,8 @@ class Minion extends Entity {
         const t=len2?Math.max(0,Math.min(1,((mon.x-this.x)*dx+(mon.y-this.y)*dy)/len2)):0;
         if (U.dist2(mon.x,mon.y,this.x+t*dx,this.y+t*dy)>(this.radius+mon.radius)**2) continue;
         this.hawkHitUntil.set(mon,hitTime+interval);
-        const damage=this.dmgRoll(); mon.takeDamage(damage,this); Game.minionFloat(mon.x,mon.y,damage);
-        this.playSound('impact','hit',{target:mon,elem:'phys'});
+        const damage=this.dmgRoll(), dealt=mon.takeDamage(damage,this); Game.minionFloat(mon.x,mon.y,damage);
+        if(dealt>0)this.playSound('impact','hit',{target:mon,elem:'phys'});
         if(typeof SkillVFX!=='undefined')SkillVFX.scope(this.owner,this.sourceSkill,()=>SkillVFX.hit(this.owner,mon,'phys'));
       }
       this.face(x,y); this.x=x; this.y=y;
@@ -2788,8 +2795,8 @@ class Minion extends Entity {
               this.sweep(tref,1.6,1);
             } else if (U.dist(this.x, this.y, tref.x, tref.y) <= reach + 0.4) {
               if(tref.imperialCombat?.block(this))return;
-              this.playSound('impact','hit',{target:tref,elem:pdot?'poison':'phys'});
-              const dmg = this.dmgRoll(); tref.takeDamage(dmg, this); Game.minionFloat(tref.x, tref.y, dmg);
+              const dmg = this.dmgRoll(), dealt = tref.takeDamage(dmg, this); Game.minionFloat(tref.x, tref.y, dmg);
+              if(dealt>0)this.playSound('impact','hit',{target:tref,elem:pdot?'poison':'phys'});
               if(typeof SkillVFX!=='undefined')SkillVFX.scope(this.owner,this.sourceSkill,()=>{SkillVFX.hit(this.owner,tref,'phys');SkillVFX.passive(this.owner,'minion',{x:tref.x,y:tref.y});});
               if (pdot > 0) { tref.poisonDot = { dps: pdot / 3, t: 3, owner:this }; Game.addParticle(tref.x, tref.y, "#90ff70"); }
               Game.bloodBurst(tref.x, tref.y, 4);
@@ -2911,7 +2918,7 @@ class ImperialCombat {
     for(const t of this.targets())if(!t.groundImmune&&!a.hit.has(t)&&BossEncounters.contains(a.shape,t.x,t.y)&&this.los(t)){
       a.hit.add(t);this.damage(t,a.spec.mult,a.spec.elem);
       if(this.mon.defId==='chained_sovereign'&&t===this.world.player&&!t.dead){
-        this.tether={target:t,until:this.world.time+2.5};Sfx.play('block');
+        this.tether={target:t,until:this.world.time+2.5};Sfx.play('chains',t);
       }
     }
   }
@@ -2923,7 +2930,7 @@ class ImperialCombat {
     if(!MapGen.walkable(this.map,origin.x,origin.y)){origin.x=m.x;origin.y=m.y;}
     Game.spawnProjectile({...origin,tx:origin.x+Math.cos(d)*reach,ty:origin.y+Math.sin(d)*reach,speed:p.speed,ttl:reach/p.speed,kind:p.kind,elem:p.elem,fromPlayer:false,mon:m,bossMult:mult,bossLane:lane,
       imperialOwner:this,imperialVisual:{kind:this.profile.projectileVisual,color:this.profile.projectileColor,lift:TerrainSurface.heightAt(this.map,m.x,m.y)*TerrainSurface.LIFT+(this.profile.projectileVisual==='crystal'?42:34)*m.scale}});
-    Sfx.play(this.profile.sound);
+    Sfx.play(this.profile.sound,m);
   }
   release(a){
     const m=this.mon,t=a.target;
@@ -2947,13 +2954,13 @@ class ImperialCombat {
       if(m.defId==='dune_shade')this.withdrawUntil=this.world.time+1.65;
       if(t.dead||!this.los(t)||U.dist(m.x,m.y,t.x,t.y)>m.def.range+t.radius+m.radius+.4)return;
       if(Math.random()>U.clamp(.62+(m.lvl-(t.lvl||this.world.player.lvl))*.03,.35,.92)){Game.addFloat(t.x,t.y,'miss','#9a9a9a');return;}
-      if(t.stats?.dodge>0&&Math.random()*100<t.stats.dodge){Game.addFloat(t.x,t.y,'evade','#b0a0d0');return;}
-      if(t.tryBlock?.(m)){Sfx.play('block');return;}
-      this.damage(t,1,this.profile.meleeElem||'phys');Sfx.play(this.profile.sound);
+      if(t.stats?.dodge>0&&Math.random()*100<t.stats.dodge){Sfx.play('evade',t);Game.addFloat(t.x,t.y,'evade','#b0a0d0');return;}
+      if(t.tryBlock?.(m)){Sfx.play('block',t);return;}
+      this.damage(t,1,this.profile.meleeElem||'phys');Sfx.play(this.profile.sound,m);
       if(t.stats?.thorns&&!m.dead)m.takeDamage(t.stats.thorns,t);
       for(const [elem,value] of Object.entries(m.def.elemDmg||{}))t.takeDamage(value*2,m,elem);
       if(m.def.poison)t.takeDamage(m.def.poison,m,'poison');
-    }else{this.area(a);Sfx.play('slam');Game.addNova(m.x,m.y,a.spec.radius,a.spec.elem==='light'?'#e6ce82':'#92bed5');}
+    }else{this.area(a);Sfx.play('elementHit',{x:m.x,y:m.y,elem:a.spec.elem,fallback:'slam'});Game.addNova(m.x,m.y,a.spec.radius,a.spec.elem==='light'?'#e6ce82':'#92bed5');}
   }
   advance(dt){
     if(!this.active)return false;
@@ -2976,7 +2983,7 @@ class ImperialCombat {
       }else if(a.stage==='travel'&&a.kind==='leap'){
         m.jumpZ=0;
         // Landing damage is tied to the marked destination, never a blocked mid-flight point.
-        if(U.dist(m.x,m.y,a.point.x,a.point.y)<.05){this.area(a);Sfx.play('slam');Game.addNova(m.x,m.y,a.spec.radius,'#92bed5');}
+        if(U.dist(m.x,m.y,a.point.x,a.point.y)<.05){this.area(a);Sfx.play('elementHit',{x:m.x,y:m.y,elem:a.spec.elem,fallback:'slam'});Game.addNova(m.x,m.y,a.spec.radius,'#92bed5');}
       }else if(a.stage==='recovery'){this.active=null;m.action=null;m.moving=false;break;}
       a.stage='recovery';a.remaining=a.recovery;m.jumpZ=0;m.moving=false;
     }
@@ -3369,13 +3376,12 @@ class Monster extends Entity {
   }
   combatColor(elem){return {fire:'#ff905c',cold:'#a8e5ff',light:'#ffe58e',shadow:'#c9a3ef',poison:'#a8df79'}[elem]||'#e4d1b0';}
   combatSound(elem,kind,melee=false){
-    if(typeof Act1EnemyAnimation!=='undefined'&&Act1EnemyAnimation.eligible(this)&&elem&&elem!=='phys')return this.attackSound(elem,'hit');
+    if(typeof Act1EnemyAnimation!=='undefined'&&Act1EnemyAnimation.eligible(this)&&elem&&elem!=='phys'&&melee)return this.attackSound(elem,'hit');
     if(melee)return kind==='sword'||kind==='axe'?'swing':elem==='shadow'?'curse':'hit';
-    return kind==='arrow'?'bow':kind==='axe'?'swing':{fire:'firebolt',cold:'frost',light:'zap',shadow:'curse',poison:'curse'}[elem]||'hit';
+    return kind==='arrow'?'bow':kind==='axe'?'swing':{fire:'firebolt',cold:'frost',light:'zap',shadow:'curse',poison:'venom'}[elem]||'hit';
   }
   attackSound(elem,fallback){
-    return typeof Act1EnemyAnimation!=='undefined'&&Act1EnemyAnimation.eligible(this)
-      ?({fire:'firebolt',cold:'frost',light:'zap',shadow:'curse',poison:'curse'}[elem]||fallback):fallback;
+    return ({fire:'fireHit',cold:'iceHit',light:'stormHit',shadow:'shadowHit',poison:'poisonHit'})[elem]||fallback;
   }
   dealAttack(target,damage,elem='phys',onHit=false){
     if(!target||target.dead)return 0;
@@ -3403,6 +3409,8 @@ class Monster extends Entity {
     const duration=Math.max(ability.windup||0,this.def.warnings?.[kind]||({slam:.8,charge:.6,leap:.6,whirl:.6}[kind]||.6));
     const warning={surfaceId:this.surfaceId,type:'enemywarning',owner:this,shape,kind,col:this.combatColor(ability.elem||this.def.meleeElem),x:shape.x,y:shape.y,ttl:duration,maxTtl:duration};
     this.attackWarning=warning;Game.state.fx.push(warning);this.path=null;this.moving=false;
+    if(kind==='slam')Sfx.play('chargeUp',this);
+    if(kind==='breath')Sfx.play('wind',this);
     this.startAction('attack',duration+(ability.recovery??.25),{enemySkill:kind,act5Kind:kind});
     this.deferAttack(duration,()=>{if(this.attackWarning!==warning)return;warning.ttl=0;this.attackWarning=null;resolve(warning);});
     return warning;
@@ -3450,7 +3458,7 @@ class Monster extends Entity {
     if(typeof Act2EnemyAnimation!=='undefined')Act2EnemyAnimation.emit(this,'death');
     if(typeof Act5EnemyAnimation!=='undefined')Act5EnemyAnimation.emit(this,'death');
     if(typeof Act1EnemyAnimation!=='undefined')Act1EnemyAnimation.emit(this,'death');
-    Sfx.play(this.def.sounds === "bone" ? "die_bone" : "die_flesh");
+    Sfx.play(this.def.sounds === "bone" ? "die_bone" : "die_flesh",this);
     /* affliction payoffs that fire when the host dies */
     if (this.killMark) Game.detonateMark(this);
     if (this.doom) Game.detonateDoom(this);
@@ -3505,7 +3513,7 @@ class Monster extends Entity {
       Game.afterDelay(windup, () => {
         warning.ttl=0;
         if(Game.state!==world||world.map!==map||this.castEpoch!==epoch||this.combatMap!==map)return;
-        Sfx.play(this.attackSound(b.elem,'blast'));
+        Sfx.play(this.attackSound(b.elem,'blast'),this);
         this.attackNova(bx, by, b.radius, col);
         for (let i = 0; i < 12; i++) Game.addParticle(bx + U.rf(-0.5, 0.5), by + U.rf(-0.5, 0.5), col);
         this.areaAttack(shape,b.dmg,b.elem||'poison');
@@ -3538,13 +3546,13 @@ class Monster extends Entity {
       ttl:s.windup,maxTtl:s.windup,col:s.color||"#a8e5ff"};
     this.slamWarning=warning;this.slamCd=s.cd;this.path=null;this.moving=false;
     this.startAction("attack",s.windup+(s.recovery??1),{act5Kind:"slam"});
-    Game.state.fx.push(warning);Sfx.play("shrine");
+    Game.state.fx.push(warning);Sfx.play("chargeUp",this);
     this.deferAttack(s.windup,()=>{
       if(this.slamWarning!==warning)return;
       this.slamWarning=null;warning.ttl=0;
       if(this.dead||hero.dead||Game.state!==world||Game.state.map!==map||!world.monsters.includes(this))return;
       if(this.openingId&&!["bossIntro","boss"].includes(world.flags.opening?.stage))return;
-      this.attackNova(warning.x,warning.y,s.radius,warning.col);Sfx.play(this.attackSound(s.elem||this.def.meleeElem,'slam'));
+      this.attackNova(warning.x,warning.y,s.radius,warning.col);Sfx.play(this.attackSound(s.elem||this.def.meleeElem,'slam'),warning);
       if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)Game.fx.shake=Math.max(Game.fx.shake,3);
       // Match the visible boundary exactly: the actor's ground anchor must be inside.
       this.areaAttack({kind:'circle',x:warning.x,y:warning.y,radius:s.radius},U.rf(...this.def.dmg)*s.mult*(this.def.dmgMult||1)*2.2*this.witherMult(),s.elem||this.def.meleeElem);
@@ -3587,7 +3595,7 @@ class Monster extends Entity {
           this.attackNova(sx, sy, 0.7, "#9fe0ff");
           for (let k = 0; k < 5; k++) Game.addParticle(sx, sy, "#9fe0ff");
         }
-        Sfx.play("shrine");
+        Sfx.play("portal",this);
       }
       return;
     }
@@ -3726,7 +3734,7 @@ class Monster extends Entity {
       this.jumpZ = Math.sin(k * Math.PI) * 32; this.moving = true;
       if (k >= 1) {
         this.jumpZ = 0; this.leaping = null;this.finishWarning();
-        Sfx.play(this.attackSound(this.def.leap.elem||this.def.meleeElem,'slam')); Game.fx.shake = Math.max(Game.fx.shake, 5);
+        Sfx.play(this.attackSound(this.def.leap.elem||this.def.meleeElem,'slam'),this); Game.fx.shake = Math.max(Game.fx.shake, 5);
         this.attackNova(this.x, this.y, this.def.leap.radius, this.combatColor(this.def.leap.elem||this.def.meleeElem));
         const dmg = U.rf(...this.def.dmg) * this.def.leap.mult * (this.def.dmgMult || 1) * 2.2 * this.witherMult();
         if(this.supportedPoint(this.x,this.y))this.areaAttack(L.shape,dmg,this.def.leap.elem||this.def.meleeElem);
@@ -3749,7 +3757,7 @@ class Monster extends Entity {
         W.tick = this.def.whirl.tick || 0.3;
         const dmg = U.rf(...this.def.dmg) * this.def.whirl.mult * (this.def.dmgMult || 1) * 2.2 * this.witherMult();
         this.areaAttack({kind:'circle',x:this.x,y:this.y,radius:this.def.whirl.radius},dmg,this.def.whirl.elem||this.def.meleeElem);
-        this.attackNova(this.x, this.y, this.def.whirl.radius, this.combatColor(this.def.whirl.elem||this.def.meleeElem)); Sfx.play(this.attackSound(this.def.whirl.elem||this.def.meleeElem,'swing'));
+        this.attackNova(this.x, this.y, this.def.whirl.radius, this.combatColor(this.def.whirl.elem||this.def.meleeElem)); Sfx.play(this.attackSound(this.def.whirl.elem||this.def.meleeElem,'swing'),this);
       }
       if (W.t >= W.dur) {this.whirling = null;this.finishWarning();}
       return;
@@ -3799,7 +3807,7 @@ class Monster extends Entity {
     const sight=this.reservePost?Math.min(this.def.sight,4.5):this.def.sight;
     if (!player.dead && !this.aggro && heroDistance < sight && U.los(walk, this.x, this.y, player.x, player.y)) {
       this.aggro = true;
-      if(!this.def.aggroLines||!Sfx.vol?.voice)Sfx.play("vox_" + (this.def.sounds || "bone"));
+      if(!this.def.aggroLines||!Sfx.vol?.voice)Sfx.play("vox_" + (this.def.sounds || "bone"),this);
       /* bosses with something to say, say it */
       if (this.def.aggroLines && !this.spoke) {
         this.spoke = true;
@@ -3855,7 +3863,7 @@ class Monster extends Entity {
         this.breathCd=b.cd;this.face(selected.x,selected.y);
         const shape={kind:'cone',x:this.x,y:this.y,radius:b.radius,arc:b.arc,angle:Math.atan2(selected.y-this.y,selected.x-this.x)};
         this.warnAttack('breath',shape,b,()=>{
-          this.areaAttack(shape,U.rf(...this.def.dmg)*b.mult*(this.def.dmgMult||1)*2.2*this.witherMult(),b.elem);Sfx.play('frost');
+          this.areaAttack(shape,U.rf(...this.def.dmg)*b.mult*(this.def.dmgMult||1)*2.2*this.witherMult(),b.elem);Sfx.play(this.attackSound(b.elem,'wind'),this);
         });return;
       }
     }
@@ -3874,7 +3882,7 @@ class Monster extends Entity {
       if (this.summonCd <= 0 && d < 12 && selected && this.combatLos(selected) && (this.isBoss||this.livingChildren()<6)) {
         this.summonCd = this.def.summons.cd;
         this.startAction("attack", 0.7, {act5Kind:"summon"});
-        Sfx.play("vox_" + (this.def.sounds || "human"));
+        Sfx.play("vox_" + (this.def.sounds || "human"),this);
         this.deferAttack(0.5, () => {
           if (this.dead || (this.imperialCombat&&(!this.imperialCombat.valid()||this.imperialCombat.disabled()))) return;
           for (let i = 0; i < this.def.summons.count; i++) {
@@ -3907,7 +3915,7 @@ class Monster extends Entity {
         if (allies.length) {
           this.detonateCd = da.cd;
           this.face(player.x, player.y); this.startAction("attack", 0.6);
-          Sfx.play("vox_" + (this.def.sounds || "human"));
+          Sfx.play("vox_" + (this.def.sounds || "human"),this);
           for (const al of allies) this.attackNova(al.x, al.y, 0.7, "#c89ae0");   // mark the doomed
           this.deferAttack(0.5, () => {
             if (this.dead) return;
@@ -3935,7 +3943,7 @@ class Monster extends Entity {
       if (this.meteorCd <= 0 && d < (mr.range || 18) && U.los(walk, this.x, this.y, player.x, player.y)) {
         this.meteorCd = mr.cd;
         this.face(player.x, player.y); this.startAction("attack", 0.8);
-        Sfx.play("vox_" + (this.def.sounds || "human"));
+        Sfx.play("vox_" + (this.def.sounds || "human"),this);
         Game.centerMsg("THE CHOIR CALLS THE SKY DOWN", "move from the burning marks");
         const warn = mr.warn || 1.3, radius = mr.radius || 2.2, count = mr.count || 5, spread = mr.spread || 5;
         const spots = [{ x: player.x, y: player.y }];                          // first lands on you — so standing still hurts
@@ -3967,7 +3975,7 @@ class Monster extends Entity {
       if (this.throwCd <= 0 && selected && d < (tu.range || 13) && d > 2.5 && this.combatLos(selected) && (this.isBoss||this.livingChildren()<6)) {
         this.throwCd = tu.cd || 6;
         this.face(player.x, player.y); this.startAction("attack", 0.7, {act5Kind:"throw"});
-        Sfx.play("vox_" + (this.def.sounds || "brute"));
+        Sfx.play("vox_" + (this.def.sounds || "brute"),this);
         const tx = selected.x, ty = selected.y, self = this;
         this.deferAttack(0.45, () => {
           if (self.dead) return;
@@ -3998,7 +4006,7 @@ class Monster extends Entity {
             patient.hp = Math.min(patient.maxHp, patient.hp + this.def.heals.amount);
             this.attackNova(patient.x, patient.y, 0.8, "#90ff90");
             Game.addFloat(patient.x, patient.y, "+" + this.def.heals.amount, "#90ff90");
-            Sfx.play("shrine");
+            Sfx.play("heal",patient);
           });
           return;
         }
@@ -4037,7 +4045,7 @@ class Monster extends Entity {
           const pk = this.def.projectile || { kind: "soulbolt", speed: 8 };
           this.deferAttack(0.45, () => {
             if (!this.eligibleTarget(aim) || !this.combatLos(aim) || U.dist(this.x,this.y,aim.x,aim.y)>(this.def.range||9)) return;
-            Sfx.play(this.combatSound(pk.elem,pk.kind));
+            Sfx.play(this.combatSound(pk.elem,pk.kind),this);
             const a0 = Math.atan2(aim.y - this.y, aim.x - this.x);
             const n = this.def.volley.count;
             for (let i = 0; i < n; i++) {
@@ -4056,7 +4064,7 @@ class Monster extends Entity {
         this.slamCd = this.def.slam.cd;
         const s=this.def.slam,shape={kind:'circle',x:this.x,y:this.y,radius:s.radius};
         this.warnAttack('slam',shape,s,()=>{
-          Game.fx.shake=Math.max(Game.fx.shake,4);Sfx.play(this.attackSound(s.elem||this.def.meleeElem,s.elem==='shadow'?'curse':'slam'));
+          Game.fx.shake=Math.max(Game.fx.shake,4);Sfx.play(this.attackSound(s.elem||this.def.meleeElem,'slam'),this);
           this.attackNova(shape.x,shape.y,s.radius,this.combatColor(s.elem||this.def.meleeElem));
           this.areaAttack(shape,U.rf(...this.def.dmg)*s.mult*(this.def.dmgMult||1)*2.2*this.witherMult(),s.elem||this.def.meleeElem);
         });
@@ -4084,7 +4092,7 @@ class Monster extends Entity {
             this.charging={tx:shape.x+ux*length,ty:shape.y+uy*length,t:0,dur:length/(this.def.charge.speed||9),hit:new Set(),shape,target:ct};
             this.sustainWarning(warning,this.charging.dur);
           });
-          this.face(ct.x, ct.y); Sfx.play("vox_" + (this.def.sounds || "beast"));
+          this.face(ct.x, ct.y); Sfx.play("vox_" + (this.def.sounds || "beast"),this);
           return;
         }
       }
@@ -4101,7 +4109,7 @@ class Monster extends Entity {
           this.warnAttack('leap',shape,this.def.leap,warning=>{
             if(this.supportedPoint(shape.x,shape.y)){this.leaping={fx:this.x,fy:this.y,tx:shape.x,ty:shape.y,t:0,dur:.55,shape,target:lt};this.sustainWarning(warning,.55);}
           });
-          this.face(lt.x, lt.y); Sfx.play("swing");
+          this.face(lt.x, lt.y); Sfx.play("jump",this);
           return;
         }
       }
@@ -4116,7 +4124,7 @@ class Monster extends Entity {
           this.whirling = { t: 0, dur: this.def.whirl.dur, tick: 0,target:wt };
           this.sustainWarning(warning,this.whirling.dur);
         });
-        Sfx.play("swing");
+        Sfx.play("swing",this);
         return;
       }
     }
@@ -4140,7 +4148,7 @@ class Monster extends Entity {
         this.deferAttack(0.35, () => {
           if (!this.eligibleTarget(tgt) || !this.combatLos({x:px,y:py}) || U.dist(this.x,this.y,px,py)>this.def.range) return;
           if (this.blindUntil && Game.state.time < this.blindUntil && Math.random() < 0.7) { Game.addFloat(this.x, this.y, "blind", "#9aa0a8"); return; }
-          Sfx.play(this.combatSound(this.def.projectile.elem,this.def.projectile.kind));
+          Sfx.play(this.combatSound(this.def.projectile.elem,this.def.projectile.kind),this);
           Game.spawnProjectile({ x: this.x, y: this.y, tx: px, ty: py, speed: this.def.projectile.speed, kind: this.def.projectile.kind, elem: this.def.projectile.elem, fromPlayer: false, mon: this });
         });
         return;
@@ -4170,12 +4178,12 @@ class Monster extends Entity {
           /* monster hit roll */
           const tlvl = tgt.lvl || player.lvl;
           const ch = U.clamp(0.62 + (this.lvl - tlvl) * 0.03, 0.35, 0.92);
-          if (Math.random() > ch) { Game.addFloat(tgt.x, tgt.y, "miss", "#9a9a9a"); return; }
-          if (tgt.stats && tgt.stats.dodge > 0 && Math.random() * 100 < tgt.stats.dodge) { Game.addFloat(tgt.x, tgt.y, "evade", "#b0a0d0"); Game.dustPuff(tgt.x, tgt.y); return; }
-          if (tgt.tryBlock && tgt.tryBlock(this)) { Sfx.play("block"); Game.addFloat(tgt.x, tgt.y, "block", "#80a0ff"); return; }
+          if (Math.random() > ch) { Sfx.play("swing",this); Game.addFloat(tgt.x, tgt.y, "miss", "#9a9a9a"); return; }
+          if (tgt.stats && tgt.stats.dodge > 0 && Math.random() * 100 < tgt.stats.dodge) { Sfx.play("evade",tgt); Game.addFloat(tgt.x, tgt.y, "evade", "#b0a0d0"); Game.dustPuff(tgt.x, tgt.y); return; }
+          if (tgt.tryBlock && tgt.tryBlock(this)) { Sfx.play("block",tgt); Game.addFloat(tgt.x, tgt.y, "block", "#80a0ff"); return; }
           let dmg = U.rf(...this.def.dmg) * (this.def.dmgMult || 1) * 2.2 * this.witherMult();
           this.dealAttack(tgt,dmg,this.def.meleeElem||'phys',true);
-          Sfx.play(this.combatSound(this.def.meleeElem,this.spriteOpts.weapon,true));
+          if(!tgt.dead)Sfx.play(this.combatSound(this.def.meleeElem,this.spriteOpts.weapon,true),this);
           if(this.def.meleeElem&&(typeof Act1EnemyAnimation==='undefined'||!Act1EnemyAnimation.eligible(this)||DATA.ENEMIES[this.defId].meleeElem))Game.addParticle(tgt.x,tgt.y,this.combatColor(this.def.meleeElem));
           if (tgt.stats && tgt.stats.thorns > 0 && !this.dead) this.takeDamage(tgt.stats.thorns, tgt);
         });
@@ -4439,8 +4447,8 @@ class Projectile {
           if (m.dead) continue;
           if (U.dist(this.x, this.y, m.x, m.y) < m.radius + 0.25) {
             if(this.kind==='arrow'&&m.imperialCombat?.block(this.minionSource)){this.dead=true;return;}
-            Sfx.playSkill?.(this.sourceSkill,'impact',{owner:this.visualOwner||player,emitter:this,target:m,elem:this.minionPdot?'poison':'phys'});
-            m.takeDamage(this.minionDmg, this.minionSource); Game.minionFloat(m.x, m.y, this.minionDmg);
+            const dealt = m.takeDamage(this.minionDmg, this.minionSource); Game.minionFloat(m.x, m.y, this.minionDmg);
+            if(dealt>0)Sfx.playSkill?.(this.sourceSkill,'impact',{owner:this.visualOwner||player,emitter:this,target:m,elem:this.minionPdot?'poison':'phys'});
             if(typeof SkillVFX!=='undefined')SkillVFX.hit(this.visualOwner||player,m,this.minionPdot?'poison':'phys');
             if (this.minionPdot > 0) { m.poisonDot = { dps: this.minionPdot / 3, t: 3, owner:this.minionSource }; Game.addParticle(m.x, m.y, "#90ff70"); }
             Game.bloodBurst(m.x, m.y, 3);
@@ -4454,16 +4462,15 @@ class Projectile {
         const elem = this.elem || (mon && mon.def.projectile && mon.def.projectile.elem);
         if (TerrainLayers.same(this,player) && !player.dead && U.dist(this.x, this.y, player.x, player.y) < player.radius + 0.25 &&
             (!this.bossLane||BossEncounters.contains(this.bossLane,player.x,player.y))) {
-          if (player.stats.dodge > 0 && Math.random() * 100 < player.stats.dodge) { Game.addFloat(player.x, player.y, "evade", "#b0a0d0"); }
-          else if (player.tryBlock(this)) { Sfx.play("block"); Game.addFloat(player.x, player.y, "block", "#80a0ff"); }
+          if (player.stats.dodge > 0 && Math.random() * 100 < player.stats.dodge) { Sfx.play("evade",player); Game.addFloat(player.x, player.y, "evade", "#b0a0d0"); }
+          else if (player.tryBlock(this)) { Sfx.play("block",player); Game.addFloat(player.x, player.y, "block", "#80a0ff"); }
           else if (mon) {
             mon.dealAttack(player,hitDmg,elem||'phys','projectile');
             if(this.enemySlow)Act2EnemyCombat.slow(player,this.enemySlow);
             if(mon.defId==='soul_chained'&&mon.imperialCombat&&!mon.dead){
               mon.imperialCombat.tether={target:player,until:Game.state.time+2};
-              Sfx.play('block');
+              Sfx.play('chains',player);
             }
-            if (elem === "fire") Sfx.play("fireHit");
           }
           this.dead = true; return;
         }
@@ -4471,7 +4478,7 @@ class Projectile {
           if (mi.dead || mi.untargetable) continue;
           if (U.dist(this.x, this.y, mi.x, mi.y) < mi.radius + 0.25 &&
               (!this.bossLane||BossEncounters.contains(this.bossLane,mi.x,mi.y))) {
-            if (mon && mi.tryBlock?.(mon)) { Sfx.play("block"); Game.addFloat(mi.x,mi.y,"block","#80a0ff"); this.dead=true; return; }
+            if (mon && mi.tryBlock?.(mon)) { Sfx.play("block",mi); Game.addFloat(mi.x,mi.y,"block","#80a0ff"); this.dead=true; return; }
             if (mon) mon.dealAttack(mi,hitDmg*(this.bossOwner?.14:1),elem||'phys','projectile');
             if(this.enemySlow)Act2EnemyCombat.slow(mi,this.enemySlow);
             this.dead = true; return;
