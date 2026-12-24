@@ -97,6 +97,9 @@ DATA.FIELD_ORDERS = { id: "field_orders", name: "Field Orders", type: "field_ord
   desc: () => "Focus an enemy for 5 seconds or aim at open ground to recall your soldiers. On touch, tap to focus or hold for 0.35s to recall." };
 DATA.skillById = id => id === "basic" ? DATA.BASIC_ATTACK : id === "field_orders" ? DATA.FIELD_ORDERS : DATA.SKILLS[id];
 DATA.summonAuraRadius = (minion, time) => minion.auraPulseUntil > time ? DATA.SKILLS.coordinated_assault.pulseRadius : minion.auraRadius;
+// The four transferable hexes share expiry, Reaping and on-kill rules.
+DATA.HEX_KEYS = Object.freeze(["curseFrailty", "curseWither", "curseRend", "curseKnell"]);
+DATA.hasHex = (target, time) => DATA.HEX_KEYS.some(key => target?.[key]?.until > time);
 
 /* =====================  FIVE CLASS SKILL KITS  =====================
    The curated kits below span 15 disciplines. Archetype
@@ -159,11 +162,14 @@ DATA.summonAuraRadius = (minion, time) => minion.auraPulseUntil > time ? DATA.SK
       desc: rk => `A ring of ${s.el}: ${R(s.lo + (s.loG || 0) * rk, s.hi + (s.hiG || 0) * rk)} in ${((s.rad || 3) + 0.12 * rk).toFixed(1)}y.` }),
     curse: s => ({ type: "curse", mana: gv(s.mana || 4, 0), curse: s.curse, radius: gv(s.rad || 2.6, 0.1), dur: gv(s.dur || 8, 1), pct: gv(s.pct || 20, s.pctG || 4), slowPct: s.slow ? gv(s.slow, s.slowG || 2) : undefined,
       desc: rk => s.curse === "frailty" ? `Hex foes: +${(s.pct || 20) + (s.pctG || 4) * rk}% damage taken for ${(s.dur || 8) + rk}s.` : `Hex foes: ${(s.slow || 0) + (s.slowG || 2) * rk}% slower and ${(s.pct || 15) + (s.pctG || 3) * rk}% weaker for ${(s.dur || 8) + rk}s.` }),
+    damaging_curse: s => ({ type: "curse", curse: s.curse, elem: "shadow", mana: gv(s.mana), dmg: dR(s),
+      radius: gv(s.rad, 0.08), dur: gv(s.dur), echo: s.echo,
+      desc: rk => `Curse foes for ${s.dur}s. Deal ${R(...dR(s)(rk))} shadow damage, then ${pct(s.echo)}% of that damage ${s.curse === "rend" ? "each second" : "to nearby enemies when a cursed foe dies"}.` }),
     corpse: s => ({ type: "corpse", mana: gv(s.mana || 8, 0), elem: s.el || "poison", castRange: gv(9, 0), radius: gv(s.rad || 2.3, 0.07), dmg: dR(s),
       desc: rk => `Detonate a nearby corpse for ${R(s.lo + (s.loG || 0) * rk, s.hi + (s.hiG || 0) * rk)} damage.` }),
     summon: s => ({ type: "summon", mana: gv(s.mana || 6, 0), upkeep: rk => Math.max(1, rk), minion: s.minion, needsCorpse: s.corpse, auraRadius: s.auraRadius, auraStats: s.auraRadius ? () => ({}) : undefined, castRange: gv(9, 0), cap: rk => (s.cap || 1) + Math.floor(rk / (s.capEvery || 5)),
-      minionStats: rk => ({ hp: s.mhp + (s.mhpG || 0) * rk, dmg: [s.mlo + (s.mloG != null ? s.mloG : 1) * rk, s.mhi + (s.mhiG != null ? s.mhiG : 2) * rk], speed: s.mspeed || 3.2, atkRate: s.matk || 1.0, range: s.ranged ? (s.mrange || 7) : 0.9, projectile: s.ranged ? (s.proj || "venom") : undefined, sprite: s.sprite, name: s.mname, taunt: s.taunt, slamStun: s.slamStun, pdot: s.mpdot, untargetable: s.untargetable, groundImmune: s.groundImmune, noAttack: s.noAttack }),
-      desc: rk => `Raise up to ${(s.cap || 1) + Math.floor(rk / (s.capEvery || 5))} ${s.label || "servants"} — ${s.mhp + (s.mhpG || 0) * rk} life, ${Math.round(s.mlo + (s.mloG != null ? s.mloG : 1) * rk)}–${Math.round(s.mhi + (s.mhiG != null ? s.mhiG : 2) * rk)} damage${s.corpse ? ", consuming a corpse" : ""}.` }),
+      minionStats: rk => ({ hp: s.mhp + (s.mhpG || 0) * rk, dmg: [s.mlo + (s.mloG != null ? s.mloG : 1) * rk, s.mhi + (s.mhiG != null ? s.mhiG : 2) * rk], speed: s.mspeed || 3.2, atkRate: s.matk || 1.0, range: s.ranged ? (s.mrange || 7) : 0.9, projectile: s.ranged ? (s.proj || "venom") : undefined, sprite: s.sprite, sweepRadius: s.sweepRadius, name: s.mname, taunt: s.taunt, slamStun: s.slamStun, pdot: s.mpdot, untargetable: s.untargetable, groundImmune: s.groundImmune, noAttack: s.noAttack }),
+      desc: rk => `Raise up to ${(s.cap || 1) + Math.floor(rk / (s.capEvery || 5))} ${s.label || "servants"} — ${s.mhp + (s.mhpG || 0) * rk} life, ${Math.round(s.mlo + (s.mloG != null ? s.mloG : 1) * rk)}–${Math.round(s.mhi + (s.mhiG != null ? s.mhiG : 2) * rk)} damage${s.corpse ? ", consuming a corpse or grave" : ""}.${s.sweepRadius ? ` Scythe swings hit all foes in a ${s.sweepRadius}y cone.` : ""}` }),
     minionbuff: s => ({ type: "minionbuff", mana: gv(s.mana || 9, 0), dur: gv(s.dur || 10, 1), dmgBuff: gv(s.dmgBuff || 25, s.dmgBuffG || 5), heal: gv(s.heal || 100, s.healG || 0), cd: s.cd ? gv(s.cd, 0) : undefined,
       desc: rk => `Heal your servants ${(s.heal || 100) + (s.healG || 0) * rk}% and enrage them: +${(s.dmgBuff || 25) + (s.dmgBuffG || 5) * rk}% damage for ${(s.dur || 10) + rk}s.${s.cd ? ` (${s.cd}s cooldown)` : ""}` }),
     fireclaw: s => ({ type: "fireclaw", mana: gv(s.mana || 12, 0), requiresForm: true, cd: gv(s.cd || 1.5, 0), dmg: dR(s), dmgBoost: gv(s.dmgPct || 12, s.dmgPctG || 6), dur: gv(s.dur || 8, s.durG || 1), waveRange: gv(s.range || 5, 0), explosions: rk => (s.booms || 3) + Math.floor(rk / 5), boomRadius: gv(s.boomRad || 1.9, 0), meleeMult: gv(s.melee || 1.3, s.meleeG || 0.05),
@@ -363,24 +369,27 @@ DATA.summonAuraRadius = (minion, time) => minion.auraPulseUntil > time ? DATA.SK
     ],
     gravebinder: [
       [ /* Bonecraft */
-        { id: "raise_dead", nm: "Raise Dead", tag: "summon", row: 0, icon: "@bone/skull", minion: "skel_warrior", corpse: true, label: "skeletal warriors", cap: 2, capEvery: 3, mhp: 72, mhpG: 14, mlo: 4, mhi: 8, mloG: 2, mhiG: 4, mname: "Skeletal Warrior", mana: 6, fl: "Up, and to work." },
-        { id: "raise_plaguemage", nm: "Raise Plague Mage", tag: "summon", row: 1, pre: "Raise Dead", icon: "@poison/droplet", minion: "skel_mage", corpse: true, ranged: true, proj: "venom", label: "plague mages", cap: 1, capEvery: 4, mhp: 28, mhpG: 10, mlo: 2, mhi: 5, mpdot: 4, mname: "Skeletal Plague Mage", mana: 8, fl: "A backline of bile." },
-        { nm: "Bone Golem", tag: "summon_golem", row: 1, pre: "Raise Dead", icon: "@bone/colossus", gather: 5, maxCorpses: 3, growHp: 40, maxTier: 3, taunt: 4, lo: 10, loG: 4, hi: 18, hiG: 6, mana: 14, fl: "Many were buried. One stands." },
-        { nm: "Marrow Pact", tag: "passive", row: 2, pre: "Bone Golem", icon: "@bone/heart", stats: { minionHpPct: 10, minionThorns: 2 }, fl: "What you raise, you armor." },
-        { nm: "Bone Armor", tag: "ward", row: 2, pre: "Bone Golem", icon: "@bone/rings", shield: 40, shieldG: 18, dur: 12, retal: 4, retalG: 2, mana: 10, fl: "Wear the dead like a coat." },
-        { nm: "Bone Spear", tag: "pierce", row: 3, pre: "Marrow Pact", icon: "@bone/spear", el: "shadow", lo: 7, loG: 4, hi: 14, hiG: 6, mana: 7, fl: "Sharpened from someone who won't miss it." },
+        { id: "raise_dead", nm: "Raise Dead", tag: "summon", row: 0, icon: "@bone/skull", minion: "skel_warrior", corpse: true, label: "skeletal warriors", cap: 2, capEvery: 3, mhp: 144, mhpG: 28, mlo: 8, mhi: 16, mloG: 4, mhiG: 8, mname: "Skeletal Warrior", mana: 6, fl: "Up, and to work." },
+        { id: "raise_plaguemage", nm: "Raise Plague Mage", tag: "summon", row: 1, pre: "Raise Dead", icon: "@poison/droplet", minion: "skel_mage", corpse: true, ranged: true, proj: "venom", label: "plague mages", cap: 1, capEvery: 4, mhp: 56, mhpG: 20, mlo: 4, mhi: 10, mloG: 2, mhiG: 4, mpdot: 4, mname: "Skeletal Plague Mage", mana: 8, fl: "A backline of bile." },
+        { id: "aether_reliquary", nm: "Aether Reliquary", tag: "passive", row: 1, pre: "Raise Dead", icon: "@arcane/orb", stats: { mana: 12, manaRegen: 20 }, fl: "A blue flame burns beneath the ashes." },
+        { id: "gravebinder_0_2", nm: "Bone Golem", tag: "summon_golem", row: 1, pre: "Raise Dead", icon: "@bone/colossus", gather: 5, maxCorpses: 3, growHp: 40, maxTier: 3, taunt: 4, lo: 10, loG: 4, hi: 18, hiG: 6, mana: 14, fl: "Many were buried. One stands." },
+        { id: "gravebinder_0_3", nm: "Marrow Pact", tag: "passive", row: 2, pre: "Bone Golem", icon: "@bone/heart", stats: { minionHpPct: 10, minionDmgPct: 6 }, fl: "You lend them strength. They lend you steel." },
+        { id: "gravebinder_0_4", nm: "Bone Armor", tag: "ward", row: 2, pre: "Bone Golem", icon: "@bone/rings", shield: 40, shieldG: 18, dur: 12, retal: 4, retalG: 2, mana: 10, fl: "Wear the dead like a coat." },
+        { id: "raise_reaper", nm: "Raise Reaper", tag: "summon", row: 3, pre: "Marrow Pact", icon: "@bone/scythe", minion: "reaper", corpse: true, sweepRadius: 2.1, label: "reapers", cap: 1, capEvery: 10, mhp: 190, mhpG: 34, mlo: 14, mhi: 24, mloG: 5, mhiG: 7, matk: 0.85, mspeed: 3.5, mname: "Grave Reaper", mana: 14, fl: "The last hand to gather the harvest." },
         { id: "dread_muster", nm: "Dread Muster", tag: "minionbuff", row: 3, pre: "Bone Golem", icon: "@bone/banner", heal: 9, healG: 1, dmgBuff: 25, dmgBuffG: 5, dur: 10, mana: 18, fl: "Stand. Rage. Obey." },
-        { nm: "Sacrificial Pyre", tag: "sacrifice", row: 3, pre: "Dread Muster", icon: "@bone/burst", mode: "all", lo: 14, loG: 6, hi: 24, hiG: 8, rad: 2.6, mana: 22, fl: "The army, spent as one wave." },
+        { id: "gravebinder_0_7", nm: "Sacrificial Pyre", tag: "sacrifice", row: 3, pre: "Dread Muster", icon: "@bone/burst", mode: "all", lo: 14, loG: 6, hi: 24, hiG: 8, rad: 2.6, mana: 22, fl: "The army, spent as one wave." },
       ],
       [ /* Hex */
         { id: "mark_of_frailty", nm: "Mark of Frailty", tag: "curse", row: 0, icon: "@shadow/eye", curse: "frailty", pct: 20, pctG: 5, rad: 2.6, dur: 8, mana: 4, fl: "Every armor has a seam." },
+        { id: "soul_rend", nm: "Soul Rend", tag: "damaging_curse", row: 0, icon: "@shadow/heart", curse: "rend", lo: 2, loG: 1, hi: 4, hiG: 2, echo: 0.5, rad: 2, dur: 4, mana: 3, fl: "The wound outlives the blade." },
         { id: "withering_hex", nm: "Withering Hex", tag: "curse", row: 1, pre: "Mark of Frailty", icon: "@shadow/crescent", curse: "wither", pct: 15, pctG: 3, slow: 25, slowG: 2, rad: 2.6, dur: 8, mana: 5, fl: "Rot takes the strong first." },
-        { nm: "Doom", tag: "doom", row: 1, pre: "Mark of Frailty", icon: "@shadow/hourglass", timer: 4, timerG: 0.2, lo: 22, loG: 8, hi: 36, hiG: 12, rad: 3, mana: 9, fl: "A countdown, scrawled on a soul." },
-        { nm: "Hex of Beckoning", tag: "taunt_curse", row: 2, pre: "Doom", icon: "@shadow/vortex", rad: 3, dur: 4, durG: 0.3, mana: 7, fl: "Come. All of you. Here." },
-        { nm: "Grave Whispers", tag: "passive", row: 2, pre: "Doom", icon: "@shadow/spiral", stats: { spellPct: 5, curseDurPct: 8, curseRadiusPct: 5, curseSpread: 1 }, fl: "The dead gossip. Their hexes travel." },
-        { nm: "Soul Siphon", tag: "siphon_beam", row: 3, pre: "Withering Hex", icon: "@blood/beam", tickDmg: 4, tickG: 2, drain: 0.35, maxChannel: 4, mana: 10, fl: "A straw, and a long, slow drink." },
-        { nm: "Soul Harvest", tag: "passive", row: 3, pre: "Soul Siphon", icon: "@blood/heart", stats: { soulCharge: 4 }, fl: "Every ending feeds the next spell." },
-        { nm: "Reaping", tag: "reap", row: 3, pre: "Hex of Beckoning", icon: "@shadow/scythe", lo: 10, loG: 5, hi: 18, hiG: 7, arc: 2.6, rad: 3.4, bonus: 60, reapHeal: 3, mana: 20, fl: "Cash in the whole ledger of hexes." },
+        { id: "gravebinder_1_2", nm: "Doom", tag: "doom", row: 1, pre: "Mark of Frailty", icon: "@shadow/hourglass", timer: 4, timerG: 0.2, lo: 22, loG: 8, hi: 36, hiG: 12, rad: 3, mana: 9, fl: "A countdown, scrawled on a soul." },
+        { id: "gravebinder_1_3", nm: "Hex of Beckoning", tag: "taunt_curse", row: 2, pre: "Doom", icon: "@shadow/vortex", rad: 3, dur: 4, durG: 0.3, mana: 7, fl: "Come. All of you. Here." },
+        { id: "gravebinder_1_4", nm: "Grave Whispers", tag: "passive", row: 2, pre: "Doom", icon: "@shadow/spiral", stats: { spellPct: 5, curseDurPct: 8, curseRadiusPct: 5, curseSpread: 1 }, fl: "The dead gossip. Their hexes travel." },
+        { id: "death_knell", nm: "Death Knell", tag: "damaging_curse", row: 2, pre: "Soul Rend", icon: "@shadow/bell", curse: "knell", lo: 7, loG: 4, hi: 12, hiG: 6, echo: 0.6, rad: 2.4, dur: 6, mana: 8, fl: "Each toll calls the next." },
+        { id: "gravebinder_1_5", nm: "Soul Siphon", tag: "siphon_beam", row: 3, pre: "Withering Hex", icon: "@blood/beam", tickDmg: 4, tickG: 2, drain: 0.35, maxChannel: 4, mana: 10, fl: "A straw, and a long, slow drink." },
+        { id: "gravebinder_1_6", nm: "Soul Harvest", tag: "passive", row: 3, pre: "Soul Siphon", icon: "@blood/heart", stats: { soulCharge: 4 }, fl: "Every ending feeds the next spell." },
+        { id: "gravebinder_1_7", nm: "Reaping", tag: "reap", row: 3, pre: "Hex of Beckoning", icon: "@shadow/scythe", lo: 10, loG: 5, hi: 18, hiG: 7, arc: 2.6, rad: 3.4, bonus: 60, reapHeal: 3, mana: 20, fl: "Cash in the whole ledger of hexes." },
       ],
       [ /* Rot */
         { id: "venom_spit", nm: "Venom Spit", tag: "projectile", row: 0, icon: "@poison/spore", el: "poison", proj: "venom", lo: 1, loG: 1, hi: 3, hiG: 1, pdot: 4, pdotG: 2, mana: 2, fl: "Unhygienic. Effective." },
@@ -388,9 +397,11 @@ DATA.summonAuraRadius = (minion, time) => minion.auraPulseUntil > time ? DATA.SK
         { nm: "Miasma", tag: "groundfield", row: 1, pre: "Venom Spit", icon: "@poison/cloud", fieldKind: "miasma", rad: 2.4, radG: 0.08, lo: 6, loG: 3, hi: 6, hiG: 3, slow: 20, dur: 5, durG: 0.3, tick: 0.5, mana: 7, fdesc: "A poison fog that ticks + slows" },
         { nm: "Carrion Bloom", tag: "passive", row: 2, pre: "Contagion", icon: "@poison/leaf", stats: { poisonDotPct: 6, plagueSpreadPct: 8 }, fl: "From every death, more death." },
         { nm: "Devour Corpse", tag: "devour", row: 2, pre: "Contagion", icon: "@poison/heart", healPct: 14, healG: 2, mana: 5, fl: "Waste nothing. Especially not the dying." },
+        // Keep Bone Spear's original ID for existing ranks, perks, bindings and Bone Through Ruin.
+        { id: "gravebinder_0_5", nm: "Bone Spear", tag: "pierce", row: 2, pre: "Miasma", icon: "@bone/spear", el: "shadow", lo: 7, loG: 4, hi: 14, hiG: 6, mana: 7, fl: "Sharpened from someone who won't miss it." },
         { id: "corpse_burst", nm: "Corpse Burst", tag: "corpse", row: 3, pre: "Miasma", icon: "@poison/burst", el: "poison", lo: 12, loG: 6, hi: 20, hiG: 8, rad: 2.3, mana: 8, fl: "A soldier's last duty, conscripted." },
-        { nm: "Corpse Spear", tag: "corpse_launch", row: 3, pre: "Corpse Burst", icon: "@bone/lance", lo: 10, loG: 5, hi: 18, hiG: 7, kb: 2, spray: 1.6, mana: 7, fl: "Relocate the dead, violently." },
-        { nm: "Outbreak", tag: "outbreak", row: 3, pre: "Corpse Spear", icon: "@poison/wave", maxR: 9, dur: 1.2, tick: 5, tickG: 2, corpseDmg: 16, corpseG: 6, mana: 24, fl: "The whole tree, in one growing ring." },
+        { id: "gravebinder_2_6", nm: "Corpse Spear", tag: "corpse_launch", row: 3, pre: "Corpse Burst", icon: "@bone/lance", lo: 10, loG: 5, hi: 18, hiG: 7, kb: 2, spray: 1.6, mana: 7, fl: "Relocate the dead, violently." },
+        { id: "gravebinder_2_7", nm: "Outbreak", tag: "outbreak", row: 3, pre: "Corpse Spear", icon: "@poison/wave", maxR: 9, dur: 1.2, tick: 5, tickG: 2, corpseDmg: 16, corpseG: 6, mana: 24, fl: "The whole tree, in one growing ring." },
       ],
     ],
     veilranger: [
@@ -2643,7 +2654,8 @@ DATA.GLYPH_COMBOS = [
    browser resolves only checked-in entries from DATA.SPRITE_MANIFEST. Run
    tools/build_sprite_assets.py after changing an authored source. */
 
-/* Player-owned summon actors use true eight-direction painted atlases.
+/* Source catalog for the original painted atlases. Gravebinder companions
+   use the newer turntables from tools/bake_gravebinder_minions.cjs at runtime.
    Columns are E, SE, S, SW, W, NW, N, NE. Rows are idle, walk A,
    walk B, attack wind-up, attack impact, death transition, dead. */
 DATA.SUMMON_SPRITE_SOURCES = {

@@ -315,7 +315,7 @@ const BossEncounters = (() => {
       m.def=JSON.parse(JSON.stringify(this.base));m.spriteOpts=JSON.parse(JSON.stringify(this.baseOpts));
       m.hp=m.maxHp;m.x=this.home.x;m.y=this.home.y;m.scale=this.baseScale;m.radius=this.baseRadius;m.name=this.baseName;
       m.phaseIdx=0;m.aggro=false;m.enraged=false;m.tint=undefined;m.action=null;m.path=null;
-      for(const k of ["poisonDot","scorch","plague","doom","killMark","rabies","curseFrailty","curseWither","pulled","beckon","frozen","feared","sunder","fleeUntil","blindUntil"])m[k]=null;
+      for(const k of ["poisonDot","scorch","plague","doom","killMark","rabies",...DATA.HEX_KEYS,"pulled","beckon","frozen","feared","sunder","fleeUntil","blindUntil"])m[k]=null;
       m.stunT=0;m.slowT=0;m.slowPct=0;m.noHeal=false;m.healthBarUntil=0;
       this.active=false;this.phase=0;this.stage="idle";this.timer=.8;this.rotation=0;this.memoryIndex=0;this.pose="idle";this.label="";this.elapsed=0;this.resetCount++;
       this.portalPhases.clear();

@@ -3,7 +3,7 @@
 Embergrave's five classes use recorded steel, shields, fire, ice, bone, bow
 tension, mechanical traps, animals and other material sounds. The 78 mono PCM
 WAV cuts total about 4.06 MB. `js/skill_audio_catalog.js` assigns a recipe to
-each of the 114 talents, including 21 passives, plus basic attacks and Field
+each of the 118 talents, including 22 passives, plus basic attacks and Field
 Orders. Related skills share textures and use distinct accents, weight and
 playback rates.
 

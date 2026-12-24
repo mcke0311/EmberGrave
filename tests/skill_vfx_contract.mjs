@@ -99,7 +99,7 @@ function harness({before=false,enabled=true}={}){
   return {...api,fresh,step,run,lifecycle,snapshot,rngCalls:()=>rngCalls};
 }
 const active=harness(),disabled=harness({enabled:false}),skills=Object.values(active.DATA.SKILLS);
-ok(skills.length===114,'skill catalog size');
+ok(skills.length===118,'skill catalog size');
 for(const sk of skills){const recipe=active.SkillVFX.recipes[sk.id];ok(recipe&&active.SkillVFX.palettes[recipe.material],sk.id+' recipe');ok((recipe.motif==='passive')===(sk.type==='passive'),sk.id+' active/passive mapping');}
 const capture=process.argv.includes('--capture-baseline'),baselinePath=new URL('fixtures/skill_vfx_combat_baseline.json',import.meta.url);
 const baseline=capture?{}:JSON.parse(fs.readFileSync(baselinePath,'utf8')),old=capture?harness({before:true}):null;

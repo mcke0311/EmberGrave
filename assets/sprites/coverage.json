@@ -1,5 +1,5 @@
 {
-  "assetCount": 1286,
+  "assetCount": 1287,
   "backdrops": [
     "default",
     "desert",
@@ -1617,6 +1617,7 @@
     "bowman",
     "decoy",
     "hawk",
+    "reaper",
     "shieldguard",
     "skel_mage",
     "skel_warrior",

@@ -42422,20 +42422,20 @@ DATA.SPRITE_MANIFEST = {
     },
     "actor.summon.bone_golem": {
       "anchor": [
-        96,
-        186
+        64,
+        99
       ],
       "bundle": "actors",
       "cell": [
-        192,
-        192
+        128,
+        136
       ],
-      "cols": 8,
-      "displayHeight": 86,
+      "cols": 16,
       "kind": "atlas",
-      "revision": "8ce501609255",
-      "rows": 7,
-      "src": "assets/sprites/packed/actors/summons/bone_golem.webp"
+      "revision": "379e28576b93",
+      "rows": 15,
+      "src": "assets/sprites/packed/actors/summons/bone_golem.webp",
+      "stepsPerPose": 6
     },
     "actor.summon.bowman": {
       "anchor": [
@@ -42487,6 +42487,23 @@ DATA.SPRITE_MANIFEST = {
       "rows": 7,
       "src": "assets/sprites/packed/actors/summons/hawk.webp"
     },
+    "actor.summon.reaper": {
+      "anchor": [
+        64,
+        99
+      ],
+      "bundle": "actors",
+      "cell": [
+        128,
+        136
+      ],
+      "cols": 16,
+      "kind": "atlas",
+      "revision": "0c961e4d943f",
+      "rows": 15,
+      "src": "assets/sprites/packed/actors/summons/reaper.webp",
+      "stepsPerPose": 6
+    },
     "actor.summon.shieldguard": {
       "anchor": [
         51,
@@ -42505,39 +42522,37 @@ DATA.SPRITE_MANIFEST = {
     },
     "actor.summon.skel_mage": {
       "anchor": [
-        96,
-        186
+        64,
+        99
       ],
       "bundle": "actors",
       "cell": [
-        192,
-        192
+        128,
+        136
       ],
-      "cols": 8,
-      "displayHeight": 76,
+      "cols": 16,
       "kind": "atlas",
-      "revision": "56154c527aa4",
-      "rows": 7,
+      "revision": "438de2613e80",
+      "rows": 15,
       "src": "assets/sprites/packed/actors/summons/skel_mage.webp",
-      "tintKey": "bone"
+      "stepsPerPose": 6
     },
     "actor.summon.skel_warrior": {
       "anchor": [
-        96,
-        186
+        64,
+        99
       ],
       "bundle": "actors",
       "cell": [
-        192,
-        192
+        128,
+        136
       ],
-      "cols": 8,
-      "displayHeight": 74,
+      "cols": 16,
       "kind": "atlas",
-      "revision": "4fcca9868f45",
-      "rows": 7,
+      "revision": "02c37f359c57",
+      "rows": 15,
       "src": "assets/sprites/packed/actors/summons/skel_warrior.webp",
-      "tintKey": "bone"
+      "stepsPerPose": 6
     },
     "actor.summon.standard_bearer": {
       "anchor": [
@@ -70817,6 +70832,7 @@ DATA.SPRITE_MANIFEST = {
       "bowman": "actor.summon.bowman",
       "decoy": "actor.summon.decoy",
       "hawk": "actor.summon.hawk",
+      "reaper": "actor.summon.reaper",
       "shieldguard": "actor.summon.shieldguard",
       "skel_mage": "actor.summon.skel_mage",
       "skel_warrior": "actor.summon.skel_warrior",

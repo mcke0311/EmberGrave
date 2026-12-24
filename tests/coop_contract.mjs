@@ -48,7 +48,7 @@ await Cmd.execute(p,{type:'pickup',targetId:partial._coopId});ok(p.belt[0].count
 await Cmd.execute(p,{type:'pickup',targetId:partial._coopId});ok(partial.item.count===2,'a full pack and belt leave loot intact');
 for(const [classId,skills] of Object.entries({
   vanguard:['vanguard_0_0','vanguard_1_2','vanguard_2_2'],emberwitch:['emberwitch_0_0','emberwitch_1_1','emberwitch_0_6'],
-  gravebinder:['gravebinder_0_2','mark_of_frailty','gravebinder_1_2'],wildkeeper:['call_wolf','fangform','wildkeeper_1_0'],
+  gravebinder:['gravebinder_0_2','raise_reaper','mark_of_frailty','soul_rend','death_knell','gravebinder_1_2'],wildkeeper:['call_wolf','fangform','wildkeeper_1_0'],
   veilranger:['veilranger_0_0','veilranger_1_0','veilranger_2_4']
 }))for(const skill of skills){
   const {s:world,p:local,m}=f.fresh('korvath',123,'vanguard');m.encounter=null;m.maxHp=m.hp=1e8;m.isBoss=false;
@@ -56,16 +56,20 @@ for(const [classId,skills] of Object.entries({
   actor.x=m.x+1;actor.y=m.y;actor.lvl=30;actor.skills[skill]=3;actor.computeStats();actor.stats.maxMana=10000;actor.mana=10000;
   local._coopId='local';local.heroId='local_hero';world.players=[local,actor];local.x=m.x+10;
   const main=local.equip.main,localForm=local.form,localMana=local.mana;
-  if(skill==='gravebinder_0_2')G.spawnCorpse(actor.x,actor.y,12);
+  if(skill==='gravebinder_0_2'||skill==='raise_reaper')G.spawnCorpse(actor.x,actor.y,12);
   const cast=actor.performSkill(skill,m,{x:m.x,y:m.y,surfaceId:0});G.__bossTest.flush(2);
   ok(cast!==false,'remote '+classId+' casts '+skill);
   ok(world.player===local&&local.equip.main===main&&local.mana===localMana&&local.form===localForm,'remote cast keeps the local hero identity, equipment and resource ownership');
   ok(world.projectiles.filter(x=>x.fromPlayer).every(x=>x.visualOwner===actor)&&world.minions.every(x=>x.owner===actor)&&world.traps.every(x=>x.owner===actor),'spawned combat entities retain their actor owner');
-  for(const field of ['doom','curseFrailty','killMark'])if(m[field])ok(m[field].owner===actor,field+' retains its remote owner');
+  for(const field of ['doom',...D.HEX_KEYS,'killMark'])if(m[field])ok(m[field].owner===actor,field+' retains its remote owner');
   if(skill==='fangform')ok(actor.buffs.some(b=>b.id==='form_wolf')||actor.buffs.some(b=>b.id.startsWith('form_')),'remote transformation activates independently');
   // Snapshot reconstruction preserves actor references used by projectiles and summons.
   C.register(world);const snap=C.snapshot(world,3,2,true),copy={...world,players:[],monsters:[],minions:[],projectiles:[],traps:[],fx:[],npcs:[],ground:[],map:{...world.map,props:[]}};
   C.apply(copy,JSON.parse(JSON.stringify(snap)),'remote_'+classId);
+  if(skill==='gravebinder_0_2')ok(copy.minions[0]?.stitches===1&&copy.minions[0]?.maxStitch===world.minions[0].maxStitch,'golem stitch counter survives replication');
+  if(skill==='raise_reaper')ok(copy.minions[0]?.spriteOpts.summonArt==='reaper','remote Reaper uses the dedicated sheet');
+  const hex={soul_rend:'curseRend',death_knell:'curseKnell'}[skill];
+  if(hex)ok(copy.monsters.find(x=>x._coopId===m._coopId)?.[hex]?.owner===copy.player,skill+' replicates caster and curse');
   ok(copy.player.name===actor.name&&copy.minions.every(mi=>mi.owner===copy.player),'remote snapshot restores the correct hero and summon references');
 }
 {

@@ -28,7 +28,7 @@ function companion(p,s,id='call_wolf',kind='wolf'){
 for(const sk of Object.values(D.SKILLS).filter(s=>s.mana))for(const rank of [1,2,5,10,14])near(sk.mana(rank),sk.baseMana*rank,sk.id+' cost rank '+rank);
 {
  const {p,s}=fresh();const skills=Object.values(D.SKILLS).filter(sk=>['summon','summon_golem'].includes(sk.type));
- ok(skills.length===11,'eleven maintained companion families including the Vanguard company');
+ ok(skills.length===12,'twelve maintained companion families including the Reaper and the Vanguard company');
  for(const sk of skills){p.skills[sk.id]=2;companion(p,s,sk.id);}
  const other=new P('Other owner','gravebinder');other.skills[skills[0].id]=10;companion(other,s,skills[0].id);
  near(p.companionUpkeep(),2*skills.length,'all families add per-owner upkeep');p.stats.skillAll=12;near(p.companionUpkeep(),14*skills.length,'effective ranks above ten update live');

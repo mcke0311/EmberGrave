@@ -46,7 +46,7 @@ function cast(p,sk,target){
   G.__test.flush(3);
 }
 const skills=Object.values(D.SKILLS),ids=new Set();
-ok(skills.length===114,'expected current 114 talents');
+ok(skills.length===118,'expected current 118 talents');
 for(const sk of skills){
   ok(new Set(Object.values(K.catalog[sk.id]).flat().map(o=>o.title)).size===6,`${sk.id}: distinct perk names`);
   for(const tier of [5,10]){

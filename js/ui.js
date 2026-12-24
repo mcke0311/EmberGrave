@@ -1576,7 +1576,15 @@ const UI = (() => {
       const pre = DATA.SKILLS[sk.prereq]; if (!pre || pre.tree !== curTree) continue;
       const x1 = pre.pos[0] * 100 + 50, y1 = pre.pos[1] * 100 + 50, x2 = sk.pos[0] * 100 + 50, y2 = sk.pos[1] * 100 + 50;
       const wire = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      wire.setAttribute("d", `M${x1} ${y1}V${(y1 + y2) / 2}H${x2}V${y2}`);
+      // Take links that skip an occupied tier through a gutter. Crossing a
+      // talent would make that talent look like a requirement.
+      const blocked = y2-y1 > 100 && nodes.some(n=>n.pos[0]===pre.pos[0] && n.pos[1]>pre.pos[1] && n.pos[1]<sk.pos[1]);
+      let route = `V${(y1+y2)/2}H${x2}V${y2}`;
+      if (blocked) {
+        if (x1 === x2) route = `H${x1+(x1<150?-50:50)}V${y2}H${x2}`;
+        else route = `H${x1+50*Math.sign(x2-x1)}V${y2-50}H${x2}V${y2}`;
+      }
+      wire.setAttribute("d", `M${x1} ${y1}${route}`);
       wire.setAttribute("class", p.skills[pre.id] > 0 ? "lit" : ""); wires.appendChild(wire);
     } area.appendChild(wires);
     for (const sk of nodes) {
@@ -1611,7 +1619,7 @@ const UI = (() => {
     sk=p.resolveSkill(sk.id);
     const status = skillAvailability(p, sk), info = SkillIcons.describe(sk);
     const eff = status.rank ? p.effRank(sk.id) : 1, bonus = status.rank ? Math.max(0, eff - status.rank) : 0;
-    el.innerHTML = ""; el.style.setProperty("--skill-accent", info.color);
+    el.innerHTML = ""; el.scrollTop = 0; el.style.setProperty("--skill-accent", info.color);
     const heading = document.createElement("div"); heading.className = "skill-detail-heading"; heading.appendChild(SkillIcons.create(sk, 64));
     const title = document.createElement("div"); title.innerHTML = `<span class="skill-role">${info.role}</span><h2>${sk.name}</h2><span class="skill-rank">Rank ${status.rank} / ${sk.maxRank}${bonus ? ` <em>+${bonus} from gear</em>` : ""}</span>`;
     heading.appendChild(title); el.appendChild(heading);
@@ -1645,7 +1653,7 @@ const UI = (() => {
       Sfx.play("skillup"); renderSkills(); refreshHUD();
       $("skillAnnouncement").textContent = `${sk.name} upgraded to rank ${p.skills[sk.id]}. ${p.skillPts} talent points remain.`;
       if(SkillPerks.pending(p,sk.id))$("skillAnnouncement").textContent+=" A perk choice is available.";
-      const button = els.panelLeft.querySelector(".skill-learn"); if (!button.disabled) button.focus();
+      const button = els.panelLeft.querySelector(".skill-learn"); if (!button.disabled) button.focus({preventScroll:true});
       else els.panelLeft.querySelector(`.talent-node[data-skill="${sk.id}"]`).focus();
     }); el.appendChild(learn);
     renderSkillPerks(el,p,sk);

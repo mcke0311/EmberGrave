@@ -1,0 +1,89 @@
+# Gravebinder
+
+## Bonecraft
+
+A fallen enemy and a gravestone raise equally strong companions. Aim at
+the remains you want to use. Each source can be spent once. Searching a
+grave for loot is separate.
+
+| Talent | Unlock | Effect |
+| --- | --- | --- |
+| Raise Dead | Level 1 | A rank 1 warrior has 172 life and deals 12–24 damage. |
+| Raise Plague Mage | Level 6, Raise Dead | A rank 1 mage has 76 life and deals 6–14 damage plus 4 poison damage over 3 seconds. |
+| Aether Reliquary | Level 6, Raise Dead | Each rank adds 12 maximum Aether and 20% Aether Regeneration. |
+| Bone Golem | Level 6, Raise Dead | Consume nearby remains. Recast to heal the golem and add stitches. |
+| Marrow Pact | Level 14, Bone Golem | Each rank adds 10% summon life and 6% summon damage. |
+| Raise Reaper | Level 24, Marrow Pact | A rank 1 Reaper has 224 life and deals 19–31 damage to each enemy in a 120° arc within 2.1 yards. Rank 10 adds a second Reaper. |
+
+Summon life applies when raising a minion or rebuilding the golem.
+Summon damage also strengthens companions that are already fighting.
+Aether Regeneration increases the pool-based part of the normal recovery
+formula. Check the character sheet for recovery after companion upkeep.
+
+At level 24 with base attributes and no gear bonuses, three points in
+Aether Reliquary bring the pool to 190 Aether and recovery to 4.04 per
+second. One rank 1 warrior, mage, golem and Reaper together cost 4 Aether
+per second. Another point gives you room to cast while they fight.
+
+## Hex
+
+**Soul Rend** is available at level 1. It deals Shadow damage on impact,
+then half that roll every second for 4 seconds. Recasting hits again and
+refreshes the curse without stacking it or delaying the next pulse.
+
+**Death Knell** unlocks at level 14 after Soul Rend. It deals Shadow damage
+on impact and marks enemies for 6 seconds. If a marked enemy dies, nearby
+foes take 60% of the initial roll. Even the opening hit can start a chain
+reaction. Each marked enemy can explode once.
+
+The two curses can coexist. Grave Whispers can spread their remaining
+duration to a nearby uncursed enemy. Soul Harvest grants one charge per
+cursed kill. Reaping consumes active curses for one damage bonus and heal,
+so a consumed Death Knell can no longer explode.
+
+## Rot and existing heroes
+
+**Bone Spear** unlocks after Miasma at level 14 and benefits from Rot
+equipment. Its original skill key, `gravebinder_0_5`, preserves learned
+ranks, chosen perks, bindings and Bone Through Ruin. Existing heroes can
+still cast learned ranks. Further investment requires Miasma.
+
+Marrow Pact no longer retaliates. A saved Bone Spines choice becomes
+Quickening Marrow, which grants 10% summon life and 6% summon damage.
+Bone Armor retains its own retaliation.
+
+## Art and checks
+
+The original 3D models and animation poses are in
+[`tools/gravebinder_models.mjs`](../tools/gravebinder_models.mjs).
+The offline renderer bakes idle, walk, attack, hit and death in all eight
+directions. Each pose uses six frames. Each sheet has 240 cells of
+128 × 136 pixels, with the feet anchored at (64, 99). The game reads
+the packed [warrior](../assets/sprites/packed/actors/summons/skel_warrior.webp),
+[mage](../assets/sprites/packed/actors/summons/skel_mage.webp),
+[golem](../assets/sprites/packed/actors/summons/bone_golem.webp) and
+[Reaper](../assets/sprites/packed/actors/summons/reaper.webp) WebP sheets.
+
+- `node tools/bake_gravebinder_minions.cjs --preview` renders a pose sheet in `tmp/gravebinder-art/`.
+- `node tools/bake_gravebinder_minions.cjs --large-preview` renders the full turntables at triple resolution in the same review folder.
+- `node tools/bake_gravebinder_minions.cjs` rebuilds the packed sheets and registers them. Append a role such as `skel_mage` to rebuild one sheet.
+- `python tools/import_gravebinder_minions.py --check` checks all 960 decoded frames, their margins and their manifest entries.
+- `node --test tests/gravebinder_contract.mjs` checks combat, timing, gear, companion stats and perk behavior.
+- `node tests/gravebinder_browser.cjs` checks desktop, touch, old saves and real sprite selection in Chrome. Set `GRAVEBINDER_PREVIEW` to a folder to keep screenshots.
+
+### Talent icon source
+
+The [four painted icons](../assets/ui/arts/gravebinder_rites.webp) use a
+512 × 512 WebP atlas. Built-in ImageGen generated the original painting
+with the following prompt.
+
+```text
+Use case: stylized-concept
+Asset type: one SQUARE game ability icon atlas for Embergrave, a gothic dark fantasy action RPG, exactly 2 columns and 2 rows, FOUR equal square painted tiles in a perfect grid. The four pictures touch with a clean cut precisely at 50% of width and height. No borders or gutters. No typography. No badges.
+Style: intricate, tactile, oil-painted dark fantasy loot icons, extremely dramatic contrast and vivid jewel-like magic. Each tile has ONE instantly recognizable central silhouette filling 80% of its square, completely inside its own cell, surrounded by deep near-black negative space and wisps of colored smoke which fade to black at all four edges. Metallic rim highlights, rich shadows. Simple at 40 pixels.
+Upper left tile: Aether Reliquary. An ornate tarnished golden funerary urn shaped like an open goblet flanked by two bone handles, overflowing with a brilliant sapphire blue flame curling up from the top. Dark blue shadows.
+Upper right tile: Raise Reaper. Close-up of a grim ivory skull in a black-purple hood with blazing mint-green eyes facing us, the crescent curved silver blade of a war scythe diagonally crossing below its chin with a spectral mint-green edge.
+Lower left tile: Soul Rend. A cracked luminous amethyst human heart with a jagged bolt of white-violet energy splitting it in two, torn magenta-purple tendrils at the edges. No gore.
+Lower right tile: Death Knell. A large old bronze medieval bell tilted 25 degrees ringing with vivid lavender and purple concentric spectral sound waves. Glowing purple clapper. No other figures.
+Keep each icon firmly centered in its own quadrant. Pure black at the very edges of each square. No text, labels, letters, watermark, extras, or dividers.
+```

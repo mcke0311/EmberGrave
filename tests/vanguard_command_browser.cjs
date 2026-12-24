@@ -6,7 +6,7 @@ const {chromium} = require('playwright');
 const root = process.env.GAME_REVIEW_URL || 'http://127.0.0.1:8741';
 const workspace = path.resolve(process.env.GAME_REVIEW_DIR || path.join(__dirname,'..'));
 
-async function openHero(context, preparePage) {
+async function openHero(context, preparePage, classId = 'vanguard') {
   if (!process.env.GAME_REVIEW_URL) {
     await context.route(root+'/**',async route=>{
       const pathname=decodeURIComponent(new URL(route.request().url()).pathname);
@@ -23,12 +23,12 @@ async function openHero(context, preparePage) {
   if(preparePage) await preparePage(page);
   await page.goto(root+'/index.html');
   await page.waitForSelector('#titleMenu button',{timeout:120000});
-  await page.evaluate(async()=>{
+  await page.evaluate(async heroClass=>{
     Sfx.setVol('master',0);
-    await Game.newGame('Company QA','vanguard',false);
+    await Game.newGame('Company QA',heroClass,false);
     await window.loadCompanyTestHero(Game);
     UI.hideTitle();UI.closeAll();Game.debugFlags.god=true;
-  });
+  },classId);
   return {page,errors};
 }
 

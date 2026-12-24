@@ -8,7 +8,7 @@ const SkillIcons = (() => {
   const themes = {
     vanguard: [["steel", "Build Tempo in melee or break the enemy line with a charge."], ["gold", "Rally your allies and shatter enemy resolve."], ["gold", "Recruit soldiers, direct their attacks, and carry a standard into battle."]],
     emberwitch: [["fire", "Stack Scorch and turn the battlefield to cinders."], ["cold", "Chill, freeze, and shatter your enemies."], ["storm", "Build Static. Chain the storm. Unleash it."]],
-    gravebinder: [["bone", "Raise an army. Strengthen it with the fallen."], ["hex", "Weaken the living and claim their souls."], ["poison", "Spread contagion. Make every corpse a weapon."]],
+    gravebinder: [["bone", "Raise the dead and sustain them with Aether."], ["hex", "Curse foes with lingering wounds and explosive deaths."], ["poison", "Pierce foes with bone and spread contagion."]],
     veilranger: [["gold", "Mark your quarry and make every arrow count."], ["steel", "Set the killing ground before the fight begins."], ["hex", "Expose an opening. Strike from shadow."]],
     wildkeeper: [["nature", "Call the pack and protect the bond between you."], ["storm", "Raise totems and command earth and sky."], ["earth", "Take another shape. Unleash the primal fury."]],
   };
@@ -56,6 +56,7 @@ const SkillIcons = (() => {
     ribs: line("M32 12V51 M29 17Q12 11 15 25L29 28 M35 17Q52 11 49 25L35 28 M28 32 16 28 18 38 28 41 M36 32 48 28 46 38 36 41 M26 46 20 43 M38 46 44 43"),
     bone: path("M15 11Q23 7 24 16L43 38Q51 34 54 42 58 51 49 51 48 58 41 54 35 51 39 45L20 23Q12 27 10 21 7 15 15 11Z"),
     eye: path("M7 32Q31 8 57 32 32 56 7 32Z") + '<circle cx="32" cy="32" r="10" fill="#14131b"/><circle cx="32" cy="32" r="4" stroke="none"/>',
+    bell: path("M11 43Q19 35 19 24Q19 12 32 12Q45 12 45 24Q45 35 53 43ZM26 47Q32 58 38 47Z") + line("M29 12V8H35V12 M11 18Q6 24 9 31 M53 18Q58 24 55 31"),
     hourglass: line("M17 10H47 M17 54H47") + path("M21 14H43L41 23 35 31 41 40 43 50H21L23 40 29 31 23 23Z") + line("M27 20H37 M27 45 32 39 37 45"),
     vortex: line("M52 37Q57 13 34 10 10 7 10 32 10 55 34 54 54 51 50 32 47 17 31 19 20 19 20 32 21 45 34 43 44 40 39 29 34 23 28 30 25 37 34 36"),
     scythe: line("M34 12 23 55") + path("M18 12Q43 1 56 28 38 17 31 23L33 15Z"),
@@ -121,6 +122,7 @@ const SkillIcons = (() => {
     coordinated_assault: "volley gold burst", field_orders: "horn steel target",
     raise_dead: "skull bone summon", raise_plaguemage: "skull poison summon", gravebinder_0_2: "golem bone summon", gravebinder_0_3: "heart bone mastery",
     gravebinder_0_4: "ribs bone", gravebinder_0_5: "lance bone", dread_muster: "skull bone heal", gravebinder_0_7: "skull fire burst",
+    aether_reliquary: "orb storm mastery", raise_reaper: "scythe bone summon", soul_rend: "heart hex crack", death_knell: "bell hex ring",
     mark_of_frailty: "eye hex crack", withering_hex: "leaf hex crack", gravebinder_1_2: "hourglass hex", gravebinder_1_3: "vortex hex target",
     gravebinder_1_4: "skull hex mastery", gravebinder_1_5: "siphon blood", gravebinder_1_6: "heart blood mastery", gravebinder_1_7: "scythe hex",
     venom_spit: "drop poison speed", gravebinder_2_1: "skull poison burst", gravebinder_2_2: "cloud poison ring", gravebinder_2_3: "leaf poison mastery",
@@ -153,12 +155,13 @@ const SkillIcons = (() => {
     const [element, description] = themes[classId][tree];
     return { color: palette[element], description, element };
   }
-  // Each sheet has four columns and six rows. Keep the order independent
+  // Default sheets have four columns and six rows. Keep the order independent
   // of unlock levels, saved skill ranks and the current language.
   const art=new Map();
-  function sheet(name,ids){
-    ids.forEach((id,i)=>{if(id)art.set(id,{name,i});});
+  function sheet(name,ids,cols=4,rows=6){
+    ids.forEach((id,i)=>{if(id)art.set(id,{name,i,cols,rows});});
   }
+  sheet('gravebinder_rites',['aether_reliquary','raise_reaper','soul_rend','death_knell'],2,2);
   sheet('arms',[
     'attack_sword','attack_axe','attack_mace','attack_dagger',
     'attack_spear','attack_bow','attack_crossbow','attack_wand',
@@ -210,10 +213,10 @@ const SkillIcons = (() => {
   function paint(svg,id,weapon){
     const cell=id==='basic' ? art.get('attack_'+weapon)||art.get('attack_sword') : art.get(id);
     if(!cell)return;
-    const {name,i}=cell;
+    const {name,i,cols,rows}=cell;
     // A nested viewport clips to just this tile. The semantic glyph beneath
     // stays legible while the local painting loads, or if it cannot be read.
-    const x=i%4*100+3,y=Math.floor(i/4)*100+3;
+    const x=i%cols*100+3,y=Math.floor(i/cols)*100+3;
     const path=new URL('assets/ui/arts/'+name+'.webp',document.baseURI).href;
     svg.dataset.sheet=name;
     svg.dataset.cell=i;
@@ -224,7 +227,7 @@ const SkillIcons = (() => {
     tile.setAttribute('overflow','hidden');
     const image=document.createElementNS(NS,'image');
     image.setAttribute('href',path);
-    image.setAttribute('width',400);image.setAttribute('height',600);
+    image.setAttribute('width',cols*100);image.setAttribute('height',rows*100);
     image.setAttribute('preserveAspectRatio','none');
     tile.appendChild(image);svg.appendChild(tile);
     const rim=document.createElementNS(NS,'path');

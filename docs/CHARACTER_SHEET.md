@@ -53,7 +53,7 @@ node --preserve-symlinks --preserve-symlinks-main tests/character_sheet_contract
 node --preserve-symlinks --preserve-symlinks-main tests/skill_perks_contract.mjs
 ```
 
-The first suite covers all 107 talents and all 963 rank-5/rank-10 perk combinations,
+The first suite covers all 118 talents and all 1,062 rank-5/rank-10 perk combinations,
 weapon/spell roll parity, damage totals, caps, recovery and read-only behavior.
 
 Serve the repository on `127.0.0.1:8756`, make Playwright available on `NODE_PATH`,

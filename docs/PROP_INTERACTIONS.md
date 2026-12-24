@@ -52,8 +52,9 @@ reserved quest space or boss arena.
 Each body grants one existing barrel-tier loot roll and cannot trigger an
 ambush. Up to three ordinary graves per adventure map are deterministically
 searchable; story and event graves are excluded. `searched` and `corpseConsumed`
-are independent. Gravebinder corpse creation remains synchronous and produces
-one empowered corpse on the correct terrain layer, before or after looting.
+are independent. Each grave can supply the Gravebinder with one corpse on the
+same terrain layer, before or after looting. A grave and a fallen enemy raise
+equally strong minions. When both are in reach, the closest to the aim wins.
 
 Prop use persists in the existing expedition map cache. Shrine attunement and
 story completion continue to use existing saved campaign state. There is no

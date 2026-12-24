@@ -323,12 +323,12 @@ Every class skill offers **three free perk choices at invested rank 5** and
 The Talents panel previews the effects and marks pending choices with a diamond.
 Picks survive save/load, and established heroes receive their earned choices.
 The existing talent reset clears ranks, picks, and ongoing skill effects.
-See the [complete catalog of 642 perks](docs/SKILL_PERKS.md).
+See the [complete catalog of 708 perks](docs/SKILL_PERKS.md).
 
 Chosen from a D2-style animated **campfire select screen** —
 - **Vanguard** (Arms / Warcries / Assault): melee weapon arts, war-shouts, charges and slams
 - **Ember Witch** (Cinder / Rime / Tempest): bolts, fans, piercing lances, chain lightning, frost novas, ground bursts
-- **Gravebinder** (Bonecraft / Hex / Rot): skeletal warriors and plague mages **raised from enemy corpses** (the corpse is consumed), Poison Mastery that envenoms every skeleton's strike — and visibly blackens their bones green — plus area curses, soul drain, and corpse detonation
+- **[Gravebinder](docs/GRAVEBINDER.md)** (Bonecraft / Hex / Rot) raises skeletal warriors, plague mages, golems and scythe-wielding Reapers. Aether Reliquary helps sustain the army. Soul Rend wounds enemies over time, Death Knell makes them explode on death, and Bone Spear pierces rows of enemies.
 - **Veil Ranger** (Precision / Snares / Veil): aimed shots, arrow fans, Master of the Hunt's passive bleed on all attacks, a single Arrowfall zone, placeable barbed/frost/powder traps, Dragnet grouping and roots, Exploit Weakness bonuses for layered slows/roots/bleeds, Shadowstep-empowered Umbral Knife, Dusk Cleave, Shadow Flurry, and Deathblow attacks that exploit Exposed and detonate Killing Mark
 - **Wildkeeper** (Wildkin / Stormcall / Wildshape): wolf and boar companions, sky-bolts, earth-spike stuns, called thunder — and true **beast transformations** (Fangform, Stoneform, Apexform) that reshape your body on screen
 
@@ -667,7 +667,7 @@ F1–F4**; passives work automatically. Equipment rank bonuses are shown separat
 The HUD groups draughts, combat skills, and quick assignments, with cooldown
 timers, experience progress, and an unspent talent-point indicator.
 
-All 107 skill emblems have explicit semantic assignments in `js/skill_icons.js`.
+All 118 skill emblems have explicit semantic assignments in `js/skill_icons.js`.
 These SVG UI assets distinguish attack shapes, elements, summons, traps, and
 transformations; the basic attack reflects the equipped weapon. Add an emblem
 assignment when adding a new skill. `tests/class_skill_ui.html` reviews all five
@@ -842,7 +842,7 @@ after landing.
 
 ### Review and regression checks
 
-All 107 skills have dedicated dark-fantasy combat presentations. Open
+All 118 skills have dedicated dark-fantasy combat presentations. Open
 `tests/skill_vfx_review.html` for an isolated skill atelier with replay, slow
 motion, rank/perk selection and bright/dark stages. See
 [the VFX runtime and review guide](docs/SKILL_VFX.md) and

@@ -1406,35 +1406,25 @@ class Player extends Entity {
         let corpse = null;
         if (sk.needsCorpse) {
           const aim = target ? { x: target.x, y: target.y } : point;
-          corpse = Game.corpseFromGrave(this, aim, sk.castRange(rk));   // PRIORITY: raise from a gravestone (Empowered)
-          if (!corpse) {                                                // else the nearest real corpse — near aim first, then near caster
-            let bd = 2.5 * 2.5;
-            if (aim) for (const mon of TerrainLayers.targets(Game.state.monsters)) {
-              if (!mon.dead || mon.corpseT <= 0 || mon.exploded) continue;
-              const dd = U.dist2(aim.x, aim.y, mon.x, mon.y);
-              if (dd < bd) { bd = dd; corpse = mon; }
-            }
-            if (!corpse) {
-              bd = sk.castRange(rk) ** 2;
-              for (const mon of TerrainLayers.targets(Game.state.monsters)) {
-                if (!mon.dead || mon.corpseT <= 0 || mon.exploded) continue;
-                const dd = U.dist2(this.x, this.y, mon.x, mon.y);
-                if (dd < bd) { bd = dd; corpse = mon; }
-              }
-            }
+          // Use the closest body or grave to the aim, within the caster's reach.
+          const range = sk.castRange(rk), focus = aim || this;
+          let best = Infinity;
+          for (const mon of TerrainLayers.targets(Game.state.monsters)) {
+            if (!mon.dead || mon.corpseT <= 0 || mon.exploded) continue;
+            if (U.dist2(this.x, this.y, mon.x, mon.y) > range ** 2) continue;
+            const dd = U.dist2(focus.x, focus.y, mon.x, mon.y);
+            if (dd < best) { best = dd; corpse = mon; }
           }
+          corpse = Game.corpseFromGrave(this, aim, range, best) || corpse;
           if (!corpse) { Game.msg("The dead must be raised from a corpse or grave.", "#9a9a9a"); Sfx.play("error"); return false; }
-          if (U.dist(this.x, this.y, corpse.x, corpse.y) > sk.castRange(rk)) { Game.msg("Too far from the corpse.", "#9a9a9a"); return false; }
         }
         this.pay(sk, rk);
         const dur = this.beginCast(sk, corpse || point || target);
         this.afterActionDelay(dur * 0.6, () => {
           if (this.dead || (corpse && corpse.exploded)) return;
-          const empowered = !!(corpse && corpse.fromGrave);            // raised from a cracked gravestone
           if (corpse) { corpse.exploded = true; corpse.corpseT = 0; }   // the body is spent
           const stats = sk.minionStats(rk);
           stats.hp = Math.floor(stats.hp * (1 + this.stats.minionHpPct / 100));
-          if (empowered) { stats.hp *= 2; stats.dmg = [stats.dmg[0] * 2, stats.dmg[1] * 2]; }   // gravestone-raised: doubled stats
           const cap = sk.companyRole ? this.companyLimit(sk) : sk.cap(rk);
           const candidates = sk.companyRole ? Game.state.minions : TerrainLayers.targets(Game.state.minions);
           const mine = candidates.filter(m => !m.dead && m.owner===this && m.kindId === sk.minion);
@@ -1445,12 +1435,6 @@ class Player extends Entity {
           mi.auraStats=sk.auraStats?.(rk) || {};
           if (corpse) { mi.x = corpse.x; mi.y = corpse.y; }   // it climbs out of the body
           mi.dmgPctOwner = this.stats.minionDmgPct;
-          mi.refreshPalette();
-          if (empowered) {   // Empowered: doubled, larger, violet-aura'd, renamed
-            mi.empowered = true; mi.tint = "#c060ff"; mi.scale = 1.25;
-            if (mi.spriteOpts) mi.spriteOpts.scale = (mi.spriteOpts.scale || 1) * 1.25;
-            mi.name = "Empowered " + (mi.name || "Minion");
-          }
           Game.state.minions.push(mi);
           if (mi.auraRadius) mi.companyRole ? this.syncPartyAuras() : this.syncSummonAuras();
           if (corpse) {
@@ -1570,16 +1554,27 @@ class Player extends Entity {
         if (!aim) return false;
         this.pay(sk, rk);
         const dur = this.beginCast(sk, aim);
-        const radius = sk.radius(rk) * (1 + (this.stats.curseRadiusPct || 0) / 100), cdur = sk.dur(rk) * (1 + (this.stats.curseDurPct || 0) / 100), pct = sk.pct(rk);
+        const radius = sk.radius(rk) * (1 + (this.stats.curseRadiusPct || 0) / 100), cdur = sk.dur(rk) * (1 + (this.stats.curseDurPct || 0) / 100), pct = sk.pct?.(rk);
         const slowPct = sk.slowPct ? sk.slowPct(rk) : 0;
         this.afterActionDelay(dur * 0.55, () => {
           if (this.dead) return;
           Sfx.play("curse");
           Game.addNova(aim.x, aim.y, radius, "#b070d0");
+          const now = Game.state.time, until = now + cdur;
           for (const mon of TerrainLayers.targets(Game.state.monsters)) {
             if (mon.dead || U.dist(aim.x, aim.y, mon.x, mon.y) > radius + mon.radius) continue;
-            if (sk.curse === "frailty") mon.curseFrailty = {owner:this, until: Game.state.time + cdur, pct };
-            else { mon.curseWither = {owner:this, until: Game.state.time + cdur, pct }; mon.applySlow(cdur, slowPct); }
+            if (sk.dmg) {
+              const hit = this.spellRoll(sk, rk);
+              const hex = { owner: this, until, damage: hit.dmg * sk.echo, sourceSkill: skillId };
+              // Brand before impact so a lethal opening hit still counts as a cursed kill.
+              if (sk.curse === "rend") {
+                const prior = mon.curseRend;
+                hex.next = prior?.owner === this && prior.until > now ? prior.next : now + 1;
+                mon.curseRend = hex;
+              } else mon.curseKnell = { ...hex, radius };
+              this.spellHit(mon, hit.dmg, sk.elem, { crit: hit.crit });
+            } else if (sk.curse === "frailty") mon.curseFrailty = { owner: this, until, pct };
+            else { mon.curseWither = { owner: this, until, pct }; mon.applySlow(cdur, slowPct); }
             Game.addParticle(mon.x, mon.y, "#b070d0");
           }
         });
@@ -2034,8 +2029,8 @@ class Player extends Entity {
         this.afterActionDelay(dur0 * 0.5, () => {
           if (this.dead) return; Sfx.play("curse"); Game.addNova(this.x, this.y, radius, "#c080e0");
           for (const mon of TerrainLayers.targets(Game.state.monsters)) { if (mon.dead || U.dist(this.x, this.y, mon.x, mon.y) > radius + mon.radius) continue; let da = Math.abs(Math.atan2(mon.y - this.y, mon.x - this.x) - a0); if (da > Math.PI) da = Math.PI * 2 - da; if (da > arc / 2) continue;
-            let dmg = this.spellRoll(sk, rk).dmg; const cursed = (mon.curseFrailty && Game.state.time < mon.curseFrailty.until) || (mon.curseWither && Game.state.time < mon.curseWither.until);
-            if (cursed) { dmg *= 1 + bonus / 100; this.healLife(reapHeal); mon.curseFrailty = null; mon.curseWither = null; }
+            let dmg = this.spellRoll(sk, rk).dmg; const cursed = DATA.hasHex(mon, Game.state.time);
+            if (cursed) { dmg *= 1 + bonus / 100; this.healLife(reapHeal); for (const key of DATA.HEX_KEYS) mon[key] = null; }
             if (mon.doom) Game.detonateDoom(mon);
             this.spellHit(mon, dmg, "shadow", {}); }
         });
@@ -2589,28 +2584,26 @@ class Minion extends Entity {
       this.beast = true; this.name = stats.name || "Ent Guardian";
       this.radius = 0.55; this.taunt = stats.taunt || 5; this.slamRadius = 2; this.slamCd = 4; this.slamStun = 0.6;
       this.spriteOpts = { kind: "treant", pal: { bark: "#5a4632", wood: "#74604a", leaf: "#3a5a2c", eye: "#d0ff80" }, scale: 1.15 };
+    } else if (kindId === "reaper") {
+      this.name = stats.name || "Grave Reaper";
+      this.sweepRadius = stats.sweepRadius;
+      this.spriteOpts = { kind: "skeleton", weapon: "scythe", barHeight: 87, scale: 1 };
     } else if (stats.sprite === "golem") {
       this.name = "Bone Golem"; this.radius = 0.55; this.taunt = stats.taunt || 4; this.slamRadius = 2.0; this.slamCd = 4; this.slamStun = 0.6; this.slamDmg = stats.slamDmg || this.dmg; this.tier = stats.tier || 1;
-      this.spriteOpts = { kind: "golem", pal: { bone: "#cdbf95", boneDark: "#5c4b2b", eye: "#ff3b00" }, scale: 1.0 + (this.tier - 1) * 0.12 };
+      this.spriteOpts = { kind: "golem", barHeight: 91, pal: { bone: "#cdbf95", boneDark: "#5c4b2b", eye: "#ff3b00" }, scale: 1.0 + (this.tier - 1) * 0.12 };
     } else if (stats.sprite === "decoy") {
       this.name = "Decoy"; this.radius = 0.3; this.taunt = stats.taunt || 5; this.noAttack = true;
       this.spriteOpts = { kind: "human", pal: { armor: "#5a5468", skin: "#9a94a8", eye: "#c0b0e0" }, scale: 0.9 };
     } else {
       this.name = this.isArcher ? "Skeletal Plague Mage" : "Skeletal Warrior";
-      this.spriteOpts = { kind: "skeleton", pal: Minion.PAL_BASE,
-        weapon: this.isArcher ? "wand" : "sword", scale: 0.92 };
+      this.spriteOpts = { kind: "skeleton",
+        weapon: this.isArcher ? "staff" : "sword", barHeight: this.isArcher ? 83 : 75, scale: 0.92 };
     }
     if (!this.companyRole && stats.sprite !== "ent") this.spriteOpts.summonArt = kindId;
     if (this.noAttack) { this.visAng = owner.visAng; this.angT = owner.visAng; }
     this.deathT = 0;
   }
-  /* Poison Mastery turns the whole boneyard green (skeletons only) */
   totalPdot() { return this.beast || this.companyRole ? 0 : this.pdot + ((this.owner.stats && this.owner.stats.minionPoison) || 0); }
-  refreshPalette() {
-    if (this.spriteOpts.kind !== "skeleton") return;   // only raised bone recolors; golems/decoys/beasts keep theirs
-    const mastered = (this.owner.skills && this.owner.skills.poison_mastery > 0);
-    this.spriteOpts.pal = mastered ? Minion.PAL_POISON : Minion.PAL_BASE;
-  }
   takeDamage(amount, source) {
     if (this.dead) return;
     const aura = this.owner.summonAuraStatsFor(this);
@@ -2618,9 +2611,9 @@ class Minion extends Entity {
     this.hp -= amount;
     this.flashT = 0.1;
     this.lastHitT = Game.state.time;
-    /* bristled hides & Marrow Pact bone-thorns bite melee attackers back */
+    /* Bristled hides, Shield Spikes and allied thorns auras. */
     const thorns = (this.thornsFlat || 0) + (aura.thorns || 0) + ((!this.beast && this.owner.stats && this.owner.stats.minionThorns) || 0);
-    if (thorns > 0 && source && source.takeDamage && source !== this.owner && U.dist(this.x, this.y, source.x, source.y) < 1.8) { source.takeDamage(thorns, this); if(!this.beast&&typeof SkillAudio!=='undefined')SkillAudio.passive(this.owner,'minion',{emitter:this,target:source}); }
+    if (thorns > 0 && source && source.takeDamage && source !== this.owner && U.dist(this.x, this.y, source.x, source.y) < 1.8) source.takeDamage(thorns, this);
     if (Math.random() < 0.3) this.startAction("hit", 0.16);
     if (this.hp <= 0) this.die();
   }
@@ -2651,6 +2644,7 @@ class Minion extends Entity {
     const angle = Math.atan2(aim.y-this.y,aim.x-this.x);
     Game.addWeaponSweep(skillId,this,angle,2*Math.PI/3,radius);
     let contact=null;
+    const poison = this.totalPdot();
     const walk = (x,y) => MapGen.walkable(Game.state.map,x,y,this.surfaceId);
     for (const foe of Game.state.monsters) {
       if (foe.dead || !TerrainLayers.same(this,foe)) continue;
@@ -2658,7 +2652,13 @@ class Minion extends Entity {
       if (Math.hypot(dx,dy) > radius+foe.radius || Math.cos(Math.atan2(dy,dx)-angle) < .5 ||
           !U.los(walk,this.x,this.y,foe.x,foe.y) || foe.imperialCombat?.block(this)) continue;
       const damage = this.dmgRoll()*mult;
-      if(foe.takeDamage(damage,this)>0)contact??=foe;
+      if (foe.takeDamage(damage,this) > 0) {
+        contact ??= foe;
+        if (poison && !foe.dead) {
+          foe.poisonDot = { dps: poison / 3, t: 3, owner: this };
+          Game.addParticle(foe.x,foe.y,"#90ff70");
+        }
+      }
       Game.minionFloat(foe.x,foe.y,damage);
     }
     if(contact)this.playSound("impact","hit",{target:contact});
@@ -2723,7 +2723,6 @@ class Minion extends Entity {
     if (this.updateTraversal(dt)) return;
     this.tileHazardTick(dt, map, false);   // minions take terrain hazards too
     if (this.dead) return;
-    this.refreshPalette();
     /* decoys & timed lures just stand, taunt, then crumble */
     if (this.ttl !== undefined) { this.ttl -= dt; if (this.ttl <= 0) { this.die(); return; } }
     if (this.noAttack) { this.moving = false; return; }
@@ -2791,8 +2790,8 @@ class Minion extends Entity {
             if (this.isArcher) {
               this.playSound('release',this.projKind === 'venom' ? 'firebolt' : 'bow');
               Game.spawnProjectile({ x: this.x, y: this.y, tx: tref.x, ty: tref.y, speed: 9, kind: this.projKind, minionDmg: this.dmgRoll(), minionPdot: pdot, minionSource:this, sourceSkill:this.sourceSkill,visualOwner:this.owner });
-            } else if (this.kindId === "shieldguard") {
-              this.sweep(tref,1.6,1);
+            } else if (this.sweepRadius || this.kindId === "shieldguard") {
+              this.sweep(tref,this.sweepRadius || 1.6,1);
             } else if (U.dist(this.x, this.y, tref.x, tref.y) <= reach + 0.4) {
               if(tref.imperialCombat?.block(this))return;
               const dmg = this.dmgRoll(), dealt = tref.takeDamage(dmg, this); Game.minionFloat(tref.x, tref.y, dmg);
@@ -2821,8 +2820,6 @@ class Minion extends Entity {
     } else this.moving = false;
   }
 }
-Minion.PAL_BASE = { bone: "#d8d2c4", trim: "#4a463a", eye: "#9fd0ff" };
-Minion.PAL_POISON = { bone: "#a8c89a", trim: "#2a4a2a", eye: "#80ff60" };
 
 /* ------------------------------------------------------------------ */
 // Authored Act III attacks share one simulation-owned lifecycle. No delayed
@@ -3274,6 +3271,8 @@ class Monster extends Entity {
     }
     const actual = Math.max(0, Math.min(hpBefore, hpBefore - this.hp));
     if (actual>0)this.enemySkills?.onStruck?.(source);
+    if (actual>0 && source instanceof Minion && source.owner.skills?.gravebinder_0_3 && typeof SkillAudio!=="undefined")
+      SkillAudio.passive(source.owner,"minion",{emitter:source,target:this});
     if (this.hp <= 0) this.die(source, { ...detail, damage: actual });
     if (typeof UniquePowers !== "undefined" && (source instanceof Player)) UniquePowers.hit(source,this,actual,detail,hpBefore);
     return actual;
@@ -3424,6 +3423,62 @@ class Monster extends Entity {
   }
   livingChildren(){this.children=this.children.filter(c=>!c.dead&&TerrainLayers.targets(Game.state.monsters).includes(c));return this.children.length;}
 
+  resolveHexDeath(credit, hit) {
+    const now = Game.state.time, knell = this.curseKnell;
+    // The final pulse is due at expiry. It counts as a cursed kill even if
+    // this frame crossed the deadline, but has no duration left to spread.
+    const rendKill = hit?.periodic && hit.sourceSkill === "soul_rend" && this.curseRend?.owner === credit;
+    if (!rendKill && !this.killMark && !this.doom && !DATA.hasHex(this, now)) return;
+    const active = DATA.HEX_KEYS.filter(key => this[key]?.until > now);
+    if (knell?.until > now) {
+      // Stagger chain reactions. Each dead target can ring once, on its own floor.
+      const {owner, sourceSkill, damage, radius} = knell, {x,y,combatWorld,combatMap} = this;
+      Game.afterDelay(.15, () => {
+        if (Game.state !== combatWorld || Game.state.map !== combatMap) return;
+        owner.withSkillSource(sourceSkill, () => {
+          Game.addNova(x,y,radius,"#d595ff");
+          for (const target of TerrainLayers.targets(Game.state.monsters, this)) {
+            if (!target.dead && U.dist(x,y,target.x,target.y) <= radius + target.radius)
+              owner.spellHit(target, damage, "shadow", {periodic:true});
+          }
+        }, this);
+      }, owner);
+    }
+    // Grave Whispers carries the original caster, damage and remaining timer.
+    const transferable = active.filter(key => this[key].owner?.stats?.curseSpread > 0);
+    if (transferable.length) {
+      let best = null, bd = 25;
+      for (const m of TerrainLayers.targets(Game.state.monsters, this)) {
+        if (m.dead || m === this || DATA.hasHex(m, now)) continue;
+        const dd = U.dist2(this.x, this.y, m.x, m.y);
+        if (dd < bd) { bd = dd; best = m; }
+      }
+      if (best) {
+        for (const key of transferable) {
+          best[key] = { ...this[key] };
+          if (key === "curseFrailty" || key === "curseWither") best[key].until = now + 6;
+        }
+        Game.addParticle(best.x, best.y, "#b070d0");
+        if (typeof SkillAudio !== "undefined") SkillAudio.passive(this[transferable[0]].owner,"curse",{target:best});
+      }
+    }
+    // Soul Harvest grants one charge per caster, even with several curses.
+    const owners = new Set(active.map(key => this[key].owner || credit));
+    if (rendKill) owners.add(credit);
+    if (this.killMark?.until > now) owners.add(this.killMark.owner || credit);
+    if (this.doom?.until > now) owners.add(this.doom.owner || credit);
+    for (const p of owners) {
+      if (!(p?.stats?.soulCharge > 0)) continue;
+      if (typeof SkillAudio !== "undefined") SkillAudio.passive(p,"kill",{emitter:this});
+      const existing = p.buffs.find(b => b.id === "soul_charge");
+      if (existing) {
+        existing.until = now + 5;
+        existing.stacks = Math.min(5, (existing.stacks || 1) + 1);
+        existing.stats = { spellPct: p.stats.soulCharge * existing.stacks };
+      } else p.buffs.push({ id:"soul_charge", label:"Soul Charge", emoji:"💜", stacks:1, stats:{spellPct:p.stats.soulCharge}, until:now + 5 });
+      p.computeStats();
+    }
+  }
   die(source, uniqueContext) {
     const credit=Game.playerOwner?.(source)||Game.state.player;
     if (this.dead) return;
@@ -3459,7 +3514,8 @@ class Monster extends Entity {
     if(typeof Act5EnemyAnimation!=='undefined')Act5EnemyAnimation.emit(this,'death');
     if(typeof Act1EnemyAnimation!=='undefined')Act1EnemyAnimation.emit(this,'death');
     Sfx.play(this.def.sounds === "bone" ? "die_bone" : "die_flesh",this);
-    /* affliction payoffs that fire when the host dies */
+    /* Read active curses before the mark and Doom detonations clear them. */
+    this.resolveHexDeath(credit, uniqueContext);
     if (this.killMark) Game.detonateMark(this);
     if (this.doom) Game.detonateDoom(this);
     if (this.plague) {
@@ -3487,21 +3543,6 @@ class Monster extends Entity {
       const give = Math.ceil(this.scorch.stacks / 2), sdps = this.scorch.dps;
       Game.addNova(this.x, this.y, 2.0, "#ff7a20");
       for (const m of TerrainLayers.targets(Game.state.monsters)) { if (m.dead || m === this) continue; if (U.dist(this.x, this.y, m.x, m.y) < 2.0 + m.radius) { const sc = m.scorch || { stacks: 0 }; sc.stacks = Math.min(5, sc.stacks + give); sc.dps = sdps; sc.owner = this.scorch.owner || credit; sc.sourceSkill = this.scorch.sourceSkill; sc.until = Game.state.time + 3; m.scorch = sc; } }
-    }
-    /* Grave Whispers: a curse leaps off the dead to the nearest un-cursed foe */
-    const pl = this.curseFrailty?.owner||this.curseWither?.owner||credit;
-    if (pl && pl.stats && pl.stats.curseSpread > 0 && (this.curseFrailty || this.curseWither)) {
-      let best = null, bd = 25;
-      for (const m of TerrainLayers.targets(Game.state.monsters)) { if (m.dead || m === this || m.curseFrailty || m.curseWither) continue; const dd = U.dist2(this.x, this.y, m.x, m.y); if (dd < bd) { bd = dd; best = m; } }
-      if (best) { if (this.curseFrailty) best.curseFrailty = { owner:this.curseFrailty.owner||pl, until: Game.state.time + 6, pct: this.curseFrailty.pct }; if (this.curseWither) best.curseWither = { owner:this.curseWither.owner||pl, until: Game.state.time + 6, pct: this.curseWither.pct }; Game.addParticle(best.x, best.y, "#b070d0"); if(typeof SkillAudio!=='undefined')SkillAudio.passive(pl,'curse',{target:best}); }
-    }
-    /* Soul Harvest: each cursed/marked kill grants a stacking spell charge */
-    if (pl && pl.stats && pl.stats.soulCharge > 0 && (this.curseFrailty || this.curseWither || this.killMark || this.doom)) {
-      if(typeof SkillAudio!=='undefined')SkillAudio.passive(pl,'kill',{emitter:this});
-      const ex = pl.buffs.find(b => b.id === "soul_charge");
-      if (ex) { ex.until = Game.state.time + 5; ex.stacks = Math.min(5, (ex.stacks || 1) + 1); ex.stats = { spellPct: pl.stats.soulCharge * ex.stacks }; }
-      else pl.buffs.push({ id: "soul_charge", label: "Soul Charge", emoji: "💜", stacks: 1, stats: { spellPct: pl.stats.soulCharge }, until: Game.state.time + 5 });
-      pl.computeStats();
     }
     /* bloated things go out loudly */
     if (this.def.deathBurst && !this.act2Combat) {
@@ -3602,6 +3643,19 @@ class Monster extends Entity {
     }
     if (typeof UniquePowers !== "undefined") UniquePowers.tickDots(this,dt);
     if (this.dead) return;
+    if (this.curseRend) {
+      const hex = this.curseRend;
+      // Fixed one-second pulses, including the last full second at expiry.
+      // Repeated addition can put the last pulse a fraction past cast time + duration.
+      const through = Math.min(Game.state.time, hex.until) + 1e-8;
+      while (hex.next <= through) {
+        hex.next += 1;
+        hex.owner.withSkillSource(hex.sourceSkill, () => hex.owner.spellHit(this, hex.damage, "shadow", {periodic:true}), this);
+        if (this.dead) return;
+      }
+      if (Game.state.time >= hex.until) this.curseRend = null;
+    }
+    if (this.curseKnell && Game.state.time >= this.curseKnell.until) this.curseKnell = null;
     if (this.bleedDot) {
       const bleed = this.bleedDot, elapsed = Math.min(dt, bleed.t);
       bleed.t -= elapsed;

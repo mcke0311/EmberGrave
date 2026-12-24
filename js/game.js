@@ -1706,7 +1706,7 @@ const Game = (() => {
     // Status payloads on monsters are player skill effects. Clear cached zones too.
     const groups=[state.monsters,...Object.values(state.monstersByMap||{})];
     for(const monsters of groups)for(const m of monsters||[]) {
-      for(const key of ["poisonDot","scorch","plague","doom","killMark","quarry","curseFrailty","curseWither","sunder","rabies","pulled","beckon"])if(state.players.length===1||m[key]?.owner===p)m[key]=null;
+      for(const key of ["poisonDot","scorch","plague","doom","killMark","quarry",...DATA.HEX_KEYS,"sunder","rabies","pulled","beckon"])if(state.players.length===1||m[key]?.owner===p)m[key]=null;
       if(state.players.length===1){m.frozen=0;m.feared=0;m.blindUntil=0;m.slowT=0;m.slowPct=0;m.stunT=0;m.glacierT=0;}
     }
     p.skillPts += refund;
@@ -3927,13 +3927,12 @@ const Game = (() => {
       takeDamage() {}, applySlow() {}, update(dt) { this.corpseT -= dt; } });
     addParticle(x, y, "#7a1414");
   }
-  /* Gravebinder corpse-skills may crack open a gravestone for a fresh corpse when no body
-     is at hand. Finds the nearest "grave" prop within `range` of the caster (closest to aim),
-     removes it, and spawns a corpse husk there — returns that husk, or null. */
-  function corpseFromGrave(self, aim, range) {
+  /* Turn the nearest available grave in reach into a single-use husk. With
+     a real corpse in range, only pick a grave closer to the aimed point. */
+  function corpseFromGrave(self, aim, range, maxAimDist2 = Infinity) {
     const m = state.map; if (!m || !Array.isArray(m.props)) return null;
     const ax = aim ? aim.x : self.x, ay = aim ? aim.y : self.y, r2 = range * range;
-    let best = null, bd = Infinity;
+    let best = null, bd = maxAimDist2;
     for (let i = 0; i < m.props.length; i++) {
       const p = m.props[i];
       if (!p || p.type !== "grave" || p.corpseConsumed || p.storyId || p.event || p.ev || !TerrainLayers.same(self,p)) continue;
@@ -3949,7 +3948,7 @@ const Game = (() => {
     spawnCorpse(best.x, best.y, 12);
     const husk = state.monsters[state.monsters.length - 1];
     husk.surfaceId=best.surfaceId??self.surfaceId??0;
-    husk.fromGrave = !best.arenaRemains;                          // arena preparation provides ordinary corpses
+    husk.fromGrave = !best.arenaRemains;  // provenance only
     return husk;
   }
   /* a thrown undead body crashes down: impact AoE, then it rises as fresh monsters */
@@ -4689,7 +4688,7 @@ const Game = (() => {
             ctx.beginPath();ctx.moveTo(d.sx-6,y-4);ctx.lineTo(d.sx,y+3);ctx.lineTo(d.sx+6,y-4);
             ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
           }
-          const cursed = (m2.curseFrailty && state.time < m2.curseFrailty.until) || (m2.curseWither && state.time < m2.curseWither.until);
+          const cursed = DATA.hasHex(m2,state.time);
           if (cursed && !m2.dead) {
             const bob2 = Math.sin(state.time * 3 + m2.x) * 2;
             ctx.fillStyle = "#b070d0";
@@ -4753,9 +4752,10 @@ const Game = (() => {
           d.sy-=surfaceLift(mi.x,mi.y,mi.surfaceId);
           /* minion life bars: always / when hurt (recent hit or missing life) / never */
           const mode = options.minionBars;
+          const barHeight = (mi.spriteOpts.barHeight || 52) * (mi.spriteOpts.scale || 1);
           if (!mi.dead && mode !== "never" && (mode === "always" || state.time - mi.lastHitT < 3)) {
             const bw = 26, frac = U.clamp(mi.hp / mi.maxHp, 0, 1);
-            const bx = d.sx - bw / 2, by = d.sy - 52 * (mi.spriteOpts.scale || 1) - 8;
+            const bx = d.sx - bw / 2, by = d.sy - barHeight - 8;
             ctx.fillStyle = "rgba(5,4,3,.75)";
             ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
             ctx.fillStyle = "#243a24";
@@ -4765,7 +4765,7 @@ const Game = (() => {
           }
           /* Bone Golem: float its stitched-corpse count over its skull */
           if (mi.kindId === "bone_golem" && !mi.dead) {
-            const ny = d.sy - 52 * (mi.spriteOpts.scale || 1) - 18, label = "✚ " + (mi.stitches || 1) + "/" + (mi.maxStitch || mi.stitches || 1);
+            const ny = d.sy - barHeight - 18, label = "✚ " + (mi.stitches || 1) + "/" + (mi.maxStitch || mi.stitches || 1);
             ctx.font = "bold 13px system-ui"; ctx.textAlign = "center";
             ctx.fillStyle = "#0a0805"; ctx.fillText(label, d.sx + 1, ny + 1);
             ctx.fillStyle = "#e6d6a6"; ctx.shadowColor = "#7a0000"; ctx.shadowBlur = 6; ctx.fillText(label, d.sx, ny); ctx.shadowBlur = 0;

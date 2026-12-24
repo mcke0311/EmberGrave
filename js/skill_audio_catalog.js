@@ -519,6 +519,18 @@ const SkillAudioCatalog = (() => {
     "passive": false,
     "trigger": null
   },
+  "aether_reliquary": {
+    "family": "bone",
+    "motif": "passive:aether",
+    "weight": 0.82,
+    "rate": 1,
+    "release": "bone",
+    "accent": null,
+    "impact": "bone",
+    "contact": null,
+    "passive": true,
+    "trigger": null
+  },
   "gravebinder_0_2": {
     "family": "bone",
     "motif": "golem",
@@ -555,15 +567,15 @@ const SkillAudioCatalog = (() => {
     "passive": false,
     "trigger": null
   },
-  "gravebinder_0_5": {
+  "raise_reaper": {
     "family": "bone",
-    "motif": "bonespear",
+    "motif": "reaper",
     "weight": 1,
-    "rate": 1.17,
-    "release": "blade",
-    "accent": "bone",
-    "impact": "bone",
-    "contact": "arrow",
+    "rate": 0.85,
+    "release": "bone",
+    "accent": "shadow",
+    "impact": "blade",
+    "contact": "bone",
     "passive": false,
     "trigger": null
   },
@@ -600,6 +612,18 @@ const SkillAudioCatalog = (() => {
     "accent": "breath",
     "impact": "hex",
     "contact": null,
+    "passive": false,
+    "trigger": null
+  },
+  "soul_rend": {
+    "family": "hex",
+    "motif": "rend",
+    "weight": 1,
+    "rate": 1.12,
+    "release": "hex",
+    "accent": "wind",
+    "impact": "shadow",
+    "contact": "blood",
     "passive": false,
     "trigger": null
   },
@@ -650,6 +674,18 @@ const SkillAudioCatalog = (() => {
     "contact": null,
     "passive": true,
     "trigger": "curse"
+  },
+  "death_knell": {
+    "family": "hex",
+    "motif": "knell",
+    "weight": 1,
+    "rate": 0.74,
+    "release": "chain",
+    "accent": "hex",
+    "impact": "hex",
+    "contact": "thunder",
+    "passive": false,
+    "trigger": null
   },
   "gravebinder_1_5": {
     "family": "hex",
@@ -744,6 +780,18 @@ const SkillAudioCatalog = (() => {
     "accent": "bone",
     "impact": "bone",
     "contact": "rot",
+    "passive": false,
+    "trigger": null
+  },
+  "gravebinder_0_5": {
+    "family": "bone",
+    "motif": "bonespear",
+    "weight": 1,
+    "rate": 1.17,
+    "release": "blade",
+    "accent": "bone",
+    "impact": "bone",
+    "contact": "arrow",
     "passive": false,
     "trigger": null
   },

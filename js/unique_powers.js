@@ -221,7 +221,7 @@ const UniquePowers = (() => {
   const stateFor = p => p._unique ||= { active: [], states: new Map(), depth: 0 };
   const color = elem => ({ fire: "#ff9040", cold: "#9fd8ff", light: "#fff080", poison: "#90ff70", shadow: "#c080e0", earth: "#c8ac80", phys: "#dfd1b5" }[elem] || "#d8924a");
   const living = p => (world()?.minions || []).filter(m => TerrainLayers.same(p,m) && !m.dead && m.owner === p && !m.noAttack);
-  const isCursed = t => ["curseFrailty", "curseWither", "killMark", "doom"].some(k => t?.[k] && (!t[k].until || t[k].until > now()));
+  const isCursed = t => [...DATA.HEX_KEYS, "killMark", "doom"].some(k => t?.[k] && (!t[k].until || t[k].until > now()));
   const burning = t => !!(t?.poisonDot?.fire && t.poisonDot.t > 0 || t?.scorch?.until > now());
   const conditions = {
     any: () => true,

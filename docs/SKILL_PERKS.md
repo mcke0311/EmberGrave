@@ -2,7 +2,7 @@
 
 Generated from the playable catalog with `node tools/export_skill_perks.mjs`.
 
-Each of the 114 class skills offers three free choices at invested rank 5 and three at rank 10. Choose one per tier. Both selections stack and are saved with the hero. Milestones use invested ranks. A talent reset clears skills, perk picks, and ongoing skill effects.
+Each of the 118 class skills offers three free choices at invested rank 5 and three at rank 10. Choose one per tier. Both selections stack and are saved with the hero. Milestones use invested ranks. A talent reset clears skills, perk picks, and ongoing skill effects.
 
 Passive perks and Standard Bearer aura choices take effect immediately. Other active skill modifiers apply on the next use. Temporary bonuses from using a skill last three seconds. Repeated use refreshes their duration.
 
@@ -372,29 +372,36 @@ Run `node tests/skill_perks_contract.mjs` to check every perk combination, comba
 
 | Rank | Choice 1 | Choice 2 | Choice 3 |
 | --- | --- | --- | --- |
-| 5 | **Savage Bond** — +20% companion damage. | **Measured Breath** — −25% aether cost. | **Stalwart Bond** — +25% companion life. |
+| 5 | **Savage Bond** — +20% companion damage. | **Measured Breath** — −25% aether cost; −25% aether upkeep per companion per second. | **Stalwart Bond** — +25% companion life. |
 | 10 | **Growing Host** — +1 summon limit. | **Frenzied Bond** — +25% companion attack speed. | **Hunting Bond** — +30% companion movement speed; +15% companion life. |
 
 #### Raise Plague Mage
 
 | Rank | Choice 1 | Choice 2 | Choice 3 |
 | --- | --- | --- | --- |
-| 5 | **Savage Bond** — +20% companion damage. | **Measured Breath** — −25% aether cost. | **Stalwart Bond** — +25% companion life. |
+| 5 | **Savage Bond** — +20% companion damage. | **Measured Breath** — −25% aether cost; −25% aether upkeep per companion per second. | **Stalwart Bond** — +25% companion life. |
 | 10 | **Growing Host** — +1 summon limit. | **Frenzied Bond** — +25% companion attack speed. | **Hunting Bond** — +30% companion movement speed; +15% companion life. |
+
+#### Aether Reliquary
+
+| Rank | Choice 1 | Choice 2 | Choice 3 |
+| --- | --- | --- | --- |
+| 5 | **Larger Vessel** — +25 to Aether. | **Steady Flame** — +30% Aether Regeneration. | **Ash Tribute** — +2 Aether after each Kill. |
+| 10 | **Deep Reservoir** — +50 to Aether. | **Undying Flame** — +60% Aether Regeneration. | **Soul Tithe** — +5 Aether after each Kill. |
 
 #### Bone Golem
 
 | Rank | Choice 1 | Choice 2 | Choice 3 |
 | --- | --- | --- | --- |
-| 5 | **Honed Power** — +20% golem slam damage. | **Measured Breath** — −25% aether cost. | **Dense Stitching** — +25% golem base life. |
+| 5 | **Honed Power** — +20% golem slam damage. | **Measured Breath** — −25% aether cost; −25% aether upkeep per companion per second. | **Dense Stitching** — +25% golem base life. |
 | 10 | **One More Soul** — +1 maximum stitches. | **Bone Colossus** — +40% golem base life. | **Gather the Fallen** — +50% corpse-gathering radius; +50% damage per additional stitch. |
 
 #### Marrow Pact
 
 | Rank | Choice 1 | Choice 2 | Choice 3 |
 | --- | --- | --- | --- |
-| 5 | **Dense Marrow** — +20% Minion Life. | **Bone Spines** — Minion attackers take 6 Damage. | **Cruel Pact** — +12 minion dmg pct. |
-| 10 | **Poisoned Bones** — +12 minion poison. | **Legion's Vigor** — +40% Minion Life. | **Death's Due** — +4 Aether after each Kill. |
+| 5 | **Dense Marrow** — +20% Summon Life. | **Quickening Marrow** — +6% Summon Damage; +10% Summon Life. | **Cruel Pact** — +12% Summon Damage. |
+| 10 | **Poisoned Bones** — +12 Poison damage over 3s on summon attacks. | **Legion's Vigor** — +40% Summon Life. | **Death's Due** — +4 Aether after each Kill. |
 
 #### Bone Armor
 
@@ -403,12 +410,12 @@ Run `node tests/skill_perks_contract.mjs` to check every perk combination, comba
 | 5 | **Dense Bone** — +20% shield absorption. | **Measured Breath** — −25% aether cost. | **Goring Bone** — +20% retaliation damage. |
 | 10 | **Ossuary Aegis** — +40% shield absorption. | **Lingering Presence** — +35% duration. | **Marrow Vigor** — Replenish Life +4 for 3s after using this skill. |
 
-#### Bone Spear
+#### Raise Reaper
 
 | Rank | Choice 1 | Choice 2 | Choice 3 |
 | --- | --- | --- | --- |
-| 5 | **Honed Power** — +20% damage. | **Measured Breath** — −25% aether cost. | **Long Lance** — +35% projectile lifetime. |
-| 10 | **Unbound Power** — +35% damage; +15% aether cost. | **Marrow Shelter** — +50 Armor for 3s after using this skill. | **Fleet Lance** — +40% projectile speed. |
+| 5 | **Savage Bond** — +20% companion damage. | **Measured Breath** — −25% aether cost; −25% aether upkeep per companion per second. | **Stalwart Bond** — +25% companion life. |
+| 10 | **Growing Host** — +1 summon limit. | **Frenzied Bond** — +25% companion attack speed. | **Hunting Bond** — +30% companion movement speed; +15% companion life. |
 
 #### Dread Muster
 
@@ -432,6 +439,13 @@ Run `node tests/skill_perks_contract.mjs` to check every perk combination, comba
 | --- | --- | --- | --- |
 | 5 | **Lingering Presence** — +35% duration. | **Measured Breath** — −25% aether cost. | **Widening Circle** — +25% radius. |
 | 10 | **Deep Hex** — +10 curse strength. | **Ruinous Hex** — +15 curse strength; +20% aether cost. | **Whisperer's Step** — +25% Movement Speed for 3s after using this skill. |
+
+#### Soul Rend
+
+| Rank | Choice 1 | Choice 2 | Choice 3 |
+| --- | --- | --- | --- |
+| 5 | **Honed Power** — +20% damage. | **Measured Breath** — −25% aether cost. | **Widening Circle** — +25% radius. |
+| 10 | **Unbound Power** — +35% damage; +15% aether cost. | **Lingering Presence** — +35% duration. | **Grave Wind** — +25% Cast Speed for 3s after using this skill. |
 
 #### Withering Hex
 
@@ -460,6 +474,13 @@ Run `node tests/skill_perks_contract.mjs` to check every perk combination, comba
 | --- | --- | --- | --- |
 | 5 | **Lasting Whispers** — +15% Curse Duration. | **Far Whispers** — +12% Curse Radius. | **Black Tongue** — +10% Spell Power. |
 | 10 | **Deathly Chorus** — +25% Curse Radius. | **Hex-fed Soul** — +2% Spell Power per Soul Charge stack. | **Quiet Hunger** — +4 Aether after each Kill. |
+
+#### Death Knell
+
+| Rank | Choice 1 | Choice 2 | Choice 3 |
+| --- | --- | --- | --- |
+| 5 | **Honed Power** — +20% damage. | **Measured Breath** — −25% aether cost. | **Widening Circle** — +25% radius. |
+| 10 | **Unbound Power** — +35% damage; +15% aether cost. | **Lingering Presence** — +35% duration. | **Grave Wind** — +25% Cast Speed for 3s after using this skill. |
 
 #### Soul Siphon
 
@@ -518,6 +539,13 @@ Run `node tests/skill_perks_contract.mjs` to check every perk combination, comba
 | --- | --- | --- | --- |
 | 5 | **Healing Surge** — +20% healing (% of maximum life). | **Measured Breath** — −25% aether cost. | **Widening Circle** — +25% corpse search radius. |
 | 10 | **Feast for the Host** — +15 companion healing (%). | **Soul Sustenance** — +15 aether restored (% of maximum). | **Carrion Shelter** — +60 Armor for 3s after using this skill. |
+
+#### Bone Spear
+
+| Rank | Choice 1 | Choice 2 | Choice 3 |
+| --- | --- | --- | --- |
+| 5 | **Honed Power** — +20% damage. | **Measured Breath** — −25% aether cost. | **Long Lance** — +35% projectile lifetime. |
+| 10 | **Unbound Power** — +35% damage; +15% aether cost. | **Marrow Shelter** — +50 Armor for 3s after using this skill. | **Fleet Lance** — +40% projectile speed. |
 
 #### Corpse Burst
 

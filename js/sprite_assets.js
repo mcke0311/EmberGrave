@@ -1092,31 +1092,33 @@ const SpriteAssets = (() => {
   }
 
   function drawSummon(ctx, assetId, opts, pose) {
+    const cfg = definition(assetId);
+    const size = (opts.scale || 1) * (pose.ex?.spriteScale || 1);
+    if (cfg.stepsPerPose) return drawCompanion(ctx, assetId, pose, cfg.stepsPerPose, size);
     const row = poseRow(pose);
     const sourceRow = row === 0 ? 0 : row <= 2 ? row : row <= 4 ? row : row === 8 ? 6 : row === 7 ? 5 : 0;
     const frame = getFrame(assetId, sourceRow * 8 + direction(pose.ang));
-    const cfg = definition(assetId);
-    const targetH = (cfg.displayHeight || 66) * (opts.scale || 1) * ((pose.ex && pose.ex.spriteScale) || 1);
+    const targetH = (cfg.displayHeight || 66) * size;
     const scale = targetH / frame.sh;
     drawFrame(ctx, frame, 0, 0, { scale, tint: opts.pal && cfg.tintKey ? opts.pal[cfg.tintKey] : null });
     return true;
   }
 
-  const COMPANY_POSES = {idle:0, walk:1, attack:2, hit:3, death:4, dead:4};
-  function drawCompanySoldier(ctx, role, pose) {
+  const COMPANION_POSES = {idle:0, walk:1, attack:2, hit:3, death:4, dead:4};
+  function drawCompanion(ctx, assetId, pose, steps=6, scale=1) {
     let phase = pose.t || 0;
     if (pose.state === "walk") phase = ((pose.ex?.walkPh || 0) / TAU) % 1;
     else if (pose.state === "idle") phase = (phase % 2) / 2;
     else if (pose.state === "dead") phase = 1;
-    const step = Math.max(0, Math.min(5, Math.floor(phase * 6)));
-    const row = (COMPANY_POSES[pose.state] ?? 0) * 6 + step;
-    const frame = getFrame(manifest.maps.summons[role], row * 8 + direction(pose.ang));
-    drawFrame(ctx, frame, 0, 0);
+    const step = Math.max(0, Math.min(steps - 1, Math.floor(phase * steps)));
+    const row = (COMPANION_POSES[pose.state] ?? 0) * steps + step;
+    const frame = getFrame(assetId, row * 8 + direction(pose.ang));
+    drawFrame(ctx, frame, 0, 0, {scale});
     return true;
   }
 
   function drawActor(ctx, opts, pose) {
-    if (opts.companyRole) return drawCompanySoldier(ctx, opts.companyRole, pose);
+    if (opts.companyRole) return drawCompanion(ctx, manifest.maps.summons[opts.companyRole], pose);
     const animated=authoredFrame(pose);
     if(animated){
       const m=authoredTransform(pose,opts);ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);

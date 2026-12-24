@@ -57,7 +57,7 @@ try{
     if(['combo','combo_finish','execute','bash','rabies','fireclaw'].includes(sk.type)){target.x=p.x+1;target.y=p.y-.4;}
     for(const [dx,dy] of [[1,1],[2,1],[3,1]]){const mon=new Monster(enemyId,p.x+dx,p.y+dy);mon.dead=true;mon.hp=0;mon.corpseT=30;mon.update=()=>{};s.monsters.push(mon);}
     const summonTypes=['summon_golem','minionbuff','sacrifice'];
-    if(summonTypes.includes(sk.type)||vfx.recipes[sk.id].trigger==='minion')for(let i=0;i<2;i++){const mi=new Minion('wolf',{hp:200,dmg:[5,10],speed:3,atkRate:1,range:1,sprite:'wolf',name:'Review wolf'},p);mi.sourceSkill=sk.cls==='gravebinder'?'raise_dead':'call_wolf';mi.x=p.x-1-i;mi.y=p.y+1;mi.hp=50;s.minions.push(mi);}
+    if(summonTypes.includes(sk.type)||vfx.recipes[sk.id].trigger==='minion')for(let i=0;i<2;i++){const skill=p.resolveSkill(sk.cls==='gravebinder'?'raise_dead':'call_wolf');const mi=new Minion(skill.minion,skill.minionStats(1),p);mi.sourceSkill=skill.id;mi.x=p.x-1-i;mi.y=p.y+1;mi.hp=50;s.minions.push(mi);}
     if(sk.type==='company_assault'){
       const guard=new Minion('shieldguard',p.resolveSkill('recruit_shieldguard').minionStats(1),p);
       guard.sourceSkill='recruit_shieldguard';s.minions.push(guard);
@@ -88,7 +88,7 @@ try{
       const list=Object.values(data.SKILLS).filter(s=>s.cls===cls),sheet=document.createElement('canvas');sheet.width=1600;sheet.height=(Math.ceil(list.length/4)+1)*230;const c=sheet.getContext('2d');c.fillStyle='#14191d';c.fillRect(0,0,sheet.width,sheet.height);
       $('sheets').append(sheet);
       for(const [i,sk]of list.entries()){
-        status.textContent=`Reviewing ${records.length+1}/107 · ${sk.name}`;const p=await setup(sk,10,-1);cast(p,sk);let peak=0,captured=false;
+        status.textContent=`Reviewing ${records.length+1}/${Object.keys(data.SKILLS).length} · ${sk.name}`;const p=await setup(sk,10,-1);cast(p,sk);let peak=0,captured=false;
         for(let n=0;n<105;n++){tick(1/60);const d=vfx.diagnostics(),score=d.particles+d.events*4+game.state.projectiles.length*3+game.state.fx.length*10;
           if(sk.id===representatives[cls]&&sequenceFrames.includes(n)){
             const x=sequenceFrames.indexOf(n)*400,y=sheet.height-230,view=doc.querySelector('#view');

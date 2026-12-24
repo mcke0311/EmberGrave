@@ -56,17 +56,20 @@ emberwitch_2_5 storm static
 emberwitch_2_6 storm overload
 raise_dead bone skeleton
 raise_plaguemage poison mage
+aether_reliquary bone passive:aether
 gravebinder_0_2 bone golem
 gravebinder_0_3 bone passive:minion
 gravebinder_0_4 bone bonearmor
-gravebinder_0_5 bone bonespear
+raise_reaper bone reaper
 dread_muster bone muster
 gravebinder_0_7 fire sacrifice
 mark_of_frailty hex frailty
+soul_rend hex rend
 withering_hex poison wither
 gravebinder_1_2 hex doom
 gravebinder_1_3 hex beckon
 gravebinder_1_4 hex passive:curse
+death_knell hex knell
 gravebinder_1_5 hex siphon
 gravebinder_1_6 hex passive:kill
 gravebinder_1_7 hex reap
@@ -75,6 +78,7 @@ gravebinder_2_1 poison seed
 gravebinder_2_2 poison miasma
 gravebinder_2_3 poison passive:corpse
 gravebinder_2_4 bone devour
+gravebinder_0_5 bone bonespear
 corpse_burst poison corpse
 gravebinder_2_6 bone cadaver
 gravebinder_2_7 poison outbreak
@@ -247,14 +251,14 @@ field_orders gold shout`;
       burst(r,point,critical?15:8,critical?1.5:1);
     }
     passive(p,elem==='fire'?'fire':elem==='cold'&&target.frozen>now?'frozen':'weapon',point);
-    if(target.dead&&(target.curseFrailty||target.curseWither||target.doom||target.killMark))passive(p,'kill',point);
+    if(target.dead&&(DATA.hasHex(target,now)||target.doom||target.killMark))passive(p,'kill',point);
   }
   function area(x,y,radius,owner,presentation){
     const c=context(owner||world?.player);if(!enabled||!c)return false;
     const r=c.recipe;
     if(!presentation?.hideRadius)push('wave',r,{x,y},{radius,dur:r.material==='earth'?.75:.55});
     burst(r,{x,y,z:terrain(x,y)+8},Math.min(24,8+radius*3),Math.min(2,radius*.6));
-    if(['frailty','wither','doom','beckon'].includes(r.motif))passive(c.owner,'curse',{x,y,z:terrain(x,y)+20});
+    if(['frailty','wither','doom','beckon','rend','knell'].includes(r.motif))passive(c.owner,'curse',{x,y,z:terrain(x,y)+20});
     return true;
   }
   function beam(x0,y0,x1,y1,recipe=null,extra={}){
@@ -416,6 +420,7 @@ field_orders gold shout`;
         points.push([x+U.isoX(dx,dy),y+U.isoY(dx,dy)]);
       }
       ribbon(c,points,r,7,.95);
+      if(r.motif==='reaper')line(c,points,'#80ffe0',2,.94);
     }else if(e.kind==='slash'){
       const reach=Math.min(110,rad+12),angle=e.angle,span=e.heavy?2.4:1.65,start=angle-span*.65+k*span*.45;
       const points=[];for(let i=0;i<=18;i++){const a=start+i/18*span;points.push([x+Math.cos(a)*reach,y+Math.sin(a)*reach*.58]);}
@@ -431,6 +436,17 @@ field_orders gold shout`;
       glow(c,r,x,y,rr*2.3,rr*.9,.17);
       const n=Math.min(30,Math.max(12,Math.round(e.radius*6)));
       c.strokeStyle=col[1];c.lineWidth=2;c.beginPath();c.ellipse(x,y,rr,rr*.5,0,0,TAU);c.stroke();
+      if(r.motif==='knell'){
+        // Echoes of the bell trail the leading edge of the blast.
+        c.strokeStyle=col[0];c.lineWidth=1.25;
+        for(const phase of [.45,.74]){
+          const echo=rr*phase;
+          c.beginPath();c.ellipse(x,y,echo,echo*.5,0,0,TAU);c.stroke();
+        }
+      }else if(r.motif==='rend'){
+        const split=[[x+rr*.52,y-rr*.41],[x-rr*.2,y],[x+rr*.2,y],[x-rr*.52,y+rr*.41]];
+        line(c,split,col[2],7);line(c,split,'#d86cfa',4);line(c,split,col[0],1.4);
+      }
       for(let i=0;i<n;i++){
         const a=i*TAU/n,px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*.5,s=3+noise(e.seed,i)*5;
         if(r.material==='fire')flame(c,r,px,py,(12+s*3)*(1-k*.6),i,now);
@@ -596,9 +612,26 @@ field_orders gold shout`;
     const [x,y]=project(at(m,34),cam);let r=null;
     if(m.killMark&&m.killMark.until>now)r=get('veilranger_2_4');
     else if(m.doom&&m.doom.until>now)r=get('gravebinder_1_2');
+    else if(m.curseKnell?.until>now)r=get('death_knell');
+    else if(m.curseRend?.until>now)r=get('soul_rend');
     else if(m.curseFrailty&&m.curseFrailty.until>now)r=get('mark_of_frailty');
     else if(m.curseWither&&m.curseWither.until>now)r=get('withering_hex');
-    if(r){const col=palettes[r.material];c.save();c.globalAlpha=.7;line(c,[[x-5,y-8],[x,y-12],[x+5,y-8],[x,y+1],[x-5,y-8]],col[1],1.3);line(c,[[x,y-14],[x,y+3]],col[0],.8);c.restore();}
+    if(r?.motif==='knell'||r?.motif==='rend'){
+      const both=m.curseKnell?.until>now && m.curseRend?.until>now;
+      c.save();c.translate(x,y-5);
+      if(m.curseKnell?.until>now){
+        c.save();c.translate(both?7:0,0);c.rotate(.18*Math.sin(now*6));
+        const bell=[[-5,3],[-3,0],[-3,-4],[0,-6],[3,-4],[3,0],[5,3],[-5,3]];
+        line(c,bell,'#281735',3.4);line(c,bell,'#edbe7b',1.5);line(c,[[0,4],[0,5]],'#e3b1ff',2);
+        c.restore();
+      }
+      if(m.curseRend?.until>now){
+        c.translate(both?-7:0,0);
+        const tear=[[4,-7],[-3,0],[2,0],[-4,7]];
+        line(c,tear,'#2f113d',4.5);line(c,tear,'#f2abff',2);
+      }
+      c.restore();
+    }else if(r){const col=palettes[r.material];c.save();c.globalAlpha=.7;line(c,[[x-5,y-8],[x,y-12],[x+5,y-8],[x,y+1],[x-5,y-8]],col[1],1.3);line(c,[[x,y-14],[x,y+3]],col[0],.8);c.restore();}
     if(m.veilExposedUntil>now){const col=palettes.shadow;line(c,[[x-12,y-7],[x-17,y],[x-12,y+7]],col[0],2);line(c,[[x+12,y-7],[x+17,y],[x+12,y+7]],col[0],2);line(c,[[x-4,y-4],[x+4,y+4]],col[1],2);line(c,[[x+4,y-4],[x-4,y+4]],col[1],2);}
     if(m.snarePull||m.snareRootUntil>now){
       const [nx,ny]=project(at(m,2),cam);netMesh(c,nx,ny,Math.max(17,m.radius*40),.75);
@@ -693,7 +726,7 @@ field_orders gold shout`;
       c.save();LevelTerrain.clipBehind(c,state.map,cam,e.x,e.y,e.surfaceId);const [x,y]=project(e,cam);glow(c,e.recipe,x,y,Math.min(120,35+e.radius*20),30+e.radius*8,.14*(1-e.t/e.dur));c.restore();}
   }
   function diagnostics(){return {enabled,recipes:Object.keys(recipes).length-1,particles:particles.length,events:events.length,ghosts:ghosts.length,peakParticles,peakEvents,dropped,limits:LIMITS};}
-  const hasStatus=m=>enabled&&!m.dead&&!!(m.veilExposedUntil>now||m.snarePull||m.snareRootUntil>now||m.killMark||m.doom||m.curseFrailty||m.curseWither||m.plague||m.rabies);
+  const hasStatus=m=>enabled&&!m.dead&&!!(m.veilExposedUntil>now||m.snarePull||m.snareRootUntil>now||m.killMark||m.doom||DATA.hasHex(m,now)||m.plague||m.rabies);
   return Object.freeze({recipes,palettes,scope,context,activate,release,sweep,hit,area,beam,transfer,passive,registerProjectile,projectileContact,update,reset,drawGround,appendDraws,drawItem,drawProjectile,drawTrap,drawActor,drawStatus,drawLights,diagnostics,
     bannerRecipients,drawBannerAura,hasStatus,get enabled(){return enabled;},setEnabled(v){enabled=!!v;reset();},isStyled:o=>enabled&&!!fieldRecipe(o)});
 })();

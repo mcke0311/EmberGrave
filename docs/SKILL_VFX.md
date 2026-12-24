@@ -11,7 +11,9 @@ there are no new dependencies, generated build steps, or saved settings.
 - Ember Witch uses cached translucent flames, faceted ice, branching lightning,
   descending meteors, and separate inferno, glacier, and static-field silhouettes.
 - Gravebinder uses bone gathering, spectral streams, curse glyphs, poison
-  splashes, and visible contagion transfers. Bone Armor follows its live shield.
+  splashes, and visible contagion transfers. Soul Rend leaves a violet split
+  and Death Knell marks enemies with a bell. Both can appear together.
+  The Reaper's scythe leaves a mint-green arc. Bone Armor follows its live shield.
 - Veil Ranger uses tapered arrow wakes, charged releases, falling arrows,
   mechanical traps, a thrown Dragnet mesh and rooted-enemy bindings, shadow snapshots, and marked-target payoffs.
 - Wildkeeper uses companion arrivals, totem pulses, cyclone debris, ground
@@ -66,7 +68,7 @@ replay. The runtime adds no screen shake.
 Run `python serve.py` and open `/tests/skill_vfx_review.html`.
 
 The isolated page uses temporary heroes and an in-memory replacement for local
-storage. It offers all 107 skills, replay, pause, frame stepping, quarter speed,
+storage. It offers all 118 skills, replay, pause, frame stepping, quarter speed,
 ranks 1/5/10, independent rank-5/rank-10 perks, bright snow and dark crypt stages,
 and an effects toggle. It equips the real starter loadout. Passive previews
 include a relevant active skill and a small trigger accent.
@@ -89,11 +91,12 @@ to inspect the captured results without it.
 
 ## Verification
 
-`node tests/skill_vfx_contract.mjs` covers all 107 assignments, 963 rank/perk
-scenarios against frozen original snapshots, enabled/disabled equivalence,
+`node tests/skill_vfx_contract.mjs --current-gameplay` covers 118 class skills,
+1,062 rank and perk scenarios, enabled/disabled equivalence,
 12-second live actor scenarios, rejected casts, cancellation, respec, cleanup,
 resource bounds, finite drawing coordinates, RNG isolation and destructible
-props. The baseline fixture must not be regenerated to accept gameplay changes.
+props. Add `--layered` to check terrain layers. The historical baseline
+fixture predates the current skills and costs. Keep it for comparisons.
 
 Also retain the existing perk, animation timing, projectile-origin, character
 animation, Wildshape transition/forms and terrain rendering contracts. On a
