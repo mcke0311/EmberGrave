@@ -15,7 +15,7 @@ for(const [name,meta] of Object.entries(ledger.clips)){
   ok(meta.sources.length>0&&meta.sources.every(s=>ledger.archives[s.archive]),name+': no source provenance');
 }
 
-function harness({fail=false,defer=false}={}){
+function harness({fail=false,defer=false,interrupted=false,missingTakes=false}={}){
   let rng=0,fetches=0,decodes=0,starts=[],errors=[],resolveLoad;
   const math=Object.create(Math);math.random=()=>{rng++;return .5;};
   class Param {
@@ -42,7 +42,12 @@ function harness({fail=false,defer=false}={}){
   const gate=defer?new Promise(r=>resolveLoad=r):Promise.resolve();
   const destination=new Node(),vol={master:.8,sfx:.9,music:0};
   const ctx=vm.createContext({console:{warn:(...x)=>errors.push(x.join(' '))},Math:math,URL,Map,Set,WeakMap,Object,Promise,
-    document:{baseURI:'http://localhost:8741/index.html'},fetch:async url=>{fetches++;await gate;return {ok:!fail,status:fail?404:200,arrayBuffer:async()=>new ArrayBuffer(16)};}});
+    document:{baseURI:'http://localhost:8741/index.html'},fetch:async url=>{
+      const request=++fetches;await gate;
+      if(interrupted&&request===1)throw new TypeError('Failed to fetch');
+      const missing=fail||(missingTakes&&!url.pathname.endsWith('_1.wav'));
+      return {ok:!missing,status:missing?404:200,arrayBuffer:async()=>new ArrayBuffer(16)};
+    }});
   for(const file of ['skill_audio_catalog','skill_audio'])vm.runInContext(read('js/'+file+'.js'),ctx);
   const audio=vm.runInContext('SkillAudio',ctx),catalog=vm.runInContext('SkillAudioCatalog',ctx);
   function advance(seconds){ac.currentTime+=seconds;for(const node of [...nodes])if(node.endAt!==undefined&&node.endAt<=ac.currentTime&&!node.ended){node.ended=true;node.onended?.();}}
@@ -174,8 +179,16 @@ a.play('basic','release',{owner,remote:true});
 ok(packets.length===1,'peer feedback echoed to host');
 delete h.ctx.Coop;vol.sfx=.9;
 const delayed=harness({defer:true});const loading=delayed.init();
+ok(delayed.counts().fetches===6,'cold start must bound outstanding skill requests');
 delayed.audio.play('basic','release',{owner});delayed.unlock();await loading;
 ok(delayed.starts.length===0,'loading replayed an old event');
+const interrupted=harness({interrupted:true});await interrupted.init();
+ok(interrupted.counts().fetches===79&&interrupted.counts().decodes===78&&!interrupted.errors.length,'one network retry failed');
+const partial=harness({missingTakes:true});await partial.init();
+ok(partial.counts().fetches===78&&partial.counts().decodes===26,'missing files should not be retried');
+for(let i=0;i<8;i++){
+  partial.advance(1);ok(partial.audio.play('basic','release',{owner}),'dropped a cue with an available take');
+}
 const failed=harness({fail:true});await failed.init();
 ok(failed.audio.snapshot().failed.length===78&&failed.errors.length===78,'missing files not diagnosed');
 ok(failed.audio.play('basic','release',{owner})===null,'missing asset used old synth fallback');

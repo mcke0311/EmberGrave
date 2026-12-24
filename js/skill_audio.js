@@ -32,15 +32,26 @@ const SkillAudio = (() => {
     bus.threshold.value=-15;bus.knee.value=12;bus.ratio.value=5;
     bus.attack.value=.004;bus.release.value=.12;
     const headroom=ac.createGain();headroom.gain.value=.7;bus.connect(headroom);headroom.connect(destination);
-    ready=Promise.all(textures.flatMap(texture=>[1,2,3].map(async take=>{
-      const key=texture+'_'+take;
-      try{
-        const response=await fetch(new URL('assets/sound-effects/skills/'+key+'.wav',document.baseURI),{cache:'no-cache'});
-        if(!response.ok)throw Error('HTTP '+response.status);
-        const buffer=await ac.decodeAudioData(await response.arrayBuffer());
-        buffers.set(key,buffer);
-      }catch(error){stats.failed.push(key);console.warn('Could not load skill sound '+key+':',error);}
-    })));
+    // Prioritize one take per material. Starting every fetch together can
+    // exhaust the browser's request buffers during the first scene.
+    const queue=[1,2,3].flatMap(take=>textures.map(texture=>texture+'_'+take));
+    const retried=new Set();
+    async function loadNext(){
+      while(queue.length){
+        const key=queue.shift();
+        try{
+          const response=await fetch(new URL('assets/sound-effects/skills/'+key+'.wav',document.baseURI),{cache:'no-cache'});
+          if(!response.ok)throw Error('HTTP '+response.status);
+          buffers.set(key,await ac.decodeAudioData(await response.arrayBuffer()));
+        }catch(error){
+          if(error.name==='TypeError'&&!retried.has(key)){
+            retried.add(key);queue.push(key);continue;
+          }
+          stats.failed.push(key);console.warn('Could not load skill sound '+key+':',error);
+        }
+      }
+    }
+    ready=Promise.all(Array.from({length:6},loadNext));
     return ready;
   }
   function stopVoice(voice, fade=.045){
@@ -180,6 +191,11 @@ const SkillAudio = (() => {
     const {texture,accent}=recipe;if(!texture)return null;
     const lastTake=previousTakes.get(texture)||0;
     let take=1+Math.floor(random()*3);if(take===lastTake)take=take%3+1;
+    // Use another decoded take of this material if a file is still loading.
+    if(!buffers.has(texture+'_'+take)){
+      const other=[1,2,3].find(n=>n!==lastTake&&buffers.has(texture+'_'+n));
+      take=other||lastTake;
+    }
     const keyName=texture+'_'+take;
     let buffer=buffers.get(keyName);
     if(!buffer){stats.dropped++;return null;}

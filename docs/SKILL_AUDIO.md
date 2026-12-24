@@ -42,9 +42,10 @@ The co-op worker sends the source, phase and contact information over the
 existing visual event channel. Each client mixes its own effects at the
 listener's position and volume. The worker never opens an audio device.
 
-The game fetches and decodes each skill cut once after the first user gesture.
-Missing cuts are logged and skipped. The game discards events missed during
-loading or suspension. The [menu and world effects](../assets/sound-effects/README.md)
+After the first user gesture the game loads up to six cuts at a time, starting
+with one take per material. Interrupted fetches get one retry. A missing file
+is logged and another take of the same material can play. The game discards
+events missed during loading or suspension. The [menu and world effects](../assets/sound-effects/README.md)
 load independently. Master and Sound Effects control skill playback.
 
 The skill bus uses a gentle compressor, 0.7 output gain and bounded stereo
