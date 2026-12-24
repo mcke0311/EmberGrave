@@ -10,7 +10,7 @@ alongside the supplied soundtrack. The game uses HTML5/Canvas + vanilla
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
-**[Watch all six introductions](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
+**[Watch the seven campaign films](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
 
 Follow the missing carts from Frosthaven to the ferry at Greywater, the
 survey court of Khal-Zahir and four linked cathedral memories. Listen to
@@ -75,7 +75,7 @@ Payment takes place on Ko-fi; this game collects no payment details.
 
 ## The saga (five acts)
 The playable opening, **The Last Warm Wall**, begins on the snowy road to
-**Frosthaven**. Follow Bryn, witness a fallen guard awaken beside an Embershard,
+**Frosthaven**. Follow Bryn, see a fallen guard rise from the snow,
 rescue Mara and Iven from a wrecked caravan, and lead them toward the wall.
 Beyond the gate skirmish, **the Rimebound Captain** keeps his last watch: a
 two-phase boss with marked frost slams and two finite reinforcement waves.
@@ -110,14 +110,18 @@ Completing the saga and choosing the core's fate unlocks the next **difficulty t
 Each act boss lights a **waystone** to the next act's camp. The finale ends in a
 **three-way choice** over the last Sunderstone core, each with its own ending.
 
-The campaign has **six narrated introductions**. Seraneth opens a new solo
-game with a 24-second prologue. The first trip out of Frosthaven begins Act I.
-Each act opens with a 20-second story told by someone who lives there or
-has seen what lies ahead. Quests, boss fights and the final decision
-continue directly in play.
+The **30-second prologue** shows an Embershard breaking into Korvath’s
+grave in the Shattered Temple. His first command calls the dead back to
+their posts. On your first trip out of Frosthaven, Bryn tells you what
+that meant for his brother. Each of the five acts has a 20-second introduction.
+
+Breaking the third beacon starts **The Oathsworn Rise**, a 13-second
+scene narrated by Halvar. Brokkar rises at the fallen watch-post, Vandil
+at the oath burial ground and Sigrun at the silent quarry. Defeat the
+three undead guards to lower the temple barrier.
 
 Choose **Skip scene** or press **Escape** to skip. Co-op starts in town
-and each viewer can skip an act introduction independently. In solo play,
+and each viewer can skip independently. In solo play,
 **Pause → Cinematics** lets you replay reached chapters and read their
 transcripts, even with **Automatic cinematics** turned off in Gameplay
 settings. Viewing history carries across difficulties.

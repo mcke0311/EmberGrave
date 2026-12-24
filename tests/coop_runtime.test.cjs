@@ -487,7 +487,7 @@ test('cinematic acknowledgements release only their own viewer, event and area',
   await ack('guest',timeout);assert.equal(f.messages.filter(m=>m.payload?.type==='cinematicEnd'&&m.payload.id===timeout).length,2);
 });
 
-test('four worlds share the full Act I campaign, a single introduction, reward ledger and migrated saves',async()=>{
+test('four worlds share the full Act I campaign, area-specific films, reward ledger and migrated saves',async()=>{
   const f=await session();
   await f.runtime.receive('third',{kind:'hero',hero:f.hero('Third','gravebinder')});
   await f.runtime.receive('fourth',{kind:'hero',hero:f.hero('Fourth','wildkeeper')});
@@ -520,9 +520,19 @@ test('four worlds share the full Act I campaign, a single introduction, reward l
   assert.equal(wild.monsters.filter(m=>m.beacon&&!m.dead).length,3,'accepting in town updates the occupied wilds');
   f.Game.coop.withWorld(wild,()=>{for(const m of wild.monsters.filter(m=>m.beacon&&!m.dead))m.die(wild.players[0]);});
   for(let i=0;i<20;i++)f.runtime.tick(1/30);
-  assert.ok(!wild._cinematic,'the trio spawns directly');
+  assert.equal(wild._cinematic?.scene,'oathsworn');
+  assert.deepEqual([...wild._cinematic.pending],['guest']);
+  const held=wild.time,running=town.time;
+  for(let i=0;i<8;i++)f.runtime.tick(1/30);
+  assert.equal(wild.time,held);assert.ok(town.time>running);
+  assert.ok(!wild.monsters.some(m=>m.def.oathBeacon),'guards wait for the last viewer');
+  await f.runtime.receive('guest',{kind:'cinematicDone',id:wild._cinematic.id});
+  f.runtime.tick(1/30);assert.ok(!wild._cinematic);
   const trio=wild.monsters.filter(m=>['barb_axe','barb_pole','barb_sword'].includes(m.defId)&&!m.dead);
-  assert.equal(trio.length,3);f.Game.coop.withWorld(wild,()=>trio.forEach(m=>m.die(wild.players[0])));
+  assert.equal(trio.length,3);
+  for(const a of wild.map.frontier.anchors.beacons)assert.ok(trio.some(m=>
+    m.def.family==='undead'&&m.def.oathBeacon===a.id&&m.x===a.x&&m.y===a.y));
+  f.Game.coop.withWorld(wild,()=>trio.forEach(m=>m.die(wild.players[0])));
   assert.ok(town.flags.fn_temple_open);await quest('q8b',true);await quest('q9');
   await travel(f,'guest','shattered_temple');const temple=f.runtime.worlds.get('shattered_temple');
   await travel(f,'guest','arena_korvath');const arena=f.runtime.worlds.get('arena_korvath');
@@ -535,11 +545,11 @@ test('four worlds share the full Act I campaign, a single introduction, reward l
   await command(f,'host',{type:'completeQuest',questId:'q9'});assert.equal(f.messages.at(-1).payload.ok,false);
   assert.deepEqual([...f.runtime.players.values()].map(p=>p.gold),gold);
   await f.runtime.checkpoint();const saved=structuredClone(f.saves.at(-1).campaign);delete saved.schemaVersion;
-  assert.deepEqual(f.messages.filter(m=>m.payload?.type==='cinematic').map(m=>m.payload.scene),['act1']);
+  assert.deepEqual(f.messages.filter(m=>m.payload?.type==='cinematic').map(m=>m.payload.scene),['act1','oathsworn']);
   saved.flags.partyScenes={ledger:true};
   const restored=fixture();await restored.runtime.start({hostId:'resumed',hero:f.hero('Host'),campaign:saved});
   const history=restored.saves.at(-1).campaign.flags.partyScenes;
-  assert.ok(history.act1&&!history.act2,'unlocking the next caravan does not play that act');
+  assert.ok(history.act1&&history.oathsworn&&!history.act2,'unlocking the next caravan does not play that act');
   assert.equal(restored.runtime.players.get('resumed').worldId,'frosthaven');
   assert.equal(restored.runtime.worlds.get('frosthaven').quests.q9.coopRewarded.length,4);
   assert.ok(restored.saves.at(-1).campaign.schemaVersion===2);

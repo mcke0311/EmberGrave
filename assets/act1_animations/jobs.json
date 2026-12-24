@@ -77,18 +77,24 @@
           "death"
         ],
         "rowOffset": 0
-      },
+      }
+    ]
+  },
+  {
+    "id": "brokkar",
+    "rows": 3,
+    "groups": [
       {
         "id": "identity_barbarian_axe",
         "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_axe.webp",
-        "anatomy": "hulking humanoid",
+        "anatomy": "zombie oathguard",
         "weapon": "axe",
         "sequences": [
           "bolt",
           "volley",
           "death"
         ],
-        "rowOffset": 4
+        "rowOffset": 0
       }
     ]
   },
@@ -108,18 +114,24 @@
           "slam"
         ],
         "rowOffset": 0
-      },
+      }
+    ]
+  },
+  {
+    "id": "vandil",
+    "rows": 3,
+    "groups": [
       {
         "id": "identity_barbarian_spear",
         "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_spear.webp",
-        "anatomy": "hulking humanoid",
+        "anatomy": "zombie oathguard",
         "weapon": "spear",
         "sequences": [
           "melee",
           "leap",
           "death"
         ],
-        "rowOffset": 4
+        "rowOffset": 0
       }
     ]
   },
@@ -148,7 +160,7 @@
       {
         "id": "identity_barbarian_sword",
         "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_sword.webp",
-        "anatomy": "tall female oathguard with long golden hair",
+        "anatomy": "female zombie oathguard",
         "weapon": "sword",
         "sequences": [
           "melee",

@@ -8,7 +8,7 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
    const target=await page.evaluate(async type=>{
     UI.closeAll();UI.closeEsc();Game.state.mapsCache={};Game.state.seed=320040388;
     const zone=type==='oathsworn'?'north_wild':'drowned_crypt';
-    if(type==='oathsworn'){Game.state.quests.q8b={state:'active',beacons:0};delete Game.state.flags.fn_temple_open;}
+    if(type==='oathsworn'){delete Game.state.characterFlags.cinematics.seen.oathsworn;delete Game.state.characterFlags.cinematics.unlocked.oathsworn;Game.state.quests.q8b={state:'active',beacons:0};delete Game.state.flags.fn_temple_open;}
     else {
       Game.state.quests.q10={state:'done'};
       Game.state.quests.q11={state:'active',siteDestroyed:false,bossDead:false};
@@ -27,18 +27,25 @@ const {assert,fs,out,setup,touchDriver}=require('./mobile_fix_helpers.cjs');
     return {x:mon.x,y:mon.y,id:mon.defId};
    },type);
    await d.step(.05);await d.walk(target,1.4);await d.attack();
-   let spawned=[];
+   let spawned=[],viewed=false;
    for(let n=0;n<600;n++){
     await d.step(.5);
     const state=await page.evaluate(()=>({ids:Game.state.monsters.filter(m=>['barb_axe','barb_pole','barb_sword','choirmaster'].includes(m.defId)).map(m=>m.defId),scene:Cinematics.state}));
-    assert.ok(!state.scene,'the scripted encounter proceeds without a cinematic');
+    if(state.scene){
+     assert.ok(!viewed&&type==='oathsworn'&&state.scene.id==='oathsworn','only the third stone starts the interlude');
+     assert.equal(state.ids.length,0,'guards wait for touch skip');
+     await d.release();
+     await page.waitForFunction(()=>Cinematics.state?.ready);
+     await d.step(.05);await page.getByRole('button',{name:'Skip scene'}).tap();viewed=true;
+    }
     if(state.ids.length){spawned=state.ids;break;}
    }
+   assert.equal(viewed,type==='oathsworn');
    await d.release();assert.equal(spawned.length,type==='oathsworn'?3:1,type+' touch kill triggers boss');
    assert.equal(new Set(spawned).size,spawned.length);await d.step(3);
    assert.equal(await page.evaluate(()=>Game.state.monsters.filter(m=>['barb_axe','barb_pole','barb_sword','choirmaster'].includes(m.defId)).length),spawned.length,'no duplicate delayed spawn');
-   results.push({type,spawned});console.log('spawned',type,spawned);
+   results.push({type,spawned,viewed});console.log('spawned',type,spawned);
   }
-  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/scripted-touch-results.json',JSON.stringify({checks:12,results,errors},null,2));console.log('PASS 12 scripted boss touch checks');
+  assert.deepEqual(errors,[]);fs.writeFileSync(out+'/scripted-touch-results.json',JSON.stringify({checks:16,results,errors},null,2));console.log('PASS 16 scripted boss touch checks');
  }catch(e){console.error(await page.evaluate(()=>({quests:Game.state.quests,p:{x:Game.state.player.x,y:Game.state.player.y,command:Game.state.player.command},monsters:Game.state.monsters.map(m=>({id:m.defId,hp:m.hp,dead:m.dead,x:m.x,y:m.y})),cinematic:UI.cinematicActive(),time:Game.state.time})));await page.screenshot({path:out+'/scripted-failure.png'});throw e}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

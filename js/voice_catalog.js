@@ -12,9 +12,17 @@ const VoiceCatalog = {
   "f01cf65240a9b0cb",
   4.272
  ],
- "Seraneth\nOne of the pieces fell beside you.": [
-  "6e7aec132e6673cd",
-  2.472
+ "Seraneth\nKorvath died trying to reach the wounded before dawn.": [
+  "b11dad973a8b6ffa",
+  4.08
+ ],
+ "Seraneth\nThe shard makes him live that night over and over.": [
+  "6b04d5129c01c400",
+  3.48
+ ],
+ "Korvath\nThey’re coming through again!": [
+  "8d757123162c81f1",
+  1.992
  ],
  "Bryn\nMy brother and I used to walk this wall.": [
   "d9ebb4e43282420f",
@@ -24,6 +32,10 @@ const VoiceCatalog = {
   "d336964c10a99c05",
   2.568
  ],
+ "Korvath\nHold the gate until dawn!": [
+  "c194d42292906640",
+  2.472
+ ],
  "Bryn\nLast night he came back to his post.": [
   "9dd6ad1d7c6488a5",
   3.432
@@ -31,6 +43,22 @@ const VoiceCatalog = {
  "Bryn\nHe asked me who was in his grave.": [
   "d7c9adef71125e7d",
   4.152
+ ],
+ "Halvar\nKorvath’s three best guards.": [
+  "7f68de0ba09207b3",
+  2.4
+ ],
+ "Halvar\nBrokkar throws axes.": [
+  "2a3282528e9244cd",
+  1.944
+ ],
+ "Halvar\nVandil leaps at you with a spear.": [
+  "d9294c5fd07bf238",
+  2.4
+ ],
+ "Halvar\nWhen Sigrun starts spinning, stay clear of her blade.": [
+  "9ae00f9aa3e20b44",
+  3.912
  ],
  "Oris\nAt Greywater, you pay when you get off the ferry.": [
   "9171ecf535efac73",
@@ -142,7 +170,7 @@ const VoiceCatalog = {
  ],
  "Bryn\nRest now, Captain. Come on. Seraneth’s waiting by the fire.": [
   "82a84cef9e151da8",
-  6.0
+  6
  ],
  "Seraneth\nCome closer. Let me see what the light left behind.": [
   "8e6228d3146899b8",
@@ -946,7 +974,7 @@ const VoiceCatalog = {
  ],
  "surv_woman\nMy children made it to camp. I stayed to hold the door. I can let go now.": [
   "fecdb7544a8a2550",
-  6.0
+  6
  ],
  "surv_woman\nI won’t look back. I won’t. Just show me the way.": [
   "7a15b12a244f8cf7",
@@ -1338,7 +1366,7 @@ const VoiceCatalog = {
  ],
  "fear\nThere’s a baby out in the reeds. I know he must be cold. I ought to be worried about him. I just feel empty.": [
   "9e9bf75d25322206",
-  9.0
+  9
  ],
  "fear\nShh. He’s just gone to sleep.": [
   "4dfbcfd9bd2e9c75",
@@ -4160,9 +4188,9 @@ const VoiceCatalog = {
   "98fa5e3c778f5137",
   6.6
  ],
- "freed\nThe beacons are dark. His guards will be waiting where the last one fell.": [
-  "585cf65ba91f7055",
-  5.568
+ "freed\nThe beacons are dark. Now it’s his guards. Put all three to rest and the temple opens.": [
+  "d208abc05c042e2d",
+  7.272
  ],
  "oris\nTalk to Olli. Ask him what happens when he falls asleep.": [
   "12bce7a24c523987",

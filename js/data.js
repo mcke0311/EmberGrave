@@ -1216,19 +1216,19 @@ DATA.ENEMIES = {
     beaconSpawn:{ cd:4.5, pool:["frost_risen","frost_archer","ice_lurker"], count:1, max:4 },
     pal:{ stone:"#3a4448", rune:"#9fe0ff", eye:"#9fe0ff" }, sounds:"metal",
     flavor:"a rune-stone drinking the dead awake" },
-  /* ---- the Oathsworn Three: Korvath's undead honor-guard (mini-bosses) ---- */
-  barb_axe: { id:"barb_axe", name:"Brokkar, the Hurler", family:"barbarian", lvl:11, hp:180, dmg:[11,19], armor:8, def:48, xp:420,
+  /* ---- the Oathsworn Three: Korvath's zombie honor guard (mini-bosses) ---- */
+  barb_axe: { id:"barb_axe", name:"Brokkar, the Hurler", family:"undead", oathBeacon:"watch_beacon", lvl:11, hp:180, dmg:[11,19], armor:8, def:48, xp:420,
     speed:2.2, atkRate:0.8, range:9, sight:18, projectile:{ speed:11, kind:"axe" }, keepDist:5,
     volley:{ cd:6, count:3, spread:0.45 }, boss:"mini", big:1.5, sprite:"brute", weapon:"axe",
     pal:{ skin:"#8a948c", armor:"#474b46", trim:"#5a3a2a", eye:"#9fe0ff" }, sounds:"brute",
     voice:{ pitch:84, formant:580, rate:6 }, aggroLines:["Catch."],
     title:"First of the Oathsworn" },
-  barb_pole: { id:"barb_pole", name:"Vandil, the Skyfallen", family:"barbarian", lvl:11, hp:200, dmg:[12,21], armor:9, def:48, xp:420,
+  barb_pole: { id:"barb_pole", name:"Vandil, the Skyfallen", family:"undead", oathBeacon:"burial_beacon", lvl:11, hp:200, dmg:[12,21], armor:9, def:48, xp:420,
     speed:2.4, atkRate:0.85, range:1.7, sight:18, leap:{ cd:6, range:8, radius:2.4, mult:1.7 }, boss:"mini", big:1.55, sprite:"brute", weapon:"spear",
     pal:{ skin:"#88908a", armor:"#4c4842", trim:"#3a4a3a", eye:"#9fe0ff" }, sounds:"brute",
     voice:{ pitch:90, formant:610, rate:6 }, aggroLines:["Look up."],
     title:"Second of the Oathsworn" },
-  barb_sword: { id:"barb_sword", name:"Sigrun, the Stormcleaver", family:"barbarian", lvl:11, hp:235, dmg:[13,23], armor:10, def:48, xp:460,
+  barb_sword: { id:"barb_sword", name:"Sigrun, the Stormcleaver", family:"undead", oathBeacon:"quarry_beacon", lvl:11, hp:235, dmg:[13,23], armor:10, def:48, xp:460,
     speed:2.1, atkRate:0.8, range:1.8, sight:18, whirl:{ cd:7, dur:2.4, tick:0.3, mult:0.7, radius:2.3 }, boss:"mini", big:1.65, sprite:"brute", weapon:"sword",
     pal:{ skin:"#8a8f88", armor:"#52504a", trim:"#5a3a2a", eye:"#9fe0ff" }, sounds:"brute",
     voice:{ pitch:78, formant:540, rate:5.5 }, aggroLines:["Stand still. It's faster that way."],
@@ -2101,7 +2101,7 @@ DATA.questText = (q,record,done=false) => {
 // A player can return to camp between opening a passage and facing its guardian.
 DATA.QUEST_REMINDERS = {
   q1:{'site:watch_bell':"Look for the watch bell beside the road in the Ashen Fields. Ring it and stay close."},
-  q8b:{trio:"The beacons are dark. His guards will be waiting where the last one fell."},
+  q8b:{trio:"The beacons are dark. Now it’s his guards. Put all three to rest and the temple opens."},
   q10:{
     'talk:dreams':"Talk to Olli. Ask him what happens when he falls asleep.",
     'talk:fear':"Ysra was right there at the water’s edge. Ask her what she saw."
@@ -2514,6 +2514,16 @@ DATA.ZONES = {
    previous act's boss room and via any attuned waystone. */
 // Leave room for the playable approach before the first chapter.
 DATA.ACT_INTROS = { north_wild:'act1', marshcamp:'act2', khalcamp:'act3', cathedral1:'act4', hellgate:'act5' };
+DATA.OATHSWORN = Object.keys(DATA.ENEMIES).filter(id=>DATA.ENEMIES[id].oathBeacon);
+DATA.OATH_SITES = {
+  watch_beacon:'The fallen watch-post', burial_beacon:'The oath burial ground', quarry_beacon:'The silent quarry'
+};
+// Reaching the North alone does not unlock the third-beacon interlude.
+DATA.oathswornReached = function(campaign) {
+  const q=campaign.quests?.q8b;
+  return !!(q?.trioSpawned || q?.beacons>=3 || q?.destroyedBeaconIds?.length===3 ||
+    ['reward','done'].includes(q?.state) || campaign.flags?.fn_temple_open || campaign.flags?.dead_korvath);
+};
 // Old saves can have the next camp's waystone before anyone has gone there.
 // Use actual visits, old films or quests that required reaching the region.
 DATA.introProgress = function(campaign, seen = {}) {
@@ -4207,7 +4217,7 @@ DATA.assignEnemyArt = function (d) {
     frost_soldier:'sword and shield',ember_knight:'sword and shield',storm_knight:'sword and shield',
     ember_skeleton:'sword and shield',storm_skeleton:'sword and shield',radiant_robed:'wand',ember_robed:'wand',frost_robed:'wand',shard_thrall:'wand',
     chained_soul:'none',hollow_child:'none',drowned:'none',frost_wraith:'none',gilded_wraith:'none'};
-  d.artReview = {anatomy:corrected[art]||anatomy[reuse[d.id]||d.sprite]||'humanoid',
+  d.artReview = {anatomy:d.oathBeacon?'zombie oathguard':corrected[art]||anatomy[reuse[d.id]||d.sprite]||'humanoid',
     weapon:visibleWeapons[art] || (reuse[d.id]?'none':d.weapon || (d.bow?'bow':
       ['skeleton','knight'].includes(d.sprite)?'sword and shield':['boss','demon','ironlord'].includes(d.sprite)?'axe':d.sprite==='robed'?'wand':'none')),
     element, note:art?'Authored anatomy, equipment and material.':reuse[d.id]?'Reassigned to matching existing anatomy.':'Matching existing painted silhouette.'};
@@ -4889,8 +4899,17 @@ DATA.questGuide = function(state,q) {
     if(safe>=q.target)return step("All three are safe. Report to "+giver+".","giver:"+q.giver,[],"frosthaven");
     return step("Free the three survivors in the mine refuges · "+safe+"/"+q.target,"survivor");
   }
-  if(q.type==="beacons")return st?.trioSpawned?step("Defeat the Oathsworn at the fallen beacon · "+(st.trioKilled||[]).length+"/3","trio"):
-    step("Shatter the beacons in the Fallen North · "+(st?.beacons||0)+"/3","beacon");
+  if(q.type==="beacons"){
+    const risen=st?.trioSpawned;
+    const sites=DATA.OATHSWORN.map(id=>{
+      const guard=DATA.ENEMIES[id],beacon=guard.oathBeacon,site=DATA.OATH_SITES[beacon];
+      const label=risen?guard.name.split(',')[0]+" · "+site:site;
+      const done=risen?st.trioKilled?.includes(id):st?.destroyedBeaconIds?.includes(beacon);
+      return {label,done:!!done,beacon,guard:id};
+    });
+    return risen?step("Defeat the Oathsworn at the three broken beacons · "+(st.trioKilled||[]).length+"/3","trio",sites):
+      step("Shatter the beacons in the Fallen North · "+(st?.beacons||0)+"/3","beacon",sites);
+  }
   if(q.type==="ritual")return st?.siteDestroyed?step("Defeat Vorthel in the flooded nave.","boss:choirmaster"):step("Shatter the ritual heart in the flooded nave.","boss:drowned_ritual");
   if(q.id==="q18"||q.id?.startsWith('opt_cinders_')){
     const foe=state.monsters?.find(m=>m.defId==="vethriss"&&m.encounter?.active&&!m.dead);

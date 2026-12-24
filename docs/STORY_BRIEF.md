@@ -22,13 +22,17 @@ an optional region; it is not an extra numbered act.
 
 Seraneth guarded the Sunderstone under Mount Karrhal for three hundred
 years. When the Render turned the seal against the Waking World, she broke
-it. One of the pieces landed in the snow beside the hero.
+it. An Embershard punched through the lid of Korvath’s grave in the
+Shattered Temple and lodged in his chest. It woke him in the last night
+of his life. He gave the order to hold the gate until dawn.
 
 On the road to Frosthaven, the hero rescues Mara and Iven. Out beyond
-the wall, Bryn tells of burying his brother under the pines. Last night
-his brother walked back to his post and asked who was in his grave.
-The Oathsworn still answer their commander. Follow the beacons to
-Korvath and recover the Silent Choir’s orders. Five wagons carried
+the wall, Bryn tells of burying his brother under the pines. Korvath’s
+command called him out of the snow. He walked back to his post and
+asked Bryn who was in his grave.
+When the third beacon breaks, Korvath’s three Oathsworn rise as zombies,
+one at each ruined stone. Put them to rest, enter the Shattered Temple,
+defeat Korvath and recover the Silent Choir’s orders. Five wagons carried
 harvested Embershards south to Greywater.
 
 Oris watched six passengers step off his ferry and finish the crossing
@@ -48,9 +52,9 @@ Halla who made it home.
 
 ## Required campaign beats and implementation
 
-The opening is playable: **The Last Warm Wall** starts on a fixed, snowy approach
-to Frosthaven. Bryn calls the hero toward shelter; a fallen guard rises beside an
-Embershard. At a wrecked caravan the hero defeats three risen and rescues Mara
+**The Last Warm Wall** starts on the snowy road to Frosthaven. Bryn calls
+the hero toward shelter. A fallen guard rises beside a roadside grave.
+At a wrecked caravan the hero defeats three risen and rescues Mara
 and Iven, who follow with Bryn toward the wall. Two more risen guard the approach.
 The watch's supply cache contains two healing draughts. Beyond it, **the Rimebound
 Captain**, an undead officer who can no longer end his watch, bars the courtyard.
@@ -114,12 +118,12 @@ separate interactive story actions after the kill.
 
 ## Campaign cinematics
 
-[The six introductions](CINEMATICS.md) each give one witness four shots
-to tell a story. A new solo hero hears Seraneth before the playable opening.
-The first departure from Frosthaven and the entrances to the next four
-acts each have one introduction in solo and co-op. Quest dialogue, boss
-encounters, the core decision and the three possible epilogues play out
-without additional films.
+[The seven films](CINEMATICS.md) include the solo prologue, five act
+introductions and a short interlude when the third beacon shatters.
+Seraneth tells how Korvath woke. Bryn’s memory shows the cost of his
+command, and Halvar names the three guards and warns how they fight.
+In co-op, the party shares the act introductions and the interlude in
+the affected area. The core decision and epilogues play out in the world.
 
 ## Alternate routes and saved choices
 

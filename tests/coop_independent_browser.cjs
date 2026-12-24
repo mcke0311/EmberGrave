@@ -143,6 +143,30 @@ const fs=require('node:fs');
       assert.deepEqual(await viewer.evaluate(()=>{const p=Game.state.player;return {cls:p.classId,form:p.buffs.find(b=>b.id.startsWith('form_'))?.id,gear:p.equip.main.baseId};}),look);
     }
     console.log('Act I illustrations preserved both heroes and the active form, and resumed once per event');
+    const stones=await qa(`const w=Coop.worlds.get('north_wild');
+      return Game.coop.withWorld(w,()=>{
+        w.quests.q8b={state:'active',beacons:0};Game.coop.syncWorld(true);
+        const stones=w.monsters.filter(m=>m.beacon);
+        for(const stone of stones)stone.die(w.players[0]);
+        return stones.length;
+      });`);
+    assert.equal(stones,3);
+    await Promise.all([holdFilm(host,'oathsworn'),holdFilm(guest,'oathsworn')]);
+    await host.getByRole('button',{name:'Skip scene'}).tap();
+    await waitForHost("return Coop.worlds.get('north_wild')._cinematic?.pending.size===1;");
+    assert.ok(await guest.evaluate(()=>Cinematics.playing&&!Game.state.monsters.some(m=>m.def.oathBeacon)));
+    await guest.evaluate(()=>{Cinematics.setPaused(false);Cinematics.tick(13);});
+    // The worker owns all three guards. A viewer receives nearby actors
+    // and can still locate every distant guard in the shared quest journal.
+    await waitForHost("return Coop.worlds.get('north_wild').monsters.filter(m=>m.def.oathBeacon&&m.def.family==='undead').length===3;");
+    for(const viewer of [host,guest])await viewer.waitForFunction(()=>{
+      if(CoopUI.waitingForFilm||!Game.state.quests.q8b?.trioSpawned)return false;
+      const guide=DATA.questGuide(Game.state,DATA.QUESTS.find(q=>q.id==='q8b'));
+      return guide.target==='trio'&&guide.details.filter(row=>row.guard&&!row.done).length===3;
+    });
+    assert.ok(await qa(`const w=Coop.worlds.get('north_wild');return w.map.frontier.anchors.beacons.every(a=>
+      w.monsters.some(m=>m.def.oathBeacon===a.id&&m.x===a.x&&m.y===a.y));`));
+    console.log('Both heroes received the third-beacon film before the three scattered guards appeared');
     await guest.evaluate(()=>Coop.submit({type:'stop'}));await guest.waitForTimeout(200);
     assert.equal(await guest.evaluate(id=>Coop.teleportToPlayer(id),hostId),true);
     const generation=await guest.evaluate(()=>Game.state.player.travelGeneration);

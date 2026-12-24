@@ -151,8 +151,8 @@ and verifies optional supplies and a single captain spawn.
 
 Boss coverage checks reachable engagement points across five world seeds, plus
 trusted touch approaches to all 18 active campaign, optional and restored scripted
-encounters. Fresh Oathsworn and Choirmaster spawns also run through touch attacks,
-including the missing-video fallback. Those scripted tests use an equipped
+encounters. The touch tests also break the last beacon, skip Halvar’s scene,
+check for all three Oathsworn, and summon the Choirmaster. Those scripted tests use an equipped
 level-30 fixture. The existing boss suite retains phases, arena resets, wards and
 rewards. Three legacy miniboss definitions (Bone Dragon, Flesh Engine and Infernal
 Warlord) are excluded by current population/event pools and have no live trigger.

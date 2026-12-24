@@ -37,6 +37,7 @@ for(const seed of [0,1,123,4294967295]) {
   for(let i=0;i<queue.length;i++) {const [x,y]=queue[i],key=x+y*m.w;if(seen.has(key))continue;seen.add(key);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(M.walkable(m,x+dx,y+dy))queue.push([x+dx,y+dy]);}
   for(const p of [...Object.values(m.spawns),m.opening.guard,...m.opening.pair,m.opening.cover,m.opening.gate,m.opening.brynGate,
     m.opening.rescue,...m.opening.rescueEnemies,...m.opening.travelers,...m.opening.shelter,m.opening.captain,m.opening.bossTrigger,...m.opening.reinforcements,...m.npcs])ok(seen.has((p.x|0)+(p.y|0)*m.w),'reachable staging point '+JSON.stringify(p));
+  ok(!m.opening.shard&&!m.props.some(p=>p.type==='embershard'),'the Embershard stays in Korvath’s grave');
   ok(!m.monsterSpawns.length && !m.hazard.some(Boolean),'no random enemies or hazards');
   for(const p of m.props)ok(manifest.maps.props[(p.artZone||m.id)+'_'+p.type] || manifest.maps.props[p.type],'installed prop '+p.type);
   for(const p of m.props.filter(p=>p.blocks))ok(!M.walkable(m,p.x,p.y),'prop footprint remains solid '+p.type);
@@ -58,7 +59,7 @@ for(const cls of Object.keys(D.CLASSES)) {
   ok(stage()==='arrival'&&G.state.map.id==='frosthaven_approach',cls+' arrival');
   ok(G.state.quests.q7.state==='active'&&G.state.quests.q7.count===0,'first quest retained');
   ok(!G.state.map.props.some(p=>p.event)&&!G.state.monsters.length,'no early ambush');
-  ok(controller.actor?.dead,'fallen guard is scenery before awakening');
+  ok(controller.actor?.dead&&controller.actor.pose().ex.act1Animation?.frame===5,'fallen guard lies in the snow before awakening');
   await reload();ok(stage()==='arrival','arrival reload');
   const p=G.state.player,sc=G.state.map.opening;
   Object.assign(p,G.state.map.spawns.awakening);step(.1);ok(stage()==='awakening','proximity awakens guard');
@@ -66,7 +67,8 @@ for(const cls of Object.keys(D.CLASSES)) {
   ctx.window.matchMedia=()=>({matches:true});ok(!controller.cameraTarget(),'reduced motion keeps camera on player');
   ctx.window.matchMedia=()=>({matches:false});
   checkPlayableFocus(controller.actor);
-  step(3);ok(stage()==='guard'&&!controller.actor,'awakening releases real enemy');
+  step(1);ok(controller.actor.pose().ex.act1Animation?.frame===2,'the watchman rises from the snow');
+  step(2);ok(stage()==='guard'&&!controller.actor,'awakening releases real enemy');
   await reload();ok(G.state.monsters.length===1,'guard checkpoint creates one enemy');
   ok(!await G.enterMap('frosthaven','from_wild',{openingMode:'gate'}),'closed gate cannot skip fight');
   G.state.player.hp=1;step(.05);ok(calls.some(c=>c[0]==='openingObjective'&&String(c[2]).includes('Press 1')),'contextual potion hint');

@@ -3,7 +3,7 @@ const {run,base,out,ids}=require('./cinematics_harness.cjs');
 run('review',async({create,check,equal})=>{
   const page=await create(),button=name=>page.getByRole('button',{name,exact:true});
   const review=base+'/tests/cinematics_review.html';
-  const waitFor=id=>page.waitForFunction(id=>typeof scene!=='undefined'&&scene.id===id&&pictures?.size===4,id);
+  const waitFor=id=>page.waitForFunction(id=>typeof scene!=='undefined'&&scene.id===id&&pictures?.size===scene.shots.length,id);
   const scrub=async t=>{
     await page.locator('#timeline').evaluate((range,t)=>{
       range.value=t;range.dispatchEvent(new Event('input',{bubbles:true}));
@@ -17,7 +17,7 @@ run('review',async({create,check,equal})=>{
   await page.goto(review+'?scene=act3');
   await waitFor('act3');
   equal(await selected(),'act3','direct links select the requested introduction');
-  equal(await page.locator('#list button').evaluateAll(buttons=>buttons.map(b=>b.dataset.scene)),ids,'six introductions in order');
+  equal(await page.locator('#list button').evaluateAll(buttons=>buttons.map(b=>b.dataset.scene)),ids,'seven scenes in order');
   check(await page.evaluate(()=>!playing&&!Sfx.speaking&&!Sfx.ctx),'no audio or autoplay before user interaction');
   await page.screenshot({path:out+'/review-controls.png'});
   await button('Previous introduction').click();await waitFor('act2');
@@ -56,7 +56,7 @@ run('review',async({create,check,equal})=>{
   }
   await button('Play all').click();await waitFor('game_intro');
   await page.waitForFunction(()=>playing);
-  await scrub(23.92);await button('Play').click();
+  await scrub(29.92);await button('Play').click();
   await waitFor('act1');
   check(await page.evaluate(()=>continuous),'playlist continues automatically to Act I');
   await page.locator('#list [data-scene=act5]').click();await waitFor('act5');

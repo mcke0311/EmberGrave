@@ -27,9 +27,12 @@ const Conversation = (() => {
     .forEach((key,i) => bySpeaker.set(key,cell('heroes',i,3)));
   ['surv_woman','surv_watch','surv_elder','Talla','Bastion sentry','Keeper of Karrhal']
     .forEach((key,i) => bySpeaker.set(key,cell('remnants',i,3)));
-  ['korvath','barb_axe','barb_pole','barb_sword','choirmaster','hoarfang','brood_mother','chained_sovereign',
+  bySpeaker.set('korvath',cell('adversaries',0));
+  DATA.OATHSWORN.forEach((key,i)=>bySpeaker.set(key,cell('oathsworn',i,3)));
+  // The remaining adversaries still start on the second row of the original sheet.
+  ['choirmaster','hoarfang','brood_mother','chained_sovereign',
     'mire_mother','azram','empty_archangel','malthoron','kiln_tyrant','tithe_keeper','mask_weaver','vethriss']
-    .forEach((key,i) => bySpeaker.set(key,cell('adversaries',i)));
+    .forEach((key,i) => bySpeaker.set(key,cell('adversaries',i+4)));
   for (const [name,key] of Object.entries({Bryn:'bryn',Seraneth:'sera','The Rimebound Captain':'frost_watch_captain',
     'Seraneth, Wounded':'sera',Oris:'oris','Edran Vael':'edran','The Last Watchman':'vael',
     Korvath:'korvath',Brokkar:'barb_axe',Vandil:'barb_pole',Sigrun:'barb_sword',
@@ -53,7 +56,7 @@ const Conversation = (() => {
     const data = portraitOf(person);
     if (!data) return null;
     const {sheet,index,columns} = data;
-    const rows = sheet==='adversaries' ? 4 : ['town','frosthaven','roads'].includes(sheet) ? 3 : 2;
+    const rows = sheet==='oathsworn' ? 1 : sheet==='adversaries' ? 4 : ['town','frosthaven','roads'].includes(sheet) ? 3 : 2;
     const el = document.createElement('span');
     el.className = 'portrait '+cls;
     el.setAttribute('aria-hidden','true');

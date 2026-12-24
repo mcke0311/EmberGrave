@@ -1,4 +1,4 @@
-/* The prologue and five acts are self-contained, full-screen illustrations.
+/* The prologue, act introductions and quest interlude are self-contained illustrations.
    Replays never construct a world, activate an encounter or change a save. */
 'use strict';
 const Cinematics = (() => {
@@ -10,6 +10,9 @@ const Cinematics = (() => {
     const flags=s.characterFlags||={},old=flags.cinematics;
     if(old?.v===2){
       old.seen||={};old.unlocked||={};
+      if(loading&&!old.seen.oathsworn&&[s,...Object.values(s.campaignsByDifficulty||{})].some(c=>
+        DATA.oathswornReached(c)||DATA.introProgress(c,old.seen)>1))
+        old.seen.oathsworn=old.unlocked.oathsworn=true;
       return old;
     }
     const book=flags.cinematics={v:2,seen:{},unlocked:{}};
@@ -22,7 +25,11 @@ const Cinematics = (() => {
     if(flags.scene_warden)seen.ending_give=true;
     const campaigns=[s,...Object.values(s.campaignsByDifficulty||{})];
     const reached=Math.max(...campaigns.map(c=>DATA.introProgress(c,seen)));
-    for(const d of CinematicScenes.all)if(d.act<=reached)book.unlocked[d.id]=book.seen[d.id]=true;
+    const guards=seen.oathsworn||seen.korvath||reached>1||campaigns.some(DATA.oathswornReached);
+    for(const d of CinematicScenes.all){
+      if(d.id==='oathsworn' ? guards : d.act<=reached)
+        book.unlocked[d.id]=book.seen[d.id]=true;
+    }
     return book;
   }
   function eligible(id,s=Game.state){return solo()&&!!s&&!s.player.dead&&!s.map?.zone.echo&&!s.map?.zone.atlas&&!!CinematicScenes.get(id)&&!initialize(s).seen[id];}
@@ -87,7 +94,7 @@ const Cinematics = (() => {
         if(s.illustrations.has(art))continue;
         const image=new Image();
         s.illustrations.set(art,image);
-        image.src='assets/cinematics/introductions/'+art+'.webp';
+        image.src=CinematicScenes.artPath(art);
         frames.push(image.decode().catch(()=>{throw Error('Missing illustrated shot: '+art);}));
       }
       let artLimit,voiceLimit;
@@ -125,8 +132,13 @@ const Cinematics = (() => {
     return true;
   }
   function updatePresentation(s){
-    for(const shot of s.d.shots){if(shot.at>s.time)break;s.shot=shot;}
-    s.heading.style.opacity=String(1-smooth((s.time-3.25)/.75));
+    const i=CinematicIllustrations.shotIndex(s.d,s.time),shot=s.d.shots[i];
+    if(s.shot!==shot)s.heading.lastChild.textContent=shot.location||s.d.title;
+    s.shot=shot;
+    const end=s.d.shots[i+1]?.at??s.d.duration;
+    const fade=shot.location?Math.min(smooth((s.time-shot.at)/.24),smooth((end-s.time)/.45)):
+      1-smooth((s.time-Math.min(4,end)+.75)/.75);
+    s.heading.style.opacity=String(fade);
   }
   function captionAt(s){return s.captions.find(c=>c.at<=s.time&&s.time<c.to);}
   function updateCaption(s){
@@ -143,7 +155,7 @@ const Cinematics = (() => {
   }
   function fallback(error,token=session?.token){
     const s=session;if(!s||s.token!==token)return;
-    releaseIllustrations(s);s.heading.style.opacity='1';
+    releaseIllustrations(s);s.heading.lastChild.textContent=s.d.title;s.heading.style.opacity='1';
     s.ready=true;s.fallback=true;s.caption.hidden=false;
     s.releaseMusic?.();s.releaseMusic=null;s.releaseAudio?.();s.releaseAudio=null;
     s.root.classList.add('cine-fallback');s.speaker.textContent='';s.line.textContent='';s.caption.removeAttribute('role');
@@ -194,7 +206,7 @@ const Cinematics = (() => {
     if(!solo()||!Game.state||session)return;
     UI.closeAll();UI.closeEsc();Game.cancelMenuInput();if(library)library.remove();
     const root=library=node('section','cine-library');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','cineLibraryTitle');
-    const box=node('div','cine-library-box'),title=node('h2','','Cinematics');title.id='cineLibraryTitle';box.append(title,node('p','cine-library-intro','Replay the prologue and the acts you’ve reached. Your journey stays where you left it.'));
+    const box=node('div','cine-library-box'),title=node('h2','','Cinematics');title.id='cineLibraryTitle';box.append(title,node('p','cine-library-intro','Replay the scenes you’ve reached. Your journey stays where you left it.'));
     const book=initialize(Game.state),list=node('div','cine-library-list');
     for(const d of CinematicScenes.all){
       const row=node('article','cine-library-row');

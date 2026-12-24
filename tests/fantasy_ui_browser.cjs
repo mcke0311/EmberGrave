@@ -148,7 +148,7 @@ async function desk(page){
       const p=Conversation.face(id);
       people.push(p.dataset.sheet+':'+p.dataset.cell);
     }
-    const paths=['bindings/binding','bindings/heraldry','bindings/rims','bindings/leather','bindings/realms','bindings/chart',...['town','frosthaven','marshcamp','khalcamp','hellgate','heroes','roads','remnants','adversaries'].map(s=>'portraits/'+s)];
+    const paths=['bindings/binding','bindings/heraldry','bindings/rims','bindings/leather','bindings/realms','bindings/chart',...['town','frosthaven','marshcamp','khalcamp','hellgate','heroes','roads','remnants','adversaries','oathsworn'].map(s=>'portraits/'+s)];
     const fullSize=Object.values(DATA.TOWN_RESIDENTS).flat().map(p=>'speakers/'+p.art);
     paths.push(...fullSize);
     const talents=Object.values(DATA.SKILLS).concat(DATA.skillById('field_orders'));

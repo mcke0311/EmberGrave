@@ -83,8 +83,9 @@ const CoopRuntime=(()=>{
     if(campaign.ownerHeroId!==args.hero.id)fail('Select the hero that owns this campaign.');
     if(campaign.schemaVersion>2)fail('This campaign needs a newer game version.');
     campaign.schemaVersion=2;campaign.areas||={};campaign.heroes||={};campaign.quests||={};campaign.flags||={};campaign.shrines||=['frosthaven'];
-    const reached=DATA.introProgress(campaign,campaign.flags.partyScenes||{});
-    campaign.flags.partyScenes={};
+    const seen=campaign.flags.partyScenes||{},reached=DATA.introProgress(campaign,seen);
+    const guards=seen.oathsworn||seen.korvath||reached>1||DATA.oathswornReached(campaign);
+    campaign.flags.partyScenes=guards?{oathsworn:true}:{};
     for(let i=1;i<=reached;i++)campaign.flags.partyScenes['act'+i]=true;
     delete campaign.flags.brokenWards;
     if(typeof CursedEvents!=='undefined')CursedEvents.beginSession(campaign.flags);
@@ -394,7 +395,9 @@ const CoopRuntime=(()=>{
     if(!active||hidden||offline||saveError)return;clock+=dt;publish+=dt;saveClock+=dt;
     const start=performance.now();
     for(const w of worlds.values())if(w.players.length&&!w._busy&&!w._campaignBusy&&!w._cinematic)scope(w,()=>{
-      const intro=DATA.ACT_INTROS[w.worldId];
+      // A quest interlude freezes just this world before its next simulation step.
+      const intro=w._pendingScene||DATA.ACT_INTROS[w.worldId];
+      w._pendingScene=null;
       if(intro&&!w.flags.partyScenes[intro]&&w.players.some(p=>p.connected&&!p.dead)){
         startIntro(w,intro);
         return;

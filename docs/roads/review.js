@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const $=id=>document.getElementById(id);
-  const illustration=(d,panel)=>['../../assets/cinematics/introductions/'+panel.art+'.webp',d.title+' · '+panel.id];
+  const illustration=(d,panel)=>['../../'+CinematicScenes.artPath(panel.art),d.title+' · '+panel.id];
   const cover=id=>{
     const d=CinematicScenes.get(id);
     return illustration(d,d.shots[0]);
@@ -15,7 +15,7 @@
   const chapters=[
     {
       tab:'Introductions',tag:'Embergrave   ·   Prologue and Acts I–V',title:'The Sunderstone',
-      body:'Seraneth kept watch over a single stone for three centuries. Now its pieces are falling across the world. Hear the voices that guide you from the snows of Frosthaven to the gates of Hell.',
+      body:'When Seraneth breaks the Sunderstone, a shard strikes the grave of a fallen commander. Korvath calls his watch back to the gate. The dead obey, including Bryn’s brother.',
       pictures:CinematicScenes.all.map(d=>illustration(d,d.shots[0])),
       tracks:[['Seraneth',...scene('game_intro',0)],['Bryn',...scene('act1',0)]]
     },

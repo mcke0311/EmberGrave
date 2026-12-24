@@ -113,9 +113,9 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   <span>In-game recordings · Synthetic English voices · No save required</span>
   <a href="../docs/roads/index.html">Explore the scene gallery ↗</a>
 </footer>
-<script src="../js/data.js?voices=5"></script>
-<script src="../js/cinematic_scenes.js?voices=5"></script>
-<script src="../js/voice_catalog.js?voices=5"></script>
+<script src="../js/data.js?voices=6"></script>
+<script src="../js/cinematic_scenes.js?voices=6"></script>
+<script src="../js/voice_catalog.js?voices=6"></script>
 <script>
 'use strict';
 (()=>{
@@ -139,7 +139,7 @@ footer {border-top:1px solid var(--line);padding-top:18px;margin-top:26px;flex-w
   function portrait(t){
     const art=$('art'),face=faces[t?.id];
     const src=face?'../assets/ui/title/campfire.webp':
-      '../assets/cinematics/introductions/'+(t?.shot?.art||'act1_1')+'.webp';
+      '../'+CinematicScenes.artPath(t?.shot?.art||'act1_1');
     art.alt=t?.shot?.text||'';
     if(art.getAttribute('src')!==src)art.src=src;
     art.classList.toggle('lineup',!!face);

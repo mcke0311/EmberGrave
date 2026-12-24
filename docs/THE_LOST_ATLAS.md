@@ -4,7 +4,7 @@ At Frosthaven, six wagons set out to carry the wounded. The one you find on
 the road is the only one that came back. Ask Iven at the hearth about the
 caravan. When Seraneth opens the ledger, look for the first driver's name.
 
-[Watch the three introductions](roads/introductions.mp4) or
+[Watch the seven campaign films](roads/introductions.mp4) or
 [preview the towns and dialogue](roads/index.html) without loading a
 hero. The gallery works offline. Click a name to play the line or use the
 arrows to change the picture.

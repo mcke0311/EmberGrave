@@ -1,6 +1,6 @@
 # Embergrave English dialogue
 
-The game includes 1,076 local recordings, about 79 minutes of speech at
+The game includes 1,083 local recordings, about 79 minutes of speech at
 24 kHz mono. The cast uses 95 synthetic voices created with VoxCPM2. The
 five playable classes each have their own readings of 88 player lines.
 Playing the game needs no speech service, microphone or model download.
@@ -13,8 +13,8 @@ also support replay.
 
 Open [Voices of Embergrave](../../tests/dialogue_review.html) to listen
 without starting a game. **Five heroes** compares any player line across
-the five classes. **Introductions** plays the prologue and each act’s
-narration with the corresponding illustrations. **All lines**
+the five classes. **Introductions** plays all seven scenes
+with the corresponding illustrations. **All lines**
 lets you filter the recordings by speaker and search the captions. The
 last two collections contain story spoilers.
 
@@ -27,10 +27,13 @@ Residents who share a sprite can have different voices. A narrator reads
 Sella’s written testimony. The Empty Archangel and the wounded impostor
 borrow Seraneth’s voice, with distinct direction and room sound.
 
-Seraneth narrates the 24-second prologue. Bryn, Oris, Edran Vael, Ilyan
-and the Last Watchman each introduce one act in 20 seconds. Each of the
-six introductions has four spoken lines, one per illustration. All
-classes hear the same 24 recordings.
+Seraneth opens the 30-second prologue. Korvath’s voice links his awakening
+to Bryn’s account of his brother’s return. Halvar introduces the Oathsworn
+in a 13-second interlude after the final beacon falls. Oris, Edran Vael,
+Ilyan and the Last Watchman introduce Acts II–V. All classes hear the same
+31 lines. The Act I edits use takes from the existing cast, including
+Seraneth’s account of the Oathbreaker, Korvath’s orders and Halvar’s
+advice about the guards.
 
 Each recording is keyed by the speaker and the exact text shown to players.
 The [script](../../tools/voice_lines.cjs) covers introductions, alternate quests,

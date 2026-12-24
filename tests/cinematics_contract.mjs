@@ -20,23 +20,25 @@ let checks=0;const ok=(condition,message)=>{checks++;assert.ok(condition,message
 async function ready(){for(let i=0;i<40&&!C.state?.ready;i++)await Promise.resolve();ok(C.state?.ready,'scene became ready');}
 function skip(){listeners.get('keydown')({key:'Escape',preventDefault(){},stopImmediatePropagation(){}});}
 
-const ids=['game_intro','act1','act2','act3','act4','act5'];
+const ids=['game_intro','act1','oathsworn','act2','act3','act4','act5'];
 const arrivals={north_wild:'act1',marshcamp:'act2',khalcamp:'act3',cathedral1:'act4',hellgate:'act5'};
 assert.deepEqual(Array.from(S.all,d=>d.id),ids);
 assert.deepEqual({...D.ACT_INTROS},arrivals);
 const pictures=new Set(),spoken=new Set();
-for(const [act,d] of S.all.entries()){
+const lengths={game_intro:[0,30,6],act1:[1,20,5],oathsworn:[1,13,4],act2:[2,20,4],act3:[3,20,4],act4:[4,20,4],act5:[5,20,4]};
+for(const d of S.all){
+  const [act,duration,shots]=lengths[d.id];
   const where=act?Object.keys(arrivals)[act-1]:'frosthaven_approach';
-  ok(d.act===act&&d.zone===where&&D.ZONES[where]&&d.arrival===(act?where:null),d.id+' trigger');
+  ok(d.act===act&&d.zone===where&&D.ZONES[where]&&d.arrival===(arrivals[where]===d.id?where:null),d.id+' trigger');
   ok(d.chapter===['PROLOGUE','ACT I','ACT II','ACT III','ACT IV','ACT V'][act],d.id+' chapter');
-  ok(d.duration===(act?20:24)&&d.presentation==='illustrated'&&d.shots.length===4,d.id+' four paintings');
-  ok(d.captions.length===4&&d.transcript.length===8,d.id+' four spoken lines with visual descriptions');
+  ok(d.duration===duration&&d.presentation==='illustrated'&&d.shots.length===shots,d.id+' paintings');
+  ok(d.captions.length===shots&&d.transcript.length===2*shots,d.id+' spoken lines with visual descriptions');
   ok(d.music&&d.sounds.length&&d.sounds.every((sound,i)=>sound.id&&sound.at>=0&&sound.at<d.duration&&(!i||sound.at>=d.sounds[i-1].at)),d.id+' ordered sound cues');
   for(const [i,q] of d.shots.entries()){
     const c=d.captions[i],end=d.shots[i+1]?.at??d.duration;
-    ok(q.at===i*d.duration/4&&q.art===d.id+'_'+(i+1)&&q.id&&q.text&&['cut','dissolve'].includes(q.transition),d.id+' shot '+i);
+    ok((i?q.at>d.shots[i-1].at:q.at===0)&&q.art===d.id+'_'+(i+1)&&q.id&&q.text&&['cut','dissolve'].includes(q.transition),d.id+' shot '+i);
     ok(q.frame.length===2&&q.frame.every(v=>v>0&&v<1)&&q.zoom>=1&&q.endZoom>=1,q.art+' framing');
-    ok(c.text&&c.speaker&&c.speaker!=='You'&&!c.speaker.startsWith('hero_')&&c.at>=q.at&&c.to<=end&&c.to-c.at>=3,
+    ok(c.text&&c.speaker&&c.speaker!=='You'&&!c.speaker.startsWith('hero_')&&c.at>=q.at&&c.to<=end&&c.to-c.at>=2,
       q.art+' named narration within the shot');
     const [take,duration]=V[c.speaker+'\n'+c.text]||[];
     ok(duration>0&&duration<=c.to-c.at&&fs.existsSync(new URL('../assets/voices/'+take+'.mp3',import.meta.url)),
@@ -45,7 +47,16 @@ for(const [act,d] of S.all.entries()){
     pictures.add(q.art);spoken.add(c.text);
   }
 }
-ok(pictures.size===24&&spoken.size===24,'distinct paintings and lines');
+ok(pictures.size===31&&spoken.size===31,'distinct paintings and lines');
+const prologue=S.get('game_intro'),north=S.get('act1'),guards=S.get('oathsworn');
+ok(/Embershard falls into Korvath’s grave/.test(prologue.shots[4].text)&&
+  prologue.captions[5].speaker==='Korvath','the shard wakes Korvath in his grave');
+ok(north.captions[0].speaker==='Bryn'&&north.captions[2].speaker==='Korvath'&&
+  /watchman.*claws out of the snow/.test(north.shots[2].text),'Korvath summons Bryn’s brother');
+ok(guards.shots.slice(1).every((shot,i)=>shot.location===D.OATH_SITES[D.ENEMIES[D.OATHSWORN[i]].oathBeacon]),
+  'Oathsworn location cards match the map and quest journal');
+ok(guards.captions.every(c=>c.speaker==='Halvar')&&['Brokkar','Vandil','Sigrun'].every((name,i)=>
+  guards.shots[i+1].text.includes(name)&&guards.captions[i+1].text.includes(name)),'Halvar identifies each risen guard');
 const freshHero={characterFlags:{cinematics:{v:2,seen:{},unlocked:{}}}};
 ok(!Object.keys(C.initialize(freshHero).seen).length,'new hero starts without history');
 const hearth={flags:{seenIntro:true,seen_act1:true},quests:{q7:{state:'active',count:0}},
@@ -56,11 +67,15 @@ const old={flags:{seenIntro:true},quests:{},characterFlags:{cinematics:{v:1,
   seen:{last_cart:true,quieting:true,korvath:true},unlocked:{last_cart:true,quieting:true,korvath:true}}},
   campaignsByDifficulty:{1:{flags:{seen_act3:true,seen_act4:true}}}};
 const book=C.initialize(old,true);
-for(const id of ids.slice(0,5))ok(book.seen[id]&&book.unlocked[id],'migrate previously reached '+id);
+for(const id of ids.slice(0,-1))ok(book.seen[id]&&book.unlocked[id],'migrate previously reached '+id);
 ok(!book.seen.act5&&!book.unlocked.act5,'future acts stay locked');
 ok(Object.keys(book.seen).every(id=>ids.includes(id))&&Object.keys(book.unlocked).every(id=>ids.includes(id)),
   'retired scenes cannot appear in the new library');
 ok(C.initialize(old,true)===book,'migration is idempotent');
+const partway={quests:{q8b:{state:'active',beacons:2}},characterFlags:{cinematics:{v:2,seen:{act1:true},unlocked:{act1:true}}}};
+ok(!C.initialize(partway,true).unlocked.oathsworn,'two broken stones do not unlock the interlude');
+partway.campaignsByDifficulty={0:{quests:{q8b:{trioSpawned:true}}}};
+ok(C.initialize(partway,true).seen.oathsworn,'older saves past the stones can replay the interlude without an interruption');
 const dig=C.initialize({flags:{seen_act3:true},quests:{q15:{state:'done'},q16:{state:'active'}},shrines:['cathedral1']},true);
 ok(!dig.seen.act4&&!dig.unlocked.act4,'the shrine and quest from the dig do not prove cathedral entry');
 const done=C.initialize({flags:{ending:'seal',seenIntro:true},quests:{q18:{state:'done'}},shrines:['hellgate']},true);
@@ -112,4 +127,4 @@ for(const id of ['last_cart','korvath','ledger','mire_shard','hell_portal','veth
   ok(!C.eligible(id)&&await C.request(id,{replay:true})==='skipped'&&!C.active,'retired '+id+' cannot start');
 }
 G.saveGame=originalSave;
-console.log('PASS '+checks+' cinematic contract checks for six introductions, save migration, cleanup and unblocked encounters');
+console.log('PASS '+checks+' cinematic contract checks for seven films, save migration, cleanup and unblocked encounters');

@@ -3569,6 +3569,7 @@ class Monster extends Entity {
     if(typeof Act5EnemyAnimation!=='undefined')Act5EnemyAnimation.tick(this);
     if(typeof Act1EnemyAnimation!=='undefined')Act1EnemyAnimation.tick(this);
     if (this.dead) { this.act2Combat?.updateDead(dt); if(!this.questDormant)this.corpseT -= dt; return; }
+    if (this.action?.state==='rise') return; // Finish standing before acquiring a target.
     if (Game.bossWard?.(this)) { this.path=null; this.moving=false; return; }
     if (this.encounter && !this.encounter.prepare(player,map)) return;
     if (this.bossOwner) {
@@ -3836,6 +3837,8 @@ class Monster extends Entity {
       return;
     }
     if (!this.aggro) {
+      // A distant Oathsworn stays at its own ruined beacon until it sees a target.
+      if (this.def.oathBeacon) return;
       // Rival Cinderdeep packs can notice each other before the hero arrives.
       if(map.zone.infight&&this.wanderT<=0&&!player.dead){const rival=this.pickTarget(player);if(rival instanceof Monster&&this.combatLos(rival)){this.aggro=true;this.wakePack();return;}}
       if(this.familyIdle(dt,map))return;

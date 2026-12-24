@@ -4,7 +4,7 @@ const runtime=path.join(process.env.USERPROFILE||'','.cache/codex-runtimes/codex
 const {chromium}=require(require.resolve('playwright',{paths:[__dirname,runtime]}));
 const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
 const out=process.env.CINEMATIC_QA_OUT||path.join(__dirname,'../tmp/cinematics');
-const ids=['game_intro','act1','act2','act3','act4','act5'];
+const ids=['game_intro','act1','oathsworn','act2','act3','act4','act5'];
 fs.mkdirSync(out,{recursive:true});
 async function run(name,test){
   const browser=await chromium.launch({channel:'chrome',headless:true}),errors=[];

@@ -137,13 +137,22 @@ SCENES = {
         "Quietly introduce yourself as an ancient guardian, a little pride in your duty",
         "Measured warning, make clear how much depended on that stone",
         "A painful admission, soft and firm on the last words",
-        "Speak intimately to the listener, the story now concerns them",
+        "Recall Korvath's death, a fallen friend",
+        "Grief for a man trapped in his last night",
+        "A commander wakes in terror, shouting a warning",
     ],
     "act1": [
         "A guard remembering his brother, warm and conversational",
         "A simple fact that still hurts, lower the voice",
+        "Korvath bellows a desperate order to his dead soldiers",
         "Quiet disbelief at a familiar sight, stress last night",
         "A haunted recollection, almost whispering as you reach the grave",
+    ],
+    "oathsworn": [
+        "Halvar remembers the three friends he stood watch with",
+        "A short warning about the axes",
+        "Alert the listener to a spear from above",
+        "Stress stay clear, a warning that could save a life",
     ],
     "act2": [
         "An old ferryman explaining the fare, warm, informal and matter of fact",

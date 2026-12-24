@@ -70,9 +70,30 @@ run('progression',async({create,check,equal})=>{
     const s=Game.state;s.quests.q8b={state:'active',beacons:0};
     const kill=a=>Game.__cineQA.beaconQuestKill({defId:'beacon',beaconId:a.id,x:a.x,y:a.y});
     const anchors=s.map.frontier.anchors.beacons;
-    anchors.forEach(kill);Game.__cineQA.flush(1);anchors.forEach(kill);Game.__cineQA.flush(1);
-    return !Cinematics.active&&s.monsters.filter(m=>m.defId.startsWith('barb_')).length===3;
-  }),'the third beacon starts one trio fight without a pause');
+    kill(anchors[2]);kill(anchors[0]);kill(anchors[0]);Game.__cineQA.flush(1);
+    return !Cinematics.active&&s.quests.q8b.beacons===2&&!s.characterFlags.cinematics.unlocked.oathsworn;
+  }),'two distinct stones cannot start the Oathsworn scene');
+  await page.evaluate(()=>{
+    const a=Game.state.map.frontier.anchors.beacons[1];
+    Game.__cineQA.beaconQuestKill({defId:'beacon',beaconId:a.id,x:a.x,y:a.y});
+    Game.__cineQA.flush(.65);
+  });
+  const scene=await ready(page,'oathsworn');
+  check(!scene.replay&&scene.duration===13,'the third broken beacon introduces the three guards');
+  const held=await page.evaluate(()=>Game.state.time);
+  await page.waitForTimeout(250);
+  check(await page.evaluate(t=>Game.state.time===t&&!Game.state.monsters.some(m=>m.def.oathBeacon),held),
+    'the encounter waits for the film');
+  await button('Skip scene').click();
+  await page.waitForFunction(()=>Game.state.monsters.some(m=>m.def.oathBeacon));
+  check(await page.evaluate(()=>{
+    const s=Game.state,guards=s.monsters.filter(m=>m.def.oathBeacon);
+    for(const a of s.map.frontier.anchors.beacons)
+      Game.__cineQA.beaconQuestKill({defId:'beacon',beaconId:a.id,x:a.x,y:a.y});
+    return s.characterFlags.cinematics.seen.oathsworn&&requests.filter(id=>id==='oathsworn').length===1&&
+      guards.length===3&&guards.every(m=>s.map.frontier.anchors.beacons.some(a=>
+        a.id===m.def.oathBeacon&&a.x===m.x&&a.y===m.y));
+  }),'skipping releases a single zombie at each of the three stones');
   await travel('frosthaven');
   check(await page.evaluate(()=>{
     const s=Game.state;s.quests.q9={state:'reward'};Game.completeQuest('q9');
@@ -155,7 +176,7 @@ run('progression',async({create,check,equal})=>{
       key+' remains committed after reload');
     await page.evaluate(()=>Game.saveAndQuit());
   }
-  equal(await page.evaluate(()=>[...new Set(requests)]),ids.slice(1),'only act arrival hooks ran during the campaign');
+  equal(await page.evaluate(()=>[...new Set(requests)]),ids.slice(1),'only act arrivals and the third beacon started scenes');
   await page.close();
 
   // A real mobile thumbstick must be released before the first painting.

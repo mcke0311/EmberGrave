@@ -67,9 +67,14 @@ rescue, shrine and boss records stay in the existing save format.
 The beacon quest adds `destroyedBeaconIds` while continuing to store `beacons`.
 Count-only saves deterministically credit watch-post, burial-ground, then quarry.
 Three credited beacons restore the Oathsworn even when an old record lacks
-`trioSpawned`. New encounters record `trioLandmarkId`; legacy coordinates are
-checked for supported, reachable terrain and repaired to a beacon clearing when
-necessary. Duplicate beacon deaths cannot add credit twice.
+`trioSpawned`. Only a live third break plays Halvar’s introduction. Each
+guard then rises at its assigned landmark in the current map layout.
+Brokkar guards the watch-post, Vandil the burial ground and Sigrun the
+quarry. Ignore legacy `trioAnchor` and `trioLandmarkId` coordinates.
+The journal checks off individual guards. The broken bases remain visible
+as scenery even after a reload, with no collision or combat target. In
+co-op, pins for distant guards use the discovered beacon until the guard
+is close enough to receive position updates.
 
 ## Artwork and rebuilding
 

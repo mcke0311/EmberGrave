@@ -23,6 +23,7 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     },[speaker,scope],{timeout:8000});
     await playing('sera');
     for(const [label,npc] of [['Halvar','freed'],['Halla','halla'],['Iven','opening_iven'],
+      ['Brokkar','barb_axe'],['Vandil','barb_pole'],['Sigrun','barb_sword'],
       ['Seraneth','sera'],['Bryn','bryn'],['Oris','oris'],['Edran Vael','edran'],['The Last Watchman','vael']]){
       const [scene,town]=await page.evaluate(pair=>pair.map(key=>{
         const p=Conversation.face(key);
@@ -138,7 +139,7 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
       assert.ok(!await page.locator('#mapToggle').isVisible());
       await page.evaluate(()=>{Cinematics.setPaused(true);});
       assert.equal(await page.evaluate(()=>Sfx.speaking),null);
-      for(const i of [3,1,2,0]){
+      for(const i of [...captions.keys()].reverse()){
         const line=captions[i];
         await page.evaluate(t=>{Cinematics.seek(t);Cinematics.setPaused(false);},line.at);
         await page.waitForFunction(c=>{
@@ -181,8 +182,8 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     });
     await playing('barb_sword','combat');
     assert.equal(await subtitle.locator('.opening-speaker').textContent(),'Sigrun');
-    assert.equal(await subtitle.locator('.portrait').getAttribute('data-sheet'),'adversaries');
-    assert.equal(await subtitle.locator('.portrait').getAttribute('data-cell'),'3');
+    assert.equal(await subtitle.locator('.portrait').getAttribute('data-sheet'),'oathsworn');
+    assert.equal(await subtitle.locator('.portrait').getAttribute('data-cell'),'2');
     await page.evaluate(()=>{
       Sfx.stopCombatVoice('barb_sword');
       Sfx.voice('vethriss',DATA.ENEMIES.vethriss.aggroLines[1],'combat');
@@ -309,11 +310,11 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
     await page.goto(base+'/tests/dialogue_review.html');
     await page.getByRole('button',{name:'Introductions',exact:true}).click();
     const picker=page.getByLabel('Select an introduction');
-    assert.equal(await picker.locator('option').count(),6);
+    assert.equal(await picker.locator('option').count(),chapters.length);
     for(const {id,captions,shots} of chapters){
       await picker.selectOption(id);
-      assert.equal(await page.locator('#list button').count(),4);
-      for(const i of [0,1,2,3]){
+      assert.equal(await page.locator('#list button').count(),captions.length);
+      for(const i of captions.keys()){
         if(i)await page.locator('#list button').nth(i).click();
         const line=captions[i];
         assert.equal(await page.locator('#quote').innerText(),line.text);
@@ -322,7 +323,7 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
         },line));
         const src=await page.locator('#art').evaluate(async image=>{
           await image.decode();
-          return image.src;
+          return new URL(image.src).pathname;
         });
         assert.ok(src.endsWith('/introductions/'+id+'_'+(i+1)+'.webp'),src);
         assert.equal(await page.locator('#art').getAttribute('alt'),shots[i].text);

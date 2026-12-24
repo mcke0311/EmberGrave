@@ -9,7 +9,7 @@ run('browser',async({create,check,equal})=>{
   await page.locator('#nameInput').fill('First Light');
   await button('ENTER THE MARCHES').click();
   const first=await ready(page,'game_intro');
-  check(!first.replay&&first.duration===24,'solo creation starts the prologue');
+  check(!first.replay&&first.duration===30,'solo creation starts the prologue');
   check(await page.evaluate(()=>Game.state.map.id==='frosthaven_approach'&&!document.querySelector('.opening-caption.visible')),
     'the approach waits for the introduction');
   await page.keyboard.press('Tab');
@@ -52,7 +52,7 @@ run('browser',async({create,check,equal})=>{
   // playback and allow an immediate retry once the painting becomes available.
   const missing='**/assets/cinematics/introductions/act2_2.webp*';
   await page.route(missing,route=>route.fulfill({status:404,body:''}));
-  const failed=scenes[2];
+  const failed=scenes.find(d=>d.id==='act2');
   await button('Replay '+failed.title).click();
   await page.waitForFunction(()=>Cinematics.state?.fallback);
   const fallback=await page.locator('.cine-caption').innerText();

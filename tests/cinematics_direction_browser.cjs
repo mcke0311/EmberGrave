@@ -43,10 +43,11 @@ run('direction',async({create,check,equal})=>{
     await start(d.id);
     for(const [i,q] of d.shots.entries()){
       const before=await seek(q.at+1.1),label=d.id+' / '+q.id;
-      check(before.full&&before.visible&&before.count===4&&before.art===q.art&&before.shot===q.id,label+' fills the frame');
-      const moving=await seek(q.at+3.9);
+      check(before.full&&before.visible&&before.count===d.shots.length&&before.art===q.art&&before.shot===q.id,label+' fills the frame');
+      if(q.location)equal(await page.locator('#cineTitle').textContent(),q.location,label+' names the landmark');
+      const moving=await seek((d.shots[i+1]?.at??d.duration)-.25);
       check(delta(before.px,moving.px)>.2,label+' has visible motion');
-      await seek(i===3?0:d.duration-.1);
+      await seek(i===d.shots.length-1?0:d.duration-.1);
       const after=await seek(q.at+1.1),error=delta(before.px,after.px);
       equal(after.box,before.box,label+' repeatable crop');
       check(error<=.1,label+' repeatable picture after a seek ('+error+')');
@@ -56,7 +57,7 @@ run('direction',async({create,check,equal})=>{
       const calls=await page.evaluate(q=>{
         const {d,images}=paint,ctx=document.createElement('canvas').getContext('2d'),calls=[];
         const draw=ctx.drawImage.bind(ctx);
-        ctx.drawImage=(image,...a)=>{calls.push({src:image.src,opacity:ctx.globalAlpha});draw(image,...a);};
+        ctx.drawImage=(image,...a)=>{calls.push({src:new URL(image.src).pathname,opacity:ctx.globalAlpha});draw(image,...a);};
         CinematicIllustrations.draw(ctx,d,images,q.at+.25,320,180,false);return calls;
       },q);
       const blend=q.transition==='dissolve';
@@ -91,8 +92,8 @@ run('direction',async({create,check,equal})=>{
   for(const d of scenes){
     await start(d.id);
     let last;
-    for(const q of d.shots){
-      const a=await seek(q.at+.05),b=await seek(q.at+4);
+    for(const [i,q] of d.shots.entries()){
+      const a=await seek(q.at+.05),b=await seek((d.shots[i+1]?.at??d.duration)-.1);
       check(a.reduced&&a.art===q.art&&b.art===a.art&&delta(a.px,b.px)===0,d.id+' static hold '+q.id);
       if(last)check(delta(a.px,last.px)>1,d.id+' still advances to '+q.id);
       last=b;
@@ -100,6 +101,6 @@ run('direction',async({create,check,equal})=>{
   }
   await page.keyboard.press('Escape');
   check(!await page.locator('#appFatal').count(),'no fatal render errors');
-  equal(new Set(shots.map(s=>s.art)).size,24);
+  equal(new Set(shots.map(s=>s.art)).size,31);
   return shots;
 }).catch(e=>{console.error(e);process.exitCode=1;});

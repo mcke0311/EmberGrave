@@ -50,7 +50,10 @@ const Act1EnemyAnimation=(()=>{
   }
   function sampleAction(m,pose,spec){
     let kind,frame;const enc=m.encounter;
-    if(m.dead){
+    if(m.action?.state==='rise'){
+      // The fallen watchman and each Oathsworn use their own prone-to-ready poses.
+      kind='death';frame=5-Math.min(5,Math.floor(clamp(m.action.t/m.action.dur)*6));
+    }else if(m.dead){
       if(m.exploded||m.corpseT<=0)return;
       kind='death';const age=Math.max(0,12-m.corpseT),burst=m.def.deathBurst?Math.max(.6,m.def.deathBurst.windup||0):0;
       frame=burst?(age<burst?Math.min(2,Math.floor(clamp(age/burst)*3)):3+Math.min(2,Math.floor(clamp((age-burst)/.3)*3))):Math.min(5,Math.floor(clamp(age/.6)*6));

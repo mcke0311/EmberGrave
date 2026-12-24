@@ -2501,7 +2501,7 @@
       "id": "identity_barbarian_axe",
       "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_axe.webp",
       "weapon": "axe",
-      "anatomy": "hulking humanoid",
+      "anatomy": "zombie oathguard",
       "sequences": [
         "bolt",
         "volley",
@@ -2558,7 +2558,7 @@
       "id": "identity_barbarian_spear",
       "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_spear.webp",
       "weapon": "spear",
-      "anatomy": "hulking humanoid",
+      "anatomy": "zombie oathguard",
       "sequences": [
         "melee",
         "leap",
@@ -2579,7 +2579,7 @@
       "id": "identity_barbarian_sword",
       "reference": "assets/sprites/packed/actors/monsters/identity_barbarian_sword.webp",
       "weapon": "sword",
-      "anatomy": "hulking humanoid",
+      "anatomy": "zombie oathguard",
       "sequences": [
         "melee",
         "whirl",

@@ -398,14 +398,14 @@ const Game = (() => {
       });
     }
     function attach(playIntro=false) {
-      migrate();runtime={hero:state.player,map:state.map,rise:0,pulse:0,stageTime:0,caption:0,nav:0,trail:[]};
+      migrate();runtime={hero:state.player,map:state.map,rise:0,stageTime:0,caption:0,nav:0,trail:[]};
       if(state.map.id==="frosthaven"){UI.showOpening(false);caption(...lines.hearth);return;}
       const sc=state.map.opening,o=record(),s=o.stage;
       if(o.rescueBypassed)state.npcs=state.npcs.filter(n=>!travelers.includes(n.id));
       for(const n of state.npcs){n.scriptedMovement=true;n.openingTraveler=travelers.includes(n.id);}
       if(["arrival","awakening"].includes(s)) {
         const g=new Monster("frost_risen",sc.guard.x,sc.guard.y);
-        g.dead=true;g.corpseT=999;g.action={state:"death",dur:.6,t:.6};g.face(sc.cover.x,sc.cover.y);g.visAng=g.angT;runtime.guard=g;
+        g.dead=true;g.corpseT=999;g.startAction('rise',2.8);g.face(sc.cover.x,sc.cover.y);g.visAng=g.angT;runtime.guard=g;
       }
       if(s==="guard")spawn("guard",sc.guard);
       if(s==="rescue")sc.rescueEnemies.forEach((p,i)=>{if(i<2||allDead(["rescue0","rescue1"]))spawn("rescue"+i,p);});
@@ -530,10 +530,10 @@ const Game = (() => {
       if(p.action&&["attack","cast"].includes(p.action.state))o.hints.attack=true;
       if(onRoad()) {
         companions(dt);
-        if(o.stage==="arrival"&&U.dist(p.x,p.y,sc.guard.x,sc.guard.y)<8){stage("awakening");Sfx.play("shrine");addNova(sc.shard.x,sc.shard.y,2.3,"#f3ab87");}
+        if(o.stage==="arrival"&&U.dist(p.x,p.y,sc.guard.x,sc.guard.y)<8){stage("awakening");Sfx.play("shrine");addNova(sc.guard.x,sc.guard.y,2.3,"#9fe0ff");}
         if(o.stage==="awakening") {
           runtime.rise+=dt;
-          if(runtime.guard)runtime.guard.action.t=.6*(1-U.clamp(runtime.rise/2.8,0,1));
+          if(runtime.guard)runtime.guard.action.t=runtime.rise;
           if(runtime.rise>=2.8){runtime.guard=null;spawn("guard",sc.guard);stage("guard");}
         }
         if(o.stage==="road"&&!o.rescueBypassed&&U.dist(p.x,p.y,sc.rescue.x,sc.rescue.y)<11){sc.rescueEnemies.slice(0,2).forEach((pos,i)=>spawn("rescue"+i,pos));stage("rescue");}
@@ -545,12 +545,9 @@ const Game = (() => {
         }
         if(o.stage==="bossIntro"&&runtime.stageTime>=3)stage("boss");
         if(["bossIntro","boss"].includes(o.stage))bossProgress();
-        runtime.pulse+=dt;
-        const light=state.map.lights.find(l=>l.x===sc.shard.x&&l.y===sc.shard.y);
-        if(light)light.r=2.6+Math.sin(runtime.pulse*(o.stage==="awakening"?7:1.6))*.55;
         ambientLines();
       }
-      const objectives={arrival:"Follow Bryn toward Frosthaven",awakening:"Something is moving beside the shard",guard:"Put the fallen guard to rest",
+      const objectives={arrival:"Follow Bryn toward Frosthaven",awakening:"A fallen guard is rising from his grave",guard:"Put the fallen guard to rest",
         road:"Find the voices at the wrecked caravan",rescue:"Protect the stranded travelers",rescueTalk:"Speak to the travelers",escort:"Lead the travelers toward Frosthaven",
         combat:"Clear the risen from the gate",provision:"Prepare, then enter the courtyard",bossIntro:"The captain still keeps his watch",boss:"Defeat the Rimebound Captain",gate:"Bring everyone inside Frosthaven",hearth:"Speak with Seraneth by the hearth"};
       let hint="";const potion=p.belt.findIndex(b=>b?.count>0&&DATA.CONSUMABLES[b.id]?.healPct);
@@ -621,7 +618,7 @@ const Game = (() => {
       const x=U.isoX(actor.x,actor.y)-cam.x,y=U.isoY(actor.x,actor.y)-cam.y-elevLift(actor.x,actor.y,actor.surfaceId);
       ctx.save();ctx.translate(x,y);ctx.scale(1,.5);ctx.globalAlpha=k;ctx.globalCompositeOperation='screen';
       const light=ctx.createRadialGradient(0,0,2,0,0,57);
-      light.addColorStop(0,stage==='bossIntro'?'#8acaff88':stage==='hearth'?'#ffb66588':'#f7a08088');light.addColorStop(1,'#00000000');
+      light.addColorStop(0,stage==='hearth'?'#ffb66588':'#8acaff88');light.addColorStop(1,'#00000000');
       ctx.fillStyle=light;ctx.fillRect(-57,-57,114,114);ctx.restore();
     }
     return {begin,reset,active,onRoad,checkpoint,allowsTravel,brynHint,arrived,kill,update,interact,captureLoot,restoreLoot,cameraTarget,drawFocus,
@@ -1209,7 +1206,16 @@ const Game = (() => {
     else if(kind==='interact'||kind==='story')targets=[...map.props,...state.npcs].filter(p=>p.storyId===id&&!p.hidden);
     else if(kind==='talk')targets=state.npcs.filter(n=>!n.ferryId&&DATA.STORY_TOPICS[n.spriteOpts?.npcArt]?.some(t=>t.id===id));
     else if(kind==='survivor')targets=state.npcs.filter(n=>n.survivor);
-    else if(kind==='beacon'||kind==='trio')targets=state.monsters.filter(m=>!m.dead&&(kind==='beacon'?m.defId==='beacon':TRIO.includes(m.defId)));
+    else if((kind==='beacon'||kind==='trio')&&map.id===guide.zone){
+      // Co-op only streams nearby monsters. Keep discovered, uncleared stones
+      // pinned even while the guard is outside the player's view.
+      const anchors=beaconAnchors(map);
+      for(const site of guide.details)if(!site.done){
+        const guard=kind==='trio'&&state.monsters.find(m=>m.defId===site.guard&&!m.dead);
+        const target=guard||anchors.find(a=>a.id===site.beacon);
+        if(target)targets.push(target);
+      }
+    }
     else if(kind==='boss'||kind==='kill')targets=state.monsters.filter(m=>!m.dead&&m.defId===id);
     if(!targets.length){
       const arena=(kind==='kill'||kind==='boss')?DATA.BOSS_ARENAS?.[id]:null;
@@ -1933,7 +1939,7 @@ const Game = (() => {
     updateBossEncounter();
   }
   /* ---------------- Fallen North: beacons & the Oathsworn trio ---------------- */
-  const TRIO = ["barb_axe", "barb_pole", "barb_sword"];
+  const TRIO = DATA.OATHSWORN;
   function nearWalkable(map, x, y) {
     x |= 0; y |= 0;
     for (let r = 0; r < 9; r++)
@@ -1985,15 +1991,6 @@ const Game = (() => {
     q.destroyedBeaconIds=[...new Set(q.destroyedBeaconIds.filter(id=>ids.includes(id)))];
     q.beacons=q.destroyedBeaconIds.length;
   }
-  function trioAnchor(q,map) {
-    const anchors=beaconAnchors(map),named=anchors.find(a=>a.id===q.trioLandmarkId);
-    if(named){q.trioAnchor={x:named.x,y:named.y};return q.trioAnchor;}
-    const c=q.trioAnchor,sp=map.spawns.default,reach=computeReach(map,sp.x,sp.y);
-    if(c&&Number.isFinite(c.x+c.y)&&TerrainNavigation.clear(map,c.x,c.y,.4)&&reach[(c.x|0)+(c.y|0)*map.w]&&
-      (!map.surfaceVersion||TerrainSurface.supported(map,c.x,c.y,.4)))return c;
-    const target=anchors.slice().sort((a,b)=>c&&Number.isFinite(c.x+c.y)?U.dist2(a.x,a.y,c.x,c.y)-U.dist2(b.x,b.y,c.x,c.y):0)[0]||sp;
-    q.trioLandmarkId=target.id;q.trioAnchor={x:target.x,y:target.y};return q.trioAnchor;
-  }
   /* story NPCs that appear/leave based on quest state, in the current map —
      called on map entry AND whenever quest state changes (so they pop in live) */
   function syncConditionalNpcs() {
@@ -2030,30 +2027,53 @@ const Game = (() => {
         const mon=new Monster('beacon',a.x,a.y,{});mon.beaconId=a.id;state.monsters.push(mon);
       }
     } else {
-      const killed = q.trioKilled || [];
-      /* the Oathsworn hold the ground where they first rose — not the entrance */
-      const c = trioAnchor(q,map),reach=computeReach(map,c.x,c.y);
-      let n = 0;
-      for (const id of TRIO) {
-        if (killed.includes(id)) continue;
-        const a = (n++) * 2.1, pos = nearestReach(map,reach,c.x + Math.cos(a) * 4, c.y + Math.sin(a) * 4);
-        const m = new Monster(id, pos.x, pos.y, {}); state.monsters.push(m);
-        /* they wait, un-aggroed, until you come back into their sight */
-      }
+      spawnTrio();
     }
   }
-  function spawnTrio() {
-    const q = state.quests.q8b, killed = q.trioKilled || [];
-    const c = trioAnchor(q,state.map),reach=computeReach(state.map,c.x,c.y);
-    centerMsg("THE OATHSWORN COME", "Korvath's honor-guard rise to the dark");
-    Sfx.play("vox_boss"); fx.shake = 6;
-    let n = 0;
+  // Derive homes from this layout's landmarks, including on legacy saves that
+  // recorded a single trioAnchor. No order of destruction changes an assignment.
+  function spawnTrio(rising=false) {
+    const q = state.quests.q8b, map = state.map;
+    if (map.id !== "north_wild" || !q?.trioSpawned || state.flags.fn_temple_open) return;
+    const anchors = beaconAnchors(map);
     for (const id of TRIO) {
-      if (killed.includes(id)) continue;
-      const a = (n++) * 2.1, pos = nearestReach(state.map,reach,c.x + Math.cos(a) * 5, c.y + Math.sin(a) * 5);
-      const m = new Monster(id, pos.x, pos.y, {}); m.aggro = true;
-      state.monsters.push(m); addNova(pos.x, pos.y, 1.6, "#9fe0ff");
+      if (q.trioKilled?.includes(id) || state.monsters.some(m => m.defId === id)) continue;
+      const a = anchors.find(p => p.id === DATA.ENEMIES[id].oathBeacon);
+      const guard = new Monster(id, a.x, a.y);
+      state.monsters.push(guard);
+      if (rising) {
+        guard.startAction("rise", .9);
+        addNova(a.x, a.y, 1.6, "#7fffe0");
+      }
     }
+    if (rising) {
+      centerMsg("THE OATHSWORN RISE", "One dead guard at each broken beacon");
+      Sfx.play("vox_boss"); fx.shake = 6;
+    }
+  }
+  // The shatter animation lasts only as long as the monster's corpse.
+  // Keep the broken stone as scenery so returning players can find the site.
+  function drawBrokenBeacons(cam,inView) {
+    const broken=state.quests.q8b?.destroyedBeaconIds;
+    if(!broken?.length)return;
+    const clip=DATA.ACT1_ANIMATIONS.beacon.clips.death;
+    for(const a of beaconAnchors(state.map)){
+      if(!broken.includes(a.id))continue;
+      const sx=U.isoX(a.x,a.y)-cam.x,sy=U.isoY(a.x,a.y)-cam.y-elevLift(a.x,a.y);
+      if(!inView(sx,sy)||state.monsters.some(m=>m.beaconId===a.id&&!m.exploded))continue;
+      ctx.save();LevelTerrain.clipBehind(ctx,state.map,cam,a.x,a.y,a.surfaceId);
+      SpriteAssets.drawFrame(ctx,SpriteAssets.getFrame(clip.asset,clip.row*6+5),sx,sy);
+      ctx.restore();
+    }
+  }
+  function introduceOathsworn() {
+    // Only live kills start the interlude. A world owns its delayed callbacks,
+    // so a skip, disabled movies or travel cannot strand the quest.
+    if (headless) state._pendingScene = 'oathsworn';
+    else if (typeof Cinematics !== 'undefined') Cinematics.request('oathsworn');
+    if (headless || (typeof Cinematics !== 'undefined' && Cinematics.playing))
+      afterDelay(0, () => spawnTrio(true));
+    else spawnTrio(true);
   }
   /* called from onMonsterDeath for beacon / trio kills */
   function beaconQuestKill(mon) {
@@ -2068,14 +2088,14 @@ const Game = (() => {
       addNova(mon.x, mon.y, 2.2, "#7fffe0");
       if (q.beacons >= 3 && !q.trioSpawned) {
         q.trioSpawned = true;
-        q.trioLandmarkId=anchor.id;q.trioAnchor = { x: anchor.x, y: anchor.y };
-        msg("The last beacon shatters — the sky tears open.", "#9fe0ff");
-        afterDelay(0.6, spawnTrio); // Let the beacon's death burst clear.
+        msg("The last beacon shatters. The dead answer Korvath’s call.", "#9fe0ff");
+        afterDelay(0.6, introduceOathsworn); // Let the beacon's death burst clear.
       } else msg(`A beacon goes dark. (${q.beacons}/3)`, "#7fffe0");
       UI.renderIfOpen("quest");
-    } else if (TRIO.includes(mon.defId)) {
+    } else if (q.trioSpawned && TRIO.includes(mon.defId)) {
       q.trioKilled = q.trioKilled || [];
-      if (!q.trioKilled.includes(mon.defId)) q.trioKilled.push(mon.defId);
+      if (q.trioKilled.includes(mon.defId)) return;
+      q.trioKilled.push(mon.defId);
       if (q.trioKilled.length >= 3) {
         q.state = "reward";
         state.flags.fn_temple_open = true;
@@ -4437,6 +4457,7 @@ const Game = (() => {
       }
       ctx.restore();
     }
+    if(m.id==='north_wild')drawBrokenBeacons(cam,inView);
     if(state.flags.opening&&!(typeof Cinematics!=='undefined'&&Cinematics.playing))opening.drawFocus(ctx,cam);
 
     /* ---- ground items: ICONS ONLY (flat). Their name labels are drawn later, on top of
@@ -5324,7 +5345,12 @@ const Game = (() => {
     /* Contact shadows share the same ground anchor for models and sprites. */
     ctx.save();
     const lift=ground?.jumpZ||0,shadowY=sy+3+(opts.threePlayer||state.map.surfaceVersion?lift:0);
-    if(opts.threePlayer||pose.ex?.conversation){ctx.globalAlpha=alpha;drawHeroShadow(sx,shadowY,footprint,lift);}
+    if(ground?.def?.oathBeacon||ground?.beaconId){
+      // Anchor the wide stances to the snow. The collapsed stone lies flat
+      // beneath the guard and no longer casts a second, upright shadow.
+      ctx.globalAlpha=alpha;
+      if(!ground.dead||!ground.beaconId)drawHeroShadow(sx,shadowY-7,footprint*1.35,lift);
+    }else if(opts.threePlayer||pose.ex?.conversation){ctx.globalAlpha=alpha;drawHeroShadow(sx,shadowY,footprint,lift);}
     else{
       ctx.globalAlpha=.3*alpha;ctx.fillStyle='#000';ctx.beginPath();
       ctx.ellipse(sx+2,shadowY,16*footprint,6.5*footprint,0,0,Math.PI*2);ctx.fill();
@@ -5383,7 +5409,7 @@ const Game = (() => {
     sy -= elevLift(point.x, point.y,point.surfaceId);   // stand on top of raised terrain
     let alpha = visibility;
     if(e.defId==='dune_shade'&&!e.dead&&e.imperialCombat?.withdrawUntil>state.time&&e.moving)alpha*=.48;
-    if (e.dead && e.corpseT !== undefined && e.corpseT < 3) alpha = Math.max(0, e.corpseT / 3);
+    if (e.dead && !e.beaconId && e.corpseT !== undefined && e.corpseT < 3) alpha = Math.max(0, e.corpseT / 3);
     /* beacons are obelisks, not figures — draw the rune-stone with a barrier glow */
     if ((e.beacon || e.defId==="boss_portal")&&!e.pose().ex?.act1Animation) {
       if(typeof Act2EnemyAnimation!=='undefined'&&Act2EnemyAnimation.drawRitualRemains(ctx,e,sx,sy,alpha))return;

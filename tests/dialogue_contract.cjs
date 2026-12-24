@@ -172,15 +172,17 @@ for(const [id,news] of Object.entries(D.CAMP_NEWS))for(const item of news){
 const intros=JSON.parse(read('assets/cinematics/introductions/prompts.json')).prompts;
 const narrators=['Seraneth','Bryn','Oris','Edran Vael','Ilyan','The Last Watchman'];
 let cues=0;
-assert.deepEqual(Array.from(Scenes.all,s=>s.id),['game_intro','act1','act2','act3','act4','act5']);
-assert.equal(script.filter(row=>row.cue.startsWith('scene.')).length,24,'unique introduction recordings');
-for(const [act,scene] of Scenes.all.entries()){
-  assert.equal(scene.captions.length,4,scene.id+' narration');
-  assert.equal(scene.shots.length,4,scene.id+' illustrations');
+assert.deepEqual(Array.from(Scenes.all,s=>s.id),['game_intro','act1','oathsworn','act2','act3','act4','act5']);
+assert.equal(script.filter(row=>row.cue.startsWith('scene.')).length,31,'unique cinematic recordings');
+for(const scene of Scenes.all){
+  const expected=scene.id==='game_intro'?6:scene.id==='act1'?5:4;
+  assert.equal(scene.captions.length,expected,scene.id+' narration');
+  assert.equal(scene.shots.length,expected,scene.id+' illustrations');
   for(const [i,c] of scene.captions.entries()){
     const shot=scene.shots[i],end=scene.shots[i+1]?.at??scene.duration;
     assert.ok(c.at>=shot.at&&c.to>c.at&&c.to<=end,'voice runs outside '+scene.id+' shot '+i);
-    assert.equal(c.speaker,narrators[act],scene.id+' narrator');
+    const command=scene.id==='game_intro'&&i===5||scene.id==='act1'&&i===2;
+    assert.equal(c.speaker,command?'Korvath':scene.id==='oathsworn'?'Halvar':narrators[scene.act],scene.id+' narrator');
     assert.ok(c.at+take(c.speaker,c.text)<=c.to-.099,'clipped '+scene.id+' '+c.text);
     cues++;
     const key=shot.art;

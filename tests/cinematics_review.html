@@ -119,17 +119,17 @@ nav .actions{margin:0 0 14px}
 </nav>
 </div>
 </main>
-<script src="js/voice_catalog.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/cinematic_scenes.js"></script>
-<script src="js/cinematic_illustrations.js"></script>
+<script src="js/voice_catalog.js?oathsworn=1"></script>
+<script src="js/audio.js?oathsworn=1"></script>
+<script src="js/cinematic_scenes.js?oathsworn=1"></script>
+<script src="js/cinematic_illustrations.js?oathsworn=1"></script>
 <script>
 'use strict';
 // Use the production catalog, renderer and score without starting a game or opening a hero save.
 const $=id=>document.getElementById(id), films=CinematicScenes.all;
 const canvas=$('art'), ctx=canvas.getContext('2d',{alpha:false});
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-const artPath=q=>'assets/cinematics/introductions/'+q.art+'.webp';
+const artPath=q=>CinematicScenes.artPath(q.art);
 let scene, pictures, position=0, playing=false, continuous=false, last, cue=0;
 let releaseMusic,releaseSounds,raf,version=0,painted,subtitle;
 const volume=Sfx.vol.master;

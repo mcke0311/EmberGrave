@@ -1232,7 +1232,7 @@ const MapGen = (() => {
     }
     m.spawns={default:{x:9.5,y:73.5},awakening:{x:77.5,y:66.5},rescue:{x:35.5,y:43.5},
       escort:{x:28.5,y:42.5},combat:{x:68.5,y:17.5},provision:{x:78.5,y:18.5},boss:{x:83.5,y:17.5},gate:{x:88.5,y:11.5}};
-    m.opening={road,guard:{x:81.5,y:64.5},shard:{x:83,y:66},cover:{x:76.5,y:68},secondCover:{x:73,y:19},
+    m.opening={road,guard:{x:81.5,y:64.5},grave:{x:83,y:66},cover:{x:76.5,y:68},secondCover:{x:73,y:19},
       rescue:{x:28,y:42},rescueEnemies:[{x:31,y:39},{x:26,y:38},{x:23,y:42}],
       travelers:[{x:27,y:45},{x:29,y:45}],rescueCover:{x:34,y:45},
       shelter:[{x:74,y:20},{x:73,y:21},{x:72,y:20}],cache:{x:78,y:21},
@@ -1252,10 +1252,9 @@ const MapGen = (() => {
       ["woodpile",70,21],["crate",71,23],["grave",80,24],["grave",94,20],["grave",94,17]])
       addProp(m,type,x,y,{blocks:true,...(type==="brazier"?{extinguished:true}:{})});
     addProp(m,"crate",78,21,{blocks:true,interact:"opening_supply",label:"Watch supplies — two healing draughts"});
-    addProp(m,"embershard",83,66,{blocks:true});
-    addLight(m,83,66,2.6,"#be735d",false);
+    addProp(m,"grave",m.opening.grave.x,m.opening.grave.y,{blocks:true});
     // Three visual chapters along the continuous trail: abandoned watch posts,
-    // the shard-struck burial ground, then the warm lights of the refuge.
+    // the watch burial ground, then the warm lights of the refuge.
     for(const [type,x,y] of [["crate",7,74],["deadtree",31,74],["rock",48,71],
       ["cart",59,71],["woodpile",62,70],["grave",78,64],["grave",79,62],["grave",85,65],
       ["rock",92,56],["deadtree",72,43],["grave",51,45],["grave",48,45],["grave",45,45],
@@ -1883,9 +1882,9 @@ const MapGen = (() => {
         ['entry','The broken watch road',12,80,9,8],
         ['watch','Last Watch crossroads',42,76,13,11,'watchtower'],
         ['mine','Abandoned minehead',43,113,11,10,'minehead'],
-        ['watch_beacon','The fallen watch-post',73,49,12,11,'tollhouse'],
-        ['burial_beacon','The oath burial ground',94,86,13,12,'memorial'],
-        ['quarry_beacon','The silent quarry',124,48,13,12,'supports'],
+        ['watch_beacon',DATA.OATH_SITES.watch_beacon,73,49,12,11,'tollhouse'],
+        ['burial_beacon',DATA.OATH_SITES.burial_beacon,94,86,13,12,'memorial'],
+        ['quarry_beacon',DATA.OATH_SITES.quarry_beacon,124,48,13,12,'supports'],
         ['forecourt','The temple forecourt',138,85,12,12,'temple'],
         ['caravan','The lost caravan',71,117,10,8],
         ['overlook','The northern overlook',108,18,9,8,'pilgrim_stones'],
@@ -5030,7 +5029,7 @@ const MapGen = (() => {
     if(!composition||m.settlement)for(let i=0;i<mask.length;i++)if(m.floor[i]>=4)mask[i]=1;
     if(m.opening){
       protectRect(m,mask,m.opening.bossTrigger);
-      for(const p of [m.opening.guard,m.opening.shard,m.opening.cover,m.opening.secondCover,m.opening.rescueCover,
+      for(const p of [m.opening.guard,m.opening.grave,m.opening.cover,m.opening.secondCover,m.opening.rescueCover,
         ...m.opening.travelers,...m.opening.rescueEnemies,...m.opening.shelter])markDisc(m,mask,p.x,p.y,1.7);
     }
     return mask;

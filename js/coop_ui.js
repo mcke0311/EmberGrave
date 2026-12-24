@@ -150,11 +150,11 @@ const CoopUI=(()=>{
     if(!e.id||receivedFilms.has(e.id))return;
     if(activeFilm)cinematicEnded(activeFilm);
     receivedFilms.add(e.id);activeFilm=e.id;
-    const scene=DATA.ACT_INTROS[e.worldId];
-    if(!scene||scene!==e.scene){finishFilm(e.id);return;}
+    const scene=CinematicScenes.get(e.scene);
+    if(!scene?.act||scene.zone!==e.worldId){finishFilm(e.id);return;}
     if(e.waitForParty&&e.worldId===Game.state?.map?.id)areaFilm=e.id;
     if(dialog?.open)close();
-    Cinematics.playPartyScene(scene,e).then(()=>finishFilm(e.id));
+    Cinematics.playPartyScene(scene.id,e).then(()=>finishFilm(e.id));
   }
   return {open,close,status,refresh,tick,party,management,skillPick,travel,closeTravel,cinematic,cinematicEnded,resetCinematics,interruptCinematic,get waitingForFilm(){return !!areaFilm;},get isOpen(){return !!dialog?.open;},get travelId(){return travelId;}};
 })();

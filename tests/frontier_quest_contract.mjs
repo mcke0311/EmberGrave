@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {fixture} from './boss_fixture.mjs';
-const f=fixture({gameExports:['setupBeaconQuest','beaconQuestKill','placeEvents','rescuedSurvivors','spawnTrio','syncOptionalQuests','interactOnSurface']}),
+const f=fixture({gameExports:['setupBeaconQuest','beaconQuestKill','pinTargets','placeEvents','rescuedSurvivors','spawnTrio','syncOptionalQuests','interactOnSurface']}),
  {Game:G,MapGen:M,Player,Monster,TerrainNavigation:N,DATA:D}=f,T=G.__bossTest,Npc=vm.runInContext('Npc',f.ctx);
 let checks=0;const ok=(v,m)=>{checks++;assert.ok(v,m);};
 function fresh(zone='north_wild',seed=12345){
@@ -10,7 +10,27 @@ function fresh(zone='north_wild',seed=12345){
  Object.assign(p,s.map.spawns.default);p.stats.maxHp=p.hp=1e6;T.setState(s);return s;
 }
 function returnTo(s,id){s.map=M.generate(id,s.seed);s.monsters=[];T.setState(s);Object.assign(s.player,s.map.spawns.default);T.setupBeaconQuest(s.map);}
-for(const order of [[0,1,2],[2,0,1],[1,2,0],[2,1,0]]){
+const homes={barb_axe:'watch_beacon',barb_pole:'burial_beacon',barb_sword:'quarry_beacon'};
+function verifyGuards(s){
+ const alive=Object.keys(homes).filter(id=>!s.quests.q8b.trioKilled?.includes(id));
+ const guards=s.monsters.filter(m=>m.defId in homes);
+ const guide=D.questGuide(s,D.QUESTS.find(q=>q.id==='q8b'));
+ ok(guide.details.filter(site=>!site.done).length===alive.length,'journal counts remaining guards');
+ s.flags.pinnedQuest='q8b';s.map.explored.fill(1);
+ const visible=s.monsters;s.monsters=[];const pins=T.pinTargets();s.monsters=visible;
+ ok(pins.length===alive.length,'streaming a distant guard out preserves its pin');
+ s.map.explored.fill(0);ok(!T.pinTargets().length,'undiscovered stones remain hidden');
+ ok(guards.length===alive.length,'one guard for each uncleared stone');
+ for(const id of alive){
+  const m=guards.find(g=>g.defId===id),a=s.map.frontier.anchors.beacons.find(p=>p.id===homes[id]);
+  ok(m?.def.family==='undead'&&m.def.oathBeacon===a.id,id+' is a zombie bound to its beacon');
+  ok(m.x===a.x&&m.y===a.y&&!m.aggro,id+' starts at its stone without pursuing a distant hero');
+  ok(pins.some(p=>p.x===a.x&&p.y===a.y)&&guide.details.some(site=>!site.done&&site.guard===id&&site.beacon===a.id&&
+    site.label.includes(m.name.split(',')[0])),id+' journal and map agree on its beacon');
+  ok(N.findPath(s.map,s.player,m,{radius:.36}),'unreachable Oathsworn '+id);
+ }
+}
+for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
  const s=fresh(),q=s.quests.q8b={state:'active'};T.setupBeaconQuest(s.map);
  const ids=s.map.frontier.anchors.beacons.map(a=>a.id);
  for(const index of order){
@@ -24,16 +44,40 @@ for(const order of [[0,1,2],[2,0,1],[1,2,0],[2,1,0]]){
   Object.assign(q,restored);s.quests.q8b=q;
  }
  ok(q.beacons===3&&q.trioSpawned,'three distinct beacons failed');
- const trio=s.monsters.slice();ok(trio.length===3,'Oathsworn missing after re-entry');
- for(const mon of trio){ok(N.findPath(s.map,s.player,mon,{radius:.36}),'unreachable Oathsworn');T.beaconQuestKill(mon);}
+ verifyGuards(s);
+ for(const index of order){
+  const mon=s.monsters.find(m=>m.defId===Object.keys(homes)[index]);
+  T.beaconQuestKill(mon);const n=q.trioKilled.length;T.beaconQuestKill(mon);
+  ok(q.trioKilled.length===n,'duplicate guard death counted twice');
+  if(n<3){
+   ok(!s.flags.fn_temple_open,'temple opened before all three guards fell');
+   returnTo(s,'north_wild');verifyGuards(s);
+  }
+ }
  ok(q.state==='reward'&&s.flags.fn_temple_open,'temple did not unlock');
  returnTo(s,'north_wild');ok(!s.monsters.length,'completed beacon encounter respawned');
 }
+// The live encounter must agree with a reload even for a shuffled landmark list.
+for(const seed of [0,1,2,12345,320040388,4294967295]){
+ const s=fresh('north_wild',seed);s.quests.q8b={state:'active'};T.setupBeaconQuest(s.map);
+ const stones=s.monsters.splice(0);
+ stones.forEach(m=>T.beaconQuestKill(m));
+ s.map.frontier.anchors.beacons.reverse();
+ T.flush(.55);ok(!s.monsters.length,'the last stone can finish shattering');
+ T.flush(.1);T.spawnTrio();verifyGuards(s);
+ for(const m of s.monsters){
+  const frames=[];
+  for(let i=0;i<6;i++){frames.push(m.pose().ex.act1Animation?.frame);m.update(.151,s.player,s.map);}
+  ok(frames.join()==='5,4,3,2,1,0'&&m.pose().ex.act1Animation?.rest,m.defId+' rises once before standing guard');
+  m.wanderT=0;m.update(.1,s.player,s.map);
+ }
+ verifyGuards(s);
+}
 for(const count of [0,1,2,3]){
- const s=fresh();s.quests.q8b={state:'active',beacons:count,trioAnchor:{x:-1000,y:1e6}};
+ const s=fresh();s.quests.q8b={state:'active',beacons:count,trioAnchor:{x:-1000,y:1e6},trioLandmarkId:'quarry_beacon'};
  T.setupBeaconQuest(s.map);const q=s.quests.q8b;
  ok(q.destroyedBeaconIds.length===count&&q.beacons===count,'legacy count migration lost credit');
- if(count===3)ok(s.monsters.every(m=>N.findPath(s.map,s.player,m,{radius:.36})),'legacy trio position was not repaired');
+ if(count===3)verifyGuards(s);
  else ok(s.monsters.length===3-count,'legacy beacon remainder wrong');
 }
 let s=fresh();s.quests.q7={state:'active',count:0};

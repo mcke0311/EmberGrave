@@ -2,7 +2,7 @@
 
 `catalog.json` covers 145 definitions and 54 art identities. Its zone lists follow the local enemy families, the scripted opening, dens and nests. The builder also follows summons and includes the Oathsworn. `legacy.json` preserves previously imported variants and the two northern copies of older Act IV sheets, so repacking one character keeps all 361 action sequences available. Each sequence has six frames. `generated.json` records the generation prompts and sources. `import.json` records source hashes, packed entries, anchors and picking masks.
 
-Sigrun has her own sheet with 18 frames. Repack it with `python tools/import_act1_animations.py --only sigrun`. The hound still uses the original shared sheet.
+Brokkar, Vandil and Sigrun each have a dedicated 18-frame sheet. Repack all three with `python tools/import_act1_animations.py --only brokkar vandil sigrun`. Their original art IDs still identify the weapons. The packed sheets in revision `224624d814e0` served as references for the new zombie art. Their [combat portraits](../ui/portraits/oathsworn.webp) use the same order as the cinematic. The live encounter plays the six death poses in reverse as the guards rise, then switches to their normal ready poses. On returning to the area, players find only the guards they have yet to defeat, already standing.
 
 `Act1EnemyAnimation` samples simulation-owned windup, release, motion, recovery, death-burst, and corpse clocks. It never rolls combat randomness or applies damage. Corpse poses persist for the existing twelve-second lifetime and disappear when consumed. Beacon and teleport anticipation samples their existing cooldowns; no spawn or teleport delay is introduced. Korvath uses separate clips for both phases.
 
