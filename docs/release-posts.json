@@ -85,7 +85,18 @@
     "contentHash": "sha256:a2e8a8d6d29aad29c4dac2d7eb58d23c5bc66a53ab530bb286f63405d0ef2866",
     "posts": {
       "youtube": "https://www.youtube.com/post/UgkxDVX794Qam63MxyJwBhz2-pU_5QXvvbEl",
-      "itch": "https://embergravegame.itch.io/embergrave/devlog/1909730/gravebinder-minions-grow-with-you-and-mobile-gear-is-easier-to-compare"
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1909730/gravebinder-minions-grow-with-you-and-mobile-gear-is-easier-to-compare",
+      "kofi": "https://ko-fi.com/post/Which-ring-would-you-give-up-O6L32D3RKM"
+    }
+  },
+  {
+    "version": 46,
+    "commit": "d9f6fa47416e8ac2fa9088b7ef7455cc6662bfa0",
+    "contentHash": "sha256:8a689d26ae585d3cd56356a5bfc447e44be94658e526129024c4ea7214da4acb",
+    "posts": {
+      "kofi": "https://ko-fi.com/post/What-does-the-little-gold-ring-mean-V8O82D3U8J",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1909889/minion-life-bars-now-show-when-your-undead-heal-faster",
+      "youtube": "https://www.youtube.com/post/Ugkx9Q3Cn5kMPOy5-SL3RekEOVMxOm1uWD4G"
     }
   }
 ]
