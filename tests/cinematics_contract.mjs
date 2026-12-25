@@ -20,15 +20,15 @@ let checks=0;const ok=(condition,message)=>{checks++;assert.ok(condition,message
 async function ready(){for(let i=0;i<40&&!C.state?.ready;i++)await Promise.resolve();ok(C.state?.ready,'scene became ready');}
 function skip(){listeners.get('keydown')({key:'Escape',preventDefault(){},stopImmediatePropagation(){}});}
 
-const ids=['game_intro','act1','oathsworn','act2','act3','act4','act5'];
+const ids=['game_intro','act1','oathsworn','theft','act2','act3','act4','act5'];
 const arrivals={north_wild:'act1',marshcamp:'act2',khalcamp:'act3',cathedral1:'act4',hellgate:'act5'};
 assert.deepEqual(Array.from(S.all,d=>d.id),ids);
 assert.deepEqual({...D.ACT_INTROS},arrivals);
 const pictures=new Set(),spoken=new Set();
-const lengths={game_intro:[0,30,6],act1:[1,20,5],oathsworn:[1,13,4],act2:[2,20,4],act3:[3,20,4],act4:[4,20,4],act5:[5,20,4]};
+const lengths={game_intro:[0,30,6],act1:[1,20,5],oathsworn:[1,13,4],theft:[1,12.8,3],act2:[2,20,4],act3:[3,20,4],act4:[4,20,4],act5:[5,20,4]};
 for(const d of S.all){
   const [act,duration,shots]=lengths[d.id];
-  const where=act?Object.keys(arrivals)[act-1]:'frosthaven_approach';
+  const where=d.id==='theft'?'arena_korvath':act?Object.keys(arrivals)[act-1]:'frosthaven_approach';
   ok(d.act===act&&d.zone===where&&D.ZONES[where]&&d.arrival===(arrivals[where]===d.id?where:null),d.id+' trigger');
   ok(d.chapter===['PROLOGUE','ACT I','ACT II','ACT III','ACT IV','ACT V'][act],d.id+' chapter');
   ok(d.duration===duration&&d.presentation==='illustrated'&&d.shots.length===shots,d.id+' paintings');
@@ -47,7 +47,7 @@ for(const d of S.all){
     pictures.add(q.art);spoken.add(c.text);
   }
 }
-ok(pictures.size===31&&spoken.size===31,'distinct paintings and lines');
+ok(pictures.size===34&&spoken.size===34,'distinct paintings and lines');
 const prologue=S.get('game_intro'),north=S.get('act1'),guards=S.get('oathsworn');
 ok(/Embershard falls into Korvath’s grave/.test(prologue.shots[4].text)&&
   prologue.captions[5].speaker==='Korvath','the shard wakes Korvath in his grave');
@@ -76,6 +76,17 @@ const partway={quests:{q8b:{state:'active',beacons:2}},characterFlags:{cinematic
 ok(!C.initialize(partway,true).unlocked.oathsworn,'two broken stones do not unlock the interlude');
 partway.campaignsByDifficulty={0:{quests:{q8b:{trioSpawned:true}}}};
 ok(C.initialize(partway,true).seen.oathsworn,'older saves past the stones can replay the interlude without an interruption');
+ok(!partway.characterFlags.cinematics.unlocked.theft,'the temple fight has not happened at the beacons');
+partway.campaignsByDifficulty[0].quests.q9={state:'reward'};
+ok(C.initialize(partway,true).unlocked.theft,'prior Korvath victory unlocks the theft without interrupting play');
+for(const v of [1,2]){
+  const legacy={characterFlags:{cinematics:{v,seen:{act1:true},unlocked:{act1:true}}},
+    campaignsByDifficulty:{1:{flags:{'dead_korvath@1':true}}}};
+  const films=C.initialize(legacy,true);
+  ok(films.unlocked.theft&&films.seen.oathsworn&&!films.unlocked.act2,
+    'a prior difficulty can have the temple kill without a quest turn-in, film book v'+v);
+  ok(!D.embershardHunt(legacy).first,'film history cannot grant a stone on the current difficulty');
+}
 const dig=C.initialize({flags:{seen_act3:true},quests:{q15:{state:'done'},q16:{state:'active'}},shrines:['cathedral1']},true);
 ok(!dig.seen.act4&&!dig.unlocked.act4,'the shrine and quest from the dig do not prove cathedral entry');
 const done=C.initialize({flags:{ending:'seal',seenIntro:true},quests:{q18:{state:'done'}},shrines:['hellgate']},true);
@@ -109,6 +120,8 @@ ok(await instant==='skipped'&&!C.active&&mixing===0,'skip during loading cannot 
 const replaced=C.request('act4');s.map=f.MapGen.generate('frosthaven',123);C.tick(.1);
 ok(await replaced==='cancelled'&&!C.active,'changing map cancels obsolete presentation');
 G.options.cinematics=false;
+ok(await C.request('theft')==='skipped'&&!C.active&&s.characterFlags.cinematics.seen.theft&&s.characterFlags.cinematics.unlocked.theft,
+  'disabled films never hold the fight or lose the theft replay');
 ok(await C.request('act4')==='skipped'&&s.characterFlags.cinematics.seen.act4&&s.characterFlags.cinematics.unlocked.act4,
   'autoplay off still unlocks replay');
 G.options.cinematics=true;
@@ -127,4 +140,4 @@ for(const id of ['last_cart','korvath','ledger','mire_shard','hell_portal','veth
   ok(!C.eligible(id)&&await C.request(id,{replay:true})==='skipped'&&!C.active,'retired '+id+' cannot start');
 }
 G.saveGame=originalSave;
-console.log('PASS '+checks+' cinematic contract checks for seven films, save migration, cleanup and unblocked encounters');
+console.log('PASS '+checks+' cinematic contract checks for eight films, save migration, cleanup and unblocked encounters');

@@ -106,7 +106,7 @@ try {
         await game.enterMap('frosthaven','from_wild',{openingMode:'gate'});test.opening.update(.05);render();
         ok(!!doc.querySelector('.opening-arrival:not([hidden])'),'Frosthaven title visible');
         game.interact(game.state.npcs.find(n=>n.id==='sera'));
-        ok(doc.querySelector('.dlgtext').textContent==='The light spared you. It did not spare them.','short Seraneth greeting');
+        ok(/three Embershards.*gates of Hell.*Even to me/.test(doc.querySelector('.dlgtext').textContent),'Seraneth explains the stakes and exacts the promise');
         ok(game.state.flags.seenIntro&&game.state.flags.opening.stage==='done','handoff finishes');
         ui.closeAll();render();results.push(`${option.text}: ${elapsed.toFixed(1)}s through combat, boss ${(elapsed-bossStart).toFixed(1)}s, ${p.hp.toFixed(0)}/${p.stats.maxHp} life${withSummons?' (with summons)':''}`);
       }

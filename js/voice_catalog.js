@@ -16,9 +16,9 @@ const VoiceCatalog = {
   "b11dad973a8b6ffa",
   4.08
  ],
- "Seraneth\nThe shard makes him live that night over and over.": [
-  "6b04d5129c01c400",
-  3.48
+ "Seraneth\nAn Embershard called him back to duty.": [
+  "3695d9cbdad8c0b3",
+  3.336
  ],
  "Korvath\nThey’re coming through again!": [
   "8d757123162c81f1",
@@ -60,6 +60,18 @@ const VoiceCatalog = {
   "9ae00f9aa3e20b44",
   3.912
  ],
+ "Vorthel\nHe’s turned his back. Take them both.": [
+  "167b8ce1551e55c6",
+  3.312
+ ],
+ "Vorthel\nLeave the one in his chest. Ride for Greywater.": [
+  "3f34338f561cb948",
+  3.672
+ ],
+ "Korvath\nBring them back! I can still hear them!": [
+  "59f1c66488a58bd6",
+  3.096
+ ],
  "Oris\nAt Greywater, you pay when you get off the ferry.": [
   "9171ecf535efac73",
   3.936
@@ -84,9 +96,9 @@ const VoiceCatalog = {
   "00a45b8016f65c76",
   3.312
  ],
- "Edran Vael\nThen the earth opened under our feet.": [
-  "befc29a7390ff330",
-  2.664
+ "Edran Vael\nThen the Choir raised the city beneath it.": [
+  "2b748e4ef8d26370",
+  3.216
  ],
  "Edran Vael\nIt’s the top of a streetlamp.": [
   "5d7adff1641efd49",
@@ -120,8 +132,8 @@ const VoiceCatalog = {
   "1cdd70d1be9ae98f",
   2.4
  ],
- "The Last Watchman\nIf you see me in there, keep walking.": [
-  "9039159b054d7061",
+ "The Last Watchman\nLook at the shadow. That’s how you’ll know.": [
+  "b4767f75c4e745f7",
   3.192
  ],
  "Bryn\nThere you are. Easy now. Can you walk? We’ve got to reach the wall.": [
@@ -268,13 +280,97 @@ const VoiceCatalog = {
   "0938f0ea9402dca4",
   3.024
  ],
- "sera\nThe light spared you. It did not spare them.": [
-  "2c52e39509aa056d",
-  4.584
+ "sera\nI broke the Sunderstone to stop the Render. Its heart split into three Embershards. In the wrong hands, they could open the gates of Hell forever. Promise me you’ll never hand them over. Even to me.": [
+  "11aa4d82a0d58fa6",
+  14.496
  ],
- "vael\nWho do you trust with the core?": [
-  "3a9d0cf801ca495b",
-  2.856
+ "vael\nHer shadow moves with her. The sword is still. It’s Seraneth.": [
+  "a0ddc8ec447b149a",
+  5.448
+ ],
+ "sera\nFind the three Embershards. They can open the gates of Hell forever. Surrender them to no one. Even if I ask.": [
+  "db2ab5f7b0684d23",
+  8.568
+ ],
+ "freed\nI saw all three at the temple. The one in Korvath’s chest drew him to the two under the snow. He put those on the altar.": [
+  "6821c3bd4c40f50f",
+  10.056
+ ],
+ "narrator\nThe Silent Choir escaped with two Embershards. The third is still in Korvath’s chest.": [
+  "8c3c082f6f7cc2bc",
+  6.216
+ ],
+ "narrator\nYou lift the first Embershard from Korvath’s chest. At last, his hand lets go of his sword. The Choir fled to Greywater with the other two.": [
+  "10e0c36c56f88f16",
+  10.536
+ ],
+ "oris\nThe riders crossed here with two Embershards. Six passengers followed them into the water. Somebody on this landing saw why.": [
+  "fffa377c661b6bfb",
+  10.32
+ ],
+ "oris\nTom found the Choir’s plans. They drowned him to keep him quiet. The Mire Mother holds his soul. An Embershard keeps her alive.": [
+  "b0112686d005ad04",
+  9.864
+ ],
+ "narrator\nThe Mire Mother is dead. You carry two Embershards. Her makers took the last to Khal-Zahir, along with a memory stolen from Little Tom.": [
+  "7b2a6498fb06a5c1",
+  10.272
+ ],
+ "edran\nThe Choir raised the buried cities to summon Azram. If we can find Ilyan, he can tell us what they wanted from the king.": [
+  "5617afb2a0d5d821",
+  9.312
+ ],
+ "edran\nThe Embershard in Azram’s heart binds him to the Choir. They forced him to use Tom’s memory to open a way into Malthoron’s cathedral.": [
+  "355d74f0000089b8",
+  9.312
+ ],
+ "edran\nYou carry all three Embershards. Keep them separate. Azram’s map will get us into the cathedral. We have to stop Malthoron before he opens a passage to Hell.": [
+  "4097916cdbf1ca9e",
+  10.824
+ ],
+ "narrator\nA blue doorpost. A row of cuts, each a little higher. The last one is on the ceiling. Little Tom’s street, inside the cathedral.": [
+  "8c718c8a1d48b236",
+  10.344
+ ],
+ "edran\nThe blade is whole. Carry it against Malthoron. It can cut through his spells and free the souls in his armor.": [
+  "e96c6e09b99cfd25",
+  8.112
+ ],
+ "edran\nVethriss used the fragments in the wagons to open a passage. Malthoron’s death finished the ritual. Take all three Embershards into Hell and seal the gates from within.": [
+  "ad150bab52087bc5",
+  10.824
+ ],
+ "vael\nHe can borrow a face, even a voice. Watch the shadow. That’s how I knew. If he gets your three Embershards, those gates will never close.": [
+  "8354a2eb0d5da528",
+  12.0
+ ],
+ "narrator\nA familiar voice begs for help. Remember what Seraneth made you promise. Watch the shadow. Keep her blade close.": [
+  "0184ca59d6d28895",
+  8.424
+ ],
+ "narrator\nShe asked for the Embershards. A serpent cast her shadow. Seraneth’s blade broke the spell, and Vethriss stood before you.": [
+  "0646e3121004d8ab",
+  9.552
+ ],
+ "narrator\nVethriss falls. You press the three Embershards together. The Core beats once, and the gates of Hell slam shut.": [
+  "fea581dd1a67bfdd",
+  8.808
+ ],
+ "sera\nYou kept your word. The gates are sealed. I release you from your promise. What happens to the Core is your choice.": [
+  "e31fe19ee0222348",
+  10.488
+ ],
+ "sera\nThe Core is dust. No one can hold the gates open now. See that crack above the pines? That’s where we’ll post the watch.": [
+  "f3d8d2d306738848",
+  9.816
+ ],
+ "sera\nThe vault is sealed. I chose the first watch myself. This morning their captain asked me to kneel.": [
+  "a6181c6caf3547a5",
+  7.56
+ ],
+ "sera\nI can feel every stone in the gate. I can hear the snow falling on the wall. I’m standing here by the fire, and I can’t feel the heat.": [
+  "0ebbbb51dd60973a",
+  11.616
  ],
  "narrator\nRain has taken the ink off every notice but one.": [
   "6eb5ad306c21486d",
@@ -336,17 +432,17 @@ const VoiceCatalog = {
   "b81566b77d834b40",
   5.448
  ],
- "narrator\nThe relay cracks. Sunderstone energy drains from the ancient market machines.": [
-  "60e7e451c5cb31d0",
-  6.12
+ "narrator\nThe relay cracks. Deep under the city, a voice calling Azram’s name falls silent.": [
+  "73fe1ae4552f47cc",
+  6.36
  ],
  "narrator\nA small hand has added a name to the list. ‘Talla.’ The same letters are cut into the market memorial.": [
   "4f9b78f2bcc1b7c2",
   7.776
  ],
- "narrator\nThe last watch kneels. Three shards join in a single line of fire. The blade can break the King’s final assault.": [
-  "4bcd794b7de648f0",
-  9.096
+ "narrator\nThe hilt, edge and point join in a line of fire. Seraneth’s stolen voice falls silent. The last watch rises to its feet.": [
+  "174ecf01865f900f",
+  10.272
  ],
  "narrator\nFire climbs the old beacon. On the far rampart a sentry turns to look.": [
   "77e921bd1070014d",
@@ -380,17 +476,17 @@ const VoiceCatalog = {
   "2a8b5590327301ed",
   6.768
  ],
- "narrator\nA drowned man whispers, ‘Tell my brother I tried to swim.’ Wrapped around the shard are plans for a gate beneath Khal-Zahir.": [
-  "c05eb9f58910284b",
-  10.008
+ "narrator\nYou take the second Embershard. A drowned man whispers, ‘Tell my brother I tried to swim.’ Wrapped around the stone are plans for a gate beneath Khal-Zahir.": [
+  "303134c0cc4f680d",
+  13.56
  ],
- "narrator\nAzram’s map shows a ruined cathedral hanging between our world and Hell. You take the map and the shard from his heart.": [
-  "7031cbdc0242e94e",
-  8.424
+ "narrator\nYou free the last Embershard from Azram’s heart. The three stones hum together. His map marks a passage into a cathedral hanging between worlds.": [
+  "df161941f733c92e",
+  11.4
  ],
- "narrator\nThe hoarded shards collapse into a portal directly into the Burning Hells. Malthoron was gathering them for someone else.": [
-  "432d5f0fd31e4caa",
-  8.4
+ "narrator\nMalthoron’s blood runs over the smaller fragments. The ritual is complete. The way into Hell opens. You still carry all three Embershards.": [
+  "6ca5414a53857f94",
+  11.328
  ],
  "narrator\nIrix stands alone. For the first time in a thousand years she casts a shadow.": [
   "a001bea147b72108",
@@ -416,9 +512,9 @@ const VoiceCatalog = {
   "f90f475394fb48f2",
   4.656
  ],
- "Ilyan\nTell Edran the Render cut these marks. Azram put the shard in his heart.": [
-  "a0181c45797376c5",
-  5.448
+ "Ilyan\nThe Choir drove the Embershard into Azram’s heart. They made him open a door with a dead man’s memory. His name was Tom.": [
+  "8fcb97741a47b77e",
+  8.928
  ],
  "Talla\nIt was taking my name. You remembered me.": [
   "df94895f6542946f",
@@ -724,17 +820,17 @@ const VoiceCatalog = {
   "90379b0ed3eb3816",
   13.152
  ],
- "sera\nSplinters of the stone, raining down still. Where they land, the dead dream of their old lives and the living forget theirs. Someone is gathering the largest of them and carrying them south.": [
-  "9b17819226ef6229",
-  17.472
+ "sera\nThe three pieces of the Sunderstone’s heart. Together they can restore the Core. Even one can wake the dead. Ask Bryn what came knocking at the gate.": [
+  "661236ebe9454d9f",
+  12.84
  ],
  "sera\nI threw my sword into the stone to stop the Render. The light went straight through me. I can still feel the weight of the armor I left behind. I wonder what it remembers.": [
   "259f03e1db9f2a6f",
   13.104
  ],
- "sera\nIt broke in three. The Choir carried each piece south in a separate box. That blade could cut a soul free of the stone. Someone wants those souls to stay put.": [
-  "940539358ef32158",
-  13.56
+ "sera\nThe Choir carried off the hilt, the edge and the point. That blade could cut through a spell and set a soul free. Now I know what they were afraid of.": [
+  "9c0df8ef49d9286c",
+  11.856
  ],
  "bryn\nOur own dead came back. They begged us to put them down.": [
   "1c9aa237277f6d30",
@@ -752,9 +848,9 @@ const VoiceCatalog = {
   "731fdfbd89eeddd1",
   13.56
  ],
- "bryn\nThree people went down there to hide. The shards fell right through the roof. If you hear someone calling, make sure they’re still alive.": [
-  "a87f6e53966a1436",
-  9.888
+ "bryn\nThree people hid in the mines. Bits of the mountain came right through the roof. If you hear someone calling, make sure they’re still alive.": [
+  "79491bdb4e2dc51b",
+  9.408
  ],
  "opening_mara\nWe would still be out there without you.": [
   "895b9464cc3dcd4a",
@@ -836,9 +932,9 @@ const VoiceCatalog = {
   "4e7c854ab0ebba30",
   2.904
  ],
- "oris\nThe marsh is older than the shards. They just woke it up.": [
-  "1b3bbd59bb504be6",
-  4.968
+ "oris\nMind the last step. That’s where they went over.": [
+  "4431c4a031e4025f",
+  3.672
  ],
  "oris\nFirst words fail you. Then dreams. Then even fear. Then one morning you walk into the marsh and you don't come back, and you're smiling the whole way. The Silent Choir calls it a mercy.": [
   "f4fd1a712d7e4bd4",
@@ -848,9 +944,9 @@ const VoiceCatalog = {
   "63f491b44852bdc6",
   12.336
  ],
- "oris\nThey used to sing at funerals. My brother paid them to sing for our mother. Last winter they brought a shard to the monastery. I haven’t heard one of them speak since.": [
-  "3da7721a5f1acf8e",
-  12.144
+ "oris\nThey used to sing at funerals. My brother paid them to sing for our mother. That’s why I let them cross after dark. I thought they’d come to bury someone.": [
+  "405dcd850454d38d",
+  10.632
  ],
  "edran\nCome into the shade. Let me see what you found.": [
   "564488d4ed29099c",
@@ -1016,9 +1112,9 @@ const VoiceCatalog = {
   "da7c099999f7b9eb",
   4.32
  ],
- "freed\nKorvath at the temple gate. I helped bury him ten years ago. He was shouting for us to get the children onto the wagons.": [
-  "40e1566320bf36d2",
-  10.08
+ "freed\nKorvath, at the temple. Every time the stone in his chest flared, another answered under the snow. I helped bury that man. I’d know him anywhere.": [
+  "521937b1b0b92046",
+  14.52
  ],
  "freed\nFind the three green beacons in the Fallen North. They feed the barrier and call up the dead. Smash the last one and his Oathsworn will come for you.": [
   "ba36b6f412228a9e",
@@ -1548,9 +1644,9 @@ const VoiceCatalog = {
   "78f99f2932d68c17",
   1.104
  ],
- "hero_vanguard\nI’ll find what walks the North.": [
-  "1315cec5eeb29456",
-  2.28
+ "hero_vanguard\nI promise. Even to you.": [
+  "d932a99d0f33e2a2",
+  2.328
  ],
  "hero_vanguard\nNot now.": [
   "3ea1c2cb3ad02a7d",
@@ -1900,9 +1996,9 @@ const VoiceCatalog = {
   "16efe7171b167621",
   1.008
  ],
- "hero_emberwitch\nI’ll find what walks the North.": [
-  "9ed4d1828e455ff1",
-  2.4
+ "hero_emberwitch\nI promise. Even to you.": [
+  "f49ad76e0eefbaa1",
+  3.36
  ],
  "hero_emberwitch\nNot now.": [
   "b50c2faca3e9fdc0",
@@ -2252,9 +2348,9 @@ const VoiceCatalog = {
   "17ad5c5d8788f9ae",
   1.08
  ],
- "hero_gravebinder\nI’ll find what walks the North.": [
-  "e10b7efdc22e49e2",
-  2.52
+ "hero_gravebinder\nI promise. Even to you.": [
+  "1082e5b72f06cb73",
+  2.952
  ],
  "hero_gravebinder\nNot now.": [
   "875ab30515702930",
@@ -2604,9 +2700,9 @@ const VoiceCatalog = {
   "d7285280504c17a0",
   1.344
  ],
- "hero_wildkeeper\nI’ll find what walks the North.": [
-  "04b8d6480d40ec0b",
-  2.28
+ "hero_wildkeeper\nI promise. Even to you.": [
+  "342146c278d82bbe",
+  2.784
  ],
  "hero_wildkeeper\nNot now.": [
   "49b65a2a5ae49dd2",
@@ -2956,9 +3052,9 @@ const VoiceCatalog = {
   "a3b0d4cc5a14aa42",
   0.864
  ],
- "hero_veilranger\nI’ll find what walks the North.": [
-  "763fc73d32d20e43",
-  2.256
+ "hero_veilranger\nI promise. Even to you.": [
+  "34be17f0b5352661",
+  3.024
  ],
  "hero_veilranger\nNot now.": [
   "cfedb398c1e4cbcb",
@@ -3388,97 +3484,97 @@ const VoiceCatalog = {
   "666a75a0168e5799",
   5.112
  ],
- "sera\nWhen I broke the Sunderstone, I thought the war was over. Then our own watch turned on us. Drive back eight attackers beyond the wall. Tell me what you see.": [
-  "771e5fd3cdb2a642",
-  11.616
+ "sera\nWhen I broke the Sunderstone, an Embershard woke the dead. We have to find all three before someone opens Hell for good. Drive back eight attackers beyond the wall. Listen for whoever gives the orders.": [
+  "56739dc1b05db592",
+  15.168
  ],
- "sera\nThe watch keeps calling for reinforcements. I know those names. Every one of them died in the siege ten years ago.": [
-  "24027e49297cbb5a",
-  8.16
+ "sera\nHold the gate until dawn. That was Korvath’s last order, ten years ago. His men are still answering. Bryn saw where they went.": [
+  "09116717603a901f",
+  10.728
  ],
  "sera\nGo beyond the wall. We need room to bring the wounded in.": [
   "6f889a57d3675109",
   4.392
  ],
- "bryn\nThree people went down into the Abandoned Mines to hide. I promised I’d come for them. I can barely stand. Will you go in my place?": [
-  "2dc05081f4cd6b06",
-  10.056
+ "bryn\nHalvar came running down from the temple. Said he’d seen something in the snow. Then the watch came after him. He and two others took shelter in the Abandoned Mines. Bring them home, will you?": [
+  "4f4a43bfce0f1238",
+  13.368
  ],
- "bryn\nThree bowls on the table. Halvar’s soup is getting cold. Go on, he’s waiting for you.": [
-  "098990f8d6cd84ba",
-  6.264
+ "bryn\nThat’s all three safe. Halvar hasn’t touched his soup. Keeps drawing the same thing on the table with his finger. Go and see.": [
+  "fe3471a43f98e62b",
+  12.432
  ],
  "bryn\nCall out when you reach the mine. They’re hiding in the deep cuts.": [
   "8ffe35937c7d3365",
   4.968
  ],
- "freed\nWe lit those beacons to call the watch home. Now they’re calling up the dead. Break all three in the Fallen North. Then lay Korvath’s guards to rest.": [
-  "712774b717b117fe",
-  10.776
+ "freed\nI watched Korvath dig two burning stones out of the snow. The one in his chest led him straight to them. He’s got all three Embershards. Break the three beacons calling up his watch, then put his guards to rest.": [
+  "4f73cff6386bf043",
+  15.384
  ],
- "freed\nI stood watch beside those three. I’d like to think they knew who opened the road for us.": [
-  "a9169f33b50de5f4",
-  7.248
+ "freed\nI knew every man who stood that watch. The temple’s open now. Tell Seraneth what I saw.": [
+  "9088572bc3d19245",
+  8.784
  ],
  "freed\nBreak all three beacons. His guards will come when the last one falls.": [
   "9dffdb22f433006c",
   5.184
  ],
- "sera\nKorvath died trying to reach the wounded before dawn. The shard makes him live that night over and over. Go to the Shattered Temple and end his watch.": [
-  "e31d3feee3c82ac2",
-  12.384
+ "sera\nKorvath still thinks he can save the wounded. Every time the Embershard calls, he lives that night again. End his watch at the Shattered Temple. Bring all three out with you.": [
+  "8bbfa89c3fddd253",
+  14.736
  ],
- "sera\nThe Silent Choir harvested Embershards and sent them south in five of Halla’s wagons. Show their orders to Oris at Greywater Landing. He runs the ferry.": [
-  "0a39e789b82b623d",
-  12.504
+ "sera\nThe one from his chest is safe with you. Keep your promise. The Silent Choir took the other two to Greywater. Five of Halla’s wagons went ahead with smaller fragments. Find Oris at the ferry.": [
+  "c816d06335f5debc",
+  15.24
  ],
  "sera\nFind Korvath in the Shattered Temple. End his watch.": [
   "43f2fe289f060bf4",
   4.296
  ],
- "oris\nSix people walked off my ferry this week and vanished in knee-deep water. Ask Sella, Olli and Ysra what they saw. Come back before the tide turns.": [
-  "ddc42a2b447140e7",
-  10.824
+ "oris\nTwo riders in red hoods? I took them across after the wagons. Since then, six passengers have walked right off my ferry. Ask Sella, Olli and Ysra what the Choir did on the far bank.": [
+  "c1bdd377dd4a94c6",
+  13.776
  ],
- "oris\nSella lost her voice. Olli lost his dreams. Ysra watched her husband drown and felt no fear. The Quieting started the night the Choir brought that shard ashore.": [
-  "78a735e71a6300e6",
-  12.24
+ "oris\nSella’s voice. Olli’s dreams. Ysra’s fear. The Choir calls it the Quieting. It began the night those riders carried a burning stone up to the monastery. My brother went after them.": [
+  "96dac4b59d195964",
+  13.152
  ],
  "oris\nSella writes on sailcloth now. Be patient with her. Olli and Ysra can still speak.": [
   "4460405d32098516",
   6.312
  ],
- "oris\nStart at the stilt hamlet. Three cantors guard the way down. Fight them, or get Nell off the landing and I’ll row you under the monastery. Break the Ritual Heart and take Vorthel’s orders.": [
-  "0f3c25927f724f45",
-  13.104
+ "oris\nVorthel led those riders. Start at the stilt hamlet. Fight past the three cantors, or rescue Nell and I’ll row you under the monastery. Break the Ritual Heart and take Vorthel’s orders.": [
+  "f24332c7297933d9",
+  13.32
  ],
- "oris\nVorthel called her the Mire Mother. He sewed the shard into her chest. He even wrote down who went into the water first. My brother’s at the top.": [
-  "ac3b27194ecb8bad",
-  11.616
+ "oris\nFirst name on the list. Little Tom. My brother. He found their plans, so they drowned him before he could warn us. They built the Mire Mother out of the drowned and put an Embershard in her chest.": [
+  "30497dd26a6d7813",
+  14.568
  ],
  "oris\nGet past the bell or take my ferry. Break the Ritual Heart in the nave before you face Vorthel.": [
   "f6934a223f68fed7",
   7.44
  ],
- "oris\nThree keepers guard the last dry ground at the ritual site. Get past them and follow the procession into the Drowned Heart. Kill the Mother. Please bring that shard back here.": [
-  "ff4c01478f8d741a",
-  12.624
+ "oris\nTom grew up in Cinderwatch. We marked his height on a blue doorpost. The Mother can steal even that from him. Get past the three keepers, follow the procession and take her Embershard.": [
+  "6e3b5775280db0c3",
+  12.72
  ],
- "oris\nThat was my brother you heard. All this time I thought he’d gone willingly. Thank you. Take those plans to Edran at the dig. He’ll know where the gate is.": [
-  "eb0477a6ff8067d0",
-  12.984
+ "oris\nHe tried to swim. My Tom. I thought he’d walked in with the rest. These plans show where the Choir took the last Embershard. Khal-Zahir. Take them to Edran at the dig.": [
+  "72dda78c38fa55cd",
+  13.536
  ],
- "oris\nWhen the Mother falls, pull the shard from her chest. Don’t leave it for the Choir.": [
-  "3569ea82a8fcd206",
+ "oris\nWhen the Mother falls, pull the Embershard from her chest. Don’t leave it for the Choir.": [
+  "c6e0065d666c0191",
   6.264
  ],
- "edran\nKhal-Zahir was buried when its kings made contact with Hell. Now the quakes have opened the road. Follow it through the caravan court. Three relays are running under the market. Destroy their guards and shut them down.": [
-  "aa4d12bd3ade49e0",
-  14.616
+ "edran\nLook at the plans you brought. The Choir used the last Embershard to raise the buried cities. All that work to summon one dead king. Azram. Follow the caravan road under the market and shut down the three relays.": [
+  "79e9732b6d018c9f",
+  16.8
  ],
- "edran\nThe relays were cutting a key for the Sunderstone. I’ve seen this pattern in the Render’s experiments. My apprentice found the next set of marks. Then the tomb closed on him.": [
-  "0f27280a3760122f",
-  11.952
+ "edran\nThe relays carried the summons. See the marks around Azram’s name? My apprentice thought they were chains. Then the tomb closed on him.": [
+  "48e30ebb2481373d",
+  10.104
  ],
  "edran\nTwo gilded sentries to each relay. Disable the machine as soon as they fall.": [
   "33cc114b6be4743f",
@@ -3488,61 +3584,61 @@ const VoiceCatalog = {
   "8229e37afada45c6",
   12.192
  ],
- "edran\nIlyan’s safe. He brought every page. Azram bound his heart to a shard and chained his people to his armor. The king can open a door to any place they remember.": [
-  "c9bb42737e1ff45b",
-  12.312
+ "edran\nIlyan found the order. Azram can open a door to any place the dead remember. The Choir used Tom’s memory of Cinderwatch to force a way into Malthoron’s cathedral.": [
+  "43ed392384dae153",
+  13.632
  ],
  "edran\nThe tomb shifts around the prison. Find both wardens, then free Ilyan.": [
   "cb2d20592e53b298",
   4.92
  ],
- "edran\nThree Royal Guards hold the court. You can fight them, or use the sun road to slip into the throne room. Azram can call up enemies from your past. Take the map from his throne.": [
-  "439c2c86b7874a02",
-  13.488
+ "edran\nAzram chained a whole city to his will. Now the Choir pulls his chain. Fight the three Royal Guards or slip past on the sun road. Take the Embershard from his heart and the map from his throne.": [
+  "3916fa8fa399d81e",
+  14.136
  ],
- "edran\nThat cathedral hangs between our world and Hell. Malthoron built it out of places the dead remember. Somewhere in there is the man who ordered the harvest.": [
-  "77b7bf577936ed36",
-  10.8
- ],
- "edran\nUse the palace dials or fight the Royal Guards. Take the king’s map and the shard from his heart.": [
-  "82465343bf79b563",
-  7.704
- ],
- "edran\nThree souls are trapped in the chapel walls. Follow their voices. Start at the chapel of Cinderwatch. And be careful in the belfry. The angel up there speaks with Seraneth’s voice.": [
-  "06956a51a8139bbc",
+ "edran\nThe Choir took the wagons through that door. Malthoron can tear a passage into Hell with the smaller fragments. You have all three Embershards. Let’s follow his men and stop him.": [
+  "ec70d4486ef1dac3",
   11.952
  ],
- "edran\nI heard Seraneth in there. She left that armor behind when the stone broke. It learned her voice from us. We’re giving this place everything it needs.": [
-  "5765d6cd7688304b",
-  10.44
+ "edran\nUse the palace dials or fight the Royal Guards. Take the king’s map and the Embershard from his heart.": [
+  "abccc93b7d2809b3",
+  7.248
+ ],
+ "edran\nThe cathedral builds rooms out of stolen memories. Look for Tom’s blue doorpost in Cinderwatch. Free the three souls in the chapel walls, then face the angel in the belfry. Listen closely when it speaks.": [
+  "9cea8c901bba3892",
+  13.848
+ ],
+ "edran\nThe Empty Archangel was Seraneth’s old armor. It learned her voice from the people trapped here. I’d have sworn it was her.": [
+  "019d56d887bd8d15",
+  8.544
  ],
  "edran\nFree the souls in the three chapels. If you get lost in Cinderwatch, look for Jory’s mirrors.": [
   "28b16de5fba8765f",
   7.488
  ],
- "edran\nThree priests guard the pieces of Seraneth’s sword in the Heart. Kill the priests and break their seals. Reforge the blade at the Last Bastion. You’ll need it to face Malthoron.": [
-  "2b645671dfd03982",
-  11.88
+ "edran\nThree priests guard the hilt, edge and point of Seraneth’s sword. Break their seals and reforge the blade at the Last Bastion. It can cut through a lie and free the souls bound to Malthoron.": [
+  "f9f8c69402ace1b0",
+  13.128
  ],
- "edran\nMalthoron gathered the shards for someone in Hell. His death has drawn them together. The portal at his throne is still open.": [
-  "d9884ca517e4f585",
-  8.544
+ "edran\nVethriss needed one last sacrifice. Malthoron himself. We gave it to him. The passage at the throne won’t last, but his army is already marching. You’ll have to seal it from inside Hell.": [
+  "d1736df5bb2499b1",
+  13.944
  ],
  "edran\nTake the three pieces to the Last Bastion. Look for the cook’s mirrors if you need a way past the barracks.": [
   "5a10810278e23cd4",
   8.16
  ],
- "vael\nVethriss tricked Malthoron into gathering the shards. Once he controls the core, he can rule through anyone we trust. Turn the siege engine on the Bastion. Cross the river and find him beyond the Court of Masks.": [
-  "023153548a23137d",
-  13.536
+ "vael\nSee those tracks? His army’s heading for your world. Vethriss needs your three Embershards to keep the gates open forever. Kill him, then join the pieces here in Hell. Only the Core can seal the gates.": [
+  "f77cb9c9a2bf7cd3",
+  13.368
  ],
  "vael\nThe road home is open. If you pass the wall at Frosthaven, tell them the last watch is relieved.": [
   "75be7b65397486ae",
   7.224
  ],
- "vael\nTake the engine. Beyond the Bastion, follow the river to the Court of Masks.": [
-  "f6b62ccf2210ffab",
-  6.024
+ "vael\nTurn the engine on the Bastion. Cross the river to the Court of Masks. If you see a face you know, look at its shadow.": [
+  "4d7b0289e463f122",
+  9.408
  ],
  "bryn\nTake an ember from the last pilgrim shelter up to the frozen summit waystone. The windward ascent is a guarded shortcut. The sheltered path winds behind the ridge. Carry the fire whichever way you choose.": [
   "56c3767617647b15",
@@ -3688,9 +3784,9 @@ const VoiceCatalog = {
   "46c8d4017331add8",
   2.856
  ],
- "vael\nIrix keeps two mirrors. One remembers your first fear. The other remembers who put a hand on your shoulder. She’ll strike through both. Shatter them in the galleries and give Seraneth back her face.": [
-  "9713ba20243d9478",
-  13.776
+ "vael\nIrix keeps two mirrors. One remembers your first fear. The other remembers who put a hand on your shoulder. Break both in the galleries and she’ll have to fight you alone.": [
+  "16313de0a72b669f",
+  11.976
  ],
  "vael\nFor a moment I saw my wife again, laughing with her mouth full of bread. That’s the face I want to remember.": [
   "0cf47c9b09d0a11b",
@@ -3724,13 +3820,13 @@ const VoiceCatalog = {
   "5f077d835696558e",
   3.36
  ],
- "choirmaster\nYou broke the song. Now learn a louder one.": [
-  "6ddec2ef3d3caaea",
-  3.6
+ "choirmaster\nYour ferryman’s brother asked too many questions.": [
+  "dc8e42a3bfc26d2b",
+  3.696
  ],
- "choirmaster\nEvery voice the marsh kept, I keep now.": [
-  "c0b35e85efb2174a",
-  3.552
+ "choirmaster\nHis memories are on their way to the king.": [
+  "82f680817c05472a",
+  3.6
  ],
  "choirmaster\nKneel. Be quiet. It is the only mercy left.": [
   "78e7857428fe3359",
@@ -3764,25 +3860,25 @@ const VoiceCatalog = {
   "3122efa8bad4848f",
   2.856
  ],
- "mire_mother\nYou are loud. The swamp will quiet you.": [
-  "d37adb1615125949",
-  4.368
+ "mire_mother\nLittle Tom. You can stop swimming now.": [
+  "cb4cf26fad43b03e",
+  4.224
  ],
- "mire_mother\nI am made of everyone the marsh has kept.": [
-  "618908ede21f99fe",
-  4.44
+ "mire_mother\nThey took his home. They left me his voice.": [
+  "b39f036f0600f8ca",
+  4.176
  ],
- "azram\nYou walk in MY city. Uninvited.": [
-  "75f99d8177192e6c",
-  3.624
+ "azram\nLeave my city. Hurry, before they make me fight.": [
+  "30bcec3ffe901c53",
+  3.72
  ],
- "azram\nI spoke to the Hells and they gilded my bones.": [
-  "8e7490e343f1d5d3",
-  4.56
+ "azram\nI opened your door! Let me go!": [
+  "28ba1ed8a6b53795",
+  3.24
  ],
- "azram\nEvery soul I chained still screams. Add yours.": [
-  "1b3962bc079e9abc",
-  4.776
+ "azram\nBreak the chain! Here, through my heart!": [
+  "c91d5953bbc10287",
+  3.0
  ],
  "empty_archangel\nI remember being trusted.": [
   "cea6ebef0797a753",
@@ -3796,16 +3892,16 @@ const VoiceCatalog = {
   "5da3f5b676f89ce8",
   4.056
  ],
- "malthoron\nFree will is the wound. I am the cure.": [
-  "c16d734cfcf02283",
-  4.488
+ "malthoron\nCan you hear it? A world without a single cry of pain.": [
+  "991d8f26c9cb16ec",
+  5.52
  ],
- "malthoron\nI gave my soul once. I will not miss yours.": [
-  "243cc0e137ad7fcc",
-  4.8
+ "malthoron\nVethriss promised me the last word.": [
+  "099c103f65465d1e",
+  3.144
  ],
- "malthoron\nThe Quieting comes for all. Be still.": [
-  "2e6004b04333855e",
+ "malthoron\nOne more life. Then the world goes quiet.": [
+  "eb97872034104da5",
   4.608
  ],
  "kiln_tyrant\nFeed the grate. Leave the names on the floor.": [
@@ -3820,17 +3916,17 @@ const VoiceCatalog = {
   "31bb7a292d09ef11",
   3.216
  ],
- "Seraneth, Wounded\nGive me the shards. I can still save you.": [
-  "9441bf9f90d3f547",
+ "Seraneth, Wounded\nGive me the Embershards. I can still save you.": [
+  "344353aec64a1c6f",
+  4.176
+ ],
+ "vethriss\nThat sword. I should have buried it deeper.": [
+  "5d0a8dc70c1c9d24",
   3.696
  ],
- "vethriss\nYou saw my shadow, didn’t you?": [
-  "edf79ce4b687069e",
-  2.592
- ],
- "vethriss\nMalthoron brought me the shards. With this core, I’ll speak through your kings.": [
-  "b257f048ea8c2efa",
-  6.048
+ "vethriss\nI gave you a king. You brought me all three Embershards.": [
+  "3eb78f783082f3dc",
+  4.584
  ],
  "oris\nI can’t see the banks in this fog. Ring the bell at the landing and keep it sounding until I get there.": [
   "b730849880615cbf",
@@ -3944,17 +4040,17 @@ const VoiceCatalog = {
   "fea65c100c3189ed",
   12.84
  ],
- "Bryn\nThe sky split again last night. Half the watch ran for the wall. The rest went out with lanterns.": [
-  "60e71db16c0c5d0b",
-  7.368
+ "Bryn\nThe sky tore again last night. One beast got through before the tear closed. We lost a good dog. The rest of the watch came home.": [
+  "a7d0e7d695f82e41",
+  11.136
  ],
  "Bryn\nAnother letter from the vault. They want more guards. Edran swears he never signed it. This morning, I got better news.": [
   "1f7bfbb781e444b2",
   8.136
  ],
- "Bryn\nHer shadow came back last night. It stood at the south gate, pointing up the road. So I went to look.": [
-  "6ccef14e872e0e09",
-  8.16
+ "Bryn\nSeraneth stood by the gate all night. Snow settled on her open eyes. At first light she raised one hand and pointed up the road. So I went to look.": [
+  "4ce9dc684084a77a",
+  13.464
  ],
  "Bryn\nI sent a copy of your chart to every guardhouse. Last night the south watch spotted a light on the pass.": [
   "17784005ac90295a",
@@ -4212,9 +4308,9 @@ const VoiceCatalog = {
   "c920ed5aba8761c2",
   6.264
  ],
- "oris\nGo back to where she fell. The shard is still in her chest.": [
-  "efff4e9ab4d6d15e",
-  5.304
+ "oris\nGo back to where she fell. The second Embershard is still in her chest.": [
+  "2820c6f928098c8c",
+  5.496
  ],
  "edran\nStart in the caravan court. The old road runs right under the sand.": [
   "2430a880960d3137",
@@ -4232,9 +4328,9 @@ const VoiceCatalog = {
   "bd95866c461b11e0",
   5.496
  ],
- "edran\nGo back to the throne room. We need Azram’s map.": [
-  "689f3cdd308fe264",
-  3.984
+ "edran\nGo back to the throne. Take the map and the last Embershard.": [
+  "14ac90c5e50a1707",
+  5.112
  ],
  "edran\nThe captain’s post is in the square. Go there and set Cinderwatch free.": [
   "987160db92af6140",
@@ -4292,9 +4388,9 @@ const VoiceCatalog = {
   "84fdbd08dcfe432d",
   5.136
  ],
- "vael\nWhen you reach the throne, look at the shadow. That’s how you’ll know it’s him.": [
-  "a3e4f9f6dc044ad3",
-  5.88
+ "vael\nRemember the promise you made. Watch her shadow. Trust the blade.": [
+  "31bf3c6f255f8039",
+  4.56
  ],
  "edran\nHis ward is down. Go after the captain at the quarry.": [
   "d6f5e018901fe752",

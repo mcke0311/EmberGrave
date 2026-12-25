@@ -19,7 +19,9 @@ run('performance',async({create,check})=>{
         if(s.fallback||s.presentation!=='illustrated')throw Error('Missing illustrated presentation');
         const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
         const draw=()=>Cinematics.drawIllustration(ctx,canvas.width,canvas.height);
-        const at=d.shots.find(shot=>shot.transition==='dissolve').at-1;
+        // The theft uses hard cuts to stay in time with the fight.
+        const change=d.shots.find(shot=>shot.transition==='dissolve')||d.shots[1];
+        const at=change.at-1;
         const step=3/89,ms=[];
         for(let i=0;i<30;i++){Cinematics.seek(at+i*3*step);draw();await new Promise(profileRAF);}
         Cinematics.seek(at);
@@ -31,12 +33,12 @@ run('performance',async({create,check})=>{
         const end=Cinematics.state.time;
         Cinematics.cancel('profile complete');
         const sorted=[...ms].sort((a,b)=>a-b);
-        return {at,end,canvas:[canvas.width,canvas.height],median:sorted[44],p95:sorted[84],max:sorted[89],ms};
+        return {at,end,transition:change.transition,canvas:[canvas.width,canvas.height],median:sorted[44],p95:sorted[84],max:sorted[89],ms};
       });
-      check(Math.abs(result.end-result.at-3)<.001&&result.max>0,id+' advanced through a dissolve');
+      check(Math.abs(result.end-result.at-3)<.001&&result.max>0,id+' advanced through a '+result.transition);
       samples.push({width,height,id,...result});
       console.log(width+'px',id,'median',result.median.toFixed(2),'p95',result.p95.toFixed(2),'ms');
     }
   }
-  return {method:'30 warm and 90 measured RAF-paced frames from one second before a dissolve to two seconds after. Milliseconds include production timeline and draw submission only.',samples};
+  return {method:'30 warm and 90 measured RAF-paced frames from one second before a dissolve or cut to two seconds after. Milliseconds include production timeline and draw submission only.',samples};
 }).catch(e=>{console.error(e);process.exitCode=1;});

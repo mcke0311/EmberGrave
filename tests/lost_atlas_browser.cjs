@@ -127,7 +127,9 @@ const base=process.env.GAME_REVIEW_URL||'http://127.0.0.1:8741';
    await page.waitForFunction(()=>Sfx.speaking?.playing&&Sfx.speaking.speaker==='Bryn'&&document.querySelector('.atlas-letter img')?.naturalWidth>1000);
    assert.equal(await page.locator('.atlas-paragraph.reading').innerText(),await page.evaluate(()=>DATA.ATLAS_LETTER.give));
    await snap('letter');
-   await page.waitForFunction(()=>document.querySelector('.atlas-paragraph.reading')?.textContent===DATA.ATLAS_LETTER.wagon);
+   const firstParagraph=await page.evaluate(()=>Sfx.voiceDuration('Bryn',DATA.ATLAS_LETTER.give));
+   await page.waitForFunction(()=>document.querySelector('.atlas-paragraph.reading')?.textContent===DATA.ATLAS_LETTER.wagon,
+     null,{timeout:Math.ceil(firstParagraph*1000)+5000});
    await page.evaluate(()=>Sfx.setVol('voice',0));
    assert.equal(await page.locator('.atlas-paragraph.reading').count(),0,'muting stops the letter where Bryn left off');
    await page.evaluate(()=>Sfx.setVol('voice',1));

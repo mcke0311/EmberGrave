@@ -15,7 +15,7 @@ ALIASES = {
     "Mire Mother": "mire_mother", "Oris": "oris", "Korvath": "korvath",
     "Malthoron": "malthoron", "Vethriss": "vethriss", "Azram": "azram",
     "Brokkar": "barb_axe", "Vandil": "barb_pole", "Sigrun": "barb_sword",
-    "Halla": "halla", "Halvar": "freed", "surv_miner": "freed",
+    "Halla": "halla", "Halvar": "freed", "surv_miner": "freed", "Vorthel": "choirmaster",
 }
 
 # Stable audition seeds, vocal characteristics and natural delivery.
@@ -138,7 +138,7 @@ SCENES = {
         "Measured warning, make clear how much depended on that stone",
         "A painful admission, soft and firm on the last words",
         "Recall Korvath's death, a fallen friend",
-        "Grief for a man trapped in his last night",
+        "Quiet sorrow that the dead cannot rest, emphasize duty",
         "A commander wakes in terror, shouting a warning",
     ],
     "act1": [
@@ -154,6 +154,11 @@ SCENES = {
         "Alert the listener to a spear from above",
         "Stress stay clear, a warning that could save a life",
     ],
+    "theft": [
+        "A low conspiratorial command from cover. Quick, precise, stress both",
+        "Firm command to riders in the snow, urgent, stress Greywater",
+        "Shout after the thieves, a desperate order giving way to fear, voice breaking",
+    ],
     "act2": [
         "An old ferryman explaining the fare, warm, informal and matter of fact",
         "Recount the morning crossing from memory, slowly growing uneasy",
@@ -163,7 +168,7 @@ SCENES = {
     "act3": [
         "A scholar pointing out a distant object to a friend, inviting curiosity",
         "A little amused at your own mistake, stress twenty years",
-        "Relive the sudden shock, a quick intake of breath",
+        "Relive the sudden shock, amazed by the power of the Choir",
         "Delighted and astonished by the scale of the discovery, stress streetlamp",
     ],
     "act4": [
@@ -176,7 +181,7 @@ SCENES = {
         "An experienced officer confiding a terrible secret, low and calm",
         "Speak with conviction, stress the word every",
         "A trace of fear beneath the same cadence, land on my face",
-        "Look directly at a trusted friend, quiet urgent command, keep walking",
+        "Confide a secret, quiet urgent command, emphasize shadow",
     ],
 }
 
@@ -206,8 +211,15 @@ NOTES = {
     "brief.q8.1": "Thankful but still fearful for the others. A plea to a friend",
     "brief.q8.2": "Worried for a missing friend, quiet and pleading",
     "brief.q8.3": "Quietly overcome with gratitude. Warm invitation",
-    "hearth": "Compassionate and mournful, a beat between the two thoughts",
-    "choice": "A searching, serious question to a trusted friend",
+    "hearth": "Admit a great mistake, warn a friend quietly, pause before even to me",
+    "ending.destroy": "Relief, then quiet resolve. A gentle warning about tomorrow",
+    "ending.seal": "Reassuring at first, hesitate, end with a sudden chill of fear",
+    "ending.give": "Surprised wonder giving way to private grief. Lower the voice at the end",
+    "hunt.warden": "Warm recognition of an old friend, gentle reassurance, a tired smile",
+    "hunt.home": "Recognize a little detail of a lost home in an impossible place, tender wonder",
+    "hunt.restored": "Awe as something sacred is remade. Pause, then solemn relief",
+    "hunt.tom": "A bereaved brother struggling to say this aloud",
+    "choice": "Observe carefully, then breathe out in recognition. Gentle relief on the name",
     "ambient.carts": "Weary regret, emphasizing yours",
     "ambient.captain": "Reassuring, clinging to an old promise",
     "ambient.graves": "Very low and pained, remembering his brother",
@@ -432,7 +444,7 @@ PERFORMANCES = {
     "combat.brood_mother": ["Possessive, proud hiss", "Roar with protective fury"],
     "combat.chained_sovereign": ["Wistful and bitter", "Booming wounded pride"],
     "combat.mire_mother": [None, None, "Anguished roar of grief and anger"],
-    "combat.azram": ["Indignant, strong stress on my", "Imperious booming boast", "Roar a vicious threat"],
+    "combat.azram": ["An urgent warning to a stranger, fighting for control", "Roar a desperate plea to your captors", "Command a mercy killing, fierce and desperate"],
     "combat.empty_archangel": ["Cold, hollow echo of a memory", "Bitterly reveal the truth"],
     "combat.malthoron": ["Deadly conviction, measured", "Bitter and sarcastic, raising his voice", "Bellow a last desperate command"],
     "combat.kiln_tyrant": ["Angry, bark two orders"],
@@ -523,7 +535,7 @@ NOTES.update({
 # while they turn from companions to witnesses, children and merchants.
 HERO_NOTES = {
     "Farewell.": "Sincere, warm goodbye",
-    "I’ll find what walks the North.": "Solemn, steady, making a promise",
+    "I promise. Even to you.": "Solemn, steady, making a promise to a trusted friend",
     "Not now.": "Polite but firm, gently declining",
     "Scared?": "Quiet and sympathetic question, inviting an honest answer",
     "Long shift?": "Dry friendly teasing, rising inflection",
@@ -556,6 +568,7 @@ def hero_note(line):
 
 
 MOODS = {
+    "hunt": "Speak to a companion, thoughtful, serious, growing urgency, stress the discovery",
     "hint": "Concerned and encouraging a companion, steady, clear instructions",
     "before": "Patient, friendly, talking to a stranger",
     "greet": "Direct friendly greeting, engaged and conversational",
@@ -692,7 +705,7 @@ def audition(role):
 NAMES = {
     "Bryn": "Brin", "Olli": "Ollie", "Maesa": "Maysa", "Khal-Zahir": "Kahl Zaheer",
     "aether": "ether", "Aether": "Ether", "draughts": "drafts", "Draughts": "Drafts",
-    "waystone": "way stone", "Waystone": "Way stone", "Embershards": "Ember shards",
+    "waystone": "way stone", "Waystone": "Way stone", "Embershards": "Ember shards", "Embershard": "Ember shard",
     "Sunderstone": "Sunder Stone", "Oathsworn": "Oath sworn", "Karrhal": "Car Hall",
     "Frosthaven": "Frost Haven", "Cinderwatch": "Cinder Watch", "Greymonastery": "Grey Monastery",
     "Greywater": "Grey Water", "Shardpeak": "Shard Peak", "Blackbough": "Black Bough",

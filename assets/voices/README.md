@@ -1,6 +1,6 @@
 # Embergrave English dialogue
 
-The game includes 1,083 local recordings, about 79 minutes of speech at
+The game includes 1,107 local recordings, about 84 minutes of speech at
 24 kHz mono. The cast uses 95 synthetic voices created with VoxCPM2. The
 five playable classes each have their own readings of 88 player lines.
 Playing the game needs no speech service, microphone or model download.
@@ -13,7 +13,7 @@ also support replay.
 
 Open [Voices of Embergrave](../../tests/dialogue_review.html) to listen
 without starting a game. **Five heroes** compares any player line across
-the five classes. **Introductions** plays all seven scenes
+the five classes. **Introductions** plays all eight scenes
 with the corresponding illustrations. **All lines**
 lets you filter the recordings by speaker and search the captions. The
 last two collections contain story spoilers.
@@ -29,11 +29,12 @@ borrow Seraneth’s voice, with distinct direction and room sound.
 
 Seraneth opens the 30-second prologue. Korvath’s voice links his awakening
 to Bryn’s account of his brother’s return. Halvar introduces the Oathsworn
-in a 13-second interlude after the final beacon falls. Oris, Edran Vael,
-Ilyan and the Last Watchman introduce Acts II–V. All classes hear the same
-31 lines. The Act I edits use takes from the existing cast, including
-Seraneth’s account of the Oathbreaker, Korvath’s orders and Halvar’s
-advice about the guards.
+in a 13-second interlude after the final beacon falls. Vorthel gives
+the orders during the theft and Korvath calls after the riders. Oris,
+Edran Vael, Ilyan and the Last Watchman introduce Acts II–V. The eight
+films use 34 recordings. Each hero has a separate reading of the promise.
+The hero’s journal, restoration of the Core and three epilogues use the
+same bank. The narrator reads Little Tom’s message to Oris.
 
 Each recording is keyed by the speaker and the exact text shown to players.
 The [script](../../tools/voice_lines.cjs) covers introductions, alternate quests,
@@ -101,8 +102,12 @@ python tools/render_dialogue.py --cache-only --publish
 node tests/dialogue_contract.cjs
 ```
 
-`--cache-only` fails if a recording is missing. `--publish` requires a full
-script, checks timings and archives replaced recordings in the cache.
+`--cache-only` fails if a needed recording is missing. Add `--keep-installed`
+when some unchanged takes lack dry recordings. It verifies the installed
+speaker, exact caption and file hash and renders the remaining lines from
+the cache. Omit it when replacing a performance of an unchanged line.
+`--publish` installs the complete bank locally after checking timings and
+archives replaced recordings in the cache.
 The first 16 hexadecimal digits of each MP3’s SHA-256 identify its contents.
 
 Start the game server on port 8741, or set `GAME_REVIEW_URL` to its address.

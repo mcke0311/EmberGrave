@@ -58,7 +58,18 @@ for(const id of ids)for(const dt of [1/120,1/30,.05]){
     m.takeDamage(1e9,p);ok(Math.abs(m.hp-m.maxHp*m.def.phases[phase-1].at)<1e-6,id+' burst clamps at threshold');
     const thresholdHp=m.hp;m.takeDamage(1e9,p);m.loseHealth(1e9);m.takeDamage(1e9,{owner:p});
     ok(m.hp===thresholdHp&&!m.dead,id+' simultaneous hits, DOT and summon damage cannot skip a pending transition');
-    f.tick(s,dt,dt);ok(e.phase===phase,id+' health threshold changes form');
+    f.tick(s,dt,dt);
+    if(phase===1&&(id==='korvath'||id==='vethriss')){
+      ok(e.phase===0&&e.stage===(id==='korvath'?'theft':'appeal'),id+' stages the reveal before changing form');
+      const limit=id==='korvath'?1.95:5.35;
+      for(let t=dt;t<limit&&!e.phase;t+=dt){
+        m.takeDamage(1e9,p);m.loseHealth(1e9);
+        if(m.hp!==thresholdHp||m.dead)throw Error(id+' bypassed the story threshold');
+        f.tick(s,dt,dt);
+      }
+      ok(id==='korvath'?s.flags.choirTheft:s.flags.serpentRevealed,id+' records the discovery');
+    }
+    ok(e.phase===phase,id+' health threshold changes form');
     const hp=m.hp;m.takeDamage(1,p,null,'shadow');m.loseHealth(1);
     ok(id==='azram'?m.hp===hp:m.hp<hp,id+' correct direct and DOT damage policy');
     if(id==='azram'){

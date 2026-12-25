@@ -16,7 +16,10 @@ for(const dt of [1/120,1/30,.05]){
     for(let phase=1;phase<e.config.phases.length;phase++){
       m.takeDamage(1e9,p);const hp=m.hp;m.loseHealth(1e9);m.takeDamage(1e9,{owner:p});
       close(m.hp,hp,id+' burst/DoT/companion hits wait for the transformation');
-      f.tick(s,dt,dt);ok(e.phase===phase&&!e.mechanic?.blocksDamage,id+' optional counter does not protect a form');
+      // Only the temple theft, the plea and the blade flash hold a transition.
+      const limit=id==='korvath'?2:id==='vethriss'?(phase===1?5.4:1.7):dt;
+      for(let t=0;t<limit&&e.phase<phase;t+=dt)f.tick(s,dt,dt);
+      ok(e.phase===phase&&!e.mechanic?.blocksDamage,id+' optional counter does not protect a form');
     }
     m.takeDamage(1e9,p);ok(m.dead&&e.lifecycle==='victory',id+' win without any optional counter');
     ok(!e.mechanic&&!e.counterEvents.length&&!e.armorSouls&&!e.heartExposedUntil&&!e.dryPlatform&&e.arena.devices.every(d=>!d.cooldown&&!d.required&&!d.orientation),id+' victory clears counter progress and target state');

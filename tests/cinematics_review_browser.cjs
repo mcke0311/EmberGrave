@@ -17,7 +17,7 @@ run('review',async({create,check,equal})=>{
   await page.goto(review+'?scene=act3');
   await waitFor('act3');
   equal(await selected(),'act3','direct links select the requested introduction');
-  equal(await page.locator('#list button').evaluateAll(buttons=>buttons.map(b=>b.dataset.scene)),ids,'seven scenes in order');
+  equal(await page.locator('#list button').evaluateAll(buttons=>buttons.map(b=>b.dataset.scene)),ids,'eight scenes in order');
   check(await page.evaluate(()=>!playing&&!Sfx.speaking&&!Sfx.ctx),'no audio or autoplay before user interaction');
   await page.screenshot({path:out+'/review-controls.png'});
   await button('Previous introduction').click();await waitFor('act2');

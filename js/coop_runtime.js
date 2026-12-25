@@ -84,8 +84,10 @@ const CoopRuntime=(()=>{
     if(campaign.schemaVersion>2)fail('This campaign needs a newer game version.');
     campaign.schemaVersion=2;campaign.areas||={};campaign.heroes||={};campaign.quests||={};campaign.flags||={};campaign.shrines||=['frosthaven'];
     const seen=campaign.flags.partyScenes||{},reached=DATA.introProgress(campaign,seen);
-    const guards=seen.oathsworn||seen.korvath||reached>1||DATA.oathswornReached(campaign);
+    const theft=seen.theft||seen.korvath||reached>1||DATA.embershardHunt(campaign).theft;
+    const guards=seen.oathsworn||theft||DATA.oathswornReached(campaign);
     campaign.flags.partyScenes=guards?{oathsworn:true}:{};
+    if(theft)campaign.flags.partyScenes.theft=true;
     for(let i=1;i<=reached;i++)campaign.flags.partyScenes['act'+i]=true;
     delete campaign.flags.brokenWards;
     if(typeof CursedEvents!=='undefined')CursedEvents.beginSession(campaign.flags);

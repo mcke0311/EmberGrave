@@ -4,7 +4,7 @@ At Frosthaven, six wagons set out to carry the wounded. The one you find on
 the road is the only one that came back. Ask Iven at the hearth about the
 caravan. When Seraneth opens the ledger, look for the first driver's name.
 
-[Watch the seven campaign films](roads/introductions.mp4) or
+[Watch the eight campaign films](roads/introductions.mp4) or
 [preview the towns and dialogue](roads/index.html) without loading a
 hero. The gallery works offline. Click a name to play the line or use the
 arrows to change the picture.
@@ -60,7 +60,8 @@ damage in the marsh by 3%.
 **The boat under the monastery.** Take *Below the Black Water*, visit the
 stilt hamlet and bring Nell home. Return to her landing in the Weeping Marsh
 to sail past the cantors. The Ritual Heart, Choirmaster and the separate
-recovery of the Mire Mother’s shard remain part of the investigation.
+recovery of the second Embershard remain part of the investigation. Open
+**The Mire Mother** in the journal to hear Little Tom’s last words again.
 
 ### Act III · Khal-Zahir
 
@@ -74,14 +75,14 @@ You can then use the same road in either direction.
 
 **The king’s stair.** After rescuing Ilyan and reporting to Edran, cross the
 sun road at the palace. From either end, take the stair into Azram’s arena.
-You still need to take his map from the throne.
+Take his map and the last Embershard together at the throne.
 
 ### Act IV · The Shattered Cathedral
 
 Explore the nave and three chapels. Enter Cinderwatch, release its first
 soul and free the other two before facing the Empty Archangel. In the Heart,
-break the three seals and bring the fragments of the Warden’s sword to the
-Last Bastion.
+break the three seals and bring the hilt, edge and point of the Warden’s
+sword to the Last Bastion. You still carry all three Embershards.
 
 Each of the four maps has a pair of mirrors. Listen to both memories to put a
 name to a life. You can defer the choice. Once made on this difficulty, each

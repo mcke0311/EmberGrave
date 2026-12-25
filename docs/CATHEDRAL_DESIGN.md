@@ -12,7 +12,12 @@ a courtyard route and at least three clear tiles across each bridge.
 | Chapter | Entrance | Completion |
 |---|---|---|
 | Cinderwatch Remembered | Visit the nave and the three chapels, then take the ember gate in Cinderwatch chapel. | Break the occupation, defeat the Nameless Captain and release the first soul at the captain’s post. |
-| The Last Bastion’s Echo | Defeat the Hierophant at each seal, break the seal and take its fragment. Bring all three to the breached gate. | Clear the garrison and Marshal Vael’s last defense. Renew the oath to restore Seraneth’s sword. |
+| The Last Bastion’s Echo | Defeat the Hierophant at each seal and recover the hilt, edge and point. Bring all three to the breached gate. | Clear the garrison and Marshal Vael’s last defense. Renew the oath to restore Seraneth’s sword. |
+
+Azram opened this route with Little Tom’s stolen memory of Cinderwatch.
+The blue doorpost is the one Oris remembers. The trapped girl is Talla,
+Edran’s childhood friend. Reforging the sword leaves the three Embershards
+with the hero.
 
 The campaign ledger tracks each soldier in the four groups of 4, 6, 5 and 5.
 Each chapter requires all four groups. Use the completed oath again to return to
@@ -111,8 +116,9 @@ authored pixels clipped to the actual boundary faces. Material changes and void
 changes invalidate the projected terrain cache. Tall architecture uses the
 existing hero-occlusion fade. Story appearances are independent of their original
 interaction identities: freed bindings, broken seals and emptied reliquaries
-keep their saved completion state. The Hell aperture becomes visible after
-Malthoron dies; its existing campaign prerequisites still control travel.
+keep their saved completion state. Malthoron’s death completes Vethriss’s
+ritual and opens a temporary passage to Hell. The existing prerequisites
+still control travel.
 
 ## Earlier environment review
 

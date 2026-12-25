@@ -85,7 +85,7 @@ for(const q of D.QUESTS){s.quests[q.id]={state:'offered'};assert.ok(D.questGuide
 s.quests.q11.state='done';s.quests.q12.state='active';s.flags['dead_mire_mother@0']=true;
 assert.equal(D.questGuide(s,quest('q12')).zone,'arena_mire_mother','the exposed shard is inside the arena');
 s.quests.q17.state='reward';assert.equal(D.questGuide(s,quest('q17')).target,'story:hell_portal');
-s.quests.q18={state:'reward'};assert.match(D.questGuide(s,quest('q18')).next,/Cinder-Core/);
+s.quests.q18={state:'reward'};assert.match(D.questGuide(s,quest('q18')).next,/the Core at the throne/);
 G.completeQuest('q18');assert.equal(s.quests.q18.state,'reward','the ending decision precedes the final reward');
 s.quests.q18.state='active';
 s.monsters=[{defId:'vethriss',encounter:{active:false,phase:0}}];

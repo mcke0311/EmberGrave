@@ -94,9 +94,33 @@ run('progression',async({create,check,equal})=>{
       guards.length===3&&guards.every(m=>s.map.frontier.anchors.beacons.some(a=>
         a.id===m.def.oathBeacon&&a.x===m.x&&a.y===m.y));
   }),'skipping releases a single zombie at each of the three stones');
+  await page.evaluate(async()=>{
+    const s=Game.state;s.flags.fn_temple_open=true;s.quests.q8b.state='done';
+    if(!await Game.enterMap('arena_korvath'))throw Error('Temple failed to load');
+    const m=s.monsters.find(m=>m.defId==='korvath'),p=s.player;
+    p.x=m.x+2;p.y=m.y;m.encounter.update(.01,p,s.map);m.takeDamage(1e8,p,{},'phys');
+  });
+  await page.waitForFunction(()=>Game.state.monsters.some(m=>m.encounter?.stage==='theft'&&m.encounter.timer<.95));
+  await page.screenshot({path:out+'/choir-enters.png'});
+  const theft=await ready(page,'theft');
+  check(!theft.replay&&await page.evaluate(()=>{
+    const s=Game.state,m=s.monsters.find(m=>m.defId==='korvath'),h=DATA.embershardHunt(s);
+    return h.theft&&!h.first&&m.encounter.phase===0&&m.hp===m.maxHp*.5;
+  }),'the live entrance precedes the theft, the film holds the fight at half health');
+  await button('Skip scene').click();
+  await page.waitForFunction(()=>Game.state.monsters.some(m=>m.defId==='korvath'&&m.encounter.phase===1));
+  check(await page.evaluate(()=>{
+    const s=Game.state,m=s.monsters.find(m=>m.defId==='korvath');
+    m.encounter.reset();
+    s.player.x=m.x+2;s.player.y=m.y;
+    m.encounter.update(.01,s.player,s.map);m.takeDamage(1e8,s.player,{},'phys');
+    m.encounter.update(.01,s.player,s.map);m.takeDamage(1e8,s.player,{},'phys');
+    return m.dead&&s.quests.q9.state==='reward'&&DATA.embershardHunt(s).count===1&&
+      requests.filter(id=>id==='theft').length===1&&s.characterFlags.cinematics.seen.theft;
+  }),'a retry after the theft grants the first Embershard once even before accepting q9');
   await travel('frosthaven');
   check(await page.evaluate(()=>{
-    const s=Game.state;s.quests.q9={state:'reward'};Game.completeQuest('q9');
+    const s=Game.state;Game.completeQuest('q9');
     const award=()=>JSON.stringify([s.player.gold,s.player.xp,s.player.skillPts,s.player.inv]);
     const first=award();Game.completeQuest('q9');
     return !Cinematics.active&&s.quests.q9.state==='done'&&s.shrines.includes('marshcamp')&&first===award()&&
@@ -139,7 +163,7 @@ run('progression',async({create,check,equal})=>{
     Game.onMonsterDeath(boss,s.player);Game.__cineQA.flush(4);
   });
   equal(await page.locator('.choicebtn').count(),3,'the last boss opens all three choices directly');
-  check(await page.evaluate(()=>!Cinematics.active&&!Game.state.flags.ending),'no interstitial or preselection');
+  check(await page.evaluate(()=>!Cinematics.active&&!Game.state.flags.ending&&!document.activeElement.matches('.choicebtn')),'no interstitial or preselection');
   await page.keyboard.press('Escape');
   check(await page.evaluate(()=>!Game.state.flags.ending),'Escape cannot choose an ending');
   await page.evaluate(()=>UI.closeEsc());
@@ -153,8 +177,14 @@ run('progression',async({create,check,equal})=>{
   for(const [key,title] of [['destroy','Destroy the Core'],['give','Give It to Seraneth'],['seal','Seal It Away']]){
     await page.evaluate(async({slot,record})=>{localStorage.setItem(slot,record);await Game.loadGame(slot);},unchosen);
     equal(await page.locator('.choicebtn').count(),3,'unchosen finale restored for '+key);
+    check(await page.evaluate(()=>{
+      const copy=document.querySelector('#cinematic').innerText;
+      return copy.includes(DATA.HUNT.lines.restored[1])&&copy.includes(DATA.HUNT.lines.warden[1])&&copy.includes(DATA.DIALOGUE.choice);
+    }),'the restored Core, sealed gates and the Warden’s identity survive a reload');
     await button(new RegExp(title,'i')).click();
     await button('Return to the throne').waitFor();
+    check(await page.evaluate(key=>document.querySelector('#cinematic').innerText.includes(DATA.HUNT.endings[key].line),key),'immediate consequence for '+key);
+    await page.screenshot({path:out+'/epilogue-'+key+'.png'});
     const result=await page.evaluate(({slot,key})=>{
       const s=Game.state,data=JSON.parse(localStorage.getItem(slot));
       return !Cinematics.active&&s.flags.ending===key&&data.campaignsByDifficulty[0].flags.ending===key&&
@@ -176,7 +206,7 @@ run('progression',async({create,check,equal})=>{
       key+' remains committed after reload');
     await page.evaluate(()=>Game.saveAndQuit());
   }
-  equal(await page.evaluate(()=>[...new Set(requests)]),ids.slice(1),'only act arrivals and the third beacon started scenes');
+  equal(await page.evaluate(()=>[...new Set(requests)]),ids.slice(1),'only act arrivals, the third beacon and the theft started scenes');
   await page.close();
 
   // A real mobile thumbstick must be released before the first painting.

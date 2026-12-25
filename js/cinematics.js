@@ -1,4 +1,4 @@
-/* The prologue, act introductions and quest interlude are self-contained illustrations.
+/* The prologue, act introductions and quest interludes are self-contained illustrations.
    Replays never construct a world, activate an encounter or change a save. */
 'use strict';
 const Cinematics = (() => {
@@ -6,13 +6,20 @@ const Cinematics = (() => {
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const solo=()=>!globalThis.COOP_WORKER&&!(typeof Coop!=='undefined'&&Coop.active);
   const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // The save stores difficulty in the key, not inside a campaign snapshot.
+  function savedCampaigns(s){
+    return [s,...Object.entries(s.campaignsByDifficulty||{}).map(([key,c])=>({...c,difficulty:Number(key)}))];
+  }
   function initialize(s, loading=false) {
     const flags=s.characterFlags||={},old=flags.cinematics;
     if(old?.v===2){
       old.seen||={};old.unlocked||={};
-      if(loading&&!old.seen.oathsworn&&[s,...Object.values(s.campaignsByDifficulty||{})].some(c=>
-        DATA.oathswornReached(c)||DATA.introProgress(c,old.seen)>1))
-        old.seen.oathsworn=old.unlocked.oathsworn=true;
+      if(loading){
+        const campaigns=savedCampaigns(s);
+        const later=campaigns.some(c=>DATA.introProgress(c,old.seen)>1);
+        if(later||old.seen.theft||campaigns.some(c=>DATA.embershardHunt(c).theft))old.seen.theft=old.unlocked.theft=true;
+        if(later||old.seen.theft||campaigns.some(DATA.oathswornReached))old.seen.oathsworn=old.unlocked.oathsworn=true;
+      }
       return old;
     }
     const book=flags.cinematics={v:2,seen:{},unlocked:{}};
@@ -23,11 +30,12 @@ const Cinematics = (() => {
     }
     if(flags.scene_quieting)seen.quieting=true;
     if(flags.scene_warden)seen.ending_give=true;
-    const campaigns=[s,...Object.values(s.campaignsByDifficulty||{})];
+    const campaigns=savedCampaigns(s);
     const reached=Math.max(...campaigns.map(c=>DATA.introProgress(c,seen)));
-    const guards=seen.oathsworn||seen.korvath||reached>1||campaigns.some(DATA.oathswornReached);
+    const theft=seen.theft||seen.korvath||reached>1||campaigns.some(c=>DATA.embershardHunt(c).theft);
+    const guards=seen.oathsworn||theft||campaigns.some(DATA.oathswornReached);
     for(const d of CinematicScenes.all){
-      if(d.id==='oathsworn' ? guards : d.act<=reached)
+      if(d.id==='theft'?theft:d.id==='oathsworn'?guards:d.act<=reached)
         book.unlocked[d.id]=book.seen[d.id]=true;
     }
     return book;

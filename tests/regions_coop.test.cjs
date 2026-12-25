@@ -119,7 +119,7 @@ test('old films migrate without suppressing the first cathedral visit when q16 i
     c.shrines=['frosthaven','marshcamp','khalcamp','cathedral1'];
   });
   const {r,travel}=f;
-  assert.deepEqual(f.saves.at(-1).campaign.flags.partyScenes,{act1:true,oathsworn:true,act2:true,act3:true});
+  assert.deepEqual(f.saves.at(-1).campaign.flags.partyScenes,{act1:true,oathsworn:true,theft:true,act2:true,act3:true});
   const w=await travel('guest','cathedral1');
   r.tick(.04);
   assert.equal(w._cinematic?.scene,'act4');

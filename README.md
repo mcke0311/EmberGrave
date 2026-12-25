@@ -10,7 +10,7 @@ alongside the supplied soundtrack. The game uses HTML5/Canvas + vanilla
 JavaScript with **no build step**. Characters use the locally vendored,
 MIT-licensed Three.js renderer by default when the game is served over HTTP.
 
-**[Watch the seven campaign films](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
+**[Watch the eight campaign films](docs/roads/introductions.mp4)** · **[Screenshots and playable voice samples](docs/roads/index.html)** · **[Campaign and exploration guide](docs/THE_LOST_ATLAS.md)**
 
 Follow the missing carts from Frosthaven to the ferry at Greywater, the
 survey court of Khal-Zahir and four linked cathedral memories. Listen to
@@ -105,10 +105,10 @@ each with its own biome, camp hub, NPCs, quests and boss:
 > optional lower-level area, reachable from the start via its waystone,
 > with its own self-contained six-quest line and bosses.
 
-Completing the saga and choosing the core's fate unlocks the next **difficulty tier**.
-
-Each act boss lights a **waystone** to the next act's camp. The finale ends in a
-**three-way choice** over the last Sunderstone core, each with its own ending.
+Hunt the **three Embershards** before the gates of Hell can be opened forever.
+The quest journal tracks each recovery and lets you hear key discoveries again.
+Report back to open the next road. The finale offers **three choices** for the
+restored Core, each with a different cost. Choosing unlocks the next difficulty.
 
 The **30-second prologue** shows an Embershard breaking into Korvath’s
 grave in the Shattered Temple. His first command calls the dead back to
@@ -119,6 +119,10 @@ Breaking the third beacon starts **The Oathsworn Rise**, a 13-second
 scene narrated by Halvar. Brokkar rises at the fallen watch-post, Vandil
 at the oath burial ground and Sigrun at the silent quarry. Defeat the
 three undead guards to lower the temple barrier.
+
+**The Silent Choir** begins during the fight with Korvath. Keep an eye
+on the two riders and the altar. Skipping the film resumes the fight
+and keeps the discovery in your journal.
 
 Choose **Skip scene** or press **Escape** to skip. Co-op starts in town
 and each viewer can skip independently. In solo play,
@@ -141,13 +145,10 @@ the threshold seals the fight; death offers an entrance retry or a return to tow
 [boss encounter guide](docs/BOSS_ENCOUNTERS.md), or play each fight with an
 isolated hero at `tests/boss_encounters.html`.
 
-The [campaign story contract](docs/STORY_BRIEF.md) tracks the supplied story
-brief using the game's original names. Marsh interviews, the underground market,
-scholar and soul rescues, Quieting seals, sword pieces, and the boss-room shard
-and map are tracked actions. It also lists the remaining bespoke art and staging
-work, so narrative text is not mistaken for finished visuals. Review the campaign
-with `tests/story_campaign.html`; run `node tests/story_campaign_contract.mjs`
-for progression and save-compatibility checks.
+The [five-act story guide](docs/STORY_BRIEF.md) follows each Embershard from
+the breaking of the Sunderstone through all three endings. It contains spoilers.
+Review the campaign with `tests/story_campaign.html`. Run `npm run test:saga`
+for progression, voice coverage and save compatibility.
 
 ### Act II — The Weeping Marsh
 

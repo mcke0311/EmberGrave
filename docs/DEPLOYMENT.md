@@ -12,8 +12,10 @@ earlier releases.
 
 Ship the updated HTML, JS, CSS and sprite manifest with the new static assets.
 Include all MP3s in `assets/voices/` and all PNGs in
-`assets/world/landmarks/` and `assets/cinematics/visions/`. Keep filenames
-and relative paths intact. The client loads voices and illustrations on demand.
+`assets/world/landmarks/` and `assets/cinematics/visions/`. Include the WebP
+files under `assets/cinematics/introductions/`, `assets/cinematics/encounters/`
+and `assets/cinematics/finale/`. Keep filenames and relative paths intact.
+The client loads voices and illustrations on demand.
 Run `npm run test:saga` before packaging, then check voice
 playback and the first painted scene on the staged build.
 

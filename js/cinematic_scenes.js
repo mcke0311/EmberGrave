@@ -1,12 +1,12 @@
-/* Campaign introductions and the third-beacon interlude. Each shot carries
+/* Campaign introductions and story interludes. Each shot carries
    one voice cue and a description for the accessible transcript. */
 'use strict';
 const CinematicScenes=(()=>{
- const all=[],revision=8;
+ const all=[],revision=9;
  const artPath=art=>'assets/cinematics/introductions/'+art+'.webp?v='+revision;
  const c=(at,id)=>({at,id});
  function intro(id,act,title,zone,music,speaker,color,panels,sounds,cuts=[0,5,10,15,20]){
-  const duration=cuts.at(-1),arrival=act&&id!=='oathsworn'?zone:null;
+  const duration=cuts.at(-1),arrival=act&&id==='act'+act?zone:null;
   const chapter=act?'ACT '+['','I','II','III','IV','V'][act]:'PROLOGUE';
   const shots=[],captions=[],transcript=[];
   panels.forEach(([name,weather,text,line,frame,zoom=1,endZoom=1.065,transition='cut'],i)=>{
@@ -34,7 +34,7 @@ const CinematicScenes=(()=>{
   ['Korvath’s grave','snow','In the Shattered Temple, snow lies undisturbed over a tomb bearing the name Korvath.',
    'Korvath died trying to reach the wounded before dawn.',[.38,.43],1.11,1],
   ['Impact','embers','An Embershard falls into Korvath’s grave. Fire pours through the cracks in the stone lid.',
-   'The shard makes him live that night over and over.',[.38,.43],1,1.075],
+   'An Embershard called him back to duty.',[.38,.43],1,1.075],
   ['The awakening','embers','The shard burns in his breastplate. Korvath’s eyes snap open and his gauntlet grips the broken tomb.',
    ['Korvath','They’re coming through again!'],[.55,.32],1,1.07]
  ],[c(.1,'coreHum'),c(5.9,'distantBattle'),c(11.94,'fracture'),c(15.9,'coreBreak'),c(18,'wind'),
@@ -63,6 +63,15 @@ const CinematicScenes=(()=>{
    'When Sigrun starts spinning, stay clear of her blade.',[.58,.35],1.12,1,'dissolve']
  ],[c(.02,'fracture'),c(.4,'wind'),c(3.04,'hurl'),c(5.6,'chains'),c(8.04,'stone'),c(8.72,'wind'),c(10.3,'whirl')],
  [0,3,5.5,8.5,13]);
+ intro('theft',1,'The Silent Choir','arena_korvath','fallenNorth','Vorthel','#ffb870',[
+  ['Behind the watch','snow','While Korvath fights, two hooded figures slip past him. Two Embershards lie on the altar.',
+   'He’s turned his back. Take them both.',[.5,.51],1,1.08],
+  ['The theft','embers','The thieves lift the two loose Embershards. A third still burns in Korvath’s chest.',
+   'Leave the one in his chest. Ride for Greywater.',[.49,.45],1.07,1],
+  ['The call','snow','Korvath wheels round. He reaches after the escaping thieves with an empty hand.',
+   ['Korvath','Bring them back! I can still hear them!'],[.57,.42],1,1.09]
+ ],[c(.05,'wind'),c(.55,'footsteps'),c(3.85,'cloth'),c(4.3,'coreHum'),c(8.65,'chains'),c(11.85,'wind')],
+ [0,4,8.6,12.8]);
  intro('act2',2,'The Weeping Marsh','marshcamp','marshTown','Oris','#a4ddd1',[
   ['The landing','mist','A ferry waits at the bell beneath the willows of Greywater.',
    'At Greywater, you pay when you get off the ferry.',[.56,.49],1.08,1],
@@ -78,8 +87,8 @@ const CinematicScenes=(()=>{
    'See that brass dome sticking out of the sand?',[.58,.48],1,1.08],
   ['The excavation','sand','Scholars have excavated a ring of turquoise along its rim.',
    'For twenty years we thought it was a tomb.',[.52,.53],1.075,1,'dissolve'],
-  ['The collapse','sand','Sand pours into a chasm. The dome remains suspended above it.',
-   'Then the earth opened under our feet.',[.54,.5],1.13,1],
+  ['The rising','sand','Sand pours off a rising street. The brass dome hangs above the avenue.',
+   'Then the Choir raised the city beneath it.',[.54,.5],1.13,1],
   ['Khal-Zahir','dust','Beneath the dome, a lamp burns. A whole avenue of lights runs into the city.',
    'It’s the top of a streetlamp.',[.63,.44],1.135,1]
  ],[c(.1,'wind'),c(4.98,'settle'),c(8.76,'stone'),c(10.04,'collapse'),c(11.9,'settle'),c(15.8,'chime')]);
@@ -101,7 +110,7 @@ const CinematicScenes=(()=>{
   ['The return','ash','Three strangers look up. Their faces are identical, down to the scar.',
    'Every one of them wore my face.',[.5,.45],1.11,1],
   ['The warning','embers','The Watchman opens the door. Her face is the one you just saw.',
-   'If you see me in there, keep walking.',[.5,.47],1,1.07,'dissolve']
+   'Look at the shadow. That’s how you’ll know.',[.5,.47],1,1.07,'dissolve']
  ],[c(.05,'distantBattle'),c(2,'wind'),c(4.95,'latch'),c(6.15,'whisper'),c(9.9,'drums'),c(12.5,'fire'),c(14.88,'gate'),c(17.7,'wind')]);
  return {all:Object.freeze(all),artPath,get:id=>all.find(d=>d.id===id),voicedCaptions:d=>d.captions};
 })();

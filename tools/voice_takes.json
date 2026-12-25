@@ -9,16 +9,16 @@
   },
   "Edran Vael": {
     "For twenty years we thought it was a tomb.": 3,
-    "It’s the top of a streetlamp.": 1
+    "It’s the top of a streetlamp.": 1,
+    "Then the Choir raised the city beneath it.": 1
   },
   "The Last Watchman": {
     "I’ve seen men come back from beyond that wall.": 10,
-    "Every one of them knew the watchword.": 1,
-    "If you see me in there, keep walking.": 5
+    "Every one of them knew the watchword.": 1
   },
   "Seraneth, Wounded": {
     "Please. I’m hurt. Can you hear me?": 2,
-    "Give me the shards. I can still save you.": 2
+    "Give me the Embershards. I can still save you.": 2
   },
   "Bryn": {
     "Listen. Someone’s calling from that wreck up ahead.": 2,
@@ -36,7 +36,6 @@
     "Follow the road to the gate. I’ll be right behind you.": 4,
     "Risen ahead! I’ll stay back.": 1,
     "Halla’s still out there with our wounded. We’ve had sightings as far as the quarry. Mark the roads that still join up. I’ll see that a copy of your map gets to every gate.": 15,
-    "The sky split again last night. Half the watch ran for the wall. The rest went out with lanterns.": 10,
     "Another letter from the vault. They want more guards. Edran swears he never signed it. This morning, I got better news.": 12,
     "I sent a copy of your chart to every guardhouse. Last night the south watch spotted a light on the pass.": 1,
     "At dawn a wagon came through the gate. The driver had your map on her knees. She asked me for a pen.": 1,
@@ -57,7 +56,6 @@
     "Please, clear them away from the wagon!": 1
   },
   "vael": {
-    "Who do you trust with the core?": 1,
     "The demons here fight each other as often as us. Small mercies.": 2,
     "My watch took one from each of the three rulers. Look close. You can see how each will fight. When a ruler falls, we light the broken idol to guide our dead home.": 1,
     "Turn the siege engine on the Bastion. At the river, steal the ledger or kill the ferryman. In the court, break the mirrors unless you fancy fighting three of Irix.": 1,
@@ -67,16 +65,15 @@
     "Get inside the Bastion. Kharos holds the casting hall.": 2,
     "Get to the far landing and lower the chain.": 10,
     "Tear down the veil on the causeway. You’ll see the throne beyond it.": 1,
-    "When you reach the throne, look at the shadow. That’s how you’ll know it’s him.": 3,
     "One more flue. Block it up on the battlement.": 6,
     "Ossian’s collectors guard the counting house. Get past them and take the ledger.": 2,
     "You have his ledger. Now go back for Ossian on the toll island.": 1,
     "Find the mirror in the Gallery of Fear. Break the glass.": 9,
-    "There’s still a mirror in the Gallery of Mercy. Shatter it.": 4
+    "There’s still a mirror in the Gallery of Mercy. Shatter it.": 4,
+    "Her shadow moves with her. The sword is still. It’s Seraneth.": 2
   },
   "narrator": {
     "You recover the point of Seraneth’s shattered sword. Its light survives the cathedral’s lies.": 2,
-    "A drowned man whispers, ‘Tell my brother I tried to swim.’ Wrapped around the shard are plans for a gate beneath Khal-Zahir.": 1,
     "Sella dips a new pen in the inkpot and writes.": 2,
     "A scrap nailed to the board reads, ‘My brother wore a red cloak the day the Blackbough took him. Look for it on the monastery road. If you find his brass clasp, bring it home.’": 10,
     "A white ribbon runs along the tunnel at waist height. Even in the dark, a hand can follow it out.": 4,
@@ -90,7 +87,8 @@
     "The Galleries of Fear and Mercy each hold a mirror. Break one to take a beam away from Irix.": 11,
     "In the glass, a woman breaks a loaf of bread in two.": 10,
     "On the last hook hangs a mask with the face of the Watchman.": 10,
-    "The helm has split. The soldiers at the gate are warming their hands.": 2
+    "The helm has split. The soldiers at the gate are warming their hands.": 2,
+    "You lift the first Embershard from Korvath’s chest. At last, his hand lets go of his sword. The Choir fled to Greywater with the other two.": 2
   },
   "anwen": {
     "Anwen. My name is Anwen.": 20,
@@ -165,7 +163,6 @@
     "Our own dead came back. They begged us to put them down.": 4,
     "You’re back. Come sit by the fire.": 10,
     "The Render's invasion killed our warriors. Then the stone broke, and they... got up. But they're not mindless. My brother knew my name. Asked me to let him go. So I did.": 20,
-    "Three people went down there to hide. The shards fell right through the roof. If you hear someone calling, make sure they’re still alive.": 1,
     "Halla’s right there by the fire. I’ve checked twice already.": 19,
     "Five carts still out there. I haven’t given up on them.": 9,
     "At the waystone. Open the Lost Atlas. Bring me a full set of field notes and I’ll have a route we can put into a driver’s hands.": 19,
@@ -200,17 +197,14 @@
   },
   "oris": {
     "First words fail you. Then dreams. Then even fear. Then one morning you walk into the marsh and you don't come back, and you're smiling the whole way. The Silent Choir calls it a mercy.": 2,
-    "They used to sing at funerals. My brother paid them to sing for our mother. Last winter they brought a shard to the monastery. I haven’t heard one of them speak since.": 2,
     "Under the monastery. Head back to Nell’s bell in the marsh. I can slip you past the cantors on the next tide.": 19,
-    "Vorthel called her the Mire Mother. He sewed the shard into her chest. He even wrote down who went into the water first. My brother’s at the top.": 11,
     "Get past the bell or take my ferry. Break the Ritual Heart in the nave before you face Vorthel.": 11,
     "Cut down the half-changed in the Hollow Reeds.": 11,
     "I can’t see the banks in this fog. Ring the bell at the landing and keep it sounding until I get there.": 10,
     "Talk to Olli. Ask him what happens when he falls asleep.": 4,
     "Ysra was right there at the water’s edge. Ask her what she saw.": 3,
     "Find the empty stilt houses in the marsh. You’ll hear the bell from there.": 4,
-    "The way down is open. Look for the Ritual Heart in the flooded nave.": 2,
-    "Go back to where she fell. The shard is still in her chest.": 11
+    "The way down is open. Look for the Ritual Heart in the flooded nave.": 2
   },
   "edran": {
     "Come into the shade. Let me see what you found.": 1,
@@ -219,7 +213,6 @@
     "I wrote her name down before I went to sleep.": 1,
     "Ilyan’s asleep on top of his notes. I’ve left him there.": 19,
     "Two gilded sentries to each relay. Disable the machine as soon as they fall.": 1,
-    "Three souls are trapped in the chapel walls. Follow their voices. Start at the chapel of Cinderwatch. And be careful in the belfry. The angel up there speaks with Seraneth’s voice.": 11,
     "Take the three pieces to the Last Bastion. Look for the cook’s mirrors if you need a way past the barracks.": 11,
     "Those stone feet have been shaking my desk for a month. Look. I can sign my name again.": 11,
     "My crew can get back to the dig. They asked me to give you this.": 20,
@@ -259,8 +252,8 @@
   "freed": {
     "You got me out. Now let me return the favor.": 16,
     "I saw Korvath down there. He’s walking again.": 18,
-    "I stood watch beside those three. I’d like to think they knew who opened the road for us.": 10,
-    "You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds.": 10
+    "You’ve done your part with the beacons. Now it’s his guards. As long as one of them stands, the barrier holds.": 10,
+    "I watched Korvath dig two burning stones out of the snow. The one in his chest led him straight to them. He’s got all three Embershards. Break the three beacons calling up his watch, then put his guards to rest.": 2
   },
   "Iona": {
     "A little place on the river. I’d tell you the name, but people here only know it as the ford.": 9
@@ -548,7 +541,6 @@
     "Who was Talla?": 51
   },
   "hero_wildkeeper": {
-    "I’ll find what walks the North.": 27,
     "Not now.": 29,
     "What happened to the Marches?": 54,
     "Who's left to fight?": 4,
@@ -665,7 +657,6 @@
     "Look up.": 4
   },
   "choirmaster": {
-    "You broke the song. Now learn a louder one.": 4,
     "Kneel. Be quiet. It is the only mercy left.": 11
   },
   "brood_mother": {
@@ -674,23 +665,11 @@
   "chained_sovereign": {
     "I remember being worshipped.": 12
   },
-  "mire_mother": {
-    "I am made of everyone the marsh has kept.": 3
-  },
-  "azram": {
-    "Every soul I chained still screams. Add yours.": 11
-  },
-  "malthoron": {
-    "The Quieting comes for all. Be still.": 4
-  },
   "tithe_keeper": {
     "One breath to cross. All the rest to come back.": 4
   },
   "mask_weaver": {
     "You’ve brought me the one face I lack.": 4
-  },
-  "vethriss": {
-    "Malthoron brought me the shards. With this core, I’ll speak through your kings.": 4
   },
   "Nell": {
     "I tied a rope round my waist when the singing started. Will you give me a hand with the knot?": 10,
@@ -717,5 +696,13 @@
   "Elian": {
     "The king asked me to copy out a letter from his son. By morning I could do the handwriting perfectly.": 1,
     "I left a blot beside the signature. I hoped the king would see it and know he was being lied to.": 1
+  },
+  "sera": {
+    "The Core is dust. No one can hold the gates open now. See that crack above the pines? That’s where we’ll post the watch.": 2,
+    "You kept your word. The gates are sealed. I release you from your promise. What happens to the Core is your choice.": 2,
+    "I broke the Sunderstone to stop the Render. Its heart split into three Embershards. In the wrong hands, they could open the gates of Hell forever. Promise me you’ll never hand them over. Even to me.": 2
+  },
+  "mire_mother": {
+    "They took his home. They left me his voice.": 2
   }
 }

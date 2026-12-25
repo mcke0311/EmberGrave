@@ -293,8 +293,25 @@ def stage(studio, row, i, take):
                 speed=round(words * 60 * RATE / len(dry)), take=take, path=str(path))
 
 
+def installed_take(bank, row, i, take):
+    """Carry forward only an exact, intact performance, even without the dry WAV."""
+    entry = bank.get(row["speaker"] + "\n" + row["text"])
+    if not entry:
+        return None
+    key, seconds = entry
+    if not re.fullmatch("[a-f0-9]{16}", key):
+        raise ValueError("Invalid recording ID in voice catalogue")
+    path = BANK / (key + ".mp3")
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()[:16] != key:
+        raise ValueError(f"Missing or damaged installed recording: {key}")
+    words = word_count(row["text"])
+    return dict(i=i, s=row["speaker"], t=row["text"], w=row["window"], c=row["cue"],
+                id=key, d=seconds, n=words, r=round(words * 60 / seconds), dry=None,
+                speed=None, take=take, path=str(path), installed=True)
+
+
 def problem(line):
-    if line["d"] < .4 or line["speed"] > 250:
+    if line["d"] < .4 or (line["speed"] or 0) > 250:
         return "check for missing words"
     if line["w"] and line["d"] > line["w"] - .1:
         return "missed cue"
@@ -370,12 +387,20 @@ def render():
     parser.add_argument("--audition", action="store_true", help="Generate character references only")
     parser.add_argument("--take", type=int, help="Audition a different take")
     parser.add_argument("--cache-only", action="store_true", help="Remix recorded performances without loading the model")
+    parser.add_argument("--keep-installed", action="store_true",
+                        help="Keep unchanged speaker/text pairs. Omit when retaking an existing line.")
     parser.add_argument("--publish", action="store_true", help="Install a complete bank into the game")
     args = parser.parse_args()
     if args.publish and (args.filter or args.audition or args.take is not None):
         parser.error("Can only publish the complete directed script")
     if args.take is not None and args.take < 0:
         parser.error("Take numbers start at zero")
+    if args.keep_installed and (args.take is not None or args.audition):
+        parser.error("Installed takes cannot be used for an audition or retake")
+    bank = {}
+    if args.keep_installed:
+        installed = (ROOT / "js/voice_catalog.js").read_text(encoding="utf8")
+        bank = json.loads(installed.partition("const VoiceCatalog = ")[2].strip().removesuffix(";"))
     rows = script()
     check_direction(rows)
     picks = selections(rows)
@@ -397,7 +422,7 @@ def render():
     with manifest.open("w", encoding="utf8") as f:
         for i, row in selected:
             take = args.take if args.take is not None else picks.get(row["speaker"], {}).get(row["text"], 0)
-            line = stage(studio, row, i, take)
+            line = installed_take(bank, row, i, take) or stage(studio, row, i, take)
             lines.append(line)
             print(json.dumps(line, ensure_ascii=False), file=f, flush=True)
             print(i, line["s"], line["d"], line["r"], problem(line), line["t"][:50], flush=True)

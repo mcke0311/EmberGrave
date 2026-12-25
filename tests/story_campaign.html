@@ -97,8 +97,18 @@ try{
   game.state.player.x=game.state.map.bossArena.cx+2;game.state.player.y=game.state.map.bossArena.cy;
   const b=new Monster('vethriss',game.state.map.bossArena.cx,game.state.map.bossArena.cy);
   function drawForm(x,label){ctx.save();ctx.translate(x,300);sprites.drawActor(ctx,b.spriteOpts,{state:'idle',t:0,ang:0});ctx.restore();ctx.fillStyle='#e9ddc6';ctx.font='16px Georgia';ctx.textAlign='center';ctx.fillText(label,x,340);}
-  drawForm(160,'I · Seraneth, Wounded');b.hp=b.maxHp*.69;b.update(.01,game.state.player,game.state.map);drawForm(485,'II · Serpent and illusions');b.hp=b.maxHp*.34;b.update(.01,game.state.player,game.state.map);drawForm(805,'III · The towering shadow');
-  ui.openFinalChoice();ok(doc.querySelectorAll('.choicebtn').length===3,'final choice missing');doc.getElementById('cinematic').classList.add('hidden');ui.closeAll();
+  drawForm(160,'I · Seraneth, Wounded');
+  for(const [hp,phase] of [[.7,1],[.35,2]]){
+    b.hp=b.maxHp*hp;
+    for(let i=0;i<360&&b.encounter.phase!==phase;i++)b.update(.025,game.state.player,game.state.map);
+    ok(b.encounter.phase===phase,'missing boss form '+phase);
+    drawForm(phase===1?485:805,phase===1?'II · Serpent and illusions':'III · The towering shadow');
+  }
+  ui.openFinalChoice();ok(!doc.querySelector('.choicebtn'),'premature decision');
+  b.dead=true;game.onMonsterDeath(b,game.state.player);
+  ui.openFinalChoice();ok(doc.querySelectorAll('.choicebtn').length===3,'final choice missing');
+  doc.querySelector('#choiceList button').click();
+  [...doc.querySelectorAll('#cinematic button')].find(x=>x.textContent==='Return to the throne').click();ui.closeAll();
   async function preview(which){
     canvas.hidden=which!=='forms';
     if(which==='forms')return;

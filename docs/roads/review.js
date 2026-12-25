@@ -15,7 +15,7 @@
   const chapters=[
     {
       tab:'Introductions',tag:'Embergrave   ·   Prologue and Acts I–V',title:'The Sunderstone',
-      body:'When Seraneth breaks the Sunderstone, a shard strikes the grave of a fallen commander. Korvath calls his watch back to the gate. The dead obey, including Bryn’s brother.',
+      body:'Three Embershards broke from the heart of the Sunderstone. One woke Korvath in his grave. Follow the watch back to the Shattered Temple, where two riders wait for their chance to steal the others.',
       pictures:CinematicScenes.all.map(d=>illustration(d,d.shots[0])),
       tracks:[['Seraneth',...scene('game_intro',0)],['Bryn',...scene('act1',0)]]
     },

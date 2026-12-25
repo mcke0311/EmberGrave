@@ -100,7 +100,13 @@ instructions. Ordinary enemy damage and companion skills are unchanged.
 
 ## Campaign and co-op compatibility
 
-The Mire shard, fortress map and Hell portal live in their boss arenas. Their
+At half health Korvath stops attacking while two members of the Silent
+Choir approach the altar. Their film pauses only the affected arena.
+The first Embershard stays in Korvath’s chest until his defeat. A retry
+after the theft resumes the same story without staging another theft.
+
+The second Embershard, Azram’s map with the last Embershard, and the
+passage into Hell live in their respective boss arenas. Their
 ledger keys still resolve to the original parent zones, so old discoveries and
 uncollected rewards remain valid. Defeated bosses do not respawn. Quest turn-ins,
 difficulty unlocks, Cathedral objectives and ending choices retain their existing

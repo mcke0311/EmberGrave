@@ -70,6 +70,10 @@ space.
 <details>
 <summary>Final boss spoilers and tactics</summary>
 
+The wounded Warden asks for the Embershards. Remember the promise you
+made at the fire and look at her shadow. At 70% health, Seraneth’s sword
+cuts through the disguise. The last shadow form begins at 35%.
+
 Vethriss first offers a safe aisle and then burns it. His serpent form coils
 and sheds its skin. In his last form, he turns the three rulers’ attacks
 against you in order. Leave the marked kiln, return to the eye and slip past
@@ -77,8 +81,11 @@ the beams. Evade all three and the veil tears for four seconds, increasing
 damage to Vethriss by 25%.
 
 Every disabled bellows shrinks the kiln. The stolen ledger widens the safe
-eye. Each broken mirror removes a beam. The three choices for the Cinder-Core
-and the next difficulty unlock still follow the fight.
+eye. Each broken mirror removes a beam. Once Vethriss falls, the hero joins
+the three Embershards into the Core and seals the gates. Seraneth’s shadow
+matches her movements. The quiet sword confirms her identity. She releases
+the hero from the promise before the three choices appear. Any choice unlocks
+the next difficulty and leaves the spoils available at the throne.
 
 </details>
 

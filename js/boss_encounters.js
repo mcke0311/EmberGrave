@@ -312,6 +312,8 @@ const BossEncounters = (() => {
       if(this.mon.defId==='vethriss'&&this.map.campaignVisual){this.map.campaignVisual.ambient='#171d29';delete this.map.campaignVisual.moteColor;}
       for(const p of this.map.props)if(p.arenaRemains)p.corpseConsumed=false;
       const m=this.mon;
+      storySides.delete(m);
+      if(m.defId==='vethriss')m.spoke=false;
       m.def=JSON.parse(JSON.stringify(this.base));m.spriteOpts=JSON.parse(JSON.stringify(this.baseOpts));
       m.hp=m.maxHp;m.x=this.home.x;m.y=this.home.y;m.scale=this.baseScale;m.radius=this.baseRadius;m.name=this.baseName;
       m.phaseIdx=0;m.aggro=false;m.enraged=false;m.tint=undefined;m.action=null;m.path=null;
@@ -360,7 +362,41 @@ const BossEncounters = (() => {
       Game.msg((disguise||m.name)+': “'+line+'”',this.config.color);
       Sfx.voice?.(disguise||m.defId,line,'combat');
     }
+    // Hold at the existing damage cap. No timer or callback can outlive the
+    // encounter. A running movie suspends the world before the next tick.
+    beforeSecondPhase(dt) {
+      if(this.phase || !this.campaignArena)return false;
+      const m=this.mon;
+      if(m.defId==='korvath'&&!this.world.flags.choirTheft&&!this.world.flags.partyScenes?.theft){
+        if(this.stage!=='theft'){
+          this.clearAttacks();
+          this.stage='theft';this.timer=1.8;this.pose='recovery';this.setArt();
+          Game.msg('The Silent Choir slips past Korvath. Two Embershards lie unguarded!','#ffc076');
+          Sfx.play('chains');
+        }
+        this.timer-=dt;
+        if(this.timer<=0)Game.choirTheft();
+        return true;
+      }
+      if(m.defId==='vethriss'&&this.waitForPlea()){
+        if(this.stage!=='appeal'){
+          this.clearAttacks();this.stage='appeal';this.pose='idle';this.setArt();
+        }
+        return true;
+      }
+      return false;
+    }
+    waitForPlea(){
+      // Keep the order legible with the sound off. Allow a slow first decode
+      // to finish too, but never let a stalled audio device block combat.
+      return this.elapsed<5.2 || this.elapsed<8 && Sfx.speaking?.speaker===this.mon.def.aggroSpeakers?.[0];
+    }
     phaseChange(index) {
+      if(this.campaignArena&&index===1&&this.mon.defId==='vethriss'){
+        this.world.flags.serpentRevealed=true;
+        this.bladeUntil=this.elapsed+1.5;
+        Sfx.play('equipBlade');
+      }
       // A discarded disguise must not plead for help in the new form.
       if(this.mon.def.aggroSpeakers?.[this.phase])this.stopSpeech();
       this.clearAttacks();this.phase=index;this.mon.phaseIdx=index;this.rotation=0;
@@ -676,6 +712,12 @@ const BossEncounters = (() => {
       this.pose="recovery";this.label=label;this.setArt();
     }
     statusText() {
+      if(this.stage==='theft')return 'The Choir is stealing the Embershards!';
+      if(this.campaignArena&&this.mon.defId==='vethriss'){
+        if(!this.phase&&this.elapsed<2.4)return 'You promised to keep the Embershards';
+        if(!this.phase&&(this.waitForPlea()||this.stage==='appeal'))return 'Her shadow is a serpent';
+        if(this.phase===1&&this.elapsed<this.bladeUntil)return 'Seraneth’s blade breaks the disguise';
+      }
       const counter=this.mechanicText();if(counter)return counter;
       const time=" · "+Math.max(0,this.timer).toFixed(1)+"s";
       if(this.stage==="transition")return "Changing form";
@@ -743,7 +785,11 @@ const BossEncounters = (() => {
       for(const d of this.arena.devices||[]){const was=d.cooldown;d.cooldown=Math.max(0,d.cooldown-dt);if(was>0&&!d.cooldown&&d.arenaRole==='chargeTarget')d.completed=false;}
       if(typeof BossVFX!=='undefined')BossVFX.update(this,dt);
       const next=m.def.phases?.[this.phase];
-      if(next&&m.hp<=m.maxHp*next.at){this.phaseChange(this.phase+1);return;}
+      const showingBlade=this.phase===1&&this.elapsed<this.bladeUntil;
+      if(next&&m.hp<=m.maxHp*next.at&&!showingBlade){
+        if(!this.beforeSecondPhase(dt))this.phaseChange(this.phase+1);
+        return;
+      }
       this.updateOwned(dt);
       for(let i=this.debris.length-1;i>=0;i--){this.debris[i].ttl-=dt;if(this.debris[i].ttl<=0)this.debris.splice(i,1);}
       for(let i=this.pools.length-1;i>=0;i--){const p=this.pools[i];p.ttl-=dt;p.tick-=dt;if(p.ttl<=0){this.pools.splice(i,1);continue;}if(p.tick<=0){p.tick=.75;this.damage(p,p.mult??.13,p.elem||"poison");if(!this.active)return;}}
@@ -1022,5 +1068,102 @@ const BossEncounters = (() => {
       ctx.restore();
     }
   }
-  return {definitions,create,contains,insideArena,footprint,cancelAll,draw};
+  // This illustration is decorative. The encounter never waits on an image
+  // request and no additional monsters or combat targets enter the simulation.
+  const storyArt={};
+  // Hold the staging still when the hero circles a boss. Co-op updates the
+  // encounter from snapshots, but keeps the same monster between frames.
+  const storySides=new WeakMap();
+  function storySide(m){
+    if(!storySides.has(m)){
+      const hero=Game.state.player;
+      storySides.set(m,U.isoX(m.x,m.y)>U.isoX(hero.x,hero.y)?-1:1);
+    }
+    return storySides.get(m);
+  }
+  function primeStory(id){
+    if(typeof Image==='undefined'||(id!=='korvath'&&id!=='vethriss'))return;
+    for(const key of id==='korvath'?['choir','reveal']:['reveal']){
+      if(storyArt[key])continue;
+      const image=storyArt[key]=new Image();
+      image.onerror=()=>{delete storyArt[key];};
+      image.src='assets/cinematics/encounters/'+key+'.webp';
+    }
+  }
+  function drawStory(ctx,m,x,y,reduced) {
+    const e=m.encounter;
+    if(!e||m.dead||!e.active||Game.state.map.zone.echo||!Game.state.map.zone.arena)return;
+    if(m.defId==='korvath'&&e.stage==='theft'){
+      const t=U.clamp(1-e.timer/1.8,0,1),u=reduced?1:1-(1-t)**2;
+      ctx.save();ctx.translate(x,y);
+      ctx.scale(storySide(m),1);
+      // Each 320px cel is a separate figure. The first thief comes to a stop
+      // just behind the altar. The second one reaches across it.
+      const choirArt=storyArt.choir,loaded=choirArt?.complete&&choirArt.naturalWidth;
+      for(const i of [0,1]){
+        const fx=136+i*43+(1-u)*(160+i*38),fy=-65+i*24;
+        ctx.save();ctx.globalAlpha=Math.min(1,t*5);
+        ctx.fillStyle='#090711ae';ctx.beginPath();ctx.ellipse(fx-8,fy-6,29,8,0,0,TAU);ctx.fill();
+        if(loaded)ctx.drawImage(choirArt,i*320,0,320,320,fx-52,fy-105,105,105);
+        else SpriteAssets.drawFrame(ctx,SpriteAssets.getFrame('actor.act1.reuse.act2.silent_cultist',0),fx,fy,{scale:.74,flip:true});
+        ctx.restore();
+      }
+      ctx.fillStyle='#140e17b0';ctx.beginPath();ctx.ellipse(110,-29,55,15,0,0,TAU);ctx.fill();
+      if(loaded)ctx.drawImage(choirArt,640,0,320,320,54,-122,118,118);
+      else {
+        ctx.fillStyle='#ffc076';ctx.shadowColor='#ff7317';ctx.shadowBlur=20;
+        for(const i of [-1,1]){ctx.beginPath();ctx.ellipse(110+i*12,-60,7,18,i*.4,0,TAU);ctx.fill();}
+      }
+      ctx.restore();
+    }
+    if(m.defId!=='vethriss'||e.phase||e.elapsed<1.7)return;
+    ctx.save();ctx.translate(x,y);ctx.scale(-storySide(m),1);
+    ctx.globalAlpha=U.clamp((e.elapsed-1.7)*1.5,0,.94);
+    ctx.shadowColor='#9568d0';ctx.shadowBlur=14;
+    if(storyArt.reveal?.naturalWidth){
+      ctx.drawImage(storyArt.reveal,0,0,320,320,-8,-146,158,158);
+    }else{
+      // Silhouette fallback if the image failed to load.
+      ctx.strokeStyle=ctx.fillStyle='#0b0312';ctx.lineWidth=21;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(180,0,29,-57,109,-110);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(94,-112,32,18,-.32,0,TAU);ctx.fill();
+      ctx.fillStyle='#fdba4e';ctx.beginPath();ctx.arc(82,-115,3,0,TAU);ctx.fill();
+    }
+    ctx.restore();
+  }
+  // These details sit over the boss. The blade belongs to the story, so it
+  // never replaces the hero's equipped weapon or requires an inventory slot.
+  function drawStoryFront(ctx,m,x,y,reduced){
+    const e=m.encounter;
+    if(!e.active||Game.state.map.zone.echo||!Game.state.map.zone.arena)return;
+    if(m.defId==='korvath'&&e.stage==='theft'){
+      ctx.save();ctx.translate(x,y-86);
+      const glow=ctx.createRadialGradient(0,0,0,0,0,27);
+      glow.addColorStop(0,'#fff4b7');glow.addColorStop(.33,'#ff8400b8');glow.addColorStop(1,'#ff5e0000');
+      ctx.fillStyle=glow;ctx.fillRect(-27,-27,54,54);
+      if(storyArt.reveal?.naturalWidth)ctx.drawImage(storyArt.reveal,640,0,320,320,-14,-14,28,28);
+      ctx.restore();
+    }
+    if(m.defId==='vethriss'&&e.phase===1&&e.elapsed<e.bladeUntil){
+      const t=U.clamp(1-(e.bladeUntil-e.elapsed)/1.5,0,1);
+      ctx.save();ctx.translate(x,y-94);
+      ctx.globalAlpha=reduced?.9:Math.min(1,5*t,4*(1-t));
+      ctx.shadowColor='#b6e4ff';ctx.shadowBlur=18;
+      if(storyArt.reveal?.naturalWidth)ctx.drawImage(storyArt.reveal,320,0,320,320,-95,-95,190,190);
+      else{
+        ctx.strokeStyle='#f4fdff';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-87,-87);ctx.lineTo(68,68);ctx.stroke();
+        ctx.strokeStyle='#ffdc87';ctx.beginPath();ctx.moveTo(14,60);ctx.lineTo(60,14);ctx.stroke();
+      }
+      if(!reduced){
+        ctx.globalAlpha=Math.sin(t*Math.PI)*.7;ctx.fillStyle='#fff5d7';
+        for(let i=0;i<14;i++){
+          const a=i*TAU/14,l=(8+Math.sin(i*54)*7+92*t);
+          ctx.save();ctx.translate(l*Math.cos(a),l*Math.sin(a));ctx.rotate(a);
+          ctx.beginPath();ctx.moveTo(-12*(1-t),0);ctx.lineTo(4,-1.5);ctx.lineTo(6,2);ctx.fill();ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+  }
+  return {definitions,create,contains,insideArena,footprint,cancelAll,draw,primeStory,drawStory,drawStoryFront};
 })();

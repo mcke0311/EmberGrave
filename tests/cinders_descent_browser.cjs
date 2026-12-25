@@ -239,7 +239,9 @@ fs.mkdirSync(out,{recursive:true});
       const shots={};r.place(m.x+3,m.y+3);
       for(const [phase,pattern] of ['vespers','coil','dominion'].entries()){
         if(phase){
-          m.takeDamage(1e7,s.player);r.update(.025);e.completeMechanic();
+          m.takeDamage(1e7,s.player);
+          for(let i=0;i<220&&e.phase<phase;i++)r.update(.025);
+          e.completeMechanic();
           if(e.phase!==phase)throw Error('Wrong phase '+e.phase);
         }else r.update(.025);
         e.start(pattern,s.player);

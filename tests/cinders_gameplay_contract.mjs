@@ -174,6 +174,15 @@ for(const [seed,method] of [[1,'ledger'],[12345,'boss'],[8675309,'both']]){
   ok(lord.encounter.phase===phase,'skipped form '+phase);
   lord.takeDamage(1e8,reload.player);
   f.tick(reload,.025);
+  if(!phase){
+   ok(lord.encounter.stage==='appeal','the disguise must survive the first burst');
+   for(let i=0;i<320&&lord.encounter.phase===0;i++)f.tick(reload,.025);
+   ok(reload.flags.serpentRevealed,'the blade must reveal the wounded impostor');
+  }
+  if(phase===1){
+   ok(lord.encounter.phase===1,'the sword must remain visible after a second burst');
+   for(let i=0;i<70&&lord.encounter.phase===1;i++)f.tick(reload,.025);
+  }
   if(!lord.dead)lord.encounter.completeMechanic();
  }
  ok(lord.dead,'Vethriss survived the three forms');

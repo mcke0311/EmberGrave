@@ -24,6 +24,12 @@ for(const id of ids) {
   const defBefore=JSON.stringify(e.base);
   for(let phase=1;phase<e.config.phases.length;phase++){
     m.hp=m.maxHp*m.def.phases[phase-1].at;tick(s,.025);
+    if(id==='korvath'&&phase===1){
+      ok(e.stage==='theft'&&e.phase===0&&!e.attack,'the thieves must enter before Oathfire');
+      tick(s,1.9);
+    }
+    if(id==='vethriss'&&phase===1)for(let i=0;i<320&&e.phase===0;i++)tick(s,.025);
+    if(id==='vethriss'&&phase===2)for(let i=0;i<70&&e.phase===1;i++)tick(s,.025);
     ok(e.phase===phase&&m.phaseIdx===phase,id+' phase missed');
     ok(e.stage==='transition'&&e.attack===null,id+' phase did not cancel attack');
     ok(m.spriteOpts.bossPhase===phase,id+' phase art not selected');
@@ -94,13 +100,25 @@ for(const difficulty of [0,1,2])for(const id of ids){
 }
 
 // Repeated death/damage calls cannot award another copy of a boss's loot.
-({s,p,m,e}=fresh('korvath'));e.active=true;m.takeDamage(1e9,p);tick(s,.025);e.completeMechanic();m.takeDamage(1e9,p);
+({s,p,m,e}=fresh('korvath'));e.active=true;m.takeDamage(1e9,p);tick(s,.025);
+ok(e.stage==='theft'&&!s.flags.choirTheft,'burst skips approach');
+m.takeDamage(1e9,p);tick(s,1);ok(m.hp===m.maxHp*.5&&!s.flags.choirTheft,'theft threshold is protected');
+tick(s,.9);ok(s.flags.choirTheft&&e.phase===1&&!D.CAMPAIGN.bossDead(s,'korvath'),'theft is separate from the kill');
+e.reset();m.takeDamage(1e9,p);tick(s,.025);
+ok(e.phase===1,'theft replayed on retry');
+e.completeMechanic();m.takeDamage(1e9,p);
 const rewards={xp:p.xp,ground:s.ground.length,flags:JSON.stringify(s.flags)};
 m.takeDamage(1e9,p);m.die(p);tick(s,2);
 ok(p.xp===rewards.xp&&s.ground.length===rewards.ground&&JSON.stringify(s.flags)===rewards.flags,'duplicate boss rewards');
 
 ({s,p,m,e}=fresh('vethriss'));m.takeDamage(1e9,p);ok(Math.abs(m.hp/m.maxHp-.7)<1e-8&&!m.dead,'first form skipped');tick(s,.025);
+ok(e.stage==='appeal'&&e.statusText().includes('promised'),'the promise must come first');
+tick(s,2.5);ok(e.phase===0&&e.statusText().includes('shadow'),'the shadow must precede the blade');
+for(let i=0;i<220&&e.phase===0;i++)tick(s,.025);
+ok(e.phase===1&&s.flags.serpentRevealed&&e.statusText().includes('blade'),'sword did not expose the serpent');
 e.completeMechanic();m.takeDamage(1e9,p);ok(Math.abs(m.hp/m.maxHp-.35)<1e-8&&!m.dead,'serpent skipped');tick(s,.025);
+tick(s,1);ok(e.phase===1&&e.statusText().includes('blade'),'burst damage skipped the sword');
+tick(s,.55);
 ok(e.phase===2&&m.spriteOpts.bossPhase===2,'shadow art absent');
 for(const pair of [[['korvath','fissure'],['mire_mother','bile']],[['azram','chains'],['empty_archangel','wings']],[['malthoron','beam']]]){
  e.start('memory',p);

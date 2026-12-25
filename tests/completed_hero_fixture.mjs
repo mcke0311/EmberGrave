@@ -5,7 +5,7 @@ export async function loadCompletedHero(game,{freshIntroductions=false}={}) {
   // Most fixtures jump straight to a fight, navigation test or reward.
   // Campaign playback tests opt into first-visit introductions.
   const films=game.state.characterFlags?.cinematics;
-  if(films&&!freshIntroductions)for(const id of ['game_intro','act1','oathsworn','act2','act3','act4','act5']){
+  if(films&&!freshIntroductions)for(const id of ['game_intro','act1','oathsworn','theft','act2','act3','act4','act5']){
     films.seen[id]=films.unlocked[id]=true;
   }
   game.state.flags.opening={v:2,stage:'done',rescued:true,supply:true,

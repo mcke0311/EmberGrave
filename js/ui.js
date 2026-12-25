@@ -1876,11 +1876,18 @@ const UI = (() => {
     /* detail of the selected quest */
     const sel = qById[questUiSel];
     const selected = qs[questUiSel];
-    const reply = sel && selected ? DATA.questText(sel,selected,selected.state==="done") : "";
+    const story=selected&&sel&&!sel.optional&&/^q(?:[789]|8b|1[0-8])$/.test(sel.id);
+    const ending=DATA.HUNT.endings[Game.state.flags.ending];
+    const recap=story&&(ending?.line?['sera',ending.line]:DATA.HUNT.lines[DATA.HUNT.current(Game.state)]);
+    const memory=story&&DATA.HUNT.memory(Game.state,sel.id);
+    // Once the Choir has fled, the old request to bring all three stones
+    // back from the temple is no longer the player's instruction.
+    const stale=story&&selected.state!=='done'&&(selected.state==='reward'||sel.id==='q9'&&memory);
+    const reply = sel && selected && !stale ? DATA.questText(sel,selected,selected.state==="done") : "";
     // A quest update can also redraw the journal. Keep reading only if
     // the same passage is still on the page.
     const reading=Sfx.speaking;
-    if(reading?.scope==="journal"&&reading.text!==reply)Sfx.stopVoice('journal');
+    if(reading?.scope==="journal"&&![reply,recap?.[1],memory?.[1]?.[1]].includes(reading.text))Sfx.stopVoice('journal');
     if (sel) {
       const st = selected, info = questState(sel, st), locked = info.key === "locked";
       const det=textNode("div","qdetail");
@@ -1908,15 +1915,32 @@ const UI = (() => {
             det.appendChild(goals);
           }
         }
-        const speaker=sel.giver==='board'?'narrator':sel.giver;
-        const passage=textNode("p","quest-brief",reply);
-        Conversation.caption(passage,speaker);
-        if(Sfx.voiceDuration?.(speaker,reply)){
-          const audio=actionButton("Listen again",()=>Sfx.voice(speaker,reply,'journal'),"voice-replay");
-          audio.setAttribute("aria-label","Listen to "+sel.name);
-          passage.appendChild(audio);
+        const entry=(heading,[who,words],label)=>{
+          const note=textNode('section','hunt-entry');
+          note.append(textNode('h4','manage-section',heading),textNode('p','',words));
+          if(Sfx.voiceDuration?.(who,words)){
+            const listen=actionButton('Listen again',()=>Sfx.voice(who,words,'journal'),'voice-replay');
+            listen.setAttribute('aria-label','Listen to '+label);
+            note.append(listen);
+          }
+          det.append(note);
+        };
+        if(recap){
+          const hunt=DATA.embershardHunt(Game.state);
+          entry(ending?.name||(hunt.sealed?'The gates are sealed':'Embershards · '+hunt.count+' of 3'),recap,'the latest discovery');
+          if(memory&&memory[1][1]!==recap[1])entry(memory[0],memory[1],memory[0]);
         }
-        det.appendChild(passage);
+        const speaker=sel.giver==='board'?'narrator':sel.giver;
+        if(reply){
+          const passage=textNode("p","quest-brief",reply);
+          Conversation.caption(passage,speaker);
+          if(Sfx.voiceDuration?.(speaker,reply)){
+            const audio=actionButton("Listen again",()=>Sfx.voice(speaker,reply,'journal'),"voice-replay");
+            audio.setAttribute("aria-label","Listen to "+sel.name);
+            passage.appendChild(audio);
+          }
+          det.appendChild(passage);
+        }
         det.appendChild(textNode("p","quest-location",giverName(sel)+" · "+DATA.ZONES[sel.zone].name));
         const receipt=st.receipts?.[Game.state.player.heroId]||st.receipt;
         const rewardLines=receipt||DATA.questRewardLines({...sel.reward,...(!done?{xp:DATA.questXP(sel,Game.state.player.lvl)}:{})});
@@ -2103,8 +2127,20 @@ const UI = (() => {
     el.appendChild(choices);
     choices.querySelector("button")?.focus({ preventScroll: true });
   }
-  function openDialog(npc) { renderDialog(npc, { type: "greet" }); }
-  function openOpeningDialog(npc) { renderDialog(npc, { type:"opening" }); }
+  // Legacy saves and party starts can bypass the road and hearth scene.
+  // Keep the normal conversation menu available when Seraneth catches up.
+  const heardAtHearth=new WeakSet();
+  function openDialog(npc) {
+    const s=Game.state;
+    const catchUp=npc.id==='sera'&&!heardAtHearth.has(s.player)&&
+      s.quests.q7?.state==='active'&&DATA.HUNT.current(s)==='north';
+    if(catchUp)heardAtHearth.add(s.player);
+    renderDialog(npc,{type:'greet',greeting:catchUp?DATA.DIALOGUE.hearth:undefined});
+  }
+  function openOpeningDialog(npc) {
+    heardAtHearth.add(Game.state.player);
+    renderDialog(npc,{type:'opening'});
+  }
   function renderDialog(npc, view) {
     const panel = els.panelCenter;
     if (!panel.classList.contains('conversation')) {
@@ -2164,7 +2200,7 @@ const UI = (() => {
       say(DATA.DIALOGUE.hearth);
       const q = DATA.QUESTS.find(q=>q.id === "q7");
       dialogQuestSummary(el,q);
-      opts.push({label:"I’ll find what walks the North",primary:true,fn:()=>reply("I’ll find what walks the North.")});
+      opts.push({label:DATA.HUNT.promise,primary:true,fn:()=>reply(DATA.HUNT.promise)});
       opts.push({label:"Ask about the light",fn:()=>renderDialog(npc,{type:"topic",topic:def.talk[0],greeting:DATA.DIALOGUE.hearth})});
     } else if (view.type === "topic") {
       if(view.topic.silent)text.classList.add("written-testimony");
@@ -2178,7 +2214,9 @@ const UI = (() => {
       opts.push({label:"Back",fn:back});
     } else if (view.type === "quest") {
       const q = view.quest;
-      say(DATA.questText(q,Game.state.quests[q.id]));
+      // The hero can leave the temple after the theft and take the task
+      // for the first time while only one stone remains there.
+      say(q.id==='q9'&&DATA.embershardHunt(Game.state).theft?q.reminder:DATA.questText(q,Game.state.quests[q.id]));
       dialogQuestSummary(el, q);
       const safe=q.type==="rescue"&&Game.state.quests[q.id]?.rescued?.length>=q.target;
       opts.push({ label: safe?"✦ Report the rescue":"✦ Take the task", primary: true, fn: () => { Game.acceptQuest(q.id); closePanel("center"); } });
@@ -2187,6 +2225,8 @@ const UI = (() => {
       const line = view.greeting||U.pick(def.greet);
       const show=next=>renderDialog(npc,{...next,greeting:line});
       say(line);
+      if(npc.id==='sera'&&line===DATA.DIALOGUE.hearth)
+        opts.push({label:DATA.HUNT.promise,primary:true,fn:()=>reply(DATA.HUNT.promise)});
       if(view.declined){
         const declined=heroLine('Not now.');
         el.appendChild(declined);
@@ -2197,7 +2237,7 @@ const UI = (() => {
         if (q.giver !== npc.id) continue;
         const st = Game.state.quests[q.id];
         if (st && st.state === "reward") {
-          if(q.id==="q18"){opts.push({label:"Choose the fate of the Cinder-Core",primary:true,fn:()=>{closePanel("center");openFinalChoice();}});continue;}
+          if(q.id==="q18"){opts.push({label:"Choose the fate of the Core",primary:true,fn:()=>{closePanel("center");openFinalChoice();}});continue;}
           opts.push({ label: `✦ ${q.name} — claim reward`, primary: true, fn: () => {
 
             Game.completeQuest(q.id);
@@ -2855,47 +2895,68 @@ const UI = (() => {
   }
 
   function cinematicActive() { return (typeof Cinematics!=='undefined'&&Cinematics.active) || (typeof UpgradeUI!=="undefined"&&UpgradeUI.active) || !els.cinematic.classList.contains("hidden"); }
-  /* play a full-screen video, pausing the game; fade in, then fade back and call onDone */
   /* ================================================== final choice + endings */
-  const ENDINGS = {
-    destroy: {name:'Destroy the Core',sub:'No one can use it again. The breach stays open.'},
-    seal: {name:'Seal It Away',sub:'Hide it in a vault. Someone must stand guard.'},
-    give: {name:'Give It to Seraneth',sub:'She can close the breach. She must carry the core alone.'}
-  };
+  // Keep the full exchange readable from the first frame, including on a
+  // restored save. Only a natural end can start the next speaker.
+  function finaleVoices(box,lines,scope){
+    const play=(i=0)=>{
+      if(!lines[i]||box.parentNode!==els.cinematic)return;
+      const [who,line]=lines[i];
+      Sfx.voice?.(who,line,scope,0,()=>play(i+1));
+    };
+    const replay=actionButton('Listen again',()=>play(),'cine-button finale-replay');
+    replay.setAttribute('aria-label','Listen again');
+    box.append(replay);
+    play();
+  }
+  function finaleFrame(key,title){
+    const el=els.cinematic;
+    const box=textNode('section','cinwrap '+(key==='restored'?'cine-decision':'cine-epilogue'));
+    el.replaceChildren(box);el.classList.remove('hidden');el.dataset.finale=key;
+    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+    box.setAttribute('aria-label',title);box.tabIndex=-1;
+    box.append(textNode('div','finale-act','ACT V  ·  THE THRONE OF CINDERS'),textNode('h2','',title));
+    return box;
+  }
   function openFinalChoice() {
-    const el=els.cinematic,prompt=DATA.DIALOGUE.choice;
-    el.onclick=null;Game.cancelMenuInput();
-    el.classList.remove('hidden');
-    el.innerHTML='<div class="cinwrap"><div class="cintext"></div><div id="choiceList"></div></div>';
-    el.querySelector('.cintext').textContent=prompt;
-    Sfx.voice?.('vael',prompt,'choice');
-    const list = el.querySelector("#choiceList");
+    const world=Game.state;
+    if(!world||world.flags.ending||!DATA.CAMPAIGN.bossDead(world,'vethriss'))return;
+    els.cinematic.onclick=null;Game.cancelMenuInput();
+    const box=finaleFrame('restored','The gates are sealed');
+    const {restored,warden}=DATA.HUNT.lines;
+    box.append(textNode('p','cintext',restored[1]),
+      textNode('p','finale-witness',DATA.DIALOGUE.choice),
+      textNode('p','cine-epilogue-line','Seraneth  ·  “'+warden[1]+'”'));
+    finaleVoices(box,[restored,['vael',DATA.DIALOGUE.choice],warden],'choice');
+    const list=document.createElement('div');list.id='choiceList';box.append(list);
     for (const key of ["give", "seal", "destroy"]) {
-      const e = ENDINGS[key];
+      const e = DATA.HUNT.endings[key];
       const b = document.createElement('button'); b.className = "choicebtn";
-      if(b.tagName==='BUTTON')b.type='button';
-      b.innerHTML = `<b>${e.name}</b>${e.sub}`;
-      b.addEventListener("click", () => {  Sfx.stopVoice?.('choice');showEnding(key); });
+      b.type='button';
+      b.append(textNode('b','',e.name),textNode('span','',e.sub));
+      b.addEventListener("click", () => {
+        if(world!==Game.state||world.flags.ending||!b.isConnected)return;
+        Sfx.stopVoice?.('choice');showEnding(key);
+      });
       list.appendChild(b);
     }
-    list.querySelector('button')?.focus();
+    box.focus({preventScroll:true});
   }
   function showEnding(key) {
     const world=Game.state,el=els.cinematic;
     Game.recordEnding(key);
     if(world?.flags.ending!==key)return;
-    el.replaceChildren();
-    const box=textNode('div','cinwrap cine-epilogue');
+    const ending=DATA.HUNT.endings[key],box=finaleFrame(key,ending.name);
     const last=DATA.QUESTS.find(q=>q.id==='q18').done;
-    box.append(textNode('h2','',ENDINGS[key].name),textNode('p','',ENDINGS[key].sub),
-      textNode('p','cine-epilogue-line','The Last Watchman  ·  '+last),
+    box.append(textNode('p','cintext','Seraneth  ·  “'+ending.line+'”'),
+      textNode('p','cine-epilogue-line','The Last Watchman  ·  “'+last+'”'),
       textNode('p','','The Lost Atlas and Sunderstone Echoes are open at Frosthaven’s waystone.'),
       textNode('p','','You can still collect the spoils at the throne.'));
-    Sfx.voice?.('vael',last,'epilogue');
-    const leave=()=>{Sfx.stopVoice?.('epilogue');el.classList.add('hidden');el.replaceChildren();Game.cancelMenuInput();};
+    finaleVoices(box,[['sera',ending.line],['vael',last]],'epilogue');
+    const leave=()=>{Sfx.stopVoice?.('epilogue');el.classList.add('hidden');delete el.dataset.finale;el.replaceChildren();Game.cancelMenuInput();};
     const resume=actionButton('Return to the throne',()=>{leave();document.getElementById('view')?.focus();},'cine-button');
     const back=actionButton('Return to title',()=>{leave();Game.saveAndQuit();},'cine-button');
-    box.append(resume,back);el.append(box);el.classList.remove('hidden');resume.focus();
+    box.append(resume,back);box.focus({preventScroll:true});
   }
 
   return {

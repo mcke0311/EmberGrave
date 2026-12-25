@@ -10,19 +10,6 @@
 .cine-line { font:clamp(16px,1.65vw,22px)/1.45 Georgia,serif;letter-spacing:.15px;margin:0; }
 .cine-caption[hidden] { display:none; }
 .cine-playing #coopHUD { visibility:hidden;pointer-events:none; }
-/* The final decision goes directly to the three choices on all layouts. */
-#cinematic .cinwrap:has(#choiceList) {
-  box-sizing:border-box; max-height:100%; width:min(620px,95vw); margin:0; overflow:auto;
-  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
-    max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
-}
-#cinematic .cinwrap .cintext { min-height:0; font:22px/1.3 Georgia,serif; letter-spacing:0; margin:0 0 18px; }
-#cinematic #choiceList .choicebtn { box-sizing:border-box; width:100%; max-width:100%; min-height:46px; }
-@media(max-height:535px) {
-  #cinematic .cinwrap .cintext { font-size:17px; margin:0 0 8px; }
-  #cinematic #choiceList .choicebtn { padding:6px 11px; margin:6px 0; font-size:14px; line-height:1.2; }
-  #cinematic #choiceList .choicebtn b { font-size:15px; margin:0 0 2px; letter-spacing:.04em; }
-}
 .cine-heading { pointer-events:none; }
 .cine-button { pointer-events:auto;min-height:46px;padding:10px 20px;border:1px solid #9b8869;background:#141a20ed;color:#eee4ce;font:14px/1.5 var(--font-game);cursor:pointer; }
 .cine-button:hover { background:#29323c; }
@@ -123,15 +110,72 @@
 #panelCenter[data-kind=dialog] .dlgtext.speaking:not(.written-testimony) { color:#fff3d8; box-shadow:-3px 0 #d3aa60; }
 #panelCenter .dlgtext.speaking.written-testimony { border-left-color:#573514; }
 
-#cinematic:has(.cine-epilogue) { background-size:cover; background-position:center; }
-#cinematic .cine-epilogue { box-sizing:border-box; max-height:100%; padding:22px; overflow-y:auto; color:#ede2c7; font:clamp(15px,2vw,19px)/1.4 Georgia,serif; }
-#cinematic .cine-epilogue h2 { margin:0 0 18px; font-weight:normal; color:#f6d994; }
-#cinematic .cine-epilogue p { margin:8px auto; max-width:46ch; }
-#cinematic .cine-epilogue button { margin:12px 6px 0; }
-#cinematic .cine-epilogue button:first-of-type { background:#57351e; border-color:#e6bb75; }
+.qdetail .hunt-entry { padding:10px 14px; margin:12px 0; border-left:2px solid #aa7035; background:linear-gradient(100deg,#83512724,transparent); }
+#game .qdetail .hunt-entry h4 { margin:0 0 5px; color:var(--metal,#dfb673); }
+#game .qdetail .hunt-entry p { margin:4px 0; line-height:1.42; }
+#game .qdetail .hunt-entry .voice-replay { margin:5px 0 0; }
 
-#cinematic .cine-epilogue .cine-epilogue-line { color:#d5bb92; font-style:italic; margin:0 auto 18px; }
-@media(max-height:410px){
-  #cinematic .cine-epilogue { padding:10px 17px; font-size:14px; }
-  #cinematic .cine-epilogue h2,#cinematic .cine-epilogue .cine-epilogue-line { margin-bottom:5px; }
+/* The left side of each painting tells the story. The dialogue and decision
+   stay within the dark half, with a separate layout for a portrait screen. */
+#cinematic[data-finale=restored] { --still:url(../assets/cinematics/finale/restored.webp); }
+#cinematic[data-finale=destroy] { --still:url(../assets/cinematics/finale/destroy.webp); }
+#cinematic[data-finale=seal] { --still:url(../assets/cinematics/finale/seal.webp); }
+#cinematic[data-finale=give] { --still:url(../assets/cinematics/finale/give.webp); }
+#cinematic[data-finale] {
+  justify-content:flex-end; background:#080b11;
+  background-image:linear-gradient(90deg,transparent 27%,#07091155 48%,#05070ac9 86%),var(--still);
+  background-size:cover; background-position:22% center;
+}
+.phone-layout #cinematic[data-finale]:not(:has(video)) { padding:0; }
+#cinematic[data-finale] #choiceList .choicebtn { box-sizing:border-box; width:100%; max-width:100%; min-height:46px; }
+#cinematic[data-finale] .cinwrap {
+  box-sizing:border-box; width:min(610px,51%); max-width:100%; max-height:100%; overflow-y:auto;
+  margin:0 clamp(20px,6vw,120px) 0 0; padding:clamp(14px,2.6vh,34px) 15px; outline:0;
+  color:#ede2c7; font:clamp(16px,1.32vw,20px)/1.44 Georgia,serif; text-shadow:0 2px 5px #030407;
+}
+#cinematic[data-finale] .finale-act { color:#cfac75; font:11px/1.35 var(--font-game); letter-spacing:.22em; }
+#cinematic[data-finale] h2 { margin:7px 0 16px; color:#ffdc9a; font:normal clamp(26px,3vw,44px)/1.1 Georgia,serif; }
+#cinematic[data-finale] p { margin:9px auto; max-width:49ch; }
+#cinematic[data-finale] .cintext { color:#fff2d9; font:inherit; font-size:1.08em; letter-spacing:0; min-height:0; }
+#cinematic[data-finale] .cine-epilogue-line { color:#ebcda6; font-style:italic; }
+#cinematic[data-finale] .cine-button { margin:14px 5px 0; }
+#cinematic[data-finale] .finale-replay { display:block; margin:8px auto; min-height:34px; padding:4px 14px; background:#0c0d10b8; color:#ebcda6; font-size:14px; }
+#cinematic[data-finale] .cine-epilogue .finale-replay + button { background:#57351e; border-color:#e6bb75; }
+#cinematic[data-finale] .choicebtn { background:linear-gradient(115deg,#221c17e6,#110f0fed); color:#e4d6c1; border-color:#68533c; font:16px/1.3 Georgia,serif; padding:12px 18px; }
+#cinematic[data-finale] .choicebtn b { font-weight:normal; font-size:19px; letter-spacing:.02em; color:#ffdc9a; }
+#cinematic[data-finale] button:hover,#cinematic[data-finale] button:focus-visible { border-color:#efc478; background:#382719; color:white; }
+@media(max-height:650px),(max-width:980px) {
+  #cinematic[data-finale] .cinwrap { width:56%; margin-right:max(2vw,env(safe-area-inset-right)); font-size:15px; line-height:1.26; }
+  #cinematic[data-finale] h2 { font-size:25px; margin:5px auto 9px; }
+  #cinematic[data-finale] p { margin:6px auto; }
+  #cinematic[data-finale] #choiceList .choicebtn { margin:6px auto; padding:6px 12px; font-size:14px; }
+  #cinematic[data-finale] #choiceList .choicebtn b { font-size:16px; margin:0; }
+}
+@media(max-aspect-ratio:1/1) {
+  #cinematic[data-finale] {
+    display:block; overflow:auto; background-size:100% 39vh,auto 40vh;
+    background-position:26% top; background-repeat:no-repeat;
+    background-image:linear-gradient(0deg,#080b11 0%,transparent 49%),var(--still);
+  }
+  #cinematic[data-finale] .cinwrap { width:100%; margin:30vh auto 0; max-height:none; padding:8px 18px max(18px,env(safe-area-inset-bottom)); }
+}
+@media(max-height:465px) and (orientation:landscape) {
+  #cinematic[data-finale] { background-image:linear-gradient(90deg,transparent 19%,#080a10dc 36%,#07090cf2 86%),var(--still); }
+  #cinematic[data-finale] .cinwrap { width:66%; padding:8px 10px; font-size:14px; }
+  #cinematic[data-finale] .finale-act { display:none; }
+  #cinematic[data-finale] h2 { font-size:21px; margin:0 auto 4px; }
+  #cinematic[data-finale] p { max-width:none; margin:4px auto; }
+  #cinematic[data-finale] .finale-replay { margin:4px auto; }
+  #cinematic[data-finale] #choiceList .choicebtn { padding:5px 9px; margin:5px auto; line-height:1.16; }
+}
+@media(max-width:755px) and (orientation:landscape), (max-height:355px) and (orientation:landscape) {
+  #cinematic[data-finale] { background-image:linear-gradient(90deg,#06080cab,#07090cde),var(--still); }
+  #cinematic[data-finale] .cinwrap { width:100%; margin:0; padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left)); }
+  #cinematic[data-finale] .cine-decision { display:grid; grid-template-columns:1fr auto; align-items:center; }
+  #cinematic[data-finale] .cine-decision .finale-act { display:none; }
+  #cinematic[data-finale] .cine-decision .finale-replay { grid-area:1/2; margin:0; min-height:44px; }
+  #cinematic[data-finale] .cine-decision p { grid-column:1/-1; margin:2px auto; }
+  #cinematic[data-finale] #choiceList { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; }
+  #cinematic[data-finale] #choiceList .choicebtn { margin:0; padding:9px 8px; text-align:center; line-height:1.22; }
+  #cinematic[data-finale] #choiceList .choicebtn b { margin:0 0 5px; font-size:15px; }
 }

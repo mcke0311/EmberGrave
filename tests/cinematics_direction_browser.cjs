@@ -101,6 +101,6 @@ run('direction',async({create,check,equal})=>{
   }
   await page.keyboard.press('Escape');
   check(!await page.locator('#appFatal').count(),'no fatal render errors');
-  equal(new Set(shots.map(s=>s.art)).size,31);
+  equal(new Set(shots.map(s=>s.art)).size,34);
   return shots;
 }).catch(e=>{console.error(e);process.exitCode=1;});

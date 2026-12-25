@@ -19,13 +19,33 @@ function setup(id,phase=0,difficulty=0){
 
 const before=fixture({dataSeed:7331,sourceDirectory:ensureSnapshot('tmp/boss_pressure/catalog_before', 'tests/fixtures/boss_pressure_before.json.gz')});
 const renamed={hollow_knight:'Hollow Sentinel',choir_priest:'Choir Hierophant',soul_eater:'Soul Reaver',memory_wraith:'Memory Revenant'};
+// The pressure snapshot predates the Oathsworn and the illustrated films.
+// Account for those exact changes while still comparing every combat field,
+// including the threshold and effects of each phase.
+const beacons={barb_axe:'watch_beacon',barb_pole:'burial_beacon',barb_sword:'quarry_beacon'};
+for(const [id,oathBeacon] of Object.entries(beacons)){
+  const enemy=before.DATA.ENEMIES[id];
+  enemy.family='undead';enemy.artReview.anatomy='zombie oathguard';enemy.oathBeacon=oathBeacon;
+}
+delete before.DATA.ENEMIES.korvath.cutscene;
+before.DATA.ENEMIES.vethriss.aggroSpeakers=['Seraneth, Wounded'];
+for(const id of ['korvath','choirmaster','mire_mother','azram','malthoron','vethriss']){
+  const lines=D.ENEMIES[id].aggroLines;
+  ok(lines.length===3&&lines.every(line=>typeof line==='string'&&line.trim()),id+' three voiced lines');
+  before.DATA.ENEMIES[id].aggroLines=lines;
+}
+for(const id of ['korvath','vethriss']){
+  const caption=D.ENEMIES[id].phases[0].msg;
+  ok(caption.length===2&&caption.every(Boolean),id+' reveal caption');
+  before.DATA.ENEMIES[id].phases[0].msg=caption;
+}
 for(const [id,enemy] of Object.entries(before.DATA.ENEMIES))if(!original[id]){
   if(renamed[id])enemy.name=renamed[id];
-  ok(JSON.stringify(D.ENEMIES[id])===JSON.stringify(enemy),id+' unrelated enemy catalog entry preserved');
+  assert.deepStrictEqual(structuredClone(D.ENEMIES[id]),structuredClone(enemy),id+' unrelated enemy catalog entry preserved');checks++;
 }
 for(const [id,damage] of Object.entries(original)){
-  const catalog=o=>JSON.stringify({...o,dmg:null});
-  ok(catalog(D.ENEMIES[id])===catalog(before.DATA.ENEMIES[id]),id+' health, defenses, phases and metadata preserved');
+  const catalog=o=>structuredClone({...o,dmg:null});
+  assert.deepStrictEqual(catalog(D.ENEMIES[id]),catalog(before.DATA.ENEMIES[id]),id+' health, defenses, phases and metadata preserved');checks++;
   close(D.ENEMIES[id].hp,health[id],id+' health preserved');
   for(const [i,value] of damage.entries())close(D.ENEMIES[id].dmg[i],value*5,id+' damage increased exactly once');
   for(const difficulty of [0,1,2]){

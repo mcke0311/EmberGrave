@@ -24,6 +24,8 @@ function lines() {
   add('The Rimebound Captain',a.charge,'opening.charge');
   for(const s of ['Mara','Iven']){add(s,a.follow,'opening.follow');add(s,a.help,'opening.help');}
   add('sera',a.hearth,'hearth');add('vael',a.choice,'choice');
+  for(const [id,[s,t]] of Object.entries(D.HUNT.lines))add(s,t,'hunt.'+id);
+  for(const [id,e] of Object.entries(D.HUNT.endings))add('sera',e.line,'ending.'+id);
   for(const kind of ['board','aftermath','road'])for(const [id,t] of Object.entries(a[kind]))add('narrator',t,kind+'.'+id);
   for(const rows of Object.values(D.STORY_OBJECTS))for(const obj of rows){
     if(!a.story[obj.id])add('narrator',obj.text,'object.'+obj.id);
@@ -32,7 +34,7 @@ function lines() {
   add('narrator',a.sella,'written.sella');add('narrator',a.reed,'written.reed');
   add('anwen',a.firstWords,'story.firstWords');add('anwen',a.anwen,'story.anwen');
   for(const kind of ['story','crossings'])for(const [id,[s,t]] of Object.entries(a[kind]))add(s,t,kind+'.'+id);
-  const questions=new Set(['Farewell.','I’ll find what walks the North.','Not now.']);
+  const questions=new Set(['Farewell.',D.HUNT.promise,'Not now.']);
   for(const n of [...Object.values(D.NPCS),...Object.values(D.RESIDENT_DIALOGUE)]){
     const s=n.speaker||n.id;
     for(const kind of ['greet','rescue'])for(const [i,t] of (n[kind]||[]).entries())add(s,t,kind+'.'+s+'.'+i);

@@ -754,6 +754,7 @@ const Game = (() => {
     }
     if(state!==enteringState || transition!==mapTransitionSeq)return false;
     if(typeof BossEncounters!=="undefined"&&BossEncounters.definitions[encounterBoss]) {
+      BossEncounters.primeStory?.(encounterBoss);
       if(!await requireSpriteBundle(`boss:${encounterBoss}`,`PREPARING ${zoneName} ENCOUNTER`,{recoverable})) {
         if(state===enteringState&&transition===mapTransitionSeq&&recoverable)running=resumeRunning;
         return false;
@@ -941,6 +942,16 @@ const Game = (() => {
       if(typeof ForgeRecipes!=="undefined"&&!state.unlockedDiff)msg(ForgeRecipes.unlockText(newAct),"#ffc16d");
     }
     const intro=!atlas&&DATA.ACT_INTROS[zoneId];
+    // After an introduction (including a skip), give the required route a
+    // spoken reminder. The map owns the delay and its caption.
+    if(!atlas&&!map.zone.echo){
+      const fact=zoneId==='cathedral_cinderwatch'?'home':zoneId==='hellgate'?'warning':null;
+      if(fact&&!state.flags['heard_'+fact])afterDelay(.55,()=>{
+        if(state.map!==map||state.player.dead||state.flags.ending)return;
+        state.flags['heard_'+fact]=true;
+        tellHunt(fact);
+      });
+    }
     if(intro&&!headless&&typeof Cinematics!=='undefined'&&!(typeof Coop!=='undefined'&&Coop.active)){
       Cinematics.request(intro);
       if(Cinematics.playing)return true; // The illustration already names the chapter.
@@ -1388,6 +1399,11 @@ const Game = (() => {
     if(headless&&typeof Coop!=='undefined'&&Coop.active)Coop.visual('questBeat',{sound,title,line});
     else {Sfx.play(sound);centerMsg(title,line);}
   }
+  function tellHunt(id) {
+    const [speaker,text]=DATA.HUNT.lines[id];
+    msg(text,'#ffdc9a');
+    Sfx.voice?.(speaker,text,'story');
+  }
   function touchJourney(prop) {
     if(prop.interact!=='journey')return false;
     const C=DATA.CAMPAIGN;
@@ -1532,6 +1548,7 @@ const Game = (() => {
     prop.completed=true;syncStoryObjects(); saveGame();
     const speech=DATA.DIALOGUE.story[obj.id]||['narrator',obj.text];
     Sfx.voice?.(...speech,'story');
+    if(obj.id==='last_veil')tellHunt('throne');
   }
   function bossWard(mon) {
     if(state.map?.zone.echo||state.map?.zone.atlas)return null;
@@ -1902,7 +1919,13 @@ const Game = (() => {
     if (!state || !["destroy","seal","give"].includes(key) || state.flags.ending || !DATA.CAMPAIGN.bossDead(state,"vethriss")) return;
     state.flags.ending = key;
     state.flags.sagaComplete = true;state.characterFlags.echoesUnlocked=true;
-    if (state.quests.q18?.state === "reward") completeQuest("q18");
+    // The victory itself is sufficient for an old save that never spoke to
+    // the Watchman. Retain a saved receipt and never grant its reward twice.
+    const final=state.quests.q18 ||= {};
+    if(final.state!=='done'){
+      final.state='reward';
+      completeQuest('q18');
+    }
     saveGame();
   }
 
@@ -1954,25 +1977,27 @@ const Game = (() => {
         gravecaller: ["GRAVECALLER HESH IS SILENCED", ""],
         vicar: ["THE CHOIR IS SILENCED", "Vicar Thessaly sings no more"],
         vellath: ["VELLATH IS UNMADE", "the Greymonastery gates stand open"],
-        korvath: ["KORVATH FALLS", "the Oathbreaker's vigil ends"],
-        mire_mother: ["THE MIRE MOTHER DROWNS", "the marsh exhales"],
-        azram: ["AZRAM IS UNCROWNED", "Khal-Zahir goes dark again"],
+        korvath: ["KORVATH’S WATCH ENDS", "Embershards 1/3 · The Choir fled to Greywater"],
+        mire_mother: ["THE MIRE MOTHER DROWNS", "Take the second Embershard from her remains"],
+        azram: ["AZRAM IS FREE", "Take the last Embershard and his map"],
         empty_archangel: ["THE EMPTY ARCHANGEL FALLS", "the borrowed voice is silent"],
-        malthoron: ["MALTHORON IS UNMADE", "there was nothing beneath the armor after all"],
+        malthoron: ["THE FINAL SACRIFICE", "Malthoron’s death opens the way into Hell"],
         kiln_tyrant: ["THE KILN GOES DARK", "The slag sluice leads to the River of Teeth"],
         tithe_keeper: ["THE FERRYMAN FALLS", "Lower the chain on the far landing"],
         mask_weaver: ["THE MASKS CRACK", "The road to the throne lies open"],
-        vethriss: ["VETHRISS, UNVEILED, IS SLAIN", "the lie ends here"],
+        vethriss: ["VETHRISS FALLS", "The three Embershards answer one another"],
       };
       const bm = bossMsgs[mon.defId];
       if (bm) { centerMsg(bm[0], bm[1]); Sfx.play("vox_boss"); }
-      /* No forward portal: the next act opens only after you carry word back to
-         camp and turn the quest in (handled in completeQuest). Just nudge the player home. */
-      const act = DATA.ACTS.find(a => a.boss === mon.defId);
-      if (act && act.next) {
-        const campName = DATA.ZONES[act.camp] ? DATA.ZONES[act.camp].name : "camp";
-        afterDelay(3.0, () => msg(`Carry word back to ${campName} — there's a quest to finish before the road south opens.`, "#8fd8ff"));
+      if(mon.defId==='korvath'){
+        tellHunt('first');
+        msg('Return to Seraneth in Frosthaven.','#8fd8ff');
       }
+      if(mon.defId==='malthoron'){
+        tellHunt('breach');
+        msg('Carry the Embershards through the passage at his throne.','#8fd8ff');
+      }
+      if(bm)UI.renderIfOpen('quest');
       /* the final boss triggers the ending choice */
       if (mon.defId === "vethriss") afterDelay(3.5, () => {
         if(!state.flags.ending)UI.openFinalChoice();
@@ -2109,6 +2134,11 @@ const Game = (() => {
       ctx.restore();
     }
   }
+  function choirTheft() {
+    state.flags.choirTheft=true;
+    if(headless)state._pendingScene='theft';
+    else if(typeof Cinematics!=='undefined')Cinematics.request('theft');
+  }
   function introduceOathsworn() {
     // Only live kills start the interlude. A world owns its delayed callbacks,
     // so a skip, disabled movies or travel cannot strand the quest.
@@ -2143,7 +2173,7 @@ const Game = (() => {
         q.state = "reward";
         state.flags.fn_temple_open = true;
         centerMsg("THE OATHSWORN ARE BROKEN", "the barrier over the Shattered Temple falls");
-        msg("The temple stands open. Return to Halvar — then end Korvath.", "#7fd87f");
+        msg("The temple stands open. Tell Halvar, then recover all three Embershards from Korvath.", "#7fd87f");
         saveGame();
       } else msg(`One of the Oathsworn falls. (${q.trioKilled.length}/3)`, "#cfe0a0");
       UI.renderIfOpen("quest");
@@ -3737,7 +3767,13 @@ const Game = (() => {
       if(DATA.CINDERS.battlefields.includes(state.map.id)&&U.dist2(mon.x,mon.y,state.player.x,state.player.y)>18*18)continue;
       bossSeen=mon;
     }
-    if(bossSeen&&bossSeen!==state.bossBar&&DATA.CINDERS.route.includes(state.map.id))UI.dismissCenter?.();
+    if(bossSeen&&bossSeen!==state.bossBar){
+      if(DATA.CINDERS.route.includes(state.map.id))UI.dismissCenter?.();
+      if(!headless&&state.map.zone.arena){
+        const zone=document.getElementById('zonelabel');
+        if(zone?.style){clearTimeout(zoneLabelT);zone.style.transition='none';zone.style.opacity=0;}
+      }
+    }
     state.bossBar = bossSeen;
     if (state.player.dead) return; // Death music stays stopped until revival.
     const theme = bossSeen ? 'boss' : state.zoneMusic;
@@ -4730,6 +4766,8 @@ const Game = (() => {
         }
         case "prop": drawProp(d); break;
         case "mon": {
+          const story=d.mon.encounter&&!d.mon.dead&&(d.mon.defId==='korvath'||d.mon.defId==='vethriss');
+          if(story)BossEncounters.drawStory(ctx,d.mon,d.sx,d.sy,reducedMotion?.matches);
           const rise=d.mon.act2Combat?.pending,hidden=!d.mon.dead&&d.mon.familyHome&&d.mon.act2Combat&&!d.mon.act2Combat.emerged&&
             ['drowned_dead','marsh_serpent','marsh_wretch'].includes(d.mon.defId);
           if(hidden||rise?.id==='emerge'){
@@ -4738,6 +4776,7 @@ const Game = (() => {
             ctx.beginPath();ctx.rect(d.sx-140,d.sy-200,280,200);ctx.clip();
             drawEntity(d.mon,d.sx,d.sy+(1-k)*32*d.mon.scale);ctx.restore();
           }else drawEntity(d.mon, d.sx, d.sy);
+          if(story)BossEncounters.drawStoryFront(ctx,d.mon,d.sx,d.sy,reducedMotion?.matches);
           d.sy-=surfaceLift(d.mon.x,d.mon.y,d.mon.surfaceId);
           /* hex rune above cursed monsters */
           const m2 = d.mon;
@@ -5262,7 +5301,7 @@ const Game = (() => {
       const bt = DATA.ENEMY_TYPES[b.type] || DATA.ENEMY_TYPES.humanoid;
       ctx.font = "12px Exocet, Georgia, serif"; ctx.fillStyle = bt.color;
       const backing=DATA.CINDERS.rulerStatus(state,b.defId);
-      ctx.fillText((backing?bt.name+' · '+backing:bt.name).toUpperCase(), bossCenter, by + 28,bw);
+      if(!disguised)ctx.fillText((backing?bt.name+' · '+backing:bt.name).toUpperCase(), bossCenter, by + 28,bw);
       if(b.encounter){
         ctx.fillStyle=b.encounter.attack?.color||b.encounter.config.color;ctx.font="14px Georgia, serif";
         const e=b.encounter;
@@ -5621,6 +5660,7 @@ const Game = (() => {
     if(zoom!==1)ctx.restore();
   }
   function typeInfoFor(mon) {
+    if(mon.defId==='vethriss'&&mon.encounter?.phase===0)return null;
     const t = DATA.ENEMY_TYPES[mon.type] || DATA.ENEMY_TYPES.humanoid;
     const family=DATA.MONSTER_FAMILIES[mon.monsterFamily];
     return { label: (family?family.name+' · ':'')+(mon.elite ? "Elite " + t.name : t.name), color: t.color };
@@ -6176,6 +6216,7 @@ const Game = (() => {
     const arenaArt=DATA.ZONES[zone]?.arena||DATA.ZONES[zone]?.arenaEntrance;
     if(arenaArt)await SpriteAssets.loadBundle('arena:'+arenaArt);
     const boss=DATA.ZONES[zone]?.boss;
+    if(typeof BossEncounters!=='undefined')BossEncounters.primeStory?.(boss);
     if(boss&&DATA.BOSS_ENCOUNTERS[boss])await SpriteAssets.loadBundle('boss:'+boss);
   }
   async function startCoop(p,seed,record=null,zone='frosthaven',sessionSeed=seed){
@@ -6346,7 +6387,7 @@ const Game = (() => {
     init, newGame, loadGame, saveGame, listSaves, deleteSave, saveAndQuit,
     preparePlayerEquipment, commitPlayerEquipment, discardPlayerEquipment,
     enterMap, interact, relocate, castPortal, usePortal, travelToShrine, canTradeWith, setDifficulty, canRetryArena, retryBossArena,
-    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, respecPreview, respecAtAltar, storyTopic, bossWard, templeBarrierHint,
+    acceptQuest, completeQuest, pinQuest, pinnedQuest, doRespec, respecPreview, respecAtAltar, storyTopic, bossWard, templeBarrierHint, choirTheft,
     afterDelay, addFloat, minionFloat, playerHurtFloat, addParticle, bloodBurst, dustPuff, addNova, addWeaponSweep, lightningBolt, beamFx,
     knockMonster, detonateMark, detonateDoom, spawnCorpse, corpseFromGrave, throwUndeadLand,
     breakProp, breakPropsNear, breakPropsSeg,
