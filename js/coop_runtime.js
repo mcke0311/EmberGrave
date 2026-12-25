@@ -273,6 +273,7 @@ const CoopRuntime=(()=>{
   function rebaseTimers(actor,offset){
     // Area clocks stop when empty; transfer deadlines with their remaining duration.
     if(typeof CombatCast!=='undefined')CombatCast.clear(actor);
+    if(Number.isFinite(actor.lastHitT))actor.lastHitT+=offset;
     for(const key of Object.keys(actor))if((/Until$/.test(key)||['frozen','feared'].includes(key))&&!['combatUntil','teleportUntil'].includes(key)&&Number.isFinite(actor[key])&&actor[key]>0)actor[key]+=offset;
     for(const b of actor.buffs||[])if(Number.isFinite(b.until))b.until+=offset;
     for(const key of Object.keys(actor.skillCd||{}))actor.skillCd[key]+=offset;

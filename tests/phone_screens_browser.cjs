@@ -98,7 +98,13 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
       const r=root.getBoundingClientRect();
       if(r.left<-.5||r.top<-.5||r.right>innerWidth+1||r.bottom>innerHeight+1)bad.push('screen outside viewport '+JSON.stringify(r));
       if(root.scrollWidth>root.clientWidth+1)bad.push('horizontal root overflow '+root.scrollWidth+'/'+root.clientWidth);
-      for(const el of root.querySelectorAll('*'))if(visible(el)&&el.getBoundingClientRect().right>r.right+1)bad.push('wide '+el.tagName+'.'+el.className);
+      for(const el of root.querySelectorAll('*')){
+        if(!visible(el))continue;
+        // A portrait displays one cell of a larger sheet. Its clipping frame is the visible edge.
+        const crop=el.matches('.portrait > span > img')&&el.closest('.portrait');
+        const frame=crop&&getComputedStyle(crop).overflowX==='hidden'?crop:el;
+        if(frame.getBoundingClientRect().right>r.right+1)bad.push('wide '+el.tagName+'.'+el.className);
+      }
       const controls=[...root.querySelectorAll('button,input:not([type=checkbox]),select,textarea,summary,[role=button]')].filter(visible);
       for(const el of controls){const b=el.getBoundingClientRect();if(b.width<43||b.height<43)bad.push('small '+(el.getAttribute('aria-label')||el.textContent).slice(0,70)+' '+Math.round(b.width)+'x'+Math.round(b.height));}
       const head=document.getElementById('workspaceHeader');

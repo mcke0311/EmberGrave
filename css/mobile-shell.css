@@ -196,14 +196,18 @@
 .phone-layout #tooltip,.phone-layout #tooltipCmp { display:none!important; }
 /* Item, talent, quest and vendor details use the same Back navigation. */
 .phone-layout #touchItemMenu.workspace-detail { position:absolute;inset:calc(var(--phone-menu-head) + env(safe-area-inset-top)) 0 0;margin:0;width:100%;height:auto;max-height:none;max-width:none;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start;overflow:auto;background:var(--phone-bg);font:14px/1.5 var(--font-game);border:0; }
-.phone-layout .touch-item-details { min-width:0;font:14px/1.5 var(--font-game); }
-.phone-layout .touch-item-details :is(.tt-mod,.tt-base,.tt-gold,.tt-req,.tt-reqbad,.tt-perks) { font-size:14px;line-height:1.5; }
+.touch-controls .touch-item-details { min-width:0;font:14px/1.5 var(--font-game);overflow-wrap:anywhere; }
+.touch-controls .touch-item-details .tt-type { font-size:14px;color:var(--faded); }
+.touch-controls .touch-item-details :is(.tt-base,.tt-req,.tt-flavor) { color:var(--faded); }
+.touch-controls .touch-item-details .tt-mod { color:#a8bdff; }
+.touch-controls .touch-item-details .tt-reqbad { color:#f3ac96; }
+.touch-controls .touch-item-details :is(.tt-mod,.tt-base,.tt-gold,.tt-req,.tt-reqbad,.tt-perks) { font-size:14px;line-height:1.5; }
 .phone-layout .touch-item-actions { grid-column:1/-1;position:sticky;bottom:-16px;display:flex;gap:8px;background:var(--phone-bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid #79664466; }
 .phone-layout .touch-item-actions button { flex:1; }
 .phone-layout .touch-item-actions [data-item-back] { display:none; }
 .phone-layout #panelWorkspace.item-detail-open .panel { display:none!important; }
 .phone-layout #treeTabs .treetab small { display:none; }
-.phone-layout #treeTabs button { padding:10px 6px;min-width:0;font:14px/1.3 var(--font-game);background:#1b252e;color:#b8b9b3;border:1px solid #66573d55;border-radius:6px; }
+.phone-layout #treeTabs button { display:flex;justify-content:center;padding:10px 6px;min-width:0;font:14px/1.3 var(--font-game);background:#1b252e;color:#b8b9b3;border:1px solid #66573d55;border-radius:6px; }
 .phone-layout #treeTabs [aria-selected=true] { background:#5b482d;color:#f8e4c1;border-color:#b59260; }
 .phone-layout #talentBody { display:block;min-height:0; }
 .phone-layout .arms-paths { display:block;overflow:visible; }
@@ -217,18 +221,21 @@
 .phone-layout .phone-tier-label { display:block;margin-top:4px;font:14px/1.4 var(--font-game);color:#a4a69e; }
 .phone-layout .talent-node-rank { position:static;font:14px var(--font-game); }
 .phone-layout :is(.talent-wires,.talent-tiers,.talent-legend,.talent-footer) { display:none; }
-.phone-layout .talent-wallet { position:static;margin:0 0 10px;display:flex;font-size:14px; }
+.phone-layout .talent-wallet { position:static;float:left;min-height:44px;margin:0 14px 0 0;display:flex;font-size:14px; }
+.phone-layout .talent-panel #treeTabs { margin-bottom:4px; }
+.phone-layout .talent-panel .discipline-intro { clear:both;padding:6px 0; }
 .phone-layout #skillDetail { overflow:visible;padding:0;min-height:0; }
-.phone-layout [data-kind=skills][data-mobile-tab=loadout] :is(#talentBody,.perk-pending-summary,.discipline-intro,.talent-wallet),.phone-layout [data-kind=skills]:not([data-mobile-tab=loadout]) .phone-loadout { display:none; }
-.phone-layout [data-kind=skills][data-mobile-detail=false] #skillDetail,.phone-layout [data-kind=skills][data-mobile-detail=true] :is(.talent-board,#treeTabs,.talent-wallet,.perk-pending-summary,.discipline-intro) { display:none; }
+.phone-layout [data-kind=skills][data-mobile-detail=false] #skillDetail,.phone-layout [data-kind=skills][data-mobile-detail=true] :is(.talent-board,#treeTabs,.talent-wallet,.perk-pending-summary,.discipline-intro,.phone-loadout) { display:none; }
 .phone-layout #skillDetail :is(.skill-description p,.skill-requirements,.skill-requirements button,.skill-passive-note,.skill-synergies p,.skill-flavor,.skill-perk-tier p) { font:14px/1.6 var(--font-game); }
 .phone-layout #skillDetail :is(.skill-role,.skill-rank,.skill-facts span) { font:14px/1.4 var(--font-game); }
 .phone-layout #skillDetail :is(.skill-description h3,.skill-bindings h3) { font:12px/1.4 var(--font-game);letter-spacing:1px;color:#b7b4a8; }
-.phone-layout .phone-loadout { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
-.phone-layout .phone-loadout p { grid-column:1/-1;color:var(--phone-muted);margin:0 0 8px; }
-.phone-layout .phone-loadout button { display:flex;align-items:center;gap:12px;min-height:68px;padding:12px;text-align:left;background:#1b252e;color:var(--phone-ink);border:1px solid #7d705447; }
-.phone-layout .phone-loadout button:first-of-type { grid-column:1/-1; }
-.phone-layout .phone-loadout canvas { width:44px;height:44px; }
+.phone-layout .phone-loadout { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--phone-line); }
+.phone-layout .phone-loadout p { grid-column:1/-1;color:var(--phone-muted);margin:0; }
+.phone-layout .phone-loadout button { display:grid;grid-template-rows:auto 40px 1fr;justify-items:center;align-items:start;gap:4px;min-width:0;padding:6px 3px;font:14px/1.3 var(--font-game); }
+.phone-layout .phone-loadout button span { color:var(--phone-bronze); }
+.phone-layout .phone-loadout button span[aria-hidden] { font-size:24px;line-height:40px; }
+.phone-layout .phone-loadout button small { font-size:14px;overflow-wrap:anywhere; }
+.phone-layout .phone-loadout canvas { width:40px;height:40px; }
 .phone-layout .skill-binding-row { display:flex;flex-wrap:wrap;gap:6px; }
 .phone-layout .skill-binding-row button { flex:1; }
 .phone-layout .quest-body { display:block; }
@@ -322,7 +329,7 @@
   .phone-layout .opening-objective,.phone-layout .opening-boss .opening-objective { top:64px;left:180px;width:calc(100% - 320px); }
   .phone-layout #touchItemMenu.workspace-detail { grid-template-columns:1fr; }
   .phone-layout .coop-columns { grid-template-columns:1fr; }
-  .phone-layout .phone-loadout button,.phone-layout #panelWorkspace .invgrid .invitem { padding:8px;gap:8px; }
+  .phone-layout #panelWorkspace .invgrid .invitem { padding:8px;gap:8px; }
 }
 @media(max-height:280px) {
   .phone-layout .mobile-actions { transform:scale(.9);transform-origin:bottom right; }
@@ -336,7 +343,9 @@
   .phone-layout #title[data-screen=main] #titleInner { padding-top:6px!important;padding-bottom:6px!important; }
   .phone-layout #title[data-screen=main] .title-brand { margin-bottom:4px!important; }
   .phone-layout .splash-actions { gap:4px; }
-  .phone-layout .phone-loadout > p,.phone-layout .panel > .manage-eyebrow { display:none; }
+  .phone-layout .talent-panel :is(.discipline-intro,.perk-pending-summary:disabled) { display:none; }
+  .phone-layout .talent-panel .arms-path-name { margin-top:6px; }
+  .phone-layout .panel > .manage-eyebrow { display:none; }
 }
 
 /* Compact phone chrome. Root tabs and context headers each occupy one row. */
@@ -379,10 +388,11 @@
 .phone-layout .phone-gear-scroll { position:relative; }
 .phone-layout #panelWorkspace .phone-gear-scroll #equipwrap { display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;width:100%!important;height:auto!important;margin:0!important; }
 .phone-layout #panelWorkspace .phone-gear-scroll #equipwrap .eqslot { min-height:64px!important;box-sizing:border-box;padding:8px; }
-.phone-layout #panelWorkspace #equipwrap .invitem { min-height:0;padding:0;background:none;border:0;box-shadow:none; }
+.phone-layout #panelWorkspace #equipwrap .invitem { min-height:44px;padding:0;gap:8px;background:none;border:0;box-shadow:none; }
 .phone-layout #panelWorkspace #equipwrap :is(canvas,img) { width:32px!important;height:40px!important;object-fit:contain;flex:none; }
-.phone-layout .phone-equip-name { display:grid;gap:3px;min-width:0;font:14px/1.3 var(--font-game);text-transform:none; }
-.phone-layout .phone-equip-name strong { color:#cdb888;font-size:14px;font-weight:normal; }
+.phone-layout .phone-equip-name { display:grid;flex:1;gap:3px;min-width:0;font:14px/1.3 var(--font-game);text-transform:none; }
+.phone-layout .phone-equip-name strong { display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;color:#cdb888;font-size:14px;font-weight:normal; }
+.touch-controls .phone-item-rarity { white-space:nowrap;font-weight:600; }
 .phone-layout .phone-equip-name > span { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
 .phone-layout #panelWorkspace #equipwrap .equipment-target { border:2px solid #f0c986;background:#b78b3429; }
 .phone-layout .phone-bag-pane { min-width:0;min-height:0;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:44px 44px minmax(0,1fr);grid-template-areas:'tabs wallet' 'tools tools' 'content content';gap:4px; }
@@ -399,6 +409,11 @@
 .phone-layout .phone-bag-scroll .phone-item-copy { gap:2px; }
 .phone-layout .phone-bag-scroll .phone-item-copy strong { font:16px/1.25 var(--font-game);overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
 .phone-layout .phone-bag-scroll .phone-item-copy small { font:14px/1.3 var(--font-game);overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.phone-layout .phone-item-level { white-space:nowrap; }
+@media(min-height:300px) {
+  .phone-layout .phone-bag-scroll .phone-item-copy strong { white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical; }
+  .phone-layout .phone-bag-scroll .phone-item-copy small { white-space:normal; }
+}
 .phone-layout .phone-bag-scroll .pack-help { display:none; }
 .phone-layout [data-kind=inv]:not([data-mobile-tab=belt]) .phone-belt-page { display:none!important; }
 .phone-layout [data-kind=inv][data-mobile-tab=belt] .phone-bag-scroll .item-grid-scroll { display:none!important; }
@@ -412,15 +427,23 @@
 /* Comparison columns are deliberately retained at the narrowest landscape size. */
 .phone-layout #touchItemMenu.phone-item-detail { display:flex!important;flex-direction:column;overflow:hidden;padding:0;gap:0;box-sizing:border-box; }
 .phone-layout .phone-item-scroll { flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
-.phone-layout .comparison-profiles,.phone-layout .comparison-full { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
-.phone-layout .comparison-profile { min-width:0;padding:8px;background:#1b252e;border:1px solid #756b5255;border-radius:4px; }
-.phone-layout .comparison-profile h3 { font:14px/1.3 var(--font-game);letter-spacing:0;color:#dbbe83;margin:0 0 8px; }
-.phone-layout .comparison-identity { display:flex;align-items:center;gap:8px;min-height:44px; }
-.phone-layout .comparison-identity :is(canvas,img) { width:40px!important;height:44px!important;object-fit:contain;flex:none; }
-.phone-layout .comparison-identity > div { min-width:0; }
-.phone-layout .comparison-identity strong { display:block;font:16px/1.3 var(--font-game);overflow-wrap:anywhere; }
-.phone-layout .comparison-identity small { display:block;font:14px/1.3 var(--font-game);color:#adb8c0; }
-.phone-layout .comparison-empty { margin:0;min-height:44px;font-size:16px; }
+.touch-controls .comparison-profiles,.touch-controls .comparison-full { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.touch-controls .comparison-profiles { cursor:pointer;list-style:none; }
+.touch-controls .comparison-profiles::-webkit-details-marker { display:none; }
+.touch-controls .comparison-profile,.touch-controls .comparison-lines { min-width:0;padding:8px;background:#1b252e;border:1px solid #756b5255;border-radius:4px; }
+.touch-controls .comparison-properties[open] .comparison-profile { border-radius:4px 4px 0 0; }
+.touch-controls .comparison-lines { border-top:0;border-radius:0 0 4px 4px; }
+.touch-controls .comparison-heading { display:flex;align-items:center;justify-content:space-between;font:14px/1.3 var(--font-game);letter-spacing:0;color:var(--metal);margin:0 0 6px; }
+.touch-controls .comparison-heading::after { content:'';width:7px;height:7px;margin-right:4px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg); }
+.touch-controls .comparison-properties[open] .comparison-heading::after { transform:rotate(225deg); }
+.touch-controls .comparison-identity { display:flex;align-items:center;gap:8px;min-height:44px; }
+.touch-controls .comparison-identity + .comparison-identity,.touch-controls .comparison-lines .touch-item-details + .touch-item-details { margin-top:6px;border-top:1px solid var(--edge);padding-top:6px; }
+.touch-controls .comparison-slot { color:var(--metal);font-weight:normal; }
+.touch-controls .comparison-identity :is(canvas,img) { width:40px!important;height:44px!important;object-fit:contain;flex:none; }
+.touch-controls .comparison-identity > span { min-width:0; }
+.touch-controls .comparison-identity strong { display:block;font:16px/1.3 var(--font-game);overflow-wrap:anywhere; }
+.touch-controls .comparison-identity small { display:block;font:14px/1.3 var(--font-game);color:#adb8c0; }
+.touch-controls .comparison-empty { margin:0;min-height:44px;font-size:16px; }
 .phone-layout .replacement-slots { display:flex;gap:8px;margin-bottom:8px; }
 .phone-layout .replacement-slots button { flex:1;min-width:0;min-height:44px;padding:6px;font:14px/1.3 var(--font-game); }
 .phone-layout .replacement-slots [aria-pressed=true] { background:#665033;border-color:#f0c986;color:#fff0cf; }
@@ -433,7 +456,6 @@
 .phone-layout .stat-loss { color:#f3ac96; }
 .phone-layout :is(.comparison-note,.comparison-displaced,.comparison-warning) { font:14px/1.4 var(--font-game);margin:8px 0; }
 .phone-layout :is(.comparison-displaced,.comparison-warning) { color:#f1d29e;background:#c49a4620;padding:8px;border-left:2px solid #d9b471; }
-.phone-layout .comparison-properties summary { min-height:44px;cursor:pointer;font-size:14px;display:flex;align-items:center; }
 .phone-layout .item-status { flex:none;font:14px/1.4 var(--font-game);margin:0;padding:6px 12px;background:#352b23;color:#f7d4b3; }
 .phone-layout #touchItemMenu .touch-item-actions { flex:none;position:relative;bottom:auto;display:flex;align-items:center;gap:8px;margin:0;padding:4px calc(12px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));border-top:1px solid #79664466; }
 .phone-layout #touchItemMenu .touch-item-actions .manage-primary { flex:1;min-width:0;width:auto;min-height:44px;padding:8px;font-size:16px; }
@@ -454,7 +476,7 @@
   .phone-layout .replacement-slots { margin-bottom:4px; }
   .phone-layout .replacement-slots button { min-height:44px!important;padding:4px; }
   .phone-layout .comparison-profile { padding:4px 6px; }
-  .phone-layout .comparison-profile h3 { font-size:13px;line-height:1.2;margin-bottom:2px; }
+  .phone-layout .comparison-heading { font-size:13px;line-height:1.2;margin-bottom:2px; }
   .phone-layout .comparison-identity { min-height:40px; }
   .phone-layout .comparison-identity :is(canvas,img) { height:40px!important; }
 }

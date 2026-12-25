@@ -36,6 +36,7 @@ importScripts(...['utils.js','data.js','unique_powers.js','data_overrides.js','c
   (['game.js','coop_runtime.js','data.js','mapgen.js','entities.js','act1_enemy_animation.js','sprite_manifest.js'].includes(path)?'&oathsworn=1':'')+
   (['data.js','unique_powers.js','boss_encounters.js','skill_perks.js','sprite_manifest.js','skill_audio_catalog.js','entities.js','coop_codec.js','game.js'].includes(path)?'&rites=1':'')+
   (['prop_interactions.js','mapgen.js','items.js','management.js','coop_commands.js','game.js','coop_runtime.js'].includes(path)?'&altars=1':'')+
+  (['data.js','entities.js','skill_perks.js','coop_runtime.js','coop_codec.js'].includes(path)?'&bonecraft=1':'')+
   (path==='mapgen.js'?'&snowbanks=1':['entities.js','game.js'].includes(path)?'&banner-aura=1':'')+'&sfx=2'));
 if(CoopProtocol.BUILD!=='embergrave-coop-14')throw Error('Mixed co-op worker build. Reload the game.');
 const Coop=CoopRuntime;

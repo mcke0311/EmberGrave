@@ -184,6 +184,36 @@ test('guests travel independently, new guests join in town, and remote worlds ke
   assert.equal(guestUpdates.findLast(m=>m.payload.kind==='snapshot').payload.groups.players.length,1);
 });
 
+test('a guest Gravebinder sees the stitched golem’s attack and life after a level-up',async()=>{
+  const f=fixture(),hero=f.hero('Guest','gravebinder'),id='gravebinder_0_2';
+  const vm=require('node:vm');
+  vm.runInContext(require('node:fs').readFileSync('js/character_sheet.js','utf8'),f.context);
+  const sheet=vm.runInContext('CharacterSheet',f.context);
+  hero.lvl=11;hero.skills={raise_dead:1,[id]:1};
+  await f.runtime.start({hostId:'host',hero:f.hero('Host'),seed:123});
+  await f.runtime.receive('guest',{kind:'hero',hero});
+  const p=f.runtime.players.get('guest'),w=f.runtime.worlds.get('frosthaven');
+  f.Game.coop.withWorld(w,()=>{
+    for(let i=0;i<3;i++)f.Game.spawnCorpse(p.x+.5,p.y,12);
+    assert.ok(p.performSkill(id,null,p));
+    const m=w.minions[0];assert.equal(m.stitches,3);m.hp=m.maxHp*.5;
+    p.gainXp(f.DATA.xpForLevel(11));
+    assert.equal(p.lvl,12);assert.equal(m.hp,378);
+    const snap=f.CoopCodec.snapshot(w,1,1,true,'guest');
+    const row=snap.groups.minions[0];
+    assert.equal(row.owner.$ref,'guest');assert.equal(row.maxHp,756);
+    assert.deepEqual([...row.dmg],[33,43]);assert.deepEqual(row.slamDmg,row.dmg);
+    assert.equal(row.slamRadius,2);assert.ok(!('bonecraft' in row));
+    const copy={map:{id:'frosthaven',props:[]},vendorStock:{}};
+    for(const group of f.CoopCodec.groups)copy[group]=[];
+    f.CoopCodec.apply(copy,snap,'guest');
+    const parts=sheet.preview(copy.player,id,copy).parts;
+    assert.match(parts[0].label,/3 stitches · 756 max life/);
+    for(const part of parts)assert.deepEqual([...part.hit.phys],[33,43]);
+    assert.equal(parts.length,2);
+  });
+});
+
 test('a returning Gravebinder sees the same searched and consumed expedition remains after reconnecting',async()=>{
   const f=fixture(),hero=f.hero('Guest','gravebinder');
   await f.runtime.start({hostId:'host',hero:f.hero('Host'),seed:123});
@@ -415,12 +445,14 @@ test('transfers preserve remaining buffs and companions and invalidate source ca
   let delayed=false;
   f.Game.coop.withWorld(wild,()=>p.afterSkillDelay(.1,()=>delayed=true));
   const mi=f.Game.coop.withWorld(wild,()=>new f.Minion('skeleton',{hp:100,dmg:[1,2],speed:4,atkRate:1,range:1},p));mi.buffUntil=87;mi._coopId='companion';wild.minions.push(mi);
+  mi.lastHitT=wild.time-2;
   const Monster=require('node:vm').runInContext('Monster',f.context),target=f.Game.coop.withWorld(wild,()=>new Monster('frost_risen',mi.x+.2,mi.y));target.hp=target.maxHp=10000;target.def.dmg=[0,0];wild.monsters=[target];mi.isArcher=true;mi.range=8;mi.attackCd=0;
   f.Game.coop.withWorld(wild,()=>mi.update(1/30,p,wild.map));assert.ok(wild._delayed.length>=2,'a companion attack release is queued');
 
   await travel(f,'guest','frosthaven');
   assert.equal(p.buffs.find(b=>b.id==='transfer_buff').until,15);
   assert.equal(p.skillCd.test,13);assert.equal(p.tempoUntil,11);assert.equal(mi.buffUntil,12);
+  assert.equal(town.time-mi.lastHitT,2,'companion recovery keeps its time since damage');
   assert.equal(p.hp,hp);assert.equal(p.mana,mana);assert.equal(p.inv,inv);
   assert.ok(town.minions.includes(mi));assert.equal(wild.minions.length,0);
   await travel(f,'host','north_wild');wild.monsters=[];

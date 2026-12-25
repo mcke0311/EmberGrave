@@ -103,6 +103,11 @@ const CoopCodec=(()=>{
       }else row[field]=encode(o[field]);
     }
     if(key==='monsters'&&o.enemySkills)row.cathedralCast=quantizePresentation(encode(o.enemySkills.visual(),true));
+    // The character sheet needs the living undead's actual attack, including
+    // stitches and temporary buffs. Perk choices at cast time stay on the host.
+    if(key==='minions'&&o.bonecraft)for(const field of ['dmg','pdot','slamDmg','slamRadius','buffDmg','buffUntil']){
+      if(o[field]!==undefined)row[field]=encode(o[field]);
+    }
     if(key==='players'){row.bossPull??=null;row.bossSlow??=null;}
     if(key==='players')for(const field of playerFields)if(!['inv','stash','equip','management'].includes(field)&&o[field]!==undefined)row[field]=encode(o[field]);
     for(const field of ['action','act1Visual','encounter'])if(row[field])quantizePresentation(row[field]);

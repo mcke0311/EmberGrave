@@ -534,7 +534,7 @@ body:not(.touch-controls) #game #talentBody > .talent-board::before {
 }
 .phone-layout #game #skillDetail { padding:9px; }
 .phone-layout #game :is(.phone-gear-scroll,.phone-bag-scroll,.phone-item-scroll,.shop-detail) { scrollbar-color:var(--edge) #17100b; }
-.phone-layout #game :is(.phone-equip-name strong,.comparison-profile h3,.phone-gear-pane h3) { color:var(--metal); }
+.phone-layout #game :is(.phone-equip-name strong,.phone-gear-pane h3) { color:var(--metal); }
 .phone-layout #game .phone-gear-pane { border-color:var(--seam); }
 .phone-layout #game #equipwrap .eqslot > .phone-equip-name {
   padding-left:44px; position:relative;
@@ -544,7 +544,7 @@ body:not(.touch-controls) #game #talentBody > .talent-board::before {
   background:url('../assets/ui/bindings/gear.svg') var(--gear) / 300% 300% no-repeat;
 }
 .touch-controls #game #touchItemMenu { color:var(--ink); background:var(--surface); border-color:var(--edge); }
-.touch-controls #game :is(.comparison-profile,.inventory-status,.touch-item-actions,.item-secondary > div) {
+.touch-controls #game :is(.comparison-profile,.comparison-lines,.inventory-status,.touch-item-actions,.item-secondary > div) {
   background:var(--well); color:var(--ink); border-color:var(--seam);
 }
 .touch-controls #game :is(.comparison-identity small,.comparison-stats thead,.phone-tier-label) { color:var(--faded); }

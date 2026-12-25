@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import {CS, D, G, Monster, ctx, equip, fresh} from './unique_fixture.mjs';
 
+vm.runInContext(fs.readFileSync(new URL('../js/act2_enemy_combat.js',import.meta.url),'utf8'),ctx);
 const golem='gravebinder_0_2', pact='gravebinder_0_3', spear='gravebinder_0_5';
 const whispers='gravebinder_1_4', harvest='gravebinder_1_6', reap='gravebinder_1_7';
 const layers=vm.runInContext('TerrainLayers',ctx);
@@ -93,16 +95,42 @@ test('Aether Reliquary scales per rank and sustains actual companion upkeep',()=
   assert.equal(p.stats.maxMana,start);assert.equal(state.minions.length,0);
 });
 
-test('both skeletons always have the former grave strength, with bonuses applied once',()=>{
-  for(const id of ['raise_dead','raise_plaguemage'])for(const rank of [1,5,10]){
-    const {p}=arena({[id]:rank,[pact]:2});
+test('the opening warrior keeps its starting stats through level five',()=>{
+  const {p}=arena({raise_dead:1},1);
+  const m=raise(p,'raise_dead');
+  for(let level=1;level<=5;level++){
+    assert.equal(m.maxHp,172);assert.deepEqual([...m.dmg],[12,24]);
+    p.gainXp(D.xpForLevel(level));
+  }
+  assert.equal(m.maxHp,220);assert.deepEqual([...m.dmg],[14,26]);
+});
+
+test('a level-up during the raising animation applies once to the new warrior',()=>{
+  const {p,state}=arena({raise_dead:1},11);
+  const before=CS.preview(p,'raise_dead').parts[0];
+  assert.match(before.label,/460 max life/);
+  assert.ok(p.performSkill('raise_dead',null,corpse()));
+  assert.equal(state.minions.length,0);
+  p.gainXp(D.xpForLevel(11));
+  G.__uniqueTest.flush(1);
+  const [warrior]=state.minions;
+  assert.equal(warrior.maxHp,508);assert.equal(warrior.hp,508);
+  assert.deepEqual([...warrior.dmg],[23,35]);
+  assert.match(CS.preview(p,'raise_dead').parts[0].label,/508 max life/);
+});
+
+test('graves and bodies yield the same level-scaled skeletons, with bonuses applied once',()=>{
+  for(const level of [12,60])for(const id of ['raise_dead','raise_plaguemage'])for(const rank of [1,5,10]){
+    const {p}=arena({[id]:rank,[pact]:2},level);
     const mage=id==='raise_plaguemage';
-    const hp=mage?56+20*rank:144+28*rank;
-    const dmg=mage?[4+2*rank,10+4*rank]:[8+4*rank,16+8*rank];
+    const [life,attack]=(mage?{12:[210,7],60:[450,23]}:{12:[336,11],60:[720,35]})[level];
+    const hp=life+(mage?56+20*rank:144+28*rank);
+    const dmg=(mage?[4+2*rank,10+4*rank]:[8+4*rank,16+8*rank]).map(n=>n+attack);
     const preview=CS.preview(p,id).parts[0].hit.phys;
     const stone=grave(),body=corpse();
     const a=raise(p,id,body);
     assert.ok(body.exploded);assert.ok(!stone.corpseConsumed);
+    p.mana=p.stats.maxMana;
     const b=raise(p,id,stone);
     assert.ok(stone.corpseConsumed);
     for(const m of [a,b]){
@@ -113,6 +141,81 @@ test('both skeletons always have the former grave strength, with bonuses applied
     assert.deepEqual(a.spriteOpts,b.spriteOpts);
     assert.equal(p.performSkill(id,null,stone),false,'each source is spent once');
   }
+});
+
+test('rank-one summons withstand a run of ordinary hits in the Weeping Marsh',()=>{
+  for(const [id,life,hits] of [['raise_dead',508,8],['raise_plaguemage',286,5],[golem,676,11]]){
+    const {p,state}=arena({[id]:1},12);
+    Object.assign(state.map,{id:'weeping_marsh',zone:D.ZONES.weeping_marsh,act2:{}});
+    const m=raise(p,id);
+    const attacker=new Monster('drowned_dead',m.x+.5,m.y);state.monsters.push(attacker);
+    assert.equal(m.maxHp,life);
+    // The fixture rolls the midpoint of the actual Act II melee range.
+    for(let i=1;i<=hits;i++){
+      attacker.act2Combat.melee(m);attacker.act2Combat.pending.release();
+      assert.equal(m.dead,i===hits,id+' on hit '+i);
+    }
+  }
+});
+
+test('the swing is part of the displayed undead attack interval, including Frenzied Bond',()=>{
+  for(const rank of [1,10])for(const fps of [30,60]){
+    const {p,state}=arena({raise_dead:rank},24);
+    if(rank===10)pick(p,'raise_dead',10,1);
+    const m=raise(p,'raise_dead'),target=foe(m.x+.75,m.y);
+    target.hp=target.maxHp=10000;
+    const start=state.time,attacks=[];
+    target.takeDamage=(damage,source)=>{
+      assert.equal(source,m);attacks.push(state.time-start);return damage;
+    };
+    for(let frame=1;frame<=4*fps;frame++){
+      const now=start+frame/fps;
+      G.__uniqueTest.flush(now);state.time=now;
+      m.update(1/fps,p,state.map);
+    }
+    assert.equal(attacks.length,rank===10?5:4);
+    for(let i=1;i<attacks.length;i++){
+      const interval=attacks[i]-attacks[i-1];
+      assert.ok(Math.abs(interval-1/m.atkRate)<=1/fps+1e-7);
+    }
+  }
+});
+
+test('level-ups grow living bonecraft without healing, copying new gear or changing upkeep',()=>{
+  const {p}=arena({raise_dead:5,[golem]:1},11);
+  pick(p,'raise_dead',5,2); // Stalwart Bond
+  p.equip.head={affixes:[{stat:'minionHpPct',val:20}]};p.computeStats();
+  const warrior=raise(p,'raise_dead');
+  corpse(11);corpse(12);const tank=raise(p,golem,corpse(13));
+  assert.equal(tank.stitches,3);
+  const old=p.resolveSkill('raise_dead');
+  for(const m of [warrior,tank])m.hp=m.maxHp*.4;
+  p.equip={};p.computeStats();
+  p.gainXp(D.xpForLevel(11));
+  assert.equal(p.lvl,12);near(p.companionUpkeep(),6);
+  assert.equal(warrior.maxHp,Math.floor((144+28*5+336)*1.25*1.2));
+  assert.equal(tank.maxHp,Math.floor((676+80)*1.2));
+  for(const m of [warrior,tank])near(m.hp,m.maxHp*.4);
+  assert.deepEqual([...tank.dmg],[33,43]);assert.equal(tank.slamDmg,tank.dmg);
+  assert.deepEqual([...warrior.dmg],[39,67]);
+  assert.equal(old.minionStats(5).hp,(144+28*5+288)*1.25);
+  assert.equal(p.resolveSkill('raise_dead').minionStats(5).hp,(144+28*5+336)*1.25);
+  near(mean(CS.preview(p,golem).parts[1].hit.phys),tank.dmgRoll());
+  assert.equal(raise(p,'raise_dead').maxHp,(144+28*5+336)*1.25);
+});
+
+test('wounded undead mend between packs, reset on damage and never revive',()=>{
+  const {p,state}=arena({raise_reaper:1},24);
+  const r=raise(p,'raise_reaper');
+  assert.equal(r.maxHp,710);assert.deepEqual([...r.dmg],[41,53]);
+  const tick=(elapsed,dt=.25)=>{state.time+=elapsed;r.update(dt,p,state.map);};
+  r.takeDamage(200);const hurt=r.hp;
+  tick(2.75);near(r.hp,hurt+.25);
+  tick(.25);near(r.hp,hurt+.25+r.maxHp*.01);
+  r.takeDamage(5);const again=r.hp;
+  tick(.25);near(r.hp,again+.25);
+  r.hp=r.maxHp-1;tick(3);near(r.hp,r.maxHp);
+  r.takeDamage(r.maxHp);tick(5);assert.ok(r.dead);near(r.hp,0);
 });
 
 test('aim chooses the nearest usable remains and the golem still grows with stitches',()=>{
@@ -129,15 +232,15 @@ test('aim chooses the nearest usable remains and the golem still grows with stit
 });
 
 test('Marrow Pact and a saved Bone Spines choice grant life and damage without retaliation',()=>{
-  const {p}=arena({raise_dead:1,[pact]:5});
+  const {p}=arena({raise_dead:1,[pact]:5},14);
   near(p.stats.minionHpPct,50);near(p.stats.minionDmgPct,30);
   p.skillPerks={[pact]:{5:'gravebinder_0_3_r5_2'}};p.computeStats();
   near(p.stats.minionHpPct,60);near(p.stats.minionDmgPct,36);
   near(p.stats.minionThorns,0);
   const m=raise(p,'raise_dead'),attacker=foe(11.5);
-  assert.equal(m.maxHp,Math.floor(172*1.6));near(m.dmgRoll(),18*1.36);
+  assert.equal(m.maxHp,Math.floor(524*1.6));near(m.dmgRoll(),30*1.36);
   m.takeDamage(10,attacker);near(attacker.hp,1000);
-  p.skills[pact]=6;p.computeStats();near(m.dmgRoll(),18*1.42);
+  p.skills[pact]=6;p.computeStats();near(m.dmgRoll(),30*1.42);
   assert.doesNotMatch(p.resolveSkill(pact).desc(6),/attacker|thorn/i);
 });
 

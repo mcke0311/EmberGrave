@@ -10,8 +10,7 @@ async function reveal(locator){
       if(!target.closest('.phone-subtabs'))panel.querySelector('.phone-subtabs [data-mobile-tab="'+tab+'"]')?.click();
     }
     if(panel?.dataset.kind==='skills'&&!target.getClientRects().length){
-      if(target.closest('.phone-loadout'))panel.querySelector('.phone-loadout-tab')?.click();
-      else {panel.querySelector('.treetab.on')?.click();if(target.closest('#skillDetail'))panel.querySelector('.talent-node[aria-pressed=true]')?.click();}
+      panel.querySelector('.treetab.on')?.click();if(target.closest('#skillDetail'))panel.querySelector('.talent-node[aria-pressed=true]')?.click();
     }
   });
   await locator.waitFor({state:'visible'});await locator.scrollIntoViewIfNeeded();

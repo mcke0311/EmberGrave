@@ -1419,6 +1419,7 @@ class Player extends Entity {
           if (!corpse) { Game.msg("The dead must be raised from a corpse or grave.", "#9a9a9a"); Sfx.play("error"); return false; }
         }
         this.pay(sk, rk);
+        const castLevel = this.lvl;
         const dur = this.beginCast(sk, corpse || point || target);
         this.afterActionDelay(dur * 0.6, () => {
           if (this.dead || (corpse && corpse.exploded)) return;
@@ -1431,6 +1432,10 @@ class Player extends Entity {
           if (mine.length >= cap) mine.reduce((lo, m) => m.hp < lo.hp ? m : lo, mine[0]).die();   // the most wounded returns to the wild
           const mi = new Minion(sk.minion, stats, this);
           mi.sourceSkill=skillId;
+          if (sk.needsCorpse) {
+            mi.rememberBonecraft(sk,rk);
+            if (this.lvl !== castLevel) mi.applyBonecraft();
+          }
           mi.auraRadius=sk.auraRadius || 0;
           mi.auraStats=sk.auraStats?.(rk) || {};
           if (corpse) { mi.x = corpse.x; mi.y = corpse.y; }   // it climbs out of the body
@@ -2055,9 +2060,8 @@ class Player extends Entity {
         const used = corpses.length;
         const recompute = mi => {
           const st = mi.stitches || 1;
-          mi.maxHp = Math.floor(((sk.golemHp?.(rk)??(100 + 30 * rk)) + sk.growHp(rk) * (st - 1)) * (1 + this.stats.minionHpPct / 100)); mi.hp = mi.maxHp;
-          const dm = sk.slamDmg(rk), bonus = sk.growDmg(rk) * (st - 1);
-          mi.dmg = [Math.round(dm[0] + bonus), Math.round(dm[1] + bonus)]; mi.slamDmg = mi.dmg;
+          mi.rememberBonecraft(sk,rk);
+          mi.applyBonecraft(sk); mi.hp=mi.maxHp;
           mi.tier = st; mi.spriteOpts.scale = 1.0 + (st - 1) * 0.12; mi.radius = 0.5 + (st - 1) * 0.03;
         };
         if (existing) {
@@ -2238,6 +2242,9 @@ class Player extends Entity {
     while (this.lvl < DATA.MAX_LEVEL && this.xp >= DATA.xpForLevel(this.lvl)) {
       this.xp -= DATA.xpForLevel(this.lvl);
       this.lvl++;
+      if (this.classId === "gravebinder" && this.lvl >= DATA.BONECRAFT.firstLevel) {
+        for (const m of this.maintainedCompanions()) if (m.bonecraft) m.applyBonecraft();
+      }
       this.attrPts += 5; this.skillPts += 1;
       this.computeStats();
       this.hp = this.stats.maxHp; this.mana = this.stats.maxMana;
@@ -2603,6 +2610,30 @@ class Minion extends Entity {
     if (this.noAttack) { this.visAng = owner.visAng; this.angT = owner.visAng; }
     this.deathT = 0;
   }
+  advanceAttackTimers(dt) {
+    this.attackCd -= dt;
+    if (this.slamRadius) this.slamCd -= dt;
+  }
+  rememberBonecraft(sk, rank) {
+    // Levelling must not re-roll gear, ranks or perk choices on a living summon.
+    this.bonecraft = {rank, perks:sk.selectedPerks || [], life:1 + this.owner.stats.minionHpPct / 100};
+  }
+  applyBonecraft(sk) {
+    const {rank,perks,life}=this.bonecraft;
+    const fraction=this.hp/this.maxHp;
+    sk ??= typeof SkillPerks==="undefined" ? DATA.SKILLS[this.sourceSkill] :
+      SkillPerks.atLevel(DATA.SKILLS[this.sourceSkill],perks,this.owner.lvl);
+    if (this.kindId === "bone_golem") {
+      const extra=this.stitches-1;
+      this.maxHp=Math.floor(((sk.golemHp?.(rank) ?? (100+30*rank)) + sk.growHp(rank)*extra)*life);
+      this.dmg=this.slamDmg=sk.slamDmg(rank).map(n=>Math.round(n+sk.growDmg(rank)*extra));
+    } else {
+      const stats=sk.minionStats(rank);
+      this.maxHp=Math.floor(stats.hp*life);
+      this.dmg=stats.dmg;
+    }
+    this.hp=this.maxHp*fraction;
+  }
   totalPdot() { return this.beast || this.companyRole ? 0 : this.pdot + ((this.owner.stats && this.owner.stats.minionPoison) || 0); }
   takeDamage(amount, source) {
     if (this.dead) return;
@@ -2726,8 +2757,13 @@ class Minion extends Entity {
     /* decoys & timed lures just stand, taunt, then crumble */
     if (this.ttl !== undefined) { this.ttl -= dt; if (this.ttl <= 0) { this.die(); return; } }
     if (this.noAttack) { this.moving = false; return; }
-    /* old bone knits itself back together */
-    if (!this.beast && !this.companyRole && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + 1 * dt);
+    // Keep the slow trickle under fire. Between packs the larger life pools
+    // should recover in seconds instead of several minutes.
+    if (!this.beast && !this.companyRole && this.hp < this.maxHp) {
+      const {firstLevel,recoveryDelay,recoveryPct}=DATA.BONECRAFT;
+      const mending=this.bonecraft && this.owner.lvl>=firstLevel && Game.state.time-this.lastHitT>=recoveryDelay;
+      this.hp=Math.min(this.maxHp,this.hp+(mending ? this.maxHp*recoveryPct/100 : 1)*dt);
+    }
     /* lost too far behind: claw back out of the ground beside the master */
     if (!map.layers && U.dist(this.x, this.y, player.x, player.y) > 16) {
       this.x = player.x + U.rf(-1, 1); this.y = player.y + U.rf(-1, 1);
@@ -2735,10 +2771,14 @@ class Minion extends Entity {
       Game.addNova(this.x, this.y, 0.6, "#80ff90");
     }
     if (this.stunT > 0) { this.moving = false; return; }
-    if (this.action && this.action.state === "attack") { this.moving = false; return; }
+    if (this.action?.state === "attack") {
+      // Undead attack intervals include the swing. The animation still
+      // finishes before a new attack or movement can begin.
+      if (this.bonecraft) this.advanceAttackTimers(dt);
+      this.moving = false; return;
+    }
     if(map.layers&&!TerrainLayers.same(this,player)){
-      this.attackCd-=dt;
-      if(this.slamRadius)this.slamCd-=dt;
+      this.advanceAttackTimers(dt);
       Game.repath(this,player.x,player.y,player.surfaceId);
       this.moveAlong(dt,moveSpeed*1.2,map,TerrainLayers.targets(Game.state.minions));
       return;
@@ -2756,8 +2796,7 @@ class Minion extends Entity {
       const dd = U.dist2(this.x, this.y, mon.x, mon.y);
       if (dd < bd) { bd = dd; target = mon; }
     }
-    this.attackCd -= dt;
-    if (this.slamRadius) this.slamCd -= dt;
+    this.advanceAttackTimers(dt);
     if (target) {
       const d = U.dist(this.x, this.y, target.x, target.y);
       if (this.kindId === "bowman" && d > .01 && d < 2.5) {

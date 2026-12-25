@@ -87,6 +87,17 @@ DATA.CLASSES = {
    type: melee | sweep | spin | dash | leap | nova | buff | passive
    Values are functions of rank (rk >= 1). Synergy: bonus per rank in another skill. */
 DATA.SKILLS = {};
+// Raised undead grow fastest on the way from the temple to the marsh.
+// Each pair gives the gain per hero level through level 12, then after it.
+DATA.BONECRAFT = {
+  firstLevel:6, marshLevel:12, recoveryDelay:3, recoveryPct:4,
+  growth:{
+    raise_dead:       {life:[48,8],  damage:[1.5,.5]},
+    raise_plaguemage: {life:[30,5],  damage:[1,1/3]},
+    gravebinder_0_2:  {life:[78,13], damage:[1.5,.5]}, // Bone Golem
+    raise_reaper:     {life:[54,9],  damage:[2,2/3]},
+  },
+};
 DATA.TREE_NAMES = DATA.CLASSES.vanguard.trees;
 // The old numeric Assault affix remains an alias for Arms on saved items.
 DATA.treeStat = (cls, tree) => cls === "vanguard" && tree === 2 ? "skillTree_vanguard_command" : "skillTree_" + cls + "_" + tree;

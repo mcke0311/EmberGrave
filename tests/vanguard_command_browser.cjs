@@ -129,7 +129,7 @@ if(require.main===module)(async()=>{
       m.surfaceId=p.surfaceId;m.hp=m.maxHp=10000;m.update=()=>{};s.monsters.push(m);
     });
     await tab.evaluate(()=>UI.togglePanel('skills'));
-    await tab.locator('.phone-loadout-tab').tap();
+    assert.equal(await tab.locator('#treeTabs .treetab[aria-selected=true]').count(),1);
     assert.match(await tab.locator('[data-loadout="Q0"]').textContent(),/Field Orders/);
     await tab.evaluate(()=>UI.closeAll());
     const button=tab.locator('#mobileQuick0');

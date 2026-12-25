@@ -15,8 +15,10 @@ finger and disappears on release. Attack uses the existing primary binding.
 The four skill buttons cast their saved quick-slot skills directly without changing
 the secondary mouse binding. Hold repeatable attacks, tap buffs or summons, and
 release charged skills to fire. Movement, potions and combat use independent
-pointers. Empty skill buttons open assignment; Talents → Loadout assigns Attack
-and all four slots. Jump and the four belt slots remain directly reachable.
+pointers. Empty skill buttons open assignment. Talents opens directly on the
+active discipline. Tap a learned skill to assign it, or scroll below the tree
+to change Attack and the four skill slots, including Basic Attack and granted
+skills. Jump and the four belt slots remain directly reachable.
 
 Pack opens inventory. Menu opens More. The shared header has Pack, Character,
 Talents, Quests and More tabs in one compact row. Detail screens show Back,
@@ -27,19 +29,22 @@ loot labels and Party are in More, with a HUD badge for party errors.
 
 Inventory cards represent the existing items and grid capacity: presentation does
 not move, duplicate, or reorder inventory data. Equipped gear always sits beside
-the bag, with independent scrolling and named occupied/empty slots. Main and off
-hand appear first. Bag and Belt share the other pane. Carrying an item exposes
+the bag, with independent scrolling and named occupied/empty slots. Both panes
+spell out each item's rarity in its loot color. Main and off hand appear first.
+Bag and Belt share the other pane. Carrying an item exposes
 “Place carried item here” in the destination container; this finds a valid free
 position using the existing placement rules. Item cards still support swaps,
 socketing, equipping, using and selling through the production action handlers.
 
-Inspecting gear shows Current and Selected items beside each other, aligned
-before/after/change columns for the assigned Attack hit, Armor, maximum Life and
-Aether, and all four resistances. The damage row identifies its first hit/pulse
-basis; damage over time, secondary impacts and conditional triggers are separate.
-Full properties expand below, including sockets, affixes and unique powers.
-Changed set thresholds and powers are called out. Two occupied rings require
-choosing Ring I or Ring II. Equip names the destination and stays pinned while
+Tap gear to see the equipped and selected items side by side, including rarity,
+affixes, sockets and unique powers. Tapping either heading folds both sets of
+properties to bring the stat comparison into view. It shows the current value,
+projected value and change for the assigned Attack hit, Armor, maximum Life and
+Aether, and all four resistances. The damage row identifies its first hit or
+pulse. Damage over time, secondary impacts and conditional triggers are separate.
+Changed set thresholds and powers are called out. A two-handed swap shows all
+affected gear. Two occupied rings are shown together until you choose Ring I
+or Ring II. Equip names the destination and stays pinned while
 details scroll. Carry and Drop are under More actions. Back restores search,
 pane scroll and item focus. Arrival messages stay behind the menu, and action
 feedback appears inside the open menu.
@@ -84,8 +89,8 @@ cross-browser save synchronization.
 
 `MobileShell` owns the viewport, orientation and browser display state.
 `MobileWorkspace` coordinates navigation, focus, related service panels and input
-blocking. `MobileViews` mounts explicit inventory, equipment, belt and loadout
-views from production renderers and remembers presentation state. The old generic
+blocking. `MobileViews` mounts the inventory, equipment, belt and combat
+assignment controls and remembers presentation state. The old generic
 `MobilePages` flattening/pagination engine has been removed. Existing item controls,
 callbacks and IDs remain connected. `Game.touchQuickSlot(index, down)` and the
 matching co-op input method resolve the skill on press; existing host attack/cast

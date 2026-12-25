@@ -306,17 +306,36 @@ const SkillPerks = (() => {
     if(sk.perkPierce)result+=" Projectiles pierce every foe in line.";
     return result + castBonus;
   }
+  // Add flat base stats before perks. A rank bonus doesn't multiply the
+  // level bonus, but a percentage life or damage perk applies to both.
+  function growBonecraft(skill,level) {
+    const {growth,firstLevel,marshLevel}=DATA.BONECRAFT;
+    const early=Math.min(level,marshLevel)-firstLevel+1, late=Math.max(0,level-marshLevel);
+    const gain=([a,b])=>Math.round(a*early+b*late);
+    const golem=skill.type==="summon_golem";
+    modify(skill,add(golem?"golemHp":"minionStats.hp",gain(growth[skill.id].life)));
+    modify(skill,add(golem?"slamDmg":"minionStats.dmg",gain(growth[skill.id].damage)));
+  }
+  // The same calculation serves new casts and living companions. A level-up
+  // uses the perks chosen when the companion was raised.
+  function atLevel(original,choices,level) {
+    const skill=baseSkill(original);
+    if(level>=DATA.BONECRAFT.firstLevel && DATA.BONECRAFT.growth[skill.id])growBonecraft(skill,level);
+    for(const p of choices)for(const e of p.effects)modify(skill,e);
+    skill.selectedPerks=choices;
+    skill.desc=rk=>describe(skill,rk);
+    return skill;
+  }
   function resolve(player,id) {
     if(id==="basic" || id==="field_orders")return DATA.skillById(id);
     const original=DATA.SKILLS[id]; if(!original)return undefined;
     const choices=selected(player,id),key=choices.map(p=>p.id).join("|");
     const cache=player._perkCache ||= new Map();
-    const cached=cache.get(id); if(cached?.key===key && cached.original===original)return cached.skill;
-    const skill=baseSkill(original);
-    for(const p of choices)for(const e of p.effects)modify(skill,e);
-    skill.selectedPerks=choices;
-    skill.desc=rk=>describe(skill,rk);
-    cache.set(id,{key,original,skill}); return skill;
+    const level=DATA.BONECRAFT.growth[id] ? player.lvl : undefined;
+    const cached=cache.get(id);
+    if(cached?.key===key && cached.original===original && cached.level===level)return cached.skill;
+    const skill=atLevel(original,choices,level);
+    cache.set(id,{key,original,skill,level}); return skill;
   }
-  return Object.freeze({tiers,catalog,resolve,choose,normalize,pending,selected,valueAt,describe});
+  return Object.freeze({tiers,catalog,resolve,atLevel,choose,normalize,pending,selected,valueAt,describe});
 })();

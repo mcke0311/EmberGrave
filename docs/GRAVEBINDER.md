@@ -8,15 +8,37 @@ grave for loot is separate.
 
 | Talent | Unlock | Effect |
 | --- | --- | --- |
-| Raise Dead | Level 1 | A rank 1 warrior has 172 life and deals 12–24 damage. |
-| Raise Plague Mage | Level 6, Raise Dead | A rank 1 mage has 76 life and deals 6–14 damage plus 4 poison damage over 3 seconds. |
+| Raise Dead | Level 1 | A starting warrior has 172 life and deals 12–24 damage. |
+| Raise Plague Mage | Level 6, Raise Dead | A ranged mage adds 4 poison damage over 3 seconds to its attack. |
 | Aether Reliquary | Level 6, Raise Dead | Each rank adds 12 maximum Aether and 20% Aether Regeneration. |
 | Bone Golem | Level 6, Raise Dead | Consume nearby remains. Recast to heal the golem and add stitches. |
 | Marrow Pact | Level 14, Bone Golem | Each rank adds 10% summon life and 6% summon damage. |
-| Raise Reaper | Level 24, Marrow Pact | A rank 1 Reaper has 224 life and deals 19–31 damage to each enemy in a 120° arc within 2.1 yards. Rank 10 adds a second Reaper. |
+| Raise Reaper | Level 24, Marrow Pact | Each attack sweeps a 120° arc within 2.1 yards. Rank 10 adds a second Reaper. |
 
-Summon life applies when raising a minion or rebuilding the golem.
-Summon damage also strengthens companions that are already fighting.
+From hero level 6, undead gain life and attack damage as you level up.
+They grow fastest through level 12. Living undead keep their percentage of
+life when you gain a level. After 3 seconds without taking damage, they
+recover 4% of maximum life per second. Another hit returns them to 1 life
+per second until they have gone 3 seconds without damage again.
+
+The attack interval includes the swing. A warrior with one attack per
+second can land four hits in four seconds while a target stays in reach.
+
+These are rank 1 values before Marrow Pact, perks and equipment. Golems
+start with one corpse. Each extra stitch adds 40 life and 4 damage.
+
+| Companion | Hero level | Life | Damage per hit |
+| --- | ---: | ---: | ---: |
+| Skeletal Warrior | 12 | 508 | 23–35 |
+| Plague Mage | 12 | 286 | 13–21 plus poison |
+| Bone Golem | 12 | 676 | 25–35 |
+| Grave Reaper | 24 | 710 | 41–53 |
+
+Summon Life bonuses apply when raising a minion or rebuilding the golem.
+Summon Damage also strengthens companions that are already fighting.
+The character sheet shows the life and attack range of your living
+companions when their skill is assigned.
+
 Aether Regeneration increases the pool-based part of the normal recovery
 formula. Check the character sheet for recovery after companion upkeep.
 

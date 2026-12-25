@@ -577,6 +577,10 @@ const UI = (() => {
     const col = `tt-${it.rarity}`;
     let html = `<div class="tt-name ${col}">${it.identified ? it.name : it.baseName}</div>`;
     html += `<div class="tt-type">${itemTypeLabel(it)}</div>`;
+    return html + itemPropertiesHTML(it, ctx);
+  }
+  function itemPropertiesHTML(it, ctx) {
+    let html = "";
     if (it.identified && it.rarity !== "common" && it.kind === "gear") html += `<div class="tt-base">${it.baseName}</div>`;
     for (const l of Items.statLines(it)) html += ttLine(l);
     if (it.kind === "consumable") {
@@ -840,7 +844,12 @@ const UI = (() => {
       d.appendChild(SpriteAssets.itemIcon(it));
       if(typeof MobileShell!=='undefined'&&MobileShell.enabled){
         d.setAttribute('role','button');
-        const copy=textNode('span','phone-item-copy');copy.append(textNode('strong','',itemName(it)),textNode('small','',itemTypeLabel(it)+' · '+(it.rarity||'common')+(it.kind==='gear'?' · Level '+Items.effReqLvl(it):'')));d.append(copy);
+        const copy=textNode('span','phone-item-copy'),meta=textNode('small',''),rarity=MobileViews.rarityLabel(it);
+        const type=it.rarity==='glyph'?'Socketable':itemTypeLabel(it).split(' · ')[0];
+        meta.append(rarity,' · '+type);
+        if(it.kind==='gear')meta.append(textNode('span','phone-item-level',' · Lv '+Items.effReqLvl(it)));
+        copy.append(textNode('strong','',itemName(it)),meta);d.append(copy);
+        d.setAttribute('aria-description',meta.textContent);
       }
       if (it.count > 1) { const s = document.createElement("div"); s.className = "stk"; s.textContent = it.count; d.appendChild(s); }
       d.addEventListener("mouseenter", e => { const r = d.getBoundingClientRect(); showItemTooltip(it, r.left + r.width / 2, r.top, ctxName); });
@@ -902,20 +911,11 @@ const UI = (() => {
     document.getElementById('touchItemMenu')?.remove();
     const dialog=textNode('section','gframe workspace-detail'); dialog.id='touchItemMenu';dialog.setAttribute('role','region');
     dialog.setAttribute('aria-label',itemName(it));
-    const details=textNode('div','touch-item-details'); details.innerHTML=itemTooltipHTML(it,ctxName);
-    addItemPreview(details,it);
-    const touchCopy=body=>{for (const line of body.querySelectorAll('.tt-base,.tt-gold')) {
-      if (/right-click/i.test(line.textContent)) {
-        if (line.classList.contains('tt-gold')) line.textContent=line.textContent.replace(/ \(right-click\)/i,'');
-        else line.remove();
-      }
-    }};
-    touchCopy(details);
-    hideTooltip(); dialog.appendChild(details);
-    if(it.kind==='gear'&&ctxName!=='equip')for(const equipped of [...new Set(Items.slotFor(it).map(slot=>Game.state.player.equip[slot]).filter(Boolean))]){
-      const compare=textNode('details','shop-compare');compare.open=typeof MobileShell!=='undefined'&&MobileShell.enabled;compare.appendChild(textNode('summary','','Equipped: '+itemName(equipped)));
-      const body=textNode('div','touch-item-details');body.innerHTML=itemTooltipHTML(equipped,'equip');addItemPreview(body,equipped);touchCopy(body);compare.append(body);dialog.append(compare);
-    }
+    hideTooltip();
+    if(it.kind==='gear'&&ctxName!=='equip'){
+      const plan=Items.planEquip(Game.state.player,it,null,grid);
+      dialog.append(touchItemComparison(it,ctxName,plan));
+    }else dialog.append(touchItemProperties(it,ctxName));
     const actions=textNode('div','touch-item-actions'); dialog.appendChild(actions);
     const close=()=>{dialog.remove();hideTooltip();document.getElementById('panelWorkspace').classList.remove('item-detail-open');if(typeof MobileWorkspace!=='undefined')MobileWorkspace.sync();if(opener?.isConnected)opener.focus({preventScroll:true});};
     const p=Game.state.player,c=DATA.CONSUMABLES[it.baseId];
@@ -939,14 +939,49 @@ const UI = (() => {
     const workspace=$('panelWorkspace');workspace.appendChild(dialog);workspace.classList.add('item-detail-open');if(typeof MobileWorkspace!=='undefined')MobileWorkspace.sync();actions.querySelector('button')?.focus();
   }
 
-  function phoneItemProperties(it,ctx) {
-    const body=textNode('div','touch-item-details');body.innerHTML=itemTooltipHTML(it,ctx);addItemPreview(body,it);
+  function touchItemProperties(it,ctx,includePreview=true) {
+    const body=textNode('div','touch-item-details');
+    if(includePreview){
+      body.innerHTML=itemTooltipHTML(it,ctx);addItemPreview(body,it);
+      const type=body.querySelector('.tt-type');
+      if(it.rarity==='glyph')type.textContent='Socketable';
+      type.prepend(MobileViews.rarityLabel(it),' · ');
+    }else body.innerHTML=itemPropertiesHTML(it,ctx);
+    if(ctx==='equip')body.querySelector('.tt-gold')?.remove();
     for(const line of body.querySelectorAll('.tt-base,.tt-gold'))if(/right-click|pick up.*cursor/i.test(line.textContent)){
       if(line.classList.contains('tt-gold'))line.textContent=line.textContent.replace(/ \(right-click\)/i,'');else line.remove();
     }
     return body;
   }
-  function phoneComparison(item,selectedSlot,sourceGrid,onSlot) {
+  function touchItemComparison(item,source,plan,selectedSlot,expanded=true) {
+    const p=Game.state.player,slots=Items.slotFor(item);
+    // Compare every affected hand. For an empty or undecided ring slot, show the rings already worn.
+    const worn=slots.length>1&&(!selectedSlot||!p.equip[plan.slot])
+      ? slots.filter(slot=>p.equip[slot]).map(slot=>({slot,item:p.equip[slot]}))
+      : plan.displaced;
+    const properties=textNode('details','comparison-properties'),profiles=textNode('summary','comparison-profiles'),full=textNode('div','comparison-full');
+    properties.open=expanded;
+    function column(heading,entries,ctx){
+      const profile=textNode('span','comparison-profile'),lines=textNode('div','comparison-lines');
+      profile.append(textNode('span','comparison-heading',heading));
+      if(!entries.length)profile.append(textNode('span','comparison-empty','Empty '+slotName(plan.slot)));
+      for(const {slot,item:it} of entries){
+        const identity=textNode('span','comparison-identity'),copy=textNode('span',''),meta=textNode('small','');
+        meta.append(MobileViews.rarityLabel(it),' · '+(slot?slotName(slot):itemTypeLabel(it)));
+        copy.append(textNode('strong','',itemName(it)),meta);
+        identity.append(SpriteAssets.itemIcon(it,44),copy);profile.append(identity);
+        const stats=touchItemProperties(it,ctx,false);
+        if(!stats.childElementCount)stats.append(textNode('div','tt-base','No modifiers'));
+        if(entries.length>1)stats.prepend(textNode('strong','comparison-slot',slotName(slot)));
+        lines.append(stats);
+      }
+      profiles.append(profile);full.append(lines);
+    }
+    column('Currently equipped',worn,'equip');
+    column('Selected item',[{item}],source);
+    properties.append(profiles,full);return properties;
+  }
+  function phoneComparison(item,selectedSlot,sourceGrid,onSlot,expanded) {
     const p=Game.state.player,root=textNode('section','phone-comparison'),slots=Items.slotFor(item);
     const needsChoice=slots.length>1&&slots.every(slot=>p.equip[slot]);
     if(slots.length>1){
@@ -954,13 +989,9 @@ const UI = (() => {
       for(const slot of slots){const current=p.equip[slot],b=actionButton(slotName(slot)+' · '+(current?itemName(current):'Empty'),()=>onSlot(slot),'manage-button');b.dataset.replaceSlot=slot;b.setAttribute('aria-pressed',String(selectedSlot===slot));choices.append(b);}root.append(choices);
     }
     const model=CharacterSheet.equipmentComparison(p,item,selectedSlot,sourceGrid),plan=model.plan;
-    const chosen=!needsChoice||!!selectedSlot,current=p.equip[plan.slot],profiles=textNode('div','comparison-profiles');
-    for(const [heading,it,ctx] of [['Currently equipped',chosen?current:null,'equip'],['Selected item',item,'inv']]){
-      const col=textNode('section','comparison-profile');col.append(textNode('h3','',heading));
-      if(it){const identity=textNode('div','comparison-identity'),copy=textNode('div','');identity.append(SpriteAssets.itemIcon(it,44));copy.append(textNode('strong','',itemName(it)),textNode('small','',ctx==='equip'?slotName(plan.slot):itemTypeLabel(it)));identity.append(copy);col.append(identity);}
-      else col.append(textNode('p','comparison-empty',chosen?'Empty '+slotName(plan.slot):'Choose Ring I or Ring II above.'));
-      profiles.append(col);
-    }root.append(profiles);
+    const chosen=!needsChoice||!!selectedSlot;
+    root.append(touchItemComparison(item,sourceGrid?'inv':'vendor',plan,selectedSlot,expanded));
+    if(plan.reason)root.append(textNode('p','comparison-warning',plan.reason));
     if(chosen){
       if(plan.displaced.length)root.append(textNode('p','comparison-displaced','To pack: '+plan.displaced.map(e=>slotName(e.slot)+' · '+itemName(e.item)).join('; ')));
       if(item.identified){
@@ -978,9 +1009,6 @@ const UI = (() => {
         root.append(textNode('p','comparison-note','Attack hit is before enemy mitigation. Damage over time and conditional triggers are excluded.'));
       }
     }
-    if(plan.reason)root.append(textNode('p','comparison-warning',plan.reason));
-    const properties=document.createElement('details');properties.className='comparison-properties';properties.append(textNode('summary','','Full item properties · affixes, sockets & powers'));
-    const full=textNode('div','comparison-full');if(chosen&&current)full.append(phoneItemProperties(current,'equip'));full.append(phoneItemProperties(item,'inv'));properties.append(full);root.append(properties);
     root.model=model;root.chosen=chosen;return root;
   }
   function refreshItemInspection() {
@@ -1011,8 +1039,13 @@ const UI = (() => {
       dialog.setAttribute('aria-label',itemName(ctx.item));
       const body=textNode('div','phone-item-scroll'),status=textNode('p','item-status');status.setAttribute('role','status');status.hidden=true;
       const gear=ctx.item.kind==='gear'&&ctxName!=='equip';let comparison;
-      if(gear){comparison=phoneComparison(ctx.item,ctx.slot,grid,slot=>{ctx.slot=slot;MobileViews.highlightEquipment(slot);ctx.signature='';refreshItemInspection();dialog.querySelector('[data-replace-slot="'+slot+'"]')?.focus({preventScroll:true});});comparison.querySelector('.comparison-properties').open=!!propertiesOpen;body.append(comparison);MobileViews.highlightEquipment(ctx.slot);}
-      else body.append(phoneItemProperties(ctx.item,ctxName));
+      if(gear){
+        comparison=phoneComparison(ctx.item,ctx.slot,grid,slot=>{
+          ctx.slot=slot;ctx.signature='';refreshItemInspection();
+          dialog.querySelector('[data-replace-slot="'+slot+'"]')?.focus({preventScroll:true});
+        },propertiesOpen);
+        body.append(comparison);MobileViews.highlightEquipment(ctx.slot);
+      }else body.append(touchItemProperties(ctx.item,ctxName));
       const actions=textNode('div','touch-item-actions'),c=DATA.CONSUMABLES[ctx.item.baseId],selling=vendorCtx&&grid===p.inv;
       const label=ctxName==='equip'?'Unequip':selling?'Sell':gear?ctx.item.identified?comparison.chosen?(p.equip[ctx.slot]?'Replace ':'Equip to ')+slotName(ctx.slot):'Choose ring to replace':'Identify':c?.belt?'Move to belt':c&&(c.respec||ctx.item.baseId==='tp')?'Use':null;
       if(label){
@@ -1639,6 +1672,10 @@ const UI = (() => {
     stats.innerHTML += `<span><b>${sk.reqLvl}</b> level required</span>`; el.appendChild(stats);
     const desc = document.createElement("div"); desc.className = "skill-description";
     desc.innerHTML = `<h3>${status.rank ? "Current effect" : "First rank"}</h3><p>${sk.desc(eff)}</p>`;
+    if (sk.needsCorpse || sk.type === "summon_golem") {
+      const {firstLevel,recoveryDelay,recoveryPct}=DATA.BONECRAFT;
+      desc.append(textNode("p", "", `From level ${firstLevel}, your undead gain life and damage as you level up. After ${recoveryDelay} seconds without taking damage, they recover ${recoveryPct}% of maximum life per second.`));
+    }
     if (status.rank > 0 && status.rank < sk.maxRank) desc.innerHTML += `<div class="skill-next"><h3>Next rank</h3><p>${sk.desc(eff + 1)}</p></div>`;
     el.appendChild(desc);
     const requirements = document.createElement("div"); requirements.className = "skill-requirements";
@@ -1671,7 +1708,7 @@ const UI = (() => {
         const active = i < 2 ? p[i === 0 ? "skillL" : "skillR"] === sk.id : p.quickSlots[i - 2] === sk.id;
         const b = document.createElement("button"); b.type = "button"; b.textContent = key; b.className = active ? "bound" : "";
         if(typeof MobileShell!=='undefined'&&MobileShell.enabled){b.textContent=i===0?'Attack':i===1?'Secondary':'Skill '+(i-1);b.hidden=i===1;}
-        b.setAttribute("aria-label", `Assign ${sk.name} to ${key}`); b.setAttribute("aria-pressed", String(active));
+        b.setAttribute("aria-label", `Assign ${sk.name} to ${b.textContent}`); b.setAttribute("aria-pressed", String(active));
         b.addEventListener("click", () => { if(typeof Coop!=="undefined"&&Coop.active){Coop.submit({type:"bind",slot:i<2?(i===0?"L":"R"):i-2,skill:sk.id}).then(()=>{refreshHUD();renderSkills();});return;} if (i < 2) p[i === 0 ? "skillL" : "skillR"] = sk.id; else p.quickSlots[i - 2] = sk.id;
            refreshHUD(); renderSkillDetail(el, p, sk); el.querySelectorAll(".skill-binding-row button")[i].focus(); }); row.appendChild(b);
       }); binds.appendChild(row); el.appendChild(binds);
@@ -2632,14 +2669,14 @@ const UI = (() => {
         [["Attack", "Skill"], "Hold an assigned skill to fight a nearby visible enemy. Move close for melee. Buffs and summons fire once per press."],
         [["Jump"], "Jump in the thumbstick direction, or forward while standing still."]]],
       ["Skills & potions", [
-        [["Talents → Loadout"], "Assign Attack and four skills. Each skill button casts directly; an empty slot opens assignment."],
+        [["Talents"], "Tap a learned skill to assign it, or scroll below the tree to change Attack and all four skill slots."],
         [["Skill 1–4"], "Hold to repeat supported attacks. Buffs and summons activate once per press. Release charged skills to fire."],
         [["Draughts"], "Tap a numbered bottle to drink a belt potion."]]],
       ["Panels & interactions", [
         [["Pack / Menu"], "Open the full-screen menu. Switch between Pack, Character, Talents, Quests and More."],
         [["Map"], "Show or hide the map overlay."],
         [["Menu"], "Close an open panel, or pause and open the game menu."],
-        [["Inventory"], "Tap an item to open its actions, including equip, use, sell, or move to belt."]]]
+        [["Inventory"], "Tap gear to compare it with what you wear. Tap other items to inspect, use or move them."]]]
     ] : [
       ["Movement & combat", [
         [["Left-click"], Game.options.leftClickMove ? "Move, talk, pick up loot, and interact. Move-only is on; hold Shift to attack." : "Move, attack, talk, pick up loot, and interact."],

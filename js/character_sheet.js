@@ -196,8 +196,12 @@ const CharacterSheet = (() => {
           const slamBase=m?.slamDmg||(golem?base:null);
           const slam=(m?m.slamRadius:golem||["bear","ent"].includes(ms?.sprite))?
             (slamBase?scale(slamBase,(1+(st.minionDmgPct||0)/100)*(1+(aura.dmgPct||0)/100)):scale(dm,1.5)):null;
-          const key=JSON.stringify([dm,poison,slam]);if(seen.has(key))continue;seen.add(key);
-          const a=part((m?"Living companion":"New companion")+(golem?" · "+(m?.stitches||1)+" stitches":""),"per companion attack");a.hit.phys=dm;dot(a,"poison",poison*dotBonus,3,"Companion poison",undefined,false);
+          const life=(golem||sk.needsCorpse) ? m?.maxHp ?? Math.floor((golem?v("golemHp"):ms.hp)*(1+(st.minionHpPct||0)/100)) : null;
+          const key=JSON.stringify([dm,poison,slam,life]);if(seen.has(key))continue;seen.add(key);
+          let label=m?"Living companion":"New companion";
+          if(golem)label+=" · "+(m?.stitches>1?m.stitches+" stitches":"1 stitch");
+          if(life)label+=" · "+number(life)+" max life";
+          const a=part(label,"per companion attack");a.hit.phys=dm;dot(a,"poison",poison*dotBonus,3,"Companion poison",undefined,false);
           if(slam){const b=part("Companion slam","per enemy hit · 4.5s cooldown");b.hit.phys=slam;}
         }
         note(existing.length?"Includes the living companions' current damage, auras and rally bonuses.":"Preview at your position, including nearby auras.");

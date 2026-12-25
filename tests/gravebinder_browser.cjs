@@ -46,14 +46,19 @@ async function checkTalents(page,phone){
     assert.deepEqual(cells,[[0,1],[2,3],[]][tree]);
     if(tree===0){
       await locked('aether_reliquary');await learn('raise_dead');
+      const warrior=await page.locator('.skill-description').textContent();
+      assert.match(warrior,/604 life, 29–41 damage/);
+      assert.match(warrior,/4% of maximum life per second/);
       await learn('aether_reliquary');
       assert.match(await page.locator('.skill-description').textContent(),/Aether Regeneration/);
       await capture('reliquary');
       await learn('raise_plaguemage');await learn('gravebinder_0_2');
+      assert.match(await page.locator('.skill-description').textContent(),/golem base life: 832/);
       await locked('raise_reaper');await learn('gravebinder_0_3');
       assert.match(await page.locator('.skill-description').textContent(),/Summon Damage/);
       await learn('raise_reaper');
       assert.match(await page.locator('.skill-description').textContent(),/120°/);
+      assert.match(await page.locator('.skill-description').textContent(),/710 life, 41–53 damage/);
       await capture('bonecraft');
     }else if(tree===1){
       await locked('death_knell');await learn('soul_rend');

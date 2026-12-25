@@ -158,11 +158,13 @@ async function desk(page){
     const paints=new Set(),cells=new Set();
     for(const svg of icons){
       const {sheet,cell,skill}=svg.dataset;
-      if(!sheet||!(Number(cell)>=0&&Number(cell)<24)||cells.has(sheet+':'+cell))throw Error('Check painting for '+skill);
+      const capacity=sheet==='gravebinder_rites'?4:24;
+      if(!sheet||!(Number(cell)>=0&&Number(cell)<capacity)||cells.has(sheet+':'+cell))throw Error('Check painting for '+skill);
       paints.add('arts/'+sheet);cells.add(sheet+':'+cell);
       if(!svg.querySelector('image')?.href.baseVal.endsWith('/arts/'+sheet+'.webp'))throw Error('Missing image for '+skill);
     }
-    if(paints.size!==6)throw Error('Expected five talent sheets and common abilities');
+    const sheets=['vanguard','emberwitch','gravebinder','gravebinder_rites','wildkeeper','veilranger','arms'];
+    if(paints.size!==sheets.length||sheets.some(sheet=>!paints.has('arts/'+sheet)))throw Error('Unexpected skill sheets: '+[...paints].join(', '));
     await Promise.all([...paths,...paints].map(path=>{const img=new Image();img.src='assets/ui/'+path+'.webp';return img.decode();}));
     return [people.length,new Set(people).size];
   });
