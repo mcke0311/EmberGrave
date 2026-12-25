@@ -2649,7 +2649,7 @@ const UI = (() => {
       for (const [value, label] of [["always", "Always"], ["hit", "When hurt"], ["never", "Never"]]) { const option = textNode("option", "", label); option.value = value; select.append(option); }
       select.value = Game.options.minionBars;
       select.addEventListener("change", () => { Game.options.minionBars = select.value; Game.saveOptions(); });
-      settingRow(body, "minionBars", "Minion life bars", "Choose when health bars appear over your minions.", select);
+      settingRow(body, "minionBars", "Minion life bars", "When hurt shows bars until full life. From Gravebinder level 6, a gold ring fills before a plus marks faster healing.", select);
     }
     if (tab === "gameplay") body.append(textNode("p", "settings-note", "Looking for the full guide? Open Controls for movement, skills, and shortcuts."));
   }

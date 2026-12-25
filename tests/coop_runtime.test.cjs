@@ -207,6 +207,11 @@ test('a guest Gravebinder sees the stitched golem’s attack and life after a le
     const copy={map:{id:'frosthaven',props:[]},vendorStock:{}};
     for(const group of f.CoopCodec.groups)copy[group]=[];
     f.CoopCodec.apply(copy,snap,'guest');
+    // The guest's recovery indicator needs only the replicated skill, owner and hit clock.
+    const [golem]=copy.minions;
+    assert.equal(golem.sourceSkill,id);
+    assert.equal(golem.owner.lvl,12);
+    assert.equal(golem.lastHitT,m.lastHitT);
     const parts=sheet.preview(copy.player,id,copy).parts;
     assert.match(parts[0].label,/3 stitches · 756 max life/);
     for(const part of parts)assert.deepEqual([...part.hit.phys],[33,43]);

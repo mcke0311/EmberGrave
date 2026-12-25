@@ -4808,29 +4808,6 @@ const Game = (() => {
             break;
           }
           drawEntity(mi, d.sx, d.sy, bannerAllies?.has(mi));
-          if(typeof Cinematics!=='undefined'&&Cinematics.playing)break;
-          d.sy-=surfaceLift(mi.x,mi.y,mi.surfaceId);
-          /* minion life bars: always / when hurt (recent hit or missing life) / never */
-          const mode = options.minionBars;
-          const barHeight = (mi.spriteOpts.barHeight || 52) * (mi.spriteOpts.scale || 1);
-          if (!mi.dead && mode !== "never" && (mode === "always" || state.time - mi.lastHitT < 3)) {
-            const bw = 26, frac = U.clamp(mi.hp / mi.maxHp, 0, 1);
-            const bx = d.sx - bw / 2, by = d.sy - barHeight - 8;
-            ctx.fillStyle = "rgba(5,4,3,.75)";
-            ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
-            ctx.fillStyle = "#243a24";
-            ctx.fillRect(bx, by, bw, 3);
-            ctx.fillStyle = frac > 0.4 ? "#58c868" : "#c8a838";
-            ctx.fillRect(bx, by, bw * frac, 3);
-          }
-          /* Bone Golem: float its stitched-corpse count over its skull */
-          if (mi.kindId === "bone_golem" && !mi.dead) {
-            const ny = d.sy - barHeight - 18, label = "✚ " + (mi.stitches || 1) + "/" + (mi.maxStitch || mi.stitches || 1);
-            ctx.font = "bold 13px system-ui"; ctx.textAlign = "center";
-            ctx.fillStyle = "#0a0805"; ctx.fillText(label, d.sx + 1, ny + 1);
-            ctx.fillStyle = "#e6d6a6"; ctx.shadowColor = "#7a0000"; ctx.shadowBlur = 6; ctx.fillText(label, d.sx, ny); ctx.shadowBlur = 0;
-            ctx.textAlign = "left";
-          }
           break;
         }
         case "trap": {
@@ -5228,6 +5205,21 @@ const Game = (() => {
     /* Overhead bars are an overlay, so neighboring bodies and world lighting
        cannot cover them. Anchor the entire plate above the transformed art. */
     for (const d of draws) {
+      if (d.kind === "minion" && !d.mi.dead) {
+        const mi = d.mi;
+        const barHeight = (mi.spriteOpts.barHeight || 52) * (mi.spriteOpts.scale || 1);
+        const top = d.sy - surfaceLift(mi.x, mi.y, mi.surfaceId) - barHeight;
+        drawMinionLife(mi, d.sx, top, zoom);
+        /* Bone Golem: float its stitched-corpse count over its skull */
+        if (mi.kindId === "bone_golem") {
+          const ny = top - 18 / Math.min(zoom, 1), label = "✚ " + (mi.stitches || 1) + "/" + (mi.maxStitch || mi.stitches || 1);
+          ctx.font = "bold 13px system-ui"; ctx.textAlign = "center";
+          ctx.fillStyle = "#0a0805"; ctx.fillText(label, d.sx + 1, ny + 1);
+          ctx.fillStyle = "#e6d6a6"; ctx.shadowColor = "#7a0000"; ctx.shadowBlur = 6; ctx.fillText(label, d.sx, ny); ctx.shadowBlur = 0;
+          ctx.textAlign = "left";
+        }
+        continue;
+      }
       if (d.kind !== "mon" || d.mon.dead || d.mon === hoverMon || !(d.mon.healthBarUntil > state.time)) continue;
       const g = d.geometry, mon = d.mon, x = (g.left + g.right) / 2, bottom = g.top - 8;
       if(mon===state.bossBar&&bottom<140)continue;
@@ -5299,6 +5291,45 @@ const Game = (() => {
       LevelTerrain.endFrame();
       ctx.restore();
     }
+  }
+
+  function drawMinionLife(mi, x, top, zoom) {
+    const mode = options.minionBars, hurt = mi.hp < mi.maxHp;
+    if (mode === "never" || (!hurt && mode !== "always")) return;
+
+    // Keep the bar readable when a phone zooms out for an arena.
+    ctx.save();
+    ctx.translate(x, top);
+    if (zoom < 1) ctx.scale(1 / zoom, 1 / zoom);
+    const fraction = U.clamp(mi.hp / mi.maxHp, 0, 1);
+    ctx.fillStyle = "#100e0b";
+    ctx.fillRect(-16, -10, 32, 6);
+    ctx.fillStyle = "#243a24";
+    ctx.fillRect(-15, -9, 30, 4);
+    ctx.fillStyle = fraction > .4 ? "#58c868" : "#e8b946";
+    ctx.fillRect(-15, -9, 30 * fraction, 4);
+
+    // Guests receive the summoning skill and owner, not the host's perk snapshot.
+    const {growth, firstLevel, recoveryDelay} = DATA.BONECRAFT;
+    if (hurt && growth[mi.sourceSkill] && mi.owner?.lvl >= firstLevel) {
+      const elapsed = Math.max(0, state.time - mi.lastHitT);
+      ctx.translate(-22, -7);
+      ctx.fillStyle = "#0b1417";
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2;
+      if (elapsed < recoveryDelay) {
+        ctx.strokeStyle = "#665438"; ctx.stroke();
+        ctx.strokeStyle = "#ffce73";
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, -Math.PI / 2, Math.PI * (2 * elapsed / recoveryDelay - .5));
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#53caa9"; ctx.stroke();
+        ctx.fillStyle = "#acffdc";
+        ctx.fillRect(-4, -1, 8, 2); ctx.fillRect(-1, -4, 2, 8);
+      }
+    }
+    ctx.restore();
   }
 
   // A single inset ruby gauge preserves phase marks and the timing strip

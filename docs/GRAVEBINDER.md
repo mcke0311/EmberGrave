@@ -21,6 +21,12 @@ life when you gain a level. After 3 seconds without taking damage, they
 recover 4% of maximum life per second. Another hit returns them to 1 life
 per second until they have gone 3 seconds without damage again.
 
+Watch the gold ring beside a wounded undead companion’s life bar from
+level 6. Another hit restarts the ring. A mint plus appears when faster
+healing begins. **Settings → Display → Minion life bars** defaults to
+**When hurt**, which shows wounded companions until they reach full life.
+**Always** keeps full bars visible. **Never** hides both bars and symbols.
+
 The attack interval includes the swing. A warrior with one attack per
 second can land four hits in four seconds while a target stays in reach.
 
@@ -91,6 +97,7 @@ the packed [warrior](../assets/sprites/packed/actors/summons/skel_warrior.webp),
 - `node tools/bake_gravebinder_minions.cjs` rebuilds the packed sheets and registers them. Append a role such as `skel_mage` to rebuild one sheet.
 - `python tools/import_gravebinder_minions.py --check` checks all 960 decoded frames, their margins and their manifest entries.
 - `node --test tests/gravebinder_contract.mjs` checks combat, timing, gear, companion stats and perk behavior.
+- `node tests/minion_recovery_browser.cjs` checks the life bar, countdown and healing symbol on desktop and touch. Add `--webkit` for WebKit.
 - `node tests/gravebinder_browser.cjs` checks desktop, touch, old saves and real sprite selection in Chrome. Set `GRAVEBINDER_PREVIEW` to a folder to keep screenshots.
 
 ### Talent icon source
