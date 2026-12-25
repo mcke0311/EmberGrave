@@ -78,5 +78,14 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1907190/five-acts-of-forge-upgrades-and-free-respecs-in-town",
       "kofi": "https://ko-fi.com/post/How-far-would-you-take-a-plain-shortsword-D1X32D2JZI"
     }
+  },
+  {
+    "version": 45,
+    "commit": "bdfa753f7557d6eaea86f8f2a6da739c32d03152",
+    "contentHash": "sha256:a2e8a8d6d29aad29c4dac2d7eb58d23c5bc66a53ab530bb286f63405d0ef2866",
+    "posts": {
+      "youtube": "https://www.youtube.com/post/UgkxDVX794Qam63MxyJwBhz2-pU_5QXvvbEl",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1909730/gravebinder-minions-grow-with-you-and-mobile-gear-is-easier-to-compare"
+    }
   }
 ]
