@@ -2333,11 +2333,11 @@ def build_gameplay_art(descriptors: dict[str, dict], entries: dict, maps: dict,
                          **{alias: ITEM_VARIANT_NAMES.index(name) for alias, name in ITEM_VARIANT_ALIASES.items()}},
         "skillIcons": {name: index for index, name in enumerate(_skill_icon_keys())},
     })
-    from import_gravebinder_minions import ROLES as gravebinder_roles, install as install_gravebinder
+    from import_gravebinder_minions import ROLES as turntable_roles, install as install_turntables
     resolved_actors: dict[tuple[str, str], str] = {}
     for descriptor_key, descriptor in sorted(descriptors.items()):
         # The archived seven-pose source sheets would overwrite the turntable renders.
-        if descriptor["role"] == "summon" and descriptor["key"] in gravebinder_roles:
+        if descriptor["role"] == "summon" and descriptor["key"] in turntable_roles:
             continue
         output = _copy_final_aligned_source(descriptor)
         if descriptor["kind"] == "atlas":
@@ -2378,7 +2378,7 @@ def build_gameplay_art(descriptors: dict[str, dict], entries: dict, maps: dict,
             if target and (role, target) in resolved_actors:
                 mapping[key] = resolved_actors[(role, target)]
 
-    install_gravebinder(entries, maps)
+    install_turntables(entries, maps)
     from import_unique_item_art import install as install_unique_item_art
     install_unique_item_art(entries, maps)
 

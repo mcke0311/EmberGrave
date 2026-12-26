@@ -33,9 +33,9 @@ try {
     note:boss?'Dedicated boss animation preserved'+(id==='vethriss'&&phase===0?'; Seraneth story disguise preserved.':'.'):d.artReview.note});
   }
  }
- for(const id of [...Object.keys(data.SUMMON_SPRITE_SOURCES),'reaper']){
+ for(const id of [...Object.keys(data.SUMMON_SPRITE_SOURCES),'reaper','ent']){
   if(data.SUMMON_SPRITE_SOURCES[id]?.alias)continue;
-  const details={skel_warrior:['Skeletal Warrior','skeletal humanoid','sword'],skel_mage:['Skeletal Plague Mage','skeletal humanoid','staff'],reaper:['Grave Reaper','skeletal humanoid','scythe'],bone_golem:['Bone Golem','bone construct','none'],wolf:['Grey Companion','canine quadruped','none'],boar:['Thornback Boar','boar quadruped','none'],hawk:['Spirit Hawk','spectral bird','none'],bear:['Guardian Bear','bear quadruped','none'],decoy:['Decoy','illusory humanoid','none']}[id]||[id,id,'none'];
+  const details={skel_warrior:['Skeletal Warrior','skeletal humanoid','sword'],skel_mage:['Skeletal Plague Mage','skeletal humanoid','staff'],reaper:['Grave Reaper','skeletal humanoid','scythe'],bone_golem:['Bone Golem','bone construct','none'],wolf:['Grey Companion','canine quadruped','none'],boar:['Thornback Boar','boar quadruped','none'],hawk:['Spirit Hawk','spectral bird','none'],bear:['Guardian Bear','bear quadruped','none'],ent:['Ent Guardian','ancient oak','root claws'],decoy:['Decoy','illusory humanoid','none']}[id]||[id,id,'none'];
   const mi=new Minion(id,{hp:100,dmg:[1,2],speed:3,atkRate:1,range:1,sprite:id==='bone_golem'?'golem':id,projectile:id==='skel_mage'?'venom':null},game.state.player);
   records.push({id:'summon:'+id,name:details[0],anatomy:details[1],weapon:details[2],element:id==='skel_mage'?'poison':id==='hawk'?'spirit':'physical',regions:'Player companions',kind:mi.spriteOpts.kind,opts:mi.spriteOpts,artId:sprites.maps.summons[id],summon:true,scale:mi.spriteOpts.scale,note:'Dedicated companion animation.'});
  }

@@ -2680,8 +2680,8 @@ DATA.GLYPH_COMBOS = [
    browser resolves only checked-in entries from DATA.SPRITE_MANIFEST. Run
    tools/build_sprite_assets.py after changing an authored source. */
 
-/* Source catalog for the original painted atlases. Gravebinder companions
-   use the newer turntables from tools/bake_gravebinder_minions.cjs at runtime.
+/* Source catalog for the original painted atlases. Gravebinder and Wildkeeper
+   companions use turntables from tools/bake_gravebinder_minions.cjs at runtime.
    Columns are E, SE, S, SW, W, NW, N, NE. Rows are idle, walk A,
    walk B, attack wind-up, attack impact, death transition, dead. */
 DATA.SUMMON_SPRITE_SOURCES = {

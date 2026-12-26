@@ -1,5 +1,5 @@
 {
-  "assetCount": 1287,
+  "assetCount": 1288,
   "backdrops": [
     "default",
     "desert",
@@ -1616,6 +1616,7 @@
     "bone_golem",
     "bowman",
     "decoy",
+    "ent",
     "hawk",
     "reaper",
     "shieldguard",

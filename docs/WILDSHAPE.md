@@ -76,3 +76,17 @@ node tests/player_animation_timing_contract.mjs
 The existing `tests/character_game_integration.html` also passes its 798
 checks for equipment transactions, all classes and forms, older saves,
 mandatory 3D rendering and WebGL failure handling.
+
+## Summoned companions
+
+The wolf, Thornback Boar, Spirit Hawk, Guardian Bear and Ent Guardian
+have their own [models and motion](../tools/wildkeeper_models.mjs).
+The wolf trots in diagonal pairs. The boar and bear use a four-beat
+gait. The hawk extends its talons on contact as it continues its orbit.
+The Ent has its own branching crown and root hands.
+
+The [companion renderer and checks](GRAVEBINDER.md#art-and-checks) cover
+both classes. Run `node tools/bake_gravebinder_minions.cjs --preview wolf boar hawk bear ent`
+to view just the Wildkeeper's group. The browser uses a
+[packed sheet](../assets/sprites/packed/actors/summons/) for each summon,
+leaving the live 3D player transformations independent.

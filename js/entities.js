@@ -2568,12 +2568,14 @@ class Minion extends Entity {
     } else if (stats.sprite === "wolf") {
       this.beast = true;
       this.name = stats.name || "Grey Companion";
-      this.spriteOpts = { kind: "wolf", pal: { fur: "#8a8478", eye: "#ffd040" }, scale: 0.95 };
+      this.walkStride = 1.48;
+      this.spriteOpts = { kind: "wolf", barHeight: 64, scale: 0.95 };
     } else if (stats.sprite === "boar") {
       this.beast = true;
       this.name = stats.name || "Thornback Boar";
       this.radius = 0.38; this.taunt = stats.taunt || 5; this.thornsFlat = stats.thorns || 0;
-      this.spriteOpts = { kind: "hound", pal: { fur: "#6a4a34", trim: "#3a2a1c", eye: "#ff8040" }, scale: 1.18 };
+      this.walkStride = 1.26;
+      this.spriteOpts = { kind: "hound", barHeight: 62, scale: 1.18 };
     } else if (stats.sprite === "hawk") {
       this.beast = true; this.name = stats.name || "Spirit Hawk"; this.radius = 0.26;
       this.projKind = null; this.isArcher = false; this.autoHop = false;
@@ -2582,31 +2584,37 @@ class Minion extends Entity {
       this.orbitCenter = {x:owner.x,y:owner.y}; this.hawkHitUntil = new WeakMap();
       this.x = owner.x + Math.cos(this.orbitAngle)*this.orbitRadius;
       this.y = owner.y + Math.sin(this.orbitAngle)*this.orbitRadius; this.jumpZ = 22;
-      this.spriteOpts = { kind: "hound", pal: { fur: "#9aa6b8", trim: "#5a6478", eye: "#cfe0ff" }, scale: 0.7 };
+      this.walkStride = 1.87;
+      this.spriteOpts = { kind: "hound", barHeight: 79, scale: 0.7 };
     } else if (stats.sprite === "bear") {
       this.beast = true; this.name = stats.name || "Guardian Bear";
       this.radius = 0.5; this.taunt = stats.taunt || 5; this.slamRadius = 1.8; this.slamCd = 5; this.slamStun = stats.slamStun || 0.6;
-      this.spriteOpts = { kind: "grizzly", pal: { fur: "#5a4632", claw: "#e0d8c4", eye: "#ffb040" }, scale: 1.15 };
+      this.walkStride = 1.56;
+      this.spriteOpts = { kind: "grizzly", barHeight: 83, scale: 1.15 };
     } else if (stats.sprite === "ent") {
       this.beast = true; this.name = stats.name || "Ent Guardian";
       this.radius = 0.55; this.taunt = stats.taunt || 5; this.slamRadius = 2; this.slamCd = 4; this.slamStun = 0.6;
-      this.spriteOpts = { kind: "treant", pal: { bark: "#5a4632", wood: "#74604a", leaf: "#3a5a2c", eye: "#d0ff80" }, scale: 1.15 };
+      this.walkStride = 1.75;
+      this.spriteOpts = { kind: "treant", barHeight: 102, scale: 1.15 };
     } else if (kindId === "reaper") {
       this.name = stats.name || "Grave Reaper";
       this.sweepRadius = stats.sweepRadius;
-      this.spriteOpts = { kind: "skeleton", weapon: "scythe", barHeight: 87, scale: 1 };
+      this.walkStride = 2.05;
+      this.spriteOpts = { kind: "skeleton", weapon: "scythe", barHeight: 104, scale: 1 };
     } else if (stats.sprite === "golem") {
       this.name = "Bone Golem"; this.radius = 0.55; this.taunt = stats.taunt || 4; this.slamRadius = 2.0; this.slamCd = 4; this.slamStun = 0.6; this.slamDmg = stats.slamDmg || this.dmg; this.tier = stats.tier || 1;
-      this.spriteOpts = { kind: "golem", barHeight: 91, pal: { bone: "#cdbf95", boneDark: "#5c4b2b", eye: "#ff3b00" }, scale: 1.0 + (this.tier - 1) * 0.12 };
+      this.walkStride = 1.55;
+      this.spriteOpts = { kind: "golem", barHeight: 94, scale: 1.0 + (this.tier - 1) * 0.12 };
     } else if (stats.sprite === "decoy") {
       this.name = "Decoy"; this.radius = 0.3; this.taunt = stats.taunt || 5; this.noAttack = true;
       this.spriteOpts = { kind: "human", pal: { armor: "#5a5468", skin: "#9a94a8", eye: "#c0b0e0" }, scale: 0.9 };
     } else {
       this.name = this.isArcher ? "Skeletal Plague Mage" : "Skeletal Warrior";
+      this.walkStride = this.isArcher ? 1.64 : 1.42;
       this.spriteOpts = { kind: "skeleton",
-        weapon: this.isArcher ? "staff" : "sword", barHeight: this.isArcher ? 83 : 75, scale: 0.92 };
+        weapon: this.isArcher ? "staff" : "sword", barHeight: this.isArcher ? 101 : 89, scale: 0.92 };
     }
-    if (!this.companyRole && stats.sprite !== "ent") this.spriteOpts.summonArt = kindId;
+    if (!this.companyRole) this.spriteOpts.summonArt = kindId;
     if (this.noAttack) { this.visAng = owner.visAng; this.angT = owner.visAng; }
     this.deathT = 0;
   }
@@ -2734,6 +2742,8 @@ class Minion extends Entity {
         const t=len2?Math.max(0,Math.min(1,((mon.x-this.x)*dx+(mon.y-this.y)*dy)/len2)):0;
         if (U.dist2(mon.x,mon.y,this.x+t*dx,this.y+t*dy)>(this.radius+mon.radius)**2) continue;
         this.hawkHitUntil.set(mon,hitTime+interval);
+        // Play the talon rake on contact without interrupting the flight path.
+        if (!this.action) this.startAction("attack", .34);
         const damage=this.dmgRoll(), dealt=mon.takeDamage(damage,this); Game.minionFloat(mon.x,mon.y,damage);
         if(dealt>0)this.playSound('impact','hit',{target:mon,elem:'phys'});
         if(typeof SkillVFX!=='undefined')SkillVFX.scope(this.owner,this.sourceSkill,()=>SkillVFX.hit(this.owner,mon,'phys'));

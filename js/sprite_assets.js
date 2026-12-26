@@ -161,7 +161,7 @@ const SpriteAssets = (() => {
           return;
         }
         if (def.kind === "atlas") {
-          const needW = def.cell[0] * def.cols, needH = def.cell[1] * def.rows;
+          const [needW, needH] = def.packedSize || [def.cell[0] * def.cols, def.cell[1] * def.rows];
           if (img.naturalWidth !== needW || img.naturalHeight !== needH) {
             reject(new SpriteAssetError(`Atlas ${assetId} is ${img.naturalWidth}x${img.naturalHeight}; expected exactly ${needW}x${needH}`, assetId, def.src));
             return;
@@ -232,6 +232,12 @@ const SpriteAssets = (() => {
     const frameCount = def.cols * def.rows;
     if (!Number.isInteger(index) || index < 0 || index >= frameCount) {
       throw new SpriteAssetError(`Sprite frame ${String(frameKey)} is outside ${id} (0..${frameCount - 1})`, id, def.src);
+    }
+    // Cropped turntables preserve the original foot pivot independently of
+    // the space occupied by a weapon, spreading wings or a collapsed body.
+    if (def.frameRects) {
+      const [sx, sy, sw, sh, anchorX, anchorY] = def.frameRects[index];
+      return {id, image:img, sx, sy, sw, sh, anchorX, anchorY, index};
     }
     const col = index % def.cols, row = Math.floor(index / def.cols);
     return { id, image: img, sx: col * def.cell[0], sy: row * def.cell[1], sw: def.cell[0], sh: def.cell[1],
@@ -1094,7 +1100,7 @@ const SpriteAssets = (() => {
   function drawSummon(ctx, assetId, opts, pose) {
     const cfg = definition(assetId);
     const size = (opts.scale || 1) * (pose.ex?.spriteScale || 1);
-    if (cfg.stepsPerPose) return drawCompanion(ctx, assetId, pose, cfg.stepsPerPose, size);
+    if (cfg.stepsPerPose) return drawCompanion(ctx, assetId, pose, cfg.stepsPerPose, size / (cfg.pixelRatio || 1));
     const row = poseRow(pose);
     const sourceRow = row === 0 ? 0 : row <= 2 ? row : row <= 4 ? row : row === 8 ? 6 : row === 7 ? 5 : 0;
     const frame = getFrame(assetId, sourceRow * 8 + direction(pose.ang));

@@ -1,427 +1,466 @@
-// Offline models for the Gravebinder's eight-direction animation sheets.
-// +Y is up, +Z is forward. All poses share the same floor and grip points.
-import * as T from '../js/vendor/three/three.module.min.js';
-import {orb, plate, mesh, rod, curved, band, combineStatic} from '../js/character_mesh3d.mjs';
-import {surfaceMaterial} from '../js/character_materials3d.mjs';
+// Gravebinder turntable sculpts. Dimensions are in metres in the bind pose.
+// Bones, loose cloth and weapon grips are separate moving assemblies.
+import {T,TAU,arc,mix,vec,joint,mirror,sides,bend,motion,sculpt,swatch,ink,enamel,
+  bone,weathered,iron,leather,mail,linen,sinew,steel,edge,bronze,dark,ivory} from './summon_sculpt.mjs';
+const {sin,cos,PI,abs}=Math;
+const red=swatch(4,'#ffeddf'),rot=swatch(5,'#edffdc'),black=swatch(6,'#d5e2ff',0,.8,.965);
+const rust=swatch(1,'#ab816c',.25),planks=swatch(15),pitch=ink('#0b0909');
+const ember=enamel('#ff4b14',1.8),venom=enamel('#7bdb44',1.47),wisp=enamel('#84cfc1',1.2);
+const honed=enamel('#a2c7bc',.77);
 
-const {PI, sin, cos, sqrt} = Math, turn = 2 * PI;
-const vec = (x,y,z) => new T.Vector3(x,y,z);
-function group(parent,x=0,y=0,z=0) {
-  const g = new T.Group();
-  parent.add(g); g.position.set(x,y,z);
-  return g;
+// The zygomatic arch, lower jaw and teeth are separate from the vault.
+// A recessed face stays legible when the skull is only nine pixels wide.
+function skull(m,light=null) {
+  m.loft(bone,[[-.046,.057,.069,-.018],[-.011,.1,.096,-.024],[.04,.11,.109,-.019],
+    [.084,.106,.11,-.014],[.115,.089,.093,-.014],[.134,.058,.061,-.023],[.144,.002,.003,-.02]],20);
+  m.loft(weathered,[[-.075,.049,.042,.067],[-.056,.068,.055,.052],[-.033,.093,.074,.028],[.023,.096,.094,.013]],16);
+  m.oval(pitch,[0,-.084,.072],[.064,.03,.044]);
+  for(const s of sides){
+    m.oval(dark,[s*.049,.002,.091],[.042,.039,.024],12,8,s*.18);
+    m.sweep(bone,mirror(s,[[.003,.022,.097,.014],[.038,.04,.101,.016],[.079,.04,.081,.015],[.102,.014,.037,.01]]));
+    m.sweep(bone,mirror(s,[[.025,-.046,.097,.013],[.083,-.031,.081,.017],[.104,-.008,.039,.012],[.096,.002,-.012,.01]]));
+    m.sweep(weathered,mirror(s,[[.086,-.013,.026,.013],[.073,-.086,.042,.014],[.042,-.116,.088,.015],[0,-.119,.096,.013]]));
+    if(light)m.oval(light,[s*.046,-.005,.114],[.015,.013,.007],8,5);
+  }
+  m.sweep(pitch,[[0,-.056,.109,.021,.009],[0,-.042,.113,.016,.009],[0,.004,.106,.003,.006]],8,[1,0,0]);
+  for(let i=-4;i<=4;i++){
+    const z=.108-.0021*i*i;
+    m.oval(ivory,[i*.013,-.071,z],[.006,.014+.002*sin(i*7),.009],6,4);
+    if(i!==2)m.oval(bone,[i*.012,-.102,z],[.005,.012,.008],6,4);
+  }
 }
-function colors(role) {
-  const [base,lining,light] = {
-    skel_warrior:['#265975','#5197a5','#41ffda'],
-    skel_mage:['#415d26','#9bba42','#baff33'],
-    reaper:['#4e276a','#9456bd','#43ffcb'],
-    bone_golem:['#40333a','#786052','#34ffcf']
-  }[role];
-  const paint = (c,k='stone',extra={}) => surfaceMaterial(c,k,{side:T.DoubleSide,...extra});
-  const metal = c => paint(c,'metal',{metalness:.46,roughness:.48});
-  return {
-    bone:paint('#caba98'),shade:paint('#926f4e'),ivory:paint('#eed6a6'),
-    leather:paint('#532f23','leather'), iron:metal('#414a56'), steel:metal('#aac2cf'),
-    gold:metal('#ebb04f'),bronze:metal('#986338'),edge:metal('#e8f7fc'),
-    dark:paint('#151121'),cloth:paint(base,'cloth'),trim:paint(lining,'cloth'),
-    glow:new T.MeshBasicMaterial({color:new T.Color(light).multiplyScalar(3),toneMapped:false,side:T.DoubleSide}),
-    spark:new T.MeshBasicMaterial({color:'#edffeb',toneMapped:false,side:T.DoubleSide})
+
+function ribcage(m,golem) {
+  const scale=golem?1.65:1;
+  // Open spaces between the ribs, and an irregular run of vertebrae.
+  for(let i=0;i<14;i++) {
+    const y=.052*i-.034,z=-.087-.03*sin(i*.36)+.09*Math.max(0,i-10)/3;
+    m.oval(i%3?bone:weathered,[0,y,z*scale],[.047*scale,.031,.045*scale]);
+    m.sweep(weathered,[[0,y,z*scale,.032],[0,y+.01,(z-.069)*scale,.022],[0,y+.032,(z-.102)*scale,.004]]);
+  }
+  if(golem){
+    m.loft(sinew,[[-.16,.17,.16],[-.031,.24,.195],[.234,.282,.24],[.48,.362,.281],[.676,.267,.242],[.777,.076,.1]]);
+    // Coals in the gaps between the binding tendons.
+    for(let i=-1;i<2;i++)m.sweep(i?ember:rust,[[.035*i,.098,.234,.009],[.063*i,.241,.26,.023],[.026*i,.442,.292,.007]]);
+  }
+  for(const s of sides){
+    for(let i=0;i<8;i++) {
+      const y=.118+.057*i,w=(.182+.047*sin(.54*i)-.026*(i===7))*scale;
+      const a=.011+.001*i,r=golem?a*2.06:a;
+      const front=.134*scale+.023*sin(i*.44);
+      const tip=(.028+.042*Math.max(0,4-i))*scale;
+      m.sweep(i%3?bone:weathered,mirror(s,[
+        [.023,y+.075,-.114*scale,r],[w*.7,y+.061,-.126*scale,r*1.13],
+        [w,y+.021,-.017,r*1.23],[w*.92,y-.024,.079*scale,r*1.03],
+        [Math.max(tip,w*.54),y-.047,front,r],[tip,y-.031,front+.016,(i<3?.41:.83)*r]
+      ]),8);
+    }
+    m.sweep(bone,mirror(s,[[0,.514,.119*scale,.022*scale],[.127*scale,.57,.102*scale,.021*scale],
+      [.216*scale,.557,.076,.027*scale],[.236*scale,.544,-.037,.024*scale]]));
+    m.sweep(weathered,mirror(s,[[.074*scale,.532,-.137*scale,.039],[.147*scale,.454,-.115*scale,.082,.027],
+      [.126*scale,.277,-.121*scale,.017]]),8,[1,0,0]);
+  }
+  m.sweep(bone,[[0,.553,.121*scale,.041*scale,.021],[0,.455,.165*scale,.038*scale,.016],
+    [0,.265,.168*scale,.017*scale,.016],[0,.202,.149*scale,.004,.013]],8,[1,0,0]);
+  m.sweep(weathered,[[0,.544,-.061,.043*scale],[0,.63,.025,.048*scale],[0,.698,golem?.292:.093,.046*scale]]);
+}
+
+// Cloth follows an open arc so the face is actually inside the cowl.
+// Separate torn lengths break up the hem from every direction.
+function hood(m,cloth,tall) {
+  const rows=[[-.215,.205,.198,.017,.81],[-.108,.169,.159,-.02,1.04],[-.02,.154,.172,-.029,1.05],
+    [.073,.159,.161,-.022,.93],[.143,.132,.153,-.019,.51],[.179,.082,.139,-.014,.11],
+    [tall?.25:.202,.006,.015,tall?-.091:-.021,.01]];
+  function fold(u,j) {
+    const [y,w,d,z,gap]=rows[j],angle=gap+u*(TAU-2*gap);
+    const r=1+.093*sin(angle*8+.27*j)+.04*cos(13*angle);
+    return [w*r*sin(angle),y+.012*cos(angle*6),d*r*cos(angle)+z+.045*cos(angle)];
+  }
+  m.patch(42,rows.length-1,cloth,(u,v,i,j)=>[...fold(u,j),u,v,.82+.18*cos(44*u)]);
+  for(const u of [0,1]){
+    m.cord(cloth===black?iron:linen,rows.map((_,j)=>fold(u,j)),.009);
+    m.sweep(cloth,rows.map((_,j)=>[...fold(u,j),.019+.008*sin(j)]));
+  }
+  m.oval(pitch,[0,.02,-.039],[.143,.176,.11],18,12);
+}
+
+function shreds(m,cloth,top,length,rx,rz,start,end,count,trail) {
+  const sample=(a,t,l,offset)=>{
+    const wave=.081*sin(a*9+t*2)+.045*cos(a*16-t);
+    const r=(1+wave)*(.81+.41*t)+offset;
+    return [sin(a+.08*t)*rx*r,top-t*l,rz*r*cos(a)+offset*.04-trail*t*t];
   };
+  for(let i=0;i<count;i++){
+    const a=mix(start,end,i/count),span=(end-start)/count;
+    const long=length*(.84+.105*sin(i*6.98)+.09*cos(3.81*i));
+    m.patch(5,9,i%7===2?black:cloth,(u,t,j)=>{
+      const l=long*(1-(.055+.044*sin(i*1.17))*abs(u-.44)-.032*cos(j*4.4+i));
+      const angle=a+span*((u-.5)*(1.51-.63*t**4)+.5+.21*t*sin(i*17)+.163*sin(6*t+i));
+      const p=sample(angle,t,l,.03*sin(5.3*u+i));
+      return [...p,(u+i%3)/3,1-t,.88+.23*sin(5.3*u+i)];
+    });
+    if(i%3!==0)m.sweep(cloth,arc(8,t=>[...sample(a+.2*span,t,long*1.068,.027),.008*(1-.94*t)]),4);
+  }
 }
 
-// Sculpt a closed cross section at each height. The optional folds and
-// uneven hem let layered cloth read as fabric even at inventory-icon scale.
-function rings(parent,mat,rows,fold=0,hem=0,n=24) {
-  const pos=[],uv=[],tri=[];
-  rows.forEach(([y,w,d,z=0],j)=>{
-    for (let i=0;i<=n;i++) {
-      const a=i*turn/n, rip=sin(7*a+j*.27)+.45*cos(11*a), f=1+fold*rip;
-      const edge=j===0 ? hem*(.4*cos(a*5)+.6*sin(a*9)+.2*sin(a*3)) : 0;
-      pos.push(w*sin(a)*f,y+edge,z+d*cos(a)*f);
-      uv.push(i/n,j/(rows.length-1));
-      const k=pos.length/3-1;
-      if(i && j) tri.push(k-n-2,k-n-1,k, k-n-2,k,k-1);
+function bindings(m,y,r,d,mat=leather) {
+  for(const s of sides)m.loft(mat,[[y+s*.024-.019,r,d],[y+s*.024+.019,r,d]],16,
+    ([x,b,z,u,v])=>[x,b+.012*sin(u*TAU+s),z,u,v]);
+}
+
+function chain(m,points,r=.017) {
+  const path=new T.CatmullRomCurve3(points.map(p=>vec(...p)));
+  const count=Math.ceil(path.getLength()/(r*1.69));
+  for(let i=0;i<=count;i++){
+    const k=i/count,p=path.getPointAt(k),t=path.getTangentAt(k);
+    const b=vec(...(i%2?[0,0,1]:[0,1,.1])).projectOnPlane(t).normalize();
+    m.cord(i%4?iron:steel,arc(8,u=>p.clone().addScaledVector(t,r*1.33*cos(u*TAU))
+      .addScaledVector(b,r*.82*sin(u*TAU)).toArray()),r*.286,4);
+  }
+}
+
+function sword(m) {
+  m.sweep(leather,[[0,-.198,0,.025],[0,.166,0,.028]]);
+  m.loft(iron,[[-.239,.027,.026],[-.212,.056,.037],[-.171,.046,.035],[-.151,.023,.02]],8);
+  m.sweep(rust,[[-.192,.117,0,.013],[-.157,.144,0,.023],[0,.152,0,.035],
+    [.125,.154,0,.023],[.173,.192,0,.014]],9);
+  // A proper bevel on both sides. The nicks interrupt only the cutting edge.
+  const rows=[[.169,.067],[.261,.066],[.278,.054],[.282,.067],[.47,.059],[.493,.042],
+    [.502,.055],[.629,.049],[.664,.045],[.682,.035],[.694,.038],[.85,.0001]];
+  for(const s of sides)for(const side of sides){
+    m.patch(5,rows.length-1,u=>u>.81?edge:u<.3?iron:steel,(u,v,i,j)=>{
+      const [y,w]=rows[j],width=side===1?w:Math.min(.067,.072-.031*v**2);
+      return [side*width*u*(j===rows.length-1?.008:1),y,s*(.006+.013*(1-u))*(1-.55*v),u,v];
+    });
+    m.oval(bronze,[s*.125,.152,.019],[.008,.01,.006]);
+  }
+}
+function shield(m) {
+  // Shattered kite shield. The planks bow away from the iron centre boss.
+  const rows=[[-.416,.006],[-.307,.114],[-.082,.219],[.214,.274],[.252,.253],[.306,.064],[.318,.004]];
+  const point=(x,y)=>[x,y,.133-.92*x*x];
+  m.patch(24,rows.length-1,planks,(u,v,i,j)=>{
+    const [y,w]=rows[j],x=(2*u-1)*w;
+    return [...point(x,y+(j===1?.021*sin(14*i):0)),u,(y+.42)/.75];
+  });
+  for(const s of sides) {
+    m.sweep(iron,rows.map(([y,w])=>[...point(s*w,y),.026]));
+    m.sweep(steel,rows.map(([y,w])=>[s*w,y,.154-.92*w*w,.006]));
+    m.sweep(iron,[[0,.056,.143,.039],[s*.104,.063,.141,.026],[s*.226,.107,.092,.014]]);
+    for(const i of [1,2,3,4]) {
+      const [y,w]=rows[i];
+      m.oval(bronze,[s*w,y,.153-.92*w*w],[.011,.012,.009]);
+    }
+    m.cord(leather,[[s*.086,-.077,.117],[s*.037,.012,-.012],[s*.086,.092,.117]],.015);
+  }
+  m.sweep(iron,[[0,-.353,.136,.018],[0,.055,.138,.037],[0,.29,.139,.019]]);
+  m.oval(bronze,[0,.052,.151],[.092,.092,.031],14,6);
+  m.oval(iron,[0,.052,.179],[.081,.081,.055],14,7);
+  m.sweep(steel,[[0,.052,.213,.031],[0,.052,.29,.001]]);
+}
+
+function staff(m) {
+  // A crooked branch and a poison censer lashed together with cloth.
+  m.sweep(swatch(12,'#a99983'),[[.022,-1.121,.023,.014],[-.034,-.741,0,.032],
+    [.012,-.444,0,.031],[0,-.128,0,.035],[0,.185,0,.031],[-.038,.423,0,.042],[.025,.691,0,.051],
+    [0,.816,0,.042],[-.056,.908,.033,.026]],9);
+  bindings(m,.761,.064,.059,linen);
+  bindings(m,-.085,.038,.038);
+  for(const s of sides) {
+    m.sweep(weathered,mirror(s,[[0,.677,0,.039],[.09,.811,0,.03],[.116,.939,.02,.024],[.097,1.043,.032,.007]]));
+    m.sweep(bone,mirror(s,[[.088,.809,0,.018],[.167,.924,-.032,.021],[.176,1.084,-.018,.011],[.151,1.159,.029,.001]]));
+    m.sweep(iron,mirror(s,[[0,.771,0,.019],[.093,.853,.09,.016],[.11,.96,.063,.009],[.05,1.01,.039,.006]]));
+    m.sweep(rot,mirror(s,[[.103,.824,0,.036],[.118,.679,-.057,.039],[.089,.578,-.093,.02],[.163,.44+s*.084,-.192,.002]]),6,[1,0,0]);
+  }
+  m.oval(venom,[0,.94,.016],[.079,.081,.067],11,8);
+  m.sweep(venom,[[0,.938,0,.069],[-.016,1.017,0,.034],[.032,1.116,0,.012],[.01,1.21,0,.001]]);
+  chain(m,[[.13,.915,0],[.186,.753,.005],[.167,.612,.041]],.014);
+  m.oval(bronze,[.167,.605,.041],[.028,.043,.025]);
+}
+
+function scythe(m) {
+  m.sweep(leather,[[.037,-1.116,0,.023],[0,-.38,0,.032],[0,.408,0,.034],[-.045,.78,0,.034],[0,1.024,0,.043]]);
+  for(const y of [-1.09,-.376,.291,.96])bindings(m,y,.04,.042,y===.96?rust:iron);
+  m.sweep(iron,[[0,1.016,0,.043],[-.09,1.017,0,.034],[-.191,.941,0,.001]]);
+  // Pitted spine of the blade, tapering to bare silver at the inner bevel.
+  for(const s of sides) {
+    m.patch(33,6,(u,v)=>v<.22?honed:v<.4?steel:v>.98?rust:iron,(u,v,i)=>{
+      const a=1.44*u,r=1.023-.031*u;
+      const width=(.188+.07*sin(3.1*u))*(1-u**2);
+      const nick=v===0&&(i===4||i===15||i===22)?.021:0;
+      const l=r+width*(v-.54)+nick;
+      return [l*sin(a),-.033+l*cos(a)+.069*u,s*.023*sin(PI*.83*v)*(1-.91*u),u,v];
+    });
+    m.oval(iron,[0,.968,.03*s],[.071,.103,.027]);
+    for(const y of [.928,1.019])m.oval(bronze,[0,y,.055*s],[.014,.014,.009]);
+  }
+  chain(m,[[-.005,.87,.012],[.121,.753,.042],[.194,.91,.029]],.016);
+  m.sweep(red,[[-.016,.848,-.031,.035],[-.125,.712,-.055,.045],[-.107,.617,-.076,.019],[-.192,.51,-.123,.002]]);
+}
+
+function pauldron(m,s) {
+  // One heavy, repaired spaulder on the shield arm. Leave the other bare.
+  for(let j=0;j<3;j++){
+    const h=.438+.061*j,r=.13+.013*j;
+    const seam=(p,a,v)=>[s*(.24+(1-v)*.054)+p[0],p[1]-.022*cos(a)+.009*sin(3*a),p[2],p[3],p[4]];
+    m.loft(j===0?mail:iron,[[h,r,.157],[h+.079,r*.97,.15],[h+.141,r*.42,.081],[h+.147,.003,.004]],16,seam);
+    m.loft(j===0?leather:steel,[[h,r+.005,.164],[h+.012,r+.004,.163]],16,
+      (p,a)=>seam(p,a,0));
+    for(const i of [-1,0,1])m.oval(bronze,[s*(.301+i*.062),h+.005,.155-.019*abs(i)],[.011,.011,.011]);
+  }
+}
+
+function golemShell(parent,surface) {
+  // An ossuary held together by tendons. The largest slab is on the left.
+  // Trapped skulls face out from under the fused ribs on each shoulder.
+  sculpt(parent,surface,'Scapulae and ribs',m=>{
+    for(const s of sides){
+      const high=s<0?.117:-.039;
+      m.oval(sinew,[s*.401,.537,.006],[.242,.241+high,.296],16,12);
+      for(let j=0;j<6;j++){
+        const z=.218-.089*j,x=.32+.071*sin(.6*j),y=.64+high+.055*sin(.784*j);
+        m.sweep(j%3===1?weathered:bone,mirror(s,[[x-.116,y-.039,z,.061],[x,y+.073,z-.013,.075],
+          [x+.098,y+.087,z-.026,.061],[x+.202,y+.025,z-.022,.041],[x+.278,y-.125,z+.009,.019],
+          [x+.311,y-.196,z+.021,.002]]),8);
+      }
+      for(let i=0;i<3;i++) {
+        const a=.339+i*.037,z=-.228+i*.14,b=.619+high+.07*sin(i*2);
+        m.sweep(i===1?bone:weathered,mirror(s,[[a,b,z,.093],[a+.105,b+.201,z-.071,.069],
+          [a+.146,b+.309,z-.149,.038],[a+.228,b+.4-.069*i,z-.197,.002]]),9);
+      }
+      chain(m,mirror(s,[[.373,.627,.277],[.42,.392,.326],[.559,.302,.152],[.67,.47,-.122]]),.027);
+      m.sweep(sinew,mirror(s,[[.071,.103,.206,.023],[.207,.218,.247,.039],[.316,.331,.214,.029],[.392,.423,.231,.018]]));
+    }
+    for(let i=0;i<7;i++) {
+      const y=.112+i*.108,z=-.209-.063*sin(i*.62);
+      m.sweep(i%3?bone:weathered,[[0,y-.056,z,.089],[0,y+.051,z-.093,.082],[0,y+.132,z-.155,.051],
+        [.053*sin(i*2),y+.202+.021*i,z-.228,.003]]);
     }
   });
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(tri);g.computeVertexNormals();
-  return mesh(parent,g,mat);
+  for(const [i,[x,y,z,yaw]] of [[-.399,.608,.271,-.75],[.458,.532,.26,.8],[.033,.804,-.051,.264],
+    [-.291,.542,-.231,-2.61],[.254,.488,-.237,2.48]].entries()){
+    const head=joint(parent,x,y,z);
+    head.rotation.set(.067*i-.32,yaw,.117*i-.31);
+    head.scale.setScalar(i===2?.84:.97);
+    sculpt(head,surface,'Bound skull',m=>skull(m));
+  }
 }
 
-// A taper following a curved centreline, used for horn, tusk and bone spurs.
-function horn(parent,mat,points,r) {
-  const g=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>vec(...p))),14,1,9,false);
-  const pos=g.attributes.position;
-  for(let i=0;i<=14;i++) {
-    const t=i/14, c=g.parameters.path.getPointAt(t), a=r*(1-t**1.35)*(1+.06*sin(t*40));
-    for(let j=0;j<=9;j++) {
-      const k=i*10+j;
-      pos.setXYZ(k,c.x+(pos.getX(k)-c.x)*a,c.y+(pos.getY(k)-c.y)*a,c.z+(pos.getZ(k)-c.z)*a);
-    }
-  }
-  g.computeVertexNormals();
-  return mesh(parent,g,mat);
+// Limbs are modeled down the Y axis. Joint flares and paired lower bones
+// preserve negative space behind the wrists and shins.
+function longBone(m,x,z,r,curve=0) {
+  m.sweep(bone,[[x,0,z,r],[x,-.027,z,r*1.24],[x,-.081,z,r*.7],[x+curve,-.218,z-.015,r*.59],
+    [x,-.376,z,r*.7],[x,-.431,z,r*1.21],[x,-.46,z,r*.9]]);
+  for(const y of [-.018,-.441])for(const side of sides)
+    m.oval(weathered,[x+side*r*.43,y,z],[r*.71,r*.81,r*.91],8,5);
 }
 
-function skull(parent,m,role) {
-  const ox=role==='bone_golem',hood=role==='skel_mage'||role==='reaper';
-  const dome=group(parent);
-  orb(dome,m.bone,[0,.068,-.025],[.187,.19,.171]);
-  rings(dome,m.bone,[[-.096,.086,.079,.064],[-.042,.14,.104,.036],
-    [.04,.164,.136,.022],[.119,.168,.135,.005],[.203,.114,.096,-.016]]);
-  orb(dome,m.dark,[0,-.084,.093],[.106,.043,.057]);
-  for (const s of [-1,1]) {
-    const socket=group(dome,s*.087,.018,.14);
-    socket.rotation.set(.03,s*.36,s*.26);
-    orb(socket,m.dark,[0,0,0],[.076,.06,.033]);
-    orb(socket,m.glow,[0,-.005,.03],[.052,.031,.019]);
-    orb(socket,m.spark,[0,-.006,.047],[.016,.014,.008]);
-    orb(socket,m.ivory,[0,.059,.013],[.087,.024,.033]);
-    orb(socket,m.ivory,[s*.029,-.06,0],[.056,.02,.031]).rotation.z=-s*.5;
-    rod(dome,m.bone,[s*.144,-.028,.081],[s*.09,-.116,.088],.022);
-    if (ox) {
-      horn(dome,m.shade,[[s*.138,.096,-.04],[s*.282,.131,-.023],[s*.418,.312,.039],[s*.33,.529,.142]],.087);
-      horn(dome,m.bone,[[s*.399,.248,.018],[s*.415,.368,.065],[s*.33,.537,.145]],.061);
-      horn(dome,m.ivory,[[s*.07,-.038,.147],[s*.091,-.142,.177],[s*.087,-.227,.219]],.032);
-      orb(dome,m.bronze,[s*.225,.115,-.038],[.035,.094,.095]);
-    }
-  }
-  plate(dome,m.dark,[[-.03,-.054],[0,.008],[.03,-.054],[0,-.047]],.01,[0,0,.154]);
-  curved(dome,m.bone,[[-.105,-.098,.093],[0,-.139,.135],[.105,-.098,.093]],.024);
-  for(let i=-2;i<=2;i++) {
-    orb(dome,m.ivory,[i*.034,-.08,.15-Math.abs(i)*.006],[.014,.025,.018]);
-    orb(dome,m.bone,[i*.032,-.119,.145-Math.abs(i)*.005],[.013,.015,.014]);
-  }
-  if (hood) {
-    // Open cowl, with two rolled edges framing the skull.
-    const points=[[-.205,-.19,.147],[-.222,.063,.138],[-.156,.207,.115],[0,.28,.13],
-      [.156,.207,.115],[.222,.063,.138],[.205,-.19,.147]];
-    orb(dome,m.cloth,[0,.054,-.066],[.257,.27,.228]);
-    orb(dome,m.cloth,[0,.175,.016],[.204,.139,.144]);
-    for(const s of [-1,1])orb(dome,m.cloth,[s*.192,-.033,.01],[.074,.237,.15]).rotation.z=s*.11;
-    curved(dome,m.cloth,points,.046);
-    curved(dome,m.trim,points.map(([x,y,z])=>[x,y,z+.034]),.016);
-    orb(dome,m.gold,[0,.24,.172],[.044,.061,.024]);
-    orb(dome,m.glow,[0,.238,.196],[.022,.034,.012]);
-    if(role==='reaper'){
-      horn(dome,m.cloth,[[0,.171,-.059],[0,.285,-.103],[0,.363,-.211],[0,.414,-.342]],.154);
-    } else {
-      for(const s of [-1,1]){
-        horn(dome,m.bronze,[[s*.203,.039,-.013],[s*.254,.169,-.086],[s*.293,.252,-.141]],.049);
+function extremity(m,s,leg,golem,grip) {
+  if(golem) {
+    m.oval(sinew,[0,0,0],[.153,.129,.153]);
+    for(let i=-2;i<=2;i++){
+      const x=i*.067,z=.177-.029*abs(i),y=-.248+.033*abs(i+.4);
+      if(leg){
+        m.sweep(bone,[[x*.65,.076,-.039,.063],[x,.007,.027,.049],[x*1.07,-.077,z,.042],
+          [x*1.11,-.12,z+.079,.022],[x*1.12,-.138,z+.114,.003]]);
+      }else{
+        m.sweep(i%2?weathered:bone,[[x*.7,.084,.019,.049],[x,-.013,.076,.052],[x*1.1,y*.57,.124,.043],
+          [x,y,.087,.029],[x*.93,y-.036,-.017,.006]]);
+        m.oval(bone,[x,-.067,.112],[.049,.041,.036]);
       }
     }
-  } else if(!ox) {
-    const crown=group(dome,0,.122,-.019);
-    crown.rotation.x=.08;
-    band(crown,m.iron,0,.184,.059,.939);
-    for (const y of [-.026,.026])band(crown,m.bronze,y,.186,.012,.944);
-    plate(crown,m.gold,[[-.047,.035],[0,.086],[.047,.035],[0,-.054]],.017,[0,0,.171]);
-    orb(crown,m.glow,[0,.018,.19],[.019,.03,.009]);
-    for(const s of [-1,1]) {
-      plate(crown,m.iron,[[s*.14,0],[s*.229,.09],[s*.209,-.057],[s*.133,-.027]],.022,[0,0,.071]);
+    if(!leg)m.sweep(weathered,mirror(-s,[[.088,.054,0,.073],[.176,-.054,-.059,.051],[.146,-.161,-.035,.024],[.112,-.201,.029,.003]]));
+  }else if(leg) {
+    m.oval(weathered,[0,-.021,-.022],[.048,.046,.074]);
+    for(let i=-2;i<=2;i++){
+      const z=.201-.012*abs(i);
+      m.sweep(bone,[[.013*i,0,.012,.018],[.02*i,-.021,.078,.013],[.027*i,-.042,z-.047,.012],
+        [.03*i,-.05,z,.014],[.031*i,-.061,z+.016,.007]],6);
     }
-  }
-}
-
-function ribs(parent,m,ox) {
-  const cage=group(parent,0,.2);
-  if(ox)cage.scale.set(1.78,1.32,1.87);
-  orb(cage,m.dark,[0,.176,0],[.204,.22,.126]);
-  rod(cage,m.shade,[0,-.19,-.058],[0,.436,-.058],.046);
-  for(let i=0;i<8;i++)orb(cage,m.bone,[0,-.134+i*.078,-.12],[.07,.031,.046]);
-  for (const s of [-1,1]) {
-    for(let i=0;i<5;i++){
-      const y=.022+i*.076,w=.19+.043*sin(.7*i);
-      curved(cage,i===4?m.ivory:m.bone,[[s*.036,y+.045,-.126],[s*w,y+.017,-.01],
-        [s*w*.76,y-.029,.119],[s*(.032+.033*(4-i)),y-.041,.15]],.022+i*.0013);
+    m.sweep(leather,[[0,-.049,-.065,.056,.015],[0,-.052,.06,.064,.012],[0,-.057,.17,.077,.012]],7,[1,0,0]);
+    m.loft(leather,[[-.041,.069,.039,.101],[-.006,.059,.026,.087]],12);
+  }else{
+    m.oval(weathered,[0,0,-.017],[.047,.066,.034]);
+    for(let i=0;i<4;i++){
+      const y=i*.026-.047;
+      m.sweep(bone,grip?[[0,y,-.021,.013],[s*.042,y,.013,.013],[s*.028,y,.049,.012],[-s*.027,y-.008,.041,.009]]:
+        [[s*(y-.013),0,.007,.013],[s*y*1.39,.015,.085,.012],[s*y*1.57,.054,.138,.009],[s*y*1.52,.079,.13,.004]],6);
     }
-    curved(cage,m.ivory,[[0,.296,.131],[s*.17,.392,.085],[s*.254,.369,0]],.029);
-  }
-  plate(cage,m.bone,[[-.066,.335],[0,.37],[.066,.335],[.022,.15],[0,.1],[-.022,.15]],.038,[0,0,.135]);
-  if (ox) {
-    for(let i=0;i<5;i++){
-      const y=i*.104;
-      horn(cage,m.shade,[[0,y,-.097],[0,y+.05,-.205],[0,y+.15,-.28]],.067);
-    }
-    orb(cage,m.iron,[0,.141,.184],[.111,.138,.047]);
-    orb(cage,m.glow,[0,.141,.219],[.077,.109,.038]);
-    orb(cage,m.spark,[0,.141,.256],[.027,.061,.011]);
-    for(const s of [-1,1])
-      curved(cage,m.bronze,[[0,.003,.232],[s*.095,.126,.236],[s*.063,.261,.197]],.019);
+    m.sweep(ivory,[[-s*.017,.019,-.031,.016],[-s*.055,.053,.014,.015],[-s*.026,.041,.054,.009]]);
   }
 }
 
-function mantle(parent,m,s,role) {
-  const ox=role==='bone_golem', soldier=role==='skel_warrior', hood=!ox&&!soldier;
-  const cap=group(parent,s*(ox ? .456 : .275),ox ? .598 : .523,0);
-  cap.rotation.z=-s*.25;
-  if(ox)cap.scale.set(1.57,1.57,1.66);
-  if(soldier&&s<0)cap.scale.setScalar(.8);
-  if(hood)cap.scale.setScalar(.88);
-  const panel=ox?m.shade:hood?m.cloth:m.iron;
-  for(let i=0;i<3;i++) {
-    const y=i*.071-.164, r=.166-i*.009;
-    rings(cap,panel,[[y,r,.185],[y+.063,r*.97,.163],[y+.133,.071,.08],[y+.152,0,0]]);
-    rings(cap,ox?m.ivory:m.gold,[[y-.007,r,.187],[y+.016,r+.003,.19]]);
-  }
-  if(ox) {
-    for(let i=-1;i<=1;i++) {
-      horn(cap,m.ivory,[[s*.06,.025,i*.081],[s*.137,.146,i*.104],[s*.22,.29-.045*Math.abs(i),i*.145]],.067);
-    }
-  } else {
-    for(const a of [0,PI])orb(cap,m.gold,[0,.009,.177*cos(a)],[.026,.031,.018]);
-    if(role==='reaper')horn(cap,m.bone,[[s*.065,.052,0],[s*.216,.103,0],[s*.305,.288,-.08]],.062);
-  }
-}
-
-function armor(hips,chest,m,role) {
-  const ox=role==='bone_golem', soldier=role==='skel_warrior';
-  ribs(chest,m,ox);
-  rod(chest,m.bone,[0,.493,0],[0,.762,ox ? .28 : .036],.074);
-  for(const s of [-1,1])mantle(chest,m,s,role);
-  const waist=group(hips);
-  if(ox)waist.scale.set(1.47,1.26,1.29);
-  rings(waist,m.leather,[[-.078,.243,.163],[.026,.219,.149],[.12,.185,.132]]);
-  for(const y of [-.051,.063])band(waist,m.bronze,y,.235-y*.26,.034,.74);
-  plate(waist,m.gold,[[-.075,.013],[0,.101],[.075,.013],[0,-.089]],.04,[0,0,.163]);
-  orb(waist,m.glow,[0,.012,.211],[.033,.047,.018]);
-  if(ox || soldier){
-    for(const s of [-1,1]){
-      const hip=group(waist,s*.18,-.061,.009);
-      hip.rotation.z=s*.334;
-      rings(hip,ox?m.ivory:m.iron,[[-.207,.11,.153],[-.087,.12,.164],[0,.065,.145]]);
-      rings(hip,ox?m.shade:m.gold,[[-.21,.112,.155],[-.189,.117,.159]]);
-    }
-    plate(waist,m.cloth,[[-.119,-.04],[.119,-.04],[.081,-.324],[0,-.403],[-.078,-.347]],.02,[0,0,.168]);
-  } else {
-    rings(chest,m.cloth,[[.42,.29,.164],[.51,.376,.217],[.681,.198,.19]],.118);
-    for (const s of [-1,1]) {
-      curved(chest,m.gold,[[0,.379,.22],[s*.148,.467,.204],[s*.26,.578,.12]],.017);
-    }
-    orb(chest,m.glow,[0,.392,.225],[.038,.061,.031]);
-  }
-}
-
-function sword(parent,m) {
-  rod(parent,m.leather,[0,-.212,0],[0,.17,0],.033);
-  orb(parent,m.gold,[0,-.194,0],[.057,.054,.055]);
-  curved(parent,m.gold,[[-.179,.179,0],[-.135,.119,0],[0,.143,0],[.135,.119,0],[.179,.179,0]],.028);
-  plate(parent,m.edge,[[-.082,.151],[-.066,.734],[0,.943],[.066,.734],[.082,.151]],.028,[0,0,-.014],.009);
-  for (const s of [-1,1]) {
-    plate(parent,m.steel,[[-.047,.16],[0,.866],[.049,.16]],.006,[0,0,s*.027]);
-    plate(parent,m.glow,[[-.016,.173],[0,.697],[.016,.173]],.009,[0,0,s*.037]);
-    orb(parent,m.gold,[0,.13,s*.027],[.076,.082,.029]);
-  }
-}
-
-function shield(parent,m) {
-  const shape=[[-.303,.239],[0,.362],[.303,.239],[.271,-.028],[.193,-.236],[0,-.411],[-.193,-.236],[-.271,-.028]];
-  plate(parent,m.gold,shape,.048,[0,0,.04],.013);
-  plate(parent,m.iron,shape.map(([x,y])=>[x*.877,y*.89]),.014,[0,0,.105]);
-  plate(parent,m.cloth,shape.map(([x,y])=>[x*.73,y*.796]),.01,[0,0,.127]);
-  for(const s of [-1,1]){
-    for(let i=0;i<3;i++)curved(parent,m.gold,[[s*.034,.068-i*.08,.161],[s*.127,.117-i*.093,.153],[s*(.184-i*.019),.143-i*.109,.14]],.018);
-  }
-  plate(parent,m.gold,[[0,.268],[.054,.094],[0,-.273],[-.054,.094]],.016,[0,0,.152]);
-  orb(parent,m.glow,[0,.049,.186],[.045,.065,.028]);
-}
-
-function staff(parent,m) {
-  rod(parent,m.leather,[0,-.834,0],[0,.981,0],.042);
-  for(const y of [-.769,-.075,.133,.782,.884])band(parent,m.gold,y,.054,.052);
-  for(const s of [-1,1]) {
-    horn(parent,m.ivory,[[0,.829,0],[s*.163,.969,0],[s*.188,1.123,0],[s*.14,1.261,0]],.046);
-    horn(parent,m.glow,[[s*.04,1.068,0],[s*.063,1.16,0],[s*.006,1.246,.02],[s*.061,1.323,0]],.059);
-  }
-  orb(parent,m.glow,[0,1.074,0],[.133,.143,.133]);
-  orb(parent,m.spark,[-.021,1.102,.075],[.061,.074,.064]);
-}
-
-function scythe(parent,m) {
-  rod(parent,m.iron,[0,-.913,0],[0,.973,0],.044);
-  for(const y of [-.875,-.391,.373,.819,.96])band(parent,m.gold,y,.057,.051);
-  const blade=[[-.171,.923],[0,1.054],[.286,1.049],[.536,.98],[.77,.804],[.879,.651],
-    [.957,.417],[.74,.612],[.505,.735],[.221,.794],[0,.78]];
-  plate(parent,m.steel,blade,.04,[0,0,-.02],.012);
-  for(const s of [-1,1]) {
-    const z=s*.044;
-    plate(parent,m.iron,[[-.1,.925],[.067,1.017],[.34,.977],[.62,.868],[.842,.63],[.544,.784],[.223,.869],[0,.819]],.009,[0,0,z]);
-    curved(parent,m.glow,[[0,.783,z],[.265,.797,z],[.565,.715,z],[.779,.594,z],[.962,.423,z]],.029);
-    orb(parent,m.gold,[0,.926,z],[.094,.118,.056]);
-    orb(parent,m.glow,[0,.917,z*2.22],[.045,.06,.022]);
-  }
-}
-
-// Each limb is built along -Y with the joint at the origin.
-function bone(parent,m,r,double) {
-  const x=double?r*.65:0;
-  for(const i of double?[-1,1]:[0]){
-    const offset=i*x;
-    const end=r*(double ? .72 : 1);
-    rod(parent,m.bone,[offset,0,0],[offset,-.46,0],end*.72);
-    for(const y of [-.034,-.429])orb(parent,m.ivory,[offset,y,0],[end,end*1.22,end]);
-  }
-}
-function limb(root,m,role,s,leg) {
-  const ox=role==='bone_golem', a=group(root), b=group(root), tip=group(root);
-  const r=ox ? .117 : leg ? .066 : .054;
-  bone(a,m,r,false);bone(b,m,r,true);
-  if (ox) {
-    for(const i of [-1,1]){
-      for(const part of [a,b]) {
-        curved(part,m.shade,[[i*.047,0,0],[i*.11,-.213,0],[i*.067,-.435,0]],.061);
+function limb(root,surface,role,s,leg) {
+  const golem=role==='bone_golem',wizard=role==='skel_mage',a=joint(root),b=joint(root),tip=joint(root);
+  const r=leg?.053:.041;
+  for(const part of [a,b])sculpt(part,surface,part===a?'Upper limb':'Lower limb',m=>{
+    if(golem) {
+      const w=leg?.126:part===a?.111:.15;
+      m.loft(sinew,[[-.463,w*.86,w*.81],[-.281,w,w*.94],[-.081,w*.94,w],[-.019,.084,.076]]);
+      for(let j=0;j<7;j++)longBone(m,w*.85*sin(j*TAU/7),w*.83*cos(j*TAU/7),.049+.009*sin(7*j),.018*cos(j));
+      bindings(m,-.359,w+.047,w+.04,iron);
+      bindings(m,-.135,w+.044,w+.032,leather);
+      for(let i=0;i<3;i++){
+        const z=.086-i*.085,y=-.282+.034*i;
+        m.sweep(i===2?weathered:bone,mirror(s,[[w*.71,y-.09,z,.051],[w+.068,y+.01,z,.037],
+          [w+.096,y+.105,z+.02,.021],[w+.14,y+.164,z-.027,.003]]));
       }
-      horn(b,m.ivory,[[i*.083,-.286,.095],[i*.132,-.109,.124],[i*.194,.063,.052]],.07);
+    }else if(part===a) {
+      longBone(m,0,0,r,.012*s);
+      if(!leg&&role!=='skel_warrior'){
+        m.loft(wizard?rot:black,[[-.288,.081,.083],[-.161,.073,.074],[-.041,.089,.084],[.017,.063,.06]],18);
+        bindings(m,-.24,.082,.079,wizard?linen:leather);
+      }
+    }else{
+      longBone(m,-s*.017,.01,r*.74);
+      longBone(m,s*.027,-.024,r*.49,s*.011);
+      bindings(m,-.355,leg?.061:.05,leg?.049:.046,wizard?linen:leather);
+      if(leg){
+        m.oval(bone,[0,-.016,.049],[.042,.057,.023]);
+        bindings(m,-.119,.063,.054);
+      }
+      if(!leg&&role==='skel_warrior'){
+        m.loft(iron,[[-.364,.054,.057],[-.155,.075,.074],[-.135,.079,.078]],12);
+        m.loft(steel,[[-.161,.08,.079],[-.147,.079,.079]],12);
+      }
     }
-    for (const y of [-.1,-.345])band(b,m.iron,y,.17,.08);
-    band(b,m.gold,-.345,.174,.027);
-    orb(tip,m.shade,[0,0,0],[.185,.2,.178]);
-    for(let i=-1;i<=1;i++)orb(tip,m.bone,[i*.107,-.037,.112],[.081,.179,.126]);
-    if(leg)tip.scale.set(1,.71,1.21);
-  } else {
-    rings(b,m.iron,[[-.399,.074,.078],[-.24,.088,.089],[-.148,.103,.108]]);
-    for (const y of [-.399,-.149])band(b,m.gold,y,y<-.2 ? .08 : .108,.034);
-    if (leg) {
-      orb(b,m.bronze,[0,-.043,.069],[.091,.107,.041]);
-      orb(tip,m.leather,[0,.005,.06],[.105,.081,.179]);
-      orb(tip,m.iron,[0,.002,.149],[.107,.075,.115]);
-    } else {
-      orb(tip,m.ivory,[0,0,0],[.065,.078,.069]);
-      for(let i=-1;i<=1;i++)orb(tip,m.bone,[i*.034,-.016,.044],[.016,.056,.036]);
-    }
-  }
-  for (const part of [a,b,tip])combineStatic(part);
-  const down=vec(0,-1,0);
-  function segment(g,from,to) {
-    const direction=to.clone().sub(from);
-    g.position.copy(from);g.scale.y=direction.length()/.46;
-    g.quaternion.setFromUnitVectors(down,direction.normalize());
-  }
-  // Two-bone IK keeps both the foot and the scythe grips planted.
-  return (start,end)=>{
-    const axis=end.clone().sub(start), d=axis.length(), l=ox?(leg ? .512 : .55):(leg ? .471 : .373);
-    const pole=leg?vec(s*.17,0,1):vec(s*.57,-.32,-1);
-    axis.normalize();
-    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-    const mid=start.clone().lerp(end,.5).addScaledVector(pole,sqrt(Math.max(0,l*l-d*d/4)));
-    segment(a,start,mid);segment(b,mid,end);
-    tip.position.copy(end);tip.rotation.y=s*.135;
+  });
+  sculpt(tip,surface,leg?'Foot':'Hand',m=>extremity(m,s,leg,golem,!wizard||s<0));
+  return (from,to,rotation)=>{
+    const l=golem?(leg?.518:.558):(leg?.473:.369);
+    bend(a,b,from,to,leg?vec(s*.215,0,1):vec(s*.43,-.43,-1),l,l,.46);
+    tip.position.copy(to);
+    if(rotation)tip.quaternion.copy(rotation);
+    else tip.rotation.set(0,s*.152,0);
   };
 }
 
-// A cape and a split skirt share the spine's yaw but swing independently
-// at the hem. The back ornament keeps direction legible from behind.
-function drape(parent,m,role) {
-  const soldier=role==='skel_warrior', reaper=role==='reaper';
-  const cloth=group(parent,0,.52,-.126);
-  const hem=soldier?-.89:reaper?-1.297:-1.37;
-  rings(cloth,m.cloth,[[hem,.364,.119,-.192],[-.629,.304,.109,-.123],[-.202,.303,.096,-.067],[.041,.282,.097,0]],.15,.14,48);
-  for(const s of [-1,1]){
-    curved(cloth,m.trim,[[s*.25,0,-.043],[s*.236,-.53,-.173],[s*.289,hem+.039,-.249]],.019);
-    curved(cloth,m.gold,[[0,-.528,-.234],[s*.108,-.282,-.199],[0,-.138,-.152]],.019);
-  }
-  orb(cloth,m.glow,[0,-.293,-.208],[.041,.078,.023]);
-  if(!soldier) {
-    rings(cloth,m.dark,[[hem,reaper ? .422 : .326,.247,.089],[-.834,.25,.216,.117],[-.519,.21,.144,.13]],.107,.103,48);
-    if(reaper)for(const s of [-1,1]){
-      horn(cloth,m.trim,[[s*.23,-.447,.044],[s*.286,-.871,.112],[s*.408,-1.145,.075],[s*.49,-1.262,-.136]],.07);
-      horn(cloth,m.glow,[[s*.314,-.966,.104],[s*.394,-1.186,.077],[s*.472,-1.277,-.104]],.02);
+function trunk(hips,chest,head,surface,role) {
+  const golem=role==='bone_golem',warrior=role==='skel_warrior',mage=role==='skel_mage',reaper=role==='reaper';
+  const cloth=warrior||golem?red:mage?rot:black;
+  sculpt(hips,surface,'Pelvis and belt',m=>{
+    for(const s of sides){
+      m.sweep(weathered,mirror(s,[[.039,-.062,.072,.029],[.134,-.021,.012,.05],[.178,.071,-.035,.072,.092],
+        [.146,.121,-.083,.043],[.074,.119,-.106,.037],[.016,.041,-.091,.045]]));
+      m.sweep(bone,mirror(s,[[0,-.071,.078,.022],[.061,-.081,.093,.023],[.141,-.04,.02,.026]]));
     }
-    for (const s of [-1,1]) {
-      const flap=group(cloth,s*.129,-.59,.249);
-      flap.rotation.y=s*.479;
-      const h=hem+.59;
-      plate(flap,m.cloth,[[-.106,0],[.094,0],[.138,h*.817],[.072,h*.746],[0,h+.026],[-.118,h*.797]],.032,[0,0,.012]);
-      curved(flap,m.trim,[[0,0,.048],[.012,h*.513,.071],[0,h+.06,.05]],.016);
+    m.loft(leather,[[.017,.214,.152],[.096,.227,.158]],20);
+    m.oval(rust,[.016,.062,.158],[.061,.047,.013]);
+    m.oval(bronze,[.016,.062,.171],[.025,.029,.006]);
+    shreds(m,cloth,.05,golem?.458:warrior?.41:.628,.213,.157,-.65,.76,6,0);
+    chain(m,[[-.216,.061,0],[-.116,-.066,.131],[.011,-.101,.165],[.204,.037,.087]]);
+  });
+  sculpt(chest,surface,'Thorax',m=>{
+    ribcage(m,golem);
+    if(golem)return;
+    if(warrior) {
+      pauldron(m,1);
+      m.ribbon(leather,[[[-.216,.553,.082],[-.166,.581,.102]],[[-.123,.417,.161],[-.063,.448,.165]],
+        [[-.039,.321,.19],[.022,.351,.19]],[[.123,.051,.144],[.178,.089,.121]]]);
+      m.oval(bronze,[-.082,.428,.174],[.024,.022,.009]);
+    }else{
+      for(const s of sides){
+        m.sweep(cloth,mirror(s,[[.116,.605,-.056,.142],[.209,.568,0,.152],[.277,.411,.023,.102],[.288,.327,-.01,.009]]));
+        for(let i=0;i<3;i++)m.sweep(i===2?linen:weathered,mirror(s,[
+          [.113,.573-i*.061,.167,.017],[.184,.571-i*.047,.142,.021],[.247,.576-i*.055,.096,.014],[.321,.527-i*.035,.052,.006]]));
+      }
+      chain(m,[[-.222,.571,.118],[0,.327,.204],[.219,.571,.12]]);
     }
+    m.loft(cloth,[[.48,.164,.161,.025],[.546,.262,.185,.003],[.62,.188,.173,.043],[.681,.115,.102,.047]],28,
+      ([x,y,z,u,v],a)=>[x,y+.034*sin(3*a+v),z+.016*sin(7*a),u,v]);
+  });
+  if(golem)golemShell(chest,surface);
+  sculpt(head,surface,'Deaths head',m=>{
+    skull(m,mage?venom:reaper?wisp:ember);
+    if(mage||reaper)hood(m,cloth,reaper);
+    if(golem)for(const s of sides){
+      m.sweep(weathered,mirror(s,[[.073,.059,-.037,.051],[.139,.072,-.034,.046],[.179,.117,-.086,.032],
+        [.181,.211,-.151,.017],[.15,.251,-.168,.001]]));
+      m.sweep(ivory,mirror(s,[[.061,-.05,.085,.016],[.068,-.119,.109,.015],[.053,-.194,.143,.001]]));
+    }
+  });
+  if(golem)head.scale.set(1.53,1.76,1.76);
+  if(mage||reaper) {
+    // A little reflected light under the cowl keeps the sockets and cheek
+    // bones distinct in a crypt, including the side views.
+    const glow=new T.PointLight(mage?'#b4d779':'#83cdc2',.038,.43);
+    glow.position.set(0,-.061,.25);
+    head.add(glow);
   }
-  return combineStatic(cloth);
+  const cape=joint(hips);
+  sculpt(cape,surface,'Torn burial cloth',m=>{
+    shreds(m,cloth,.044,warrior?.866:golem?.942:1.496,golem?.445:.318,golem?.32:.205,
+      warrior||golem?1.76:1.21,TAU-(warrior||golem?1.42:1.21),warrior?11:19,reaper?.353:.153);
+    if(mage||reaper)shreds(m,cloth,-.431,1,.289,.211,-1.54,1.54,14,.028);
+    if(!golem){
+      m.cord(leather,[[-.26,.009,-.067],[-.126,-.124,-.186],[.051,-.206,-.217],[.247,-.351,-.127]],.023);
+      m.oval(iron,[0,-.178,-.215],[.046,.05,.017]);
+    }
+  });
+  return cape;
 }
 
-export function buildMinion(role) {
-  const root = new T.Group(), m=colors(role);
-  const ox=role==='bone_golem', soldier=role==='skel_warrior', mage=role==='skel_mage', reaper=role==='reaper';
-  const hips=group(root), chest=group(hips);
-  armor(hips,chest,m,role);
-  // Merge only rigid clusters. Hinges, grips and cloth retain their own pivots.
-  combineStatic(chest);
-  combineStatic(hips,new Set([chest]));
-  const head=group(chest,0,ox ? .809 : .832,ox ? .365 : .069);
-  skull(head,m,role);combineStatic(head);
-  head.scale.setScalar(ox?1.25:1.06);
-  const cape=ox?null:drape(hips,m,role);
-  const weapon=group(root), guard=group(root);
-  if(soldier) { sword(weapon,m);shield(guard,m); }
-  if(mage) { staff(weapon,m);orb(guard,m.glow,[0,.125,0],[.077,.085,.077]); }
-  if(reaper)scythe(weapon,m);
-  combineStatic(weapon);combineStatic(guard);
-  const limbs=[-1,1].map(s=>({s,arm:limb(root,m,role,s,false),leg:mage||reaper?null:limb(root,m,role,s,true)}));
-  root.traverse(obj=>{ if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;} });
+export function buildMinion(role,surface) {
+  const root=new T.Group(),hips=joint(root),chest=joint(hips),head=joint(chest);
+  const golem=role==='bone_golem',warrior=role==='skel_warrior',mage=role==='skel_mage',reaper=role==='reaper';
+  const cape=trunk(hips,chest,head,surface,role);
+  const weapon=joint(root),guard=joint(root);
+  if(!golem)sculpt(weapon,surface,role+' weapon',warrior?sword:mage?staff:scythe);
+  if(warrior)sculpt(guard,surface,'Kite shield',shield);
+  if(mage)sculpt(guard,surface,'Rot fire',m=>{
+    for(const s of sides)m.sweep(venom,mirror(s,[[0,.08,.065,.025],[.026,.124,.055,.032],[.006,.162,.044,.009],[.018,.196,.07,.001]]));
+  });
+  const limbs=sides.map(s=>({s,arm:limb(root,surface,role,s,false),leg:reaper?null:limb(root,surface,role,s,true)}));
 
-  function pose(state,k) {
-    const walk=state==='walk', idle=state==='idle', stride=walk?sin(k*turn):0;
-    const breath=idle?sin(k*turn):0, bounce=walk?Math.abs(cos(k*turn)):0;
-    const hurt=state==='hit'?sin(PI*k):0, fall=state==='death'?k*k*(3-2*k):0;
-    const wind=state==='attack'?[.23,.82,1,0,0,.04][Math.round(k*6)]:0;
-    const hit=state==='attack'?[0,0,.04,1,.86,.28][Math.round(k*6)]:0;
-    const twist=(soldier||reaper)?(.87*wind-1.04*hit):.23*(wind-hit);
-    const lean=.082+(ox ? .067 : 0)+.05*bounce+.268*hit-.18*wind-.35*hurt+fall*1.23;
-    const lift=(reaper ? .092 : 0)+(ox ? .025 : .045)*breath+.054*bounce-.118*hit;
-    hips.position.set(.043*stride,(ox?1:.937)+lift-fall*(ox ? .71 : .717),.108*hit+.024*breath);
-    chest.rotation.set(lean,twist-.204*stride,.055*stride+.155*hurt,'YXZ');
-    head.rotation.set(-.197-.4*lean-.06*breath,-twist*.74+.152*stride,-.079*stride-.22*hurt,'YXZ');
-    if(cape){
-      cape.position.set(0,.52,-.126).applyQuaternion(chest.quaternion);
-      cape.rotation.set((.07+.12*bounce+.023*breath)*(1-fall)+1.39*fall,twist*.21+stride*.133,-.038*stride);
-    }
+  function pose(state,t) {
+    const {stride,pass,breath,watch,wind,hit,hurt,fall}=motion(state,t);
+    // The lead hand sits on -X. Wind its shoulder back before driving it forward.
+    const swing=warrior||reaper,twist=swing?.91*hit-.68*wind:.25*wind-.21*hit;
+    const lean=(golem?.293:mage?.22:.134)+.065*abs(pass)+(golem?.52:.22)*hit-.176*wind-.33*hurt;
+    const lift=(reaper?.097:.012)+(reaper?.047:.019)*breath+.043*abs(pass)-(golem?.203:.09)*hit;
+    hips.position.set(.047*stride,mix((golem?.963:.909)+lift,golem?.316:.191,fall),.119*hit+.017*breath-.273*fall);
+    chest.rotation.set(mix(lean,1.37,fall),twist-.212*stride+(warrior?-.17:.043),.064*stride+.145*hurt-.13*fall,'YXZ');
+    head.position.set(0,golem?.632:.731,golem?.388:mage||reaper?.205:.123);
+    head.rotation.set((mage||reaper?-.292:-.17)-.58*lean-.057*breath-.087*fall,-twist*.79+.153*stride-.11*watch+(warrior?.175:0),
+      -.073*stride-.264*hurt+(mage?.114:0),'YXZ');
+    cape.position.set(0,.542,0).applyQuaternion(chest.quaternion);
+    cape.rotation.set(mix(.059+.09*abs(pass)+.041*breath+.093*wind,1.29,fall),twist*.29+stride*.14,-.058*stride);
     const grip=(x,y,z)=>vec(x,y,z).add(hips.position);
     let hands;
-    if (soldier) {
-      weapon.position.copy(grip(-.424-.062*stride+.675*hit,.051+.668*wind+.186*hit+.04*breath,.303-.212*stride-.27*wind+.281*hit));
-      weapon.rotation.set(1.97-2.326*wind-.488*hit+.103*stride,.038+.394*hit,-.316-.353*wind+.026*breath,'YXZ');
-      guard.position.copy(grip(.349-.248*wind+.031*hit,.176+.123*wind+.189*hurt,.371+.148*stride-.356*hit));
-      guard.rotation.set(-.157,.526+.773*hit-.354*wind,.079+.102*stride);
+    if(warrior) {
+      weapon.position.copy(grip(-.39-.061*stride+.612*hit,.038+.625*wind+.198*hit+.019*breath,.304-.197*stride-.322*wind+.289*hit));
+      weapon.rotation.set(2.119-2.501*wind-.586*hit+.083*stride,.062+.366*hit,-.27-.394*wind+.049*breath,'YXZ');
+      guard.position.copy(grip(.306-.213*wind+.052*hit,.177+.106*wind+.216*hurt,.429+.113*stride-.305*hit));
+      guard.rotation.set(-.098,.454+.856*hit-.362*wind,.124+.064*stride);
       hands=[weapon.position,guard.position];
-    } else if (mage) {
-      // Keep the staff head outside the skull at both diagonal facings.
-      weapon.position.copy(grip(-.57+.075*hit,.118+.09*breath+.18*wind,.296+.051*stride+.34*hit));
-      weapon.rotation.set(.112+.543*hit-.177*wind,.043,.267-.334*hit-.04*breath);
-      guard.position.copy(grip(.342-.236*wind,.159+.075*breath+.222*wind+.183*hit,.356+.461*hit));
-      guard.scale.setScalar(1+.81*wind-.83*hit);
+    }else if(mage) {
+      weapon.position.copy(grip(-.522+.049*hit,.157+.039*breath+.153*wind,.322+.062*stride+.295*hit));
+      weapon.rotation.set(.045+.573*hit-.168*wind,.047,.197-.253*hit-.039*breath);
+      guard.position.copy(grip(.336-.235*wind,.139+.053*breath+.213*wind+.164*hit,.361+.442*hit));
+      guard.scale.setScalar((1+1.11*wind-.9*hit)*(1-fall));
       hands=[weapon.position,guard.position];
-    } else if (reaper) {
-      const ready=Math.max(0,1-wind-hit-fall);
-      weapon.position.copy(grip(-.141-.263*wind+.192*hit-.071*ready,
-        .415+.036*breath+.166*wind-.18*hit+.151*ready,.372+.133*hit-.065*ready));
-      weapon.rotation.set(.046+.721*hit,.156-1.556*wind+1.09*hit,.482+.075*stride+.412*wind+.828*hit,'YXZ');
-      hands=[.302,-.29].map(y=>vec(0,y,0).applyQuaternion(weapon.quaternion).add(weapon.position));
-    } else {
-      hands=[-1,1].map(s=>grip(s*(.659+.127*wind-.155*hit),-.352+.069*breath+1.096*wind-.264*hit,.316+.331*stride*s+.452*hit));
+    }else if(reaper) {
+      weapon.position.copy(grip(-.338-.063*wind+.315*hit,.437+.026*breath+.138*wind-.16*hit,.379+.173*hit));
+      weapon.rotation.set(.101+.474*hit,-.287-1.087*wind+1.484*hit,.205+.062*stride+.64*wind+1.121*hit,'YXZ');
+      weapon.rotation.z+=1.201*fall;
+      weapon.position.y-=.384*fall;
+      hands=[.31,-.287].map(y=>vec(0,y,0).applyQuaternion(weapon.quaternion).add(weapon.position));
+    }else {
+      hands=sides.map(s=>grip(s*(.653+.11*wind-.198*hit),-.392+.04*breath+1.194*wind-.087*hit,.465+.343*stride*s+.512*hit+.115*s*(1-hit)));
     }
-    if (fall) {
-      if (reaper) {
-        weapon.rotation.z+=1.086*fall;
-        weapon.position.y-=.422*fall;
-        hands=[.302,-.29].map(y=>vec(0,y,0).applyQuaternion(weapon.quaternion).add(weapon.position));
-      } else {
-        weapon.rotation.x+=(PI/2-weapon.rotation.x)*fall;
-        weapon.rotation.order='YXZ';
-        weapon.rotation.y+=(mage ? .51 : -.82)*fall;
-        guard.rotation.x+=1.36*fall;
-        guard.scale.setScalar(1-fall*.725);
-        for (const h of hands) { h.z+=(mage ? .143 : .251)*fall; h.y=Math.max(h.y,.151); }
-      }
+    if(fall&&!reaper) {
+      weapon.rotation.x=mix(weapon.rotation.x,PI/2,fall);
+      weapon.rotation.y+=(mage?.56:-.785)*fall;
+      guard.rotation.x+=1.435*fall;
+      for(const h of hands){h.z+=.227*fall;h.y=Math.max(h.y-.124*fall,golem?.244:.103);}
     }
-    for (const [i,{s,leg,arm}] of limbs.entries()) {
-      const shoulder=vec(s*(ox ? .433 : .272),ox ? .57 : .499,0).applyQuaternion(chest.quaternion).add(hips.position);
-      arm(shoulder,hands[i]);
+    for(const [i,{s,arm,leg}] of limbs.entries()){
+      const shoulder=vec(s*(golem?.423:.235),.536,0).applyQuaternion(chest.quaternion).add(hips.position);
+      arm(shoulder,hands[i],reaper||i===0&&!golem?weapon.quaternion:null);
       if(!leg)continue;
-      const hip=grip(s*(ox ? .233 : .14),0,0);
-      const strideLift=walk?Math.max(0,s*cos(k*turn))*.151:0;
-      const foot=vec(s*(ox ? .323 : .209),(ox ? .148 : .081)+strideLift,s*(.098-stride*.33+hit*.188)-.593*fall);
-      leg(hip,foot);
+      const foot=vec(s*(golem?.317:.176),(golem?.14:.069)+Math.max(0,s*pass)*.142,
+        s*(.112-stride*.357+hit*.172)-.538*fall);
+      leg(grip(s*(golem?.223:.133),0,0),foot);
     }
   }
   return {root,pose};

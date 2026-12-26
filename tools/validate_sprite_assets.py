@@ -881,7 +881,8 @@ def validate_files(manifest: dict[str, Any], errors: list[str]) -> dict[str, dic
                     add(errors, f"{asset_id}: no alpha channel")
                 if entry.get("kind") == "atlas":
                     cell = entry.get("cell", [0, 0])
-                    need = (cell[0] * entry.get("cols", 0), cell[1] * entry.get("rows", 0))
+                    need = tuple(entry["packedSize"]) if "packedSize" in entry else (
+                        cell[0] * entry.get("cols", 0), cell[1] * entry.get("rows", 0))
                     if img.size != need:
                         add(errors, f"{asset_id}: {img.size} != declared {need}")
                     if asset_id in manifest.get("maps", {}).get("cliffs", {}).values():
@@ -3362,9 +3363,9 @@ def validate_gameplay_art_authorship(
     """Validate pack-only provenance for all persistent non-player artwork.
 
     The compiler owns the exhaustive expected-key set. This independent gate
-    binds each reviewed descriptor to its final RGBA source, original painted
-    source, runtime manifest entry, and runtime lookup map. It intentionally
-    does not bless compiler-generated or runtime-generated geometry.
+    binds each reviewed descriptor to its final RGBA source and original
+    painting. For replacement turntables the baked frames and their layout
+    define the runtime contract. The archived paintings still get audited.
     """
     def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         value: dict[str, Any] = {}
@@ -3414,6 +3415,20 @@ def validate_gameplay_art_authorship(
     used_assets: set[str] = set()
     seen_role_keys: set[tuple[str, str]] = set()
     checks = 0
+    turntables = {}
+    if compare_runtime:
+        from import_gravebinder_minions import install as install_turntables
+        expected_maps = {"summons": {}}
+        try:
+            install_turntables(turntables, expected_maps)
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            add(errors, f"summon turntables: {exc}")
+        for name, asset_id in expected_maps["summons"].items():
+            if manifest.get("maps", {}).get("summons", {}).get(name) != asset_id:
+                add(errors, f"summon turntables: missing mapping for {name}")
+            if manifest.get("entries", {}).get(asset_id) != turntables[asset_id]:
+                add(errors, f"summon turntables: stale runtime entry for {asset_id}")
+            checks += 1
     for descriptor_id, descriptor in sorted(descriptors.items()):
         if not isinstance(descriptor, dict):
             add(errors, f"gameplay art {descriptor_id}: descriptor must be an object")
@@ -3609,7 +3624,7 @@ def validate_gameplay_art_authorship(
             add(errors, f"gameplay art {descriptor_id}: assetId is missing or shared")
         else:
             used_assets.add(asset_id)
-            if compare_runtime:
+            if compare_runtime and asset_id not in turntables:
                 entry = manifest.get("entries", {}).get(asset_id)
                 if not isinstance(entry, dict):
                     add(errors, f"gameplay art {descriptor_id}: runtime manifest entry {asset_id!r} is missing")

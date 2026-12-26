@@ -262,9 +262,11 @@ for(const sk of skills.filter(s=>['summon','summon_golem'].includes(s.type)&&K.c
   state.monsters=[near,far,otherFloor];
   const step=dt=>{state.time+=dt;hawk.update(dt,p,state.map);};
   step(.02);ok(near.hits===1&&far.hits===0&&otherFloor.hits===0,'hawk only hits contacted monsters on its surface');
+  ok(hawk.pose().state==='attack'&&hawk.moving,'the talon strike plays in flight');
   step(.02);ok(near.hits===1,'hawk contact has a per-enemy cooldown');
   const before=hawk.orbitAngle;state.monsters=[];step(1);
   ok(hawk.orbitAngle!==before&&hawk.moving&&hawk.jumpZ>0,'hawk keeps flying with no monsters');
+  ok(hawk.pose().state==='walk','the hawk resumes flapping after a strike');
   p.x+=1;step(.05);approx(Math.hypot(hawk.x-p.x,hawk.y-p.y),2.8,'orbit follows moving player');
   const sweep=victim(p.x+Math.cos(hawk.orbitAngle+.4)*2.8,p.y+Math.sin(hawk.orbitAngle+.4)*2.8);
   state.monsters=[sweep];step(.8);ok(sweep.hits===1,'swept orbit catches monsters between frame endpoints');
@@ -280,6 +282,7 @@ for(let a=0;a<3;a++)for(let b=0;b<3;b++) {
   const before={...p.stats},damage=companion.dmgRoll(),count=state.minions.length;
   p.performSkill(id);G.__test.flush(1);const ent=state.minions.at(-1);
   ok(ent.kindId==='ent'&&ent.beast&&ent.spriteOpts.kind==='treant'&&state.minions.length===count+1&&!companion.dead,'Ent replaces sacrifice with a tree ally');
+  ok(ent.spriteOpts.summonArt==='ent','the Ent has its own turntable');
   ent.x=p.x;ent.y=p.y;companion.x=p.x;companion.y=p.y;p.syncSummonAuras();
   ok(ent.maxHp===1350&&ent.auraRadius===6&&ent.slamRadius>0,'Ent health, aura and slam');
   if(a===0){approx(p.stats.dmgPct,before.dmgPct+12,'keeper damage aura');approx(p.stats.spellPct,before.spellPct+12,'keeper spell aura');approx(companion.dmgRoll(),damage*1.12,'ally damage aura');}

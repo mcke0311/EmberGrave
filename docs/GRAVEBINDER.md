@@ -82,20 +82,31 @@ Bone Armor retains its own retaliation.
 
 ## Art and checks
 
-The original 3D models and animation poses are in
-[`tools/gravebinder_models.mjs`](../tools/gravebinder_models.mjs).
-The offline renderer bakes idle, walk, attack, hit and death in all eight
-directions. Each pose uses six frames. Each sheet has 240 cells of
-128 × 136 pixels, with the feet anchored at (64, 99). The game reads
+[`tools/gravebinder_models.mjs`](../tools/gravebinder_models.mjs) builds the
+skulls, open ribs, torn cloth, weapons and poses. The models share
+[painted materials](../assets/sprites_src/summons/README.md) and an offline
+renderer with the [Wildkeeper companions](WILDSHAPE.md#summoned-companions).
+The game reads
 the packed [warrior](../assets/sprites/packed/actors/summons/skel_warrior.webp),
 [mage](../assets/sprites/packed/actors/summons/skel_mage.webp),
 [golem](../assets/sprites/packed/actors/summons/bone_golem.webp) and
 [Reaper](../assets/sprites/packed/actors/summons/reaper.webp) WebP sheets.
 
-- `node tools/bake_gravebinder_minions.cjs --preview` renders a pose sheet in `tmp/gravebinder-art/`.
-- `node tools/bake_gravebinder_minions.cjs --large-preview` renders the full turntables at triple resolution in the same review folder.
-- `node tools/bake_gravebinder_minions.cjs` rebuilds the packed sheets and registers them. Append a role such as `skel_mage` to rebuild one sheet.
-- `python tools/import_gravebinder_minions.py --check` checks all 960 decoded frames, their margins and their manifest entries.
+Each companion has six frames per action in eight directions for idle,
+walk, attack, hit and death. The renderer projects onto a 128 × 136 logical
+canvas with the feet at (64, 99). It crops the frames with a two-pixel
+transparent margin and packs them by height. The generated
+[`layout.json`](../assets/sprites_src/summons/layout.json) stores each
+rectangle and its pivot in pixels, ordered by action, step and facing.
+The game divides the stored dimensions by the sheet's pixel ratio.
+Keep the layout and WebPs together when rebuilding the sprite manifest.
+
+- `node tools/bake_gravebinder_minions.cjs --preview` renders a pose sheet in `tmp/summon-art/`.
+- `node tools/bake_gravebinder_minions.cjs --large-preview skel_mage` renders the mage's full turntable at four times game resolution in the review folder.
+- `node tools/bake_gravebinder_minions.cjs --check` renders all nine companions and checks clipping and packing without replacing game assets.
+- `node tools/bake_gravebinder_minions.cjs` rebuilds all nine sheets and registers them. Append a role such as `skel_mage` or `wolf` to rebuild one sheet.
+- `python tools/import_gravebinder_minions.py --check` checks all 2,160 decoded frames, their margins, pivots and manifest entries.
+- `node tests/summons_browser.cjs` casts the nine summoning skills and checks every frame, final death pose and life bar clearance in Chrome.
 - `node --test tests/gravebinder_contract.mjs` checks combat, timing, gear, companion stats and perk behavior.
 - `node tests/minion_recovery_browser.cjs` checks the life bar, countdown and healing symbol on desktop and touch. Add `--webkit` for WebKit.
 - `node tests/gravebinder_browser.cjs` checks desktop, touch, old saves and real sprite selection in Chrome. Set `GRAVEBINDER_PREVIEW` to a folder to keep screenshots.

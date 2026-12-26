@@ -48,7 +48,7 @@ await Cmd.execute(p,{type:'pickup',targetId:partial._coopId});ok(p.belt[0].count
 await Cmd.execute(p,{type:'pickup',targetId:partial._coopId});ok(partial.item.count===2,'a full pack and belt leave loot intact');
 for(const [classId,skills] of Object.entries({
   vanguard:['vanguard_0_0','vanguard_1_2','vanguard_2_2'],emberwitch:['emberwitch_0_0','emberwitch_1_1','emberwitch_0_6'],
-  gravebinder:['gravebinder_0_2','raise_reaper','mark_of_frailty','soul_rend','death_knell','gravebinder_1_2'],wildkeeper:['call_wolf','fangform','wildkeeper_1_0'],
+  gravebinder:['gravebinder_0_2','raise_reaper','mark_of_frailty','soul_rend','death_knell','gravebinder_1_2'],wildkeeper:['call_wolf','wildkeeper_0_2','wildkeeper_0_6','fangform','wildkeeper_1_0'],
   veilranger:['veilranger_0_0','veilranger_1_0','veilranger_2_4']
 }))for(const skill of skills){
   const {s:world,p:local,m}=f.fresh('korvath',123,'vanguard');m.encounter=null;m.maxHp=m.hp=1e8;m.isBoss=false;
@@ -68,6 +68,10 @@ for(const [classId,skills] of Object.entries({
   C.apply(copy,JSON.parse(JSON.stringify(snap)),'remote_'+classId);
   if(skill==='gravebinder_0_2')ok(copy.minions[0]?.stitches===1&&copy.minions[0]?.maxStitch===world.minions[0].maxStitch,'golem stitch counter survives replication');
   if(skill==='raise_reaper')ok(copy.minions[0]?.spriteOpts.summonArt==='reaper','remote Reaper uses the dedicated sheet');
+  if(skill==='wildkeeper_0_2'||skill==='wildkeeper_0_6'||skill==='call_wolf'){
+    const pet=copy.minions[0];
+    ok(pet&&pet.spriteOpts.summonArt===pet.kindId&&pet.walkStride===world.minions[0].walkStride,'remote '+skill+' keeps its artwork and gait');
+  }
   const hex={soul_rend:'curseRend',death_knell:'curseKnell'}[skill];
   if(hex)ok(copy.monsters.find(x=>x._coopId===m._coopId)?.[hex]?.owner===copy.player,skill+' replicates caster and curse');
   ok(copy.player.name===actor.name&&copy.minions.every(mi=>mi.owner===copy.player),'remote snapshot restores the correct hero and summon references');

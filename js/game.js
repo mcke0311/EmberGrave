@@ -5247,7 +5247,7 @@ const Game = (() => {
       if (d.kind === "minion" && !d.mi.dead) {
         const mi = d.mi;
         const barHeight = (mi.spriteOpts.barHeight || 52) * (mi.spriteOpts.scale || 1);
-        const top = d.sy - surfaceLift(mi.x, mi.y, mi.surfaceId) - barHeight;
+        const top = d.sy - surfaceLift(mi.x, mi.y, mi.surfaceId) - (mi.jumpZ || 0) - barHeight;
         drawMinionLife(mi, d.sx, top, zoom);
         /* Bone Golem: float its stitched-corpse count over its skull */
         if (mi.kindId === "bone_golem") {
@@ -5483,12 +5483,25 @@ const Game = (() => {
     const footprint = opts.scale == null ? 1 : opts.scale;
     /* Contact shadows share the same ground anchor for models and sprites. */
     ctx.save();
-    const lift=ground?.jumpZ||0,shadowY=sy+3+(opts.threePlayer||state.map.surfaceVersion?lift:0);
+    const lift=ground?.jumpZ||0,shadowY=sy+3+(opts.threePlayer||opts.summonArt||state.map.surfaceVersion?lift:0);
     if(ground?.def?.oathBeacon||ground?.beaconId){
       // Anchor the wide stances to the snow. The collapsed stone lies flat
       // beneath the guard and no longer casts a second, upright shadow.
       ctx.globalAlpha=alpha;
       if(!ground.dead||!ground.beaconId)drawHeroShadow(sx,shadowY-7,footprint*1.35,lift);
+    }else if(opts.summonArt && opts.barHeight){
+      ctx.globalAlpha=alpha;
+      const role=opts.summonArt;
+      if(role==='wolf'||role==='boar'||role==='bear'){
+        // Project the animal's long axis onto the same 2:1 ground plane as its paws.
+        ctx.translate(sx,shadowY-2);
+        ctx.scale(1,.5);
+        ctx.rotate(Math.round(pose.ang*4/Math.PI)*Math.PI/4);
+        ctx.scale(1,role==='wolf'?1:1.32);
+        drawHeroShadow(0,0,footprint*(role==='bear'?2:1.73),lift);
+      }else{
+        drawHeroShadow(sx,shadowY,footprint*(role==='ent'||role==='bone_golem'?1.61:1.14),lift);
+      }
     }else if(opts.threePlayer||pose.ex?.conversation){ctx.globalAlpha=alpha;drawHeroShadow(sx,shadowY,footprint,lift);}
     else{
       ctx.globalAlpha=.3*alpha;ctx.fillStyle='#000';ctx.beginPath();

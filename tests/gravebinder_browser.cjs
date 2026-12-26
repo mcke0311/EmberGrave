@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const {openHero}=require('./vanguard_command_browser.cjs');
+const {checkFrames}=require('./summons_browser.cjs');
 const out=process.env.GRAVEBINDER_PREVIEW;
 
 async function checkTalents(page,phone){
@@ -85,35 +86,7 @@ async function checkSummons(page){
     },id),id);
     await page.waitForFunction(skill=>Game.state.minions.some(m=>m.sourceSkill===skill),id);
   }
-  const result=await page.evaluate(()=>{
-    const surface=document.createElement('canvas');surface.width=160;surface.height=160;
-    const ctx=surface.getContext('2d',{willReadFrequently:true});ctx.translate(80,110);
-    const actors=Game.state.minions;
-    const turn=2*Math.PI;
-    const states=['idle','walk','attack','hit','death'];
-    return actors.map(unit=>{
-      const key=unit.kindId,id=SpriteAssets.maps.summons[key];
-      ctx.clearRect(-80,-110,160,160);
-      SpriteAssets.drawActor(ctx,unit.spriteOpts,{state:'idle',ang:Math.PI/2,t:0,ex:{}});
-      const opaque=ctx.getImageData(0,0,160,160).data.filter((v,i)=>i%4===3&&v>127).length;
-      const draw=ctx.drawImage;
-      let cell,frames=0;
-      ctx.drawImage=(...args)=>{cell=args;};
-      for(const state of states)for(let step=0;step<6;step++)for(let dir=0;dir<8;dir++){
-        const phase=(step+.25)/6;
-        SpriteAssets.drawActor(ctx,unit.spriteOpts,{state,ang:(dir-8)*turn/8,
-          t:state==='idle'?(1+phase)*2:phase,ex:{walkPh:(1+phase)*turn}});
-        const frame=SpriteAssets.getFrame(id,frames++);
-        if(cell[0]!==frame.image || cell[1]!==frame.sx || cell[2]!==frame.sy)
-          throw Error([key,state,step,dir].join(' '));
-      }
-      ctx.drawImage=draw;
-      return {id,key,opaque,frames};
-    });
-  });
-  assert.deepEqual(result.map(r=>r.key),['skel_warrior','skel_mage','bone_golem','reaper']);
-  assert.equal(new Set(result.map(r=>r.id)).size,4);
-  assert.ok(result.every(r=>r.opaque>500 && r.frames===240));
+  await checkFrames(page,['skel_warrior','skel_mage','bone_golem','reaper']);
   if(out){
     await page.evaluate(()=>{
       const p=Game.state.player;Game.options.minionBars='never';
