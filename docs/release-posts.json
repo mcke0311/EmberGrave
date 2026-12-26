@@ -98,5 +98,15 @@
       "itch": "https://embergravegame.itch.io/embergrave/devlog/1909889/minion-life-bars-now-show-when-your-undead-heal-faster",
       "youtube": "https://www.youtube.com/post/Ugkx9Q3Cn5kMPOy5-SL3RekEOVMxOm1uWD4G"
     }
+  },
+  {
+    "version": 48,
+    "commit": "f2c4d67a9d1d419e7409d51833084c3b52cf86b4",
+    "contentHash": "sha256:0fb22bc2dfe5a5dce560a2969201271664fda60f613d42c00f51929d81735cd4",
+    "posts": {
+      "kofi": "https://ko-fi.com/post/Can-you-spot-the-Reaper-in-the-dark-V1P62D6BF7",
+      "itch": "https://embergravegame.itch.io/embergrave/devlog/1914863/new-art-and-animations-for-all-nine-gravebinder-and-wildkeeper-summons",
+      "youtube": "https://www.youtube.com/post/UgkxamNI7tIzbZr0z2HCbXnsHyJESRdyZIbi"
+    }
   }
 ]
